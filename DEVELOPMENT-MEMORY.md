@@ -910,6 +910,9 @@
 
 ## 5. Work log (newest first)
 
+### 30 Nov 2026 (v1.97.1 released; CI green)
+- Release commit **c2d2e157ea66198736e9c1a862068e2729bc37ba** (`c2d2e157`, rebased onto v1.96.0's docs commit 0ba5abd3; the first chained attempt stopped at the ancestor check, nothing pushed), annotated tag **v1.97.1**; chained checks (tag = HEAD, start script intact, origin/main an ancestor), pushed to main and the tag, confirmed by ls-remote. **CI run 46371156755 on c2d2e157: green** (lint / typecheck / unit / build, integration, end-to-end), covering v1.96.0, v1.97.0 and v1.97.1; v1.96.0's docs run 46370049198 was superseded (cancelled). **Owner:** GoDaddy Update Preview (migration `202611301000_task_delegation.sql` runs on start) → check Delegate on a task → Publish to Live.
+
 ### 30 Nov 2026 (v1.97.1: CI fix for v1.97.0)
 - **v1.97.0 released:** commit 24dbb0d37cbb88660610ccfb6d620b1908930322 (`24dbb0d3`), annotated tag v1.97.0, chained checks (tag = HEAD, start script intact, origin/main f14d44fa an ancestor), pushed to main and the tag, confirmed by ls-remote. v1.96.0's run 46358068329 was superseded on purpose (cancelled), as the coordinator asked.
 - **CI run 46360840018 on 24dbb0d3 (v1.96.0 + v1.97.0): failed.** Lint / typecheck / unit / build green; integration green; e2e 544 passed, 60 skipped, **1 failed** (and its retry): `v1860-header-consistency` "gap 16 … gap 14: Escape with an unsent comment asks first": strict-mode violation, `getByTestId('discard-draft')` resolved to 2 elements. Not in KNOWN-FAILURES: **root cause in v1.97.0**: the Delegate dialog used `guardDraft`, so its hidden "Discard draft?" alertdialog (same test id) was in the pane beside the comment composer's. Fix: the Delegate dialog drops `guardDraft` (a short choice, nothing long typed); no test changed. Local re-run (Chromium): v1860 + v1970 9 / 9; v1830, v1950, v1760-pane-url, v1960 17 / 17; lint 0, typecheck 0. Version 1.97.1.
