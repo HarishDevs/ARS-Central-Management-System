@@ -337,7 +337,8 @@ export async function linkAction(_previous: ActionResult | null, formData: FormD
   return { ok: true, message: "Linked." };
 }
 
-// v1.6.1 collaborators on the request page: the requester or IT adds people;
+// v1.6.1 collaborators on the request page: the requester or IT adds people
+// (v1.96.0, D-481: the approvers too, see server/approvals/collaborators.ts);
 // the requester, IT or the person themselves removes them.
 export async function addCollaboratorsAction(_previous: ActionResult | null, formData: FormData): Promise<ActionResult> {
   const me = await actorForApprovals();

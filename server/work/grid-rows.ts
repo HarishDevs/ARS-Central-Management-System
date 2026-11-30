@@ -39,6 +39,8 @@ export function toGridTask(item: WorkTaskItem, meId: number, canEdit: boolean, s
     // D-269: a request's work step follows the request: only its person ticks it, its details aren't edited here.
     canEdit: item.approval?.workStep ? false : item.isPeriodic ? canEdit || item.assigneeId === meId || item.createdBy === meId : item.createdBy === meId,
     canComplete: item.approval?.workStep ? item.assigneeId === meId && open : (canEdit || item.assigneeId === meId) && (open || item.status === "COMPLETED"),
+    // v1.96.0 (D-483, owner: the assignee "can also add or delete collaborators for ... tasks assigned to them").
+    canCollaborate: canEdit || item.assigneeId === meId || item.createdBy === meId,
     approval: item.approval ?? null,
   };
 }

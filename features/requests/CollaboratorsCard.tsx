@@ -8,7 +8,8 @@ import { Hint } from "@/features/ui/Hint";
 import { PeoplePicker, type PersonOption } from "@/features/ui/PeoplePicker";
 
 // v1.6.1 collaborators on the request page: who follows it; the requester
-// or IT adds and removes people; a collaborator can stop following.
+// or IT adds and removes people (v1.96.0, D-481: the request's approvers and an
+// active delegate too; the server decides); a collaborator can stop following.
 // v1.92.0 (D-438): the same card on the ticket page (kind "ticket"): the
 // raiser, coordinators, assignee or IT add and remove; the server decides.
 type Kind = "request" | "ticket";

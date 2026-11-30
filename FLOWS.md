@@ -1072,7 +1072,7 @@ To move requests:
 
 ## F-106 Collaborators (v1.6.1, D-127)
 - **Adding people:** on a new request or custom approval, choose "Collaborators (optional)". Type a name or user id, pick people (they appear as chips) and submit. They are told by inbox and email.
-- **Request page → Collaborators:** the requester or IT adds or removes people (up to 20); a collaborator can **Stop following**.
+- **Request page → Collaborators:** the requester or IT adds or removes people (up to 20); a collaborator can **Stop following**. *(Superseded in part by F-COLLAB-MANAGERS, v1.96.0: the request's approvers and an active delegate add and remove too.)*
 - **What collaborators can do:** see the request, comment and add files. They are told when it is approved, rejected, sent back, resubmitted or withdrawn. They never approve.
 - **Finding them:** collaborators see these requests under **My requests → Shared with me**.
 
@@ -3132,4 +3132,28 @@ flowchart TD
   O[Other modules] --> OLD[Unchanged for now: weekday names within the coming week, TD-041]
   C[A task is completed] --> K[Tick checked, Reopen offered]
   K --> F[Name in the secondary text colour, photos dimmed; no strikethrough, no blur filter; contrast AA]
+```
+
+## F-COLLAB-MANAGERS: Who adds and removes collaborators on a request or a task (v1.96.0, D-481..D-484)
+Owner (30 Nov 2026): "approvers, assignee can also add or delete colaborators for approvals or tasks assigned to them". Supersedes the "requester or IT" part of F-106.
+1. **Request page → Collaborators card.** Add people (picker, up to 20) and **Remove** on every row show to: the requester; IT Admin / Super Admin; anyone who holds or held a step on the request (any level, any round, pending or decided, or decided it as a delegate); the active delegate today of someone with a pending step. A level not reached yet has no step: its person can't open the request until it arrives. Anyone else on the list sees only **Stop following** on their own row.
+2. **Server (every add / remove, whatever the page showed):** the action needs the Approvals module (D-434: a Commenter is refused), then `server/approvals/collaborators.ts` checks the same rule; an archived request answers "archived" (D-456), a binned one "Not found."; someone who can see the request but isn't allowed is told who may; anyone else gets "Not found." (no leak).
+3. **Same limits as before:** at most 20, inactive and break-glass people skipped, the requester can't be added; the row lock (FOR UPDATE) keeps two adds from passing 20.
+4. **Recorded:** a timeline event (`COLLABORATORS_ADDED` / `COLLABORATOR_REMOVED`, with the actor: "Manoj Manager added Sita Staff as collaborator") and an audit entry, append-only; the person added is told (COLLABORATOR_ADDED, as before).
+5. **Invariants:** no approval step is created, changed or reassigned; a collaborator never decides because of it; the approver's own rights are unchanged.
+6. **Task:** its assignee (also without the Tasks module: a party, never a Commenter) adds and removes collaborators like its creator, followers with the module, the assignee's managers, project commenters and IT (unchanged): task pane (+) / Share / Planning and people, and the Collaborators cell of a task table (now open to the assignee and creator, not only to who may edit the details). Archived: refused.
+```mermaid
+flowchart TD
+  U[Someone adds or removes a collaborator] --> M{Approvals module?}
+  M -- no --> NF[Not found]
+  M -- yes --> R{Request found and not binned?}
+  R -- no --> NF
+  R -- yes --> W{Requester, IT, on the approval chain, or active delegate of a pending step?}
+  W -- no, but can see it --> SELF{Removing themselves?}
+  SELF -- yes --> LEAVE[Stop following]
+  SELF -- no --> MSG[Only the requester, the request's approvers and IT ...]
+  W -- no, can't see it --> NF
+  W -- yes --> A{Archived?}
+  A -- yes --> ARCH[Refused: archived, read-only]
+  A -- no --> DO[Add up to 20 / remove anyone; event + audit; added person told; no step touched]
 ```

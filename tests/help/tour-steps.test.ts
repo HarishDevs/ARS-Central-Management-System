@@ -134,4 +134,10 @@ describe("onboarding tour steps", () => {
     expect(points).toContain("Changed by Super Admin");
     expect(points).toContain("Created by Super Admin on behalf of");
   });
+
+  it("Waiting for me mentions that approvers add and remove collaborators (v1.96.0, D-481)", () => {
+    const points = TOUR_STEPS.find((item) => item.id === "queue")?.points.join(" ") ?? "";
+    expect(points).toContain("add and remove collaborators");
+    expect(points).toContain("never changes who approves");
+  });
 });

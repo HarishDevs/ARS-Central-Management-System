@@ -1067,7 +1067,7 @@ export function TaskGrid({
                                 <span className="truncate">{task.assigneeName}</span>
                               </span>
                             ))}
-                          {column === "collaborators" && <CollaboratorsCell taskId={task.id} title={task.title} followers={task.followers} people={people} canEdit={task.canEdit && open && people.length > 0} />}
+                          {column === "collaborators" && <CollaboratorsCell taskId={task.id} title={task.title} followers={task.followers} people={people} canEdit={(task.canEdit || Boolean(task.canCollaborate)) && open && people.length > 0} />}
                           {column === "createdBy" && (
                             <span className="truncate text-ink-muted" title="Who made the task (can't be changed)">
                               {task.createdByName}

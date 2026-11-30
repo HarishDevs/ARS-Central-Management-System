@@ -55,9 +55,10 @@ describe("sharing", () => {
     expect(shareProblem({ ...ok, activeShares: MAX_SHARES, alreadyShared: true })).toBeNull();
   });
   it("rows on someone else's list can't be changed or ticked", () => {
-    const row = readOnlyRow({ id: 1, canEdit: true, canComplete: true } as GridTask);
+    const row = readOnlyRow({ id: 1, canEdit: true, canComplete: true, canCollaborate: true } as GridTask);
     expect(row.canEdit).toBe(false);
     expect(row.canComplete).toBe(false);
+    expect(row.canCollaborate).toBe(false); // v1.96.0 (D-483)
   });
   it("tab links keep ?of=", () => {
     expect(tabHref("/users/work/my-tasks?of=4", { id: 9, type: "LIST" })).toBe("/users/work/my-tasks?of=4&tab=9");

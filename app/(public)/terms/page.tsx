@@ -19,7 +19,7 @@ export default function TermsPage() {
     <PublicPage>
       <Prose>
         <h1>Terms of use</h1>
-        <p className="text-label text-ink-muted">Effective 27 November 2026 · approved by the head of IT, 2 November 2026</p>
+        <p className="text-label text-ink-muted">Effective 30 November 2026 · approved by the head of IT, 2 November 2026</p>
         <p>
           ARS CMS (approval.arssteels.net) is provided by {COMPANY} (&ldquo;ARS&rdquo;) for its employees to carry out company work. By signing in you agree to these terms and to ARS&apos;s
           policies that apply to company systems.
@@ -37,6 +37,10 @@ export default function TermsPage() {
           <li>
             Being added as a collaborator to an item of a module you don&apos;t use lets you view that item and comment on it (as a Commenter), nothing more: it gives no access to anything else in
             that module, and it ends when you are removed from the item.
+          </li>
+          <li>
+            Add someone as a collaborator on a request you approve (or raised) or a task given to you only when they need to follow it for the company&apos;s work: they will see it, its
+            files and its discussion. Adding and removing collaborators is recorded under your name and never changes who approves.
           </li>
           <li>
             As the approver a request is waiting on, change its details or the levels after yours only when the change is right for the company, and say why. The change, its reason and your name are

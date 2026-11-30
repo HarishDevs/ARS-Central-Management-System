@@ -1,5 +1,15 @@
 # Release notes
 
+## v1.96.0 (30 Nov 2026): approvers and assignees manage collaborators
+The owner's request (30 Nov 2026): "approvers, assignee can also add or delete colaborators for approvals or tasks assigned to them" (D-481..D-485). **No migration, no new setting, no new data collected** (who added or removed a collaborator was already recorded).
+
+- **Requests:** besides the requester and IT, **every approver on the request** (the one deciding now, and anyone who already decided, at any level and round) and someone **covering an approver as their delegate today** can add people in the **Collaborators** card (up to 20) and remove anyone on the list, whoever added them. An approver whose level hasn't been reached yet can do it once the request reaches them. The same limits as before: the requester and inactive people can't be added; archived and deleted requests can't be changed. Every add and remove shows on the timeline with who did it ("Manoj Manager added Sita Staff as collaborator") and is in the audit log; the person added is told as before.
+- **Approvals are untouched:** adding or removing a collaborator never adds, changes or reassigns an approval step, and a collaborator never approves because of it. A collaborator who isn't an approver still only has **Stop following**.
+- **Tasks:** a task's **assignee** already could add and remove collaborators in the task pane and Share (also without the Tasks module); now the **Collaborators** cell in a task table opens for the assignee (and creator) of an ad hoc task too, not only for whoever may change its details.
+- Tickets are unchanged (their assignee already could, since v1.92.0).
+
+**Owner steps:** GoDaddy → **Update Preview**, check the preview (as an approver, open a request waiting for you: the Collaborators card shows **Add people**; add someone, then **Remove** them), then **Publish to Live**. No migration; no setting; no manual SQL.
+
 ## v1.95.0 (28 Nov 2026): dates, completed tasks and columns that stay
 The owner's three requests (28 Nov 2026; D-471..D-476). **No migration, no new setting; a person's own column layout is kept on their account.**
 

@@ -53,7 +53,7 @@ import { attachmentDeleteBlock } from "@/server/attachments/files";
 import { SubmissionChecks } from "@/features/requests/SubmissionChecks";
 import { SaveTemplateForm } from "@/features/requests/Templates";
 import { CollaboratorsCard } from "@/features/requests/CollaboratorsCard";
-import { listCollaborators } from "@/server/approvals/collaborators";
+import { canManageCollaborators as mayManageCollaborators, listCollaborators } from "@/server/approvals/collaborators";
 import { AmendmentsCard } from "@/features/requests/Amendments";
 import { amendmentPlan } from "@/server/approvals/amendments";
 import { featureOn } from "@/server/settings/features";
@@ -143,9 +143,11 @@ export default async function RequestPage({
         }
       : null;
   const templatesOn = await featureOn("templates", user);
-  // v1.6.1 collaborators: the requester and IT manage them.
+  // v1.6.1 collaborators: the requester and IT manage them; v1.96.0 (D-481):
+  // the request's approvers and an active delegate covering a pending step too.
+  // The same server rule the actions use (archived: nobody; a Commenter: no).
   const collaborators = await listCollaborators(view.id);
-  const canManageCollaborators = !commenter && (view.requesterId === user.id || user.roles.includes("IT_ADMIN") || user.roles.includes("SUPER_ADMIN"));
+  const canManageCollaborators = !commenter && !flags.archivedAt && (await mayManageCollaborators(view.id, { id: user.id, roles: user.roles }));
   const collaboratorOptions = canManageCollaborators
     ? (await listActiveUserOptions()).filter((person) => person.id !== view.requesterId).map((person) => ({ id: person.id, label: personLabel(person), detail: person.departmentName ?? undefined }))
     : [];

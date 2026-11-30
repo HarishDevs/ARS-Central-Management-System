@@ -44,7 +44,7 @@ export function shareProblem(input: { ownerId: number; targetId: number; targetA
 }
 
 // A row for someone else's Task Summary: nothing on it can be changed from there.
-export const readOnlyRow = (row: GridTask): GridTask => ({ ...row, canEdit: false, canComplete: false });
+export const readOnlyRow = (row: GridTask): GridTask => ({ ...row, canEdit: false, canComplete: false, canCollaborate: false });
 
 // ---- Customise › Fields ---------------------------------------------------------------------
 // v1.93.0 (D-446): + Start date, Completed date, Last comment; Created by is

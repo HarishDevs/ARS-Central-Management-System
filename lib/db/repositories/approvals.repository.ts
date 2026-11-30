@@ -715,6 +715,24 @@ export async function queueChoicesFor(userId: number, db: Queryable = getDbPool(
   return { requesters: requesters.map((row) => ({ id: row.id, name: row.name, loginId: row.login_id, departmentName: row.department_name })), departments: departments.map((row) => ({ id: row.id, name: row.name })), steps: steps.map((row) => row.step), covering: Number(covering?.yes) === 1 };
 }
 
+// v1.96.0 (D-481): someone on the request's approval chain: anyone who holds
+// or held a step on it (any level, any round, pending or decided, or decided
+// it as a delegate), or the active delegate today of someone with a pending
+// step on it (the same people isParticipant lets in as approvers, without
+// consultees and collaborators). Levels not reached yet have no step row:
+// their people can't open the request yet, so they join when it arrives.
+export async function isOnApprovalChain(requestId: number, userId: number, db: Queryable = getDbPool()): Promise<boolean> {
+  const [rows] = await db.query<(RowDataPacket & { found: number })[]>(
+    `SELECT 1 AS found FROM approval_tasks WHERE request_id = ? AND (approver_id = ? OR decided_by = ?)
+     UNION SELECT 1 FROM approval_tasks t JOIN delegations d ON d.user_id = t.approver_id
+       WHERE t.request_id = ? AND t.status = 'PENDING' AND d.delegate_id = ? AND d.ended_at IS NULL
+         AND ${INDIA_TODAY_SQL} BETWEEN d.starts_on AND d.ends_on
+     LIMIT 1`,
+    [requestId, userId, userId, requestId, userId],
+  );
+  return rows.length > 0;
+}
+
 // Requester, anyone with a task on it (now or before), the active delegate
 // of someone with a pending task on it (D-057, D-062), a consultee
 // (EN-06), or a collaborator (v1.6.1). Kept equal to visibleToSql (visibility.ts).

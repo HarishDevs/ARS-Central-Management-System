@@ -85,10 +85,13 @@ describe("collaborators", () => {
     expect((await listCollaborators(id)).map((row) => row.userId)).toEqual([friend]);
   });
 
-  it("only the requester or IT adds; inactive people are skipped; at most 20", async () => {
+  // v1.96.0 (D-481, owner 30 Nov 2026): the request's approvers add too (was: refused);
+  // the full role matrix is in v196-approver-collaborators.int.test.ts.
+  it("only the requester, its approvers or IT adds; inactive people are skipped; at most 20", async () => {
     const id = await raise("Col limits");
     expect(await addCollaborators(id, [friend], person(other))).toMatchObject({ ok: false });
-    expect(await addCollaborators(id, [friend], person(approver))).toMatchObject({ ok: false });
+    expect(await addCollaborators(id, [friend], person(approver))).toMatchObject({ ok: true, added: [friend] });
+    await removeCollaborator(id, friend, person(approver));
     expect((await addCollaborators(id, [friend], admin)).ok).toBe(true);
     const leaver = await createUser({ name: "Col Leaver" });
     await getDbPool().query("UPDATE users SET active = FALSE WHERE id = ?", [leaver]);

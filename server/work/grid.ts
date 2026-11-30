@@ -243,6 +243,8 @@ export interface GridTask {
   myPosition?: number;
   canEdit: boolean; // may change its dates and fields here
   canComplete: boolean;
+  // v1.96.0 (D-483): may add / remove its collaborators from the cell (its assignee, its creator, project editors; the server decides).
+  canCollaborate?: boolean;
   approval?: { requestId: number; requestNo: string; workStep: boolean; linked?: boolean } | null; // v1.42.1: from an approval request
 }
 

@@ -4,14 +4,15 @@ import type { RowDataPacket } from "mysql2/promise";
 import { afterResponse } from "@/lib/http/after-response";
 import { getDbPool, type Queryable } from "@/lib/db/client";
 import { withTransaction } from "@/lib/db/transaction";
-import { appendEvents, findRequest, isParticipant } from "@/lib/db/repositories/approvals.repository";
+import { appendEvents, canViewRequest, findRequest, isOnApprovalChain, isParticipant, type RequestRecord } from "@/lib/db/repositories/approvals.repository";
 import { recordAudit } from "@/lib/db/repositories/audit.repository";
 import { insertOutbox } from "@/lib/db/repositories/outbox.repository";
 import { deliverOutbox, type Actor } from "@/server/approvals/service";
 import { requestLink } from "@/server/approvals/messages";
 import { appBaseUrl } from "@/lib/http/app-url";
 
-// Request collaborators (v1.6.1, D-127). The requester (or IT) adds anyone
+// Request collaborators (v1.6.1, D-127). The requester (or IT; since v1.96.0
+// also the request's approvers, D-481) adds anyone
 // active in the organisation to follow a request: they can see it, comment
 // and add files, and are told how it goes. They never approve: a
 // collaborator is not an approver, and adding one changes no step.
@@ -37,17 +38,33 @@ export async function listCollaborators(requestId: number, db: Queryable = getDb
   return rows.map((row) => ({ userId: row.user_id, name: row.name, loginId: row.login_id, addedByName: row.added_by_name, addedAt: row.added_at }));
 }
 
-// The requester and IT manage the list; anyone on the list can leave it.
+// Who manages the list (v1.96.0, D-481, owner 30 Nov 2026: "approvers ...
+// can also add or delete collaborators for approvals ... assigned to them"):
+// the requester, IT, and everyone on the request's approval chain (a step
+// held now or before, at any level and round, or decided as a delegate) plus
+// the active delegate today of someone with a pending step on it. Never on an
+// archived request (D-456); a binned one isn't found at all. Collaborators
+// who are none of these only leave. Managing the list never touches a step:
+// a collaborator is never an approver because of it (approval invariants).
+async function managesCollaborators(request: RequestRecord, actor: Actor): Promise<boolean> {
+  return request.requesterId === actor.id || isAdmin(actor) || (await isOnApprovalChain(request.id, actor.id));
+}
+
 export async function canManageCollaborators(requestId: number, actor: Actor): Promise<boolean> {
   const request = await findRequest(requestId);
-  return Boolean(request && (request.requesterId === actor.id || isAdmin(actor)) && !(await isArchived("REQUEST", requestId)));
+  return Boolean(request && (await managesCollaborators(request, actor)) && !(await isArchived("REQUEST", requestId)));
 }
+
+const NOT_ALLOWED = "Only the requester, the request's approvers and IT add or remove collaborators.";
+// Someone who can see the request is told why; anyone else gets "Not found." (no leak).
+const refusal = async (requestId: number, actor: Actor) => ((await canViewRequest(requestId, actor.id)) ? NOT_ALLOWED : "Not found.");
 
 type Outcome = { ok: true; added: number[]; skipped: string[] } | { ok: false; message: string };
 
 export async function addCollaborators(requestId: number, userIds: readonly number[], actor: Actor, options: { notify?: boolean } = {}): Promise<Outcome> {
   const request = await findRequest(requestId);
-  if (!request || !(request.requesterId === actor.id || isAdmin(actor))) return { ok: false, message: "Not found." };
+  if (!request) return { ok: false, message: "Not found." };
+  if (!(await managesCollaborators(request, actor))) return { ok: false, message: await refusal(requestId, actor) };
   if (await isArchived("REQUEST", requestId)) return { ok: false, message: ARCHIVED_MESSAGE }; // v1.94.0 (D-456)
   const wanted = [...new Set(userIds.filter((id) => Number.isInteger(id) && id > 0))].slice(0, MAX_COLLABORATORS);
   if (!wanted.length) return { ok: false, message: "Choose at least one person." };
@@ -111,8 +128,10 @@ export async function addCollaborators(requestId: number, userIds: readonly numb
 
 export async function removeCollaborator(requestId: number, userId: number, actor: Actor): Promise<{ ok: true } | { ok: false; message: string }> {
   const request = await findRequest(requestId);
-  const allowed = request && (request.requesterId === actor.id || isAdmin(actor) || (actor.id === userId && (await isParticipant(requestId, actor.id))));
-  if (!request || !allowed) return { ok: false, message: "Not found." };
+  if (!request) return { ok: false, message: "Not found." };
+  // Managers remove anyone on the list, whoever added them; anyone on the list may leave.
+  const allowed = (await managesCollaborators(request, actor)) || (actor.id === userId && (await isParticipant(requestId, actor.id)));
+  if (!allowed) return { ok: false, message: await refusal(requestId, actor) };
   if (await isArchived("REQUEST", requestId)) return { ok: false, message: ARCHIVED_MESSAGE }; // v1.94.0 (D-456)
   return withTransaction(async (connection) => {
     const [result] = await connection.query<import("mysql2/promise").ResultSetHeader>(

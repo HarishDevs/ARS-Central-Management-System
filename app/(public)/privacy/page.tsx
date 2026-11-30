@@ -31,7 +31,7 @@ export const metadata: Metadata = {
 // v1.81.0 (D-408): full encrypted backups with every file and the server keys, restore and moves (Super Admin).
 // v1.82.0 (D-409): moves app to app with pairing codes, S3, links and database to database.
 // v1.89.0 (D-421): the sidebar's two small cookies (ars_sidebar, the person's fold choice; ars_vw, the window's width class) are named.
-const PRIVACY_EFFECTIVE = "27 November 2026";
+const PRIVACY_EFFECTIVE = "30 November 2026";
 
 export default function PrivacyPage() {
   return (
@@ -158,7 +158,7 @@ export default function PrivacyPage() {
         <h2>How information is shared</h2>
         <p>We do not sell personal information. Information is shared only:</p>
         <ul>
-          <li>inside ARS, with the colleagues a record involves (for example the approvers of a request, the people an FYI step tells, and the people given a task from it, who may read that request), as the app&apos;s access rules allow;</li>
+          <li>inside ARS, with the colleagues a record involves (for example the approvers of a request, the people an FYI step tells, and the people given a task from it, who may read that request; and the collaborators added to follow a request by its requester, its approvers or IT, or to a task by its assignee, creator or the others allowed, who then see it), as the app&apos;s access rules allow;</li>
           <li>
             with service providers that run parts of the app for us, under their terms: GoDaddy (hosting), Cloudflare (network and security), Google Firebase (Google sign-in), GoDaddy and Resend (email: sent from our GoDaddy-hosted mailbox, or through Resend),
             CEOITBox (WhatsApp messages), the browsers&apos; push services (to deliver phone and desktop notifications, encrypted), the AI providers above (for the AI Assistant only), Salesforce

@@ -101,6 +101,8 @@ export const TOUR_STEPS: readonly TourStep[] = [
       // v1.91.1 (D-435): the link on Waiting for me is gone; Sent back for changes is its own menu item.
       "What you send back for changes is on My Approvals → Sent back for changes until the requester resubmits it.",
       "A To do badge means a step to do rather than decide (for example raise a PO): open it and Mark as done.",
+      // v1.96.0 (D-481): approvers manage a request's collaborators too.
+      "As an approver (now, or after you decided) you can add and remove collaborators in the request's Collaborators card; it never changes who approves.",
     ],
     path: "/users/queue",
     // v1.91.1 (D-435): this page has no visible title bar; the step points at the list.
