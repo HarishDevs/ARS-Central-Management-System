@@ -307,6 +307,8 @@ export interface WorkTaskItem {
   likes: number;
   blockedBy: number; // open blockers
   isPeriodic: boolean; // D-219: repeats (or belongs to a repeating series)
+  delegatedByName?: string | null; // v1.97.0 (D-491): "Delegated by X"
+  delegationKind?: "SUBTASK" | "HANDOVER" | null;
   createdAt: Date; // D-220
   updatedAt?: Date; // v1.61.0 (D-367): the Modified sort
   followers: { id: number; name: string }[]; // D-220: collaborators
@@ -326,7 +328,7 @@ export interface WorkTaskItem {
 // FS and FF while the predecessor is open; SS until it has started; SF never.
 export const BLOCKING_LINK = "((dp.dep_type IN ('FS', 'FF') AND bt.status IN ('OPEN', 'IN_PROGRESS', 'BLOCKED')) OR (dp.dep_type = 'SS' AND bt.status IN ('OPEN', 'BLOCKED')))";
 const ITEM_SELECT = `SELECT t.id, t.task_no, t.title, t.status, t.priority, t.assignee_id, a.name AS assignee_name, a.login_id AS assignee_code, (SELECT dd.name FROM departments dd WHERE dd.id = a.department_id) AS assignee_department, t.created_by, c.name AS created_by_name, c.login_id AS created_by_code, t.due_at, t.starts_on,
-    t.completed_at, t.created_at, t.updated_at, t.is_milestone, t.parent_task_id, t.assigned_at, LEFT(t.description, 160) AS summary, t.related_request_id, (SELECT rq.request_no FROM approval_requests rq WHERE rq.id = t.related_request_id) AS related_request_no, JSON_CONTAINS_PATH(t.form_data_json, 'one', '$.__approvalWork') AS from_approval, JSON_CONTAINS_PATH(t.form_data_json, 'one', '$.__approvalLink') AS linked_work, (t.recurrence_json IS NOT NULL OR t.series_id IS NOT NULL) AS is_periodic,
+    t.completed_at, t.created_at, t.updated_at, t.is_milestone, t.parent_task_id, t.assigned_at, LEFT(t.description, 160) AS summary, t.related_request_id, (SELECT rq.request_no FROM approval_requests rq WHERE rq.id = t.related_request_id) AS related_request_no, JSON_CONTAINS_PATH(t.form_data_json, 'one', '$.__approvalWork') AS from_approval, JSON_CONTAINS_PATH(t.form_data_json, 'one', '$.__approvalLink') AS linked_work, (t.recurrence_json IS NOT NULL OR t.series_id IS NOT NULL) AS is_periodic, t.delegation_kind, (SELECT dg.name FROM users dg WHERE dg.id = t.delegated_by) AS delegated_by_name,
     (SELECT COUNT(*) FROM tasks s WHERE s.parent_task_id = t.id AND s.deleted_at IS NULL) AS subtasks,
     (SELECT COUNT(*) FROM tasks s WHERE s.parent_task_id = t.id AND s.deleted_at IS NULL AND s.status IN ('OPEN', 'IN_PROGRESS', 'BLOCKED')) AS subtasks_open,
     (SELECT COUNT(*) FROM task_comments cm WHERE cm.task_id = t.id AND cm.deleted_at IS NULL) AS comments,
@@ -394,6 +396,8 @@ async function decorate(rows: Row[], db: Queryable): Promise<WorkTaskItem[]> {
     approval: row.related_request_id && row.related_request_no ? { requestId: num(row.related_request_id), requestNo: String(row.related_request_no), workStep: Number(row.from_approval) === 1, linked: Number(row.linked_work) === 1 } : null,
     blockedBy: num(row.blocked_by),
     isPeriodic: Boolean(row.is_periodic),
+    delegatedByName: row.delegated_by_name ? String(row.delegated_by_name) : null,
+    delegationKind: row.delegation_kind === "SUBTASK" || row.delegation_kind === "HANDOVER" ? row.delegation_kind : null,
     createdAt: row.created_at as Date,
     updatedAt: (row.updated_at as Date | undefined) ?? undefined,
     followers: followers.get(num(row.id)) ?? [],

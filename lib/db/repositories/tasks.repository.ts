@@ -51,6 +51,10 @@ export interface TaskRecord {
   binned?: boolean;
   archivedAt?: Date | null;
   onBehalfByName?: string | null;
+  // v1.97.0 (D-491..D-493): made by a delegation (one subtask each) or handed over by its assignee.
+  delegatedBy?: number | null;
+  delegatedByName?: string | null;
+  delegationKind?: "SUBTASK" | "HANDOVER" | null;
 }
 
 type TaskRow = RowDataPacket & {
@@ -93,6 +97,9 @@ type TaskRow = RowDataPacket & {
   in_bin?: number | null;
   archived_at?: Date | null;
   on_behalf_by_name?: string | null;
+  delegated_by?: number | null;
+  delegated_by_name?: string | null;
+  delegation_kind?: "SUBTASK" | "HANDOVER" | null;
 };
 
 const dateOnly = (value: string | Date | null) => (value === null ? null : typeof value === "string" ? value.slice(0, 10) : value.toISOString().slice(0, 10));
@@ -137,13 +144,17 @@ const toTask = (row: TaskRow): TaskRecord => ({
   binned: Boolean(row.in_bin),
   archivedAt: row.archived_at ?? null,
   onBehalfByName: row.on_behalf_by_name ?? null,
+  delegatedBy: row.delegated_by ?? null,
+  delegatedByName: row.delegated_by_name ?? null,
+  delegationKind: row.delegation_kind ?? null,
 });
 
 export const TASK_SELECT = `SELECT t.*, v.type_id, mt.name AS type_name, c.name AS created_by_name, a.name AS assignee_name, a.reporting_manager_id AS assignee_manager_id,
     (SELECT dd.name FROM departments dd WHERE dd.id = a.department_id) AS assignee_department, (SELECT dc.name FROM departments dc WHERE dc.id = c.department_id) AS created_by_department,
     ab.name AS assigned_by_name, cb.name AS completed_by_name, r.request_no AS related_request_no,
     EXISTS (SELECT 1 FROM superadmin_bin sb WHERE sb.active_key = CONCAT('TASK:', t.id)) AS in_bin,
-    (SELECT ob.name FROM users ob WHERE ob.id = t.created_on_behalf_by) AS on_behalf_by_name
+    (SELECT ob.name FROM users ob WHERE ob.id = t.created_on_behalf_by) AS on_behalf_by_name,
+    (SELECT dg.name FROM users dg WHERE dg.id = t.delegated_by) AS delegated_by_name
   FROM tasks t
   JOIN module_type_versions v ON v.id = t.type_version_id
   JOIN module_types mt ON mt.id = v.type_id

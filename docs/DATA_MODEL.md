@@ -1234,3 +1234,11 @@ Settings: `features.pm_automations` (ON / OFF / IT_ONLY, default OFF), `tasks.au
 | `tickets` + `deleted_at`, `deleted_by` → users, index `idx_tickets_deleted` | | In the Super Admin bin (every ticket query leaves it out). |
 
 New events (append-only, on the item's own timeline): `approval_events` `SUPER_ADMIN_OVERRIDE` (action, reason, summary, before / after, people told) and `CREATED_ON_BEHALF`; `task_events` `SUPER_ADMIN_OVERRIDE`, `CREATED_ON_BEHALF`, `ARCHIVED`, `UNARCHIVED` (binning uses `DELETED` / `RESTORED` with `payload.bin`); `ticket_events` the same plus `BINNED`, `RESTORED`. Audit actions: `SUPERADMIN_ARCHIVED`, `SUPERADMIN_UNARCHIVED`, `SUPERADMIN_BINNED`, `SUPERADMIN_RESTORED`, `SUPERADMIN_PURGED`, `REQUEST_SUPER_ADMIN_OVERRIDE`, `TASK_SUPER_ADMIN_OVERRIDE`, `TICKET_SUPER_ADMIN_OVERRIDE`, `REQUEST_CREATED_ON_BEHALF`, `TASK_CREATED_ON_BEHALF`, `TICKET_CREATED_ON_BEHALF`. Triggers (optional): `trg_approval_events_no_delete`, `trg_request_comments_no_delete`, `trg_comment_versions_no_delete` allow a delete only for an item 30+ days in the bin; `audit_logs` stays strictly append-only.
+
+## Delegating a task (v1.97.0, D-491..D-500; migration 202611301000_task_delegation.sql)
+
+| Table / columns | Key columns | Notes |
+|---|---|---|
+| `tasks` + `delegated_by` → users, `delegation_kind` ENUM('SUBTASK','HANDOVER'), `delegated_at` (UTC) | | NULL = not delegated. SUBTASK: a subtask made by Delegate → one subtask each (`delegated_by` = the delegator, also its `created_by`). HANDOVER: the task's assignee handed it over (`delegated_by` = the previous assignee, who is added to `task_followers`). Shown as "Delegated by X". |
+
+Events (append-only): `task_events` `DELEGATED` on the parent (payload: mode, to, subtaskIds, key) and, for a hand-over, `REASSIGN` with payload `delegated: true` and the one-time `key`. Audit: `TASK_DELEGATED`. A subtask's `submission_key` is derived from the delegation key and the person (a repeat makes nothing new). The next occurrence of a repeating task skips `SUBTASK` children and goes back to `delegated_by` after a HANDOVER (D-497).

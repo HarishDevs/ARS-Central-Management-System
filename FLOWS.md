@@ -3157,3 +3157,26 @@ flowchart TD
   A -- yes --> ARCH[Refused: archived, read-only]
   A -- no --> DO[Add up to 20 / remove anyone; event + audit; added person told; no step touched]
 ```
+## F-TASK-DELEGATE: The assignee splits or delegates a task (v1.97.0, D-491..D-500)
+Owner (30 Nov 2026): "if a task is assigned to a person that assignee should be able to create subtask against that task and assign to others and the assignee can delegate the task to single or multiple people". Server: `server/work/delegation.ts` (rules `delegation-rules.ts`); subtask rights `mayAddSubtask` in `server/work/service.ts`.
+```mermaid
+flowchart TD
+  A[Task assigned to me, open, not archived] --> S[Add subtask: give it to anyone I could give a task to]
+  A --> D[Delegate: pick 1..20 people, due date each, note]
+  D --> M{How}
+  M -- One subtask each --> L[Lock the task row; same key again? answer as before]
+  L --> C1{Each person: active, not break-glass, not me, assignable by me, no open delegated subtask here}
+  C1 -- anyone fails --> R[Refuse, naming each person and reason; nothing made]
+  C1 -- all pass --> SUB[One General subtask per person: same title, description, priority; own due date; created by me; Delegated by me]
+  SUB --> E1[DELEGATED event on the task, CREATED on each subtask, audit TASK_DELEGATED, Task for you to each, creator told]
+  E1 --> K[I keep the task; its Subtasks card shows progress; I complete it when they are done]
+  M -- Hand it over, one person --> H{Type allows hand-over; not a request work step or ticket task}
+  H -- no --> R2[Refuse with the reason]
+  H -- yes --> HO[Assignee = that person; assigned_by kept when the assignee hands over; Delegated by me]
+  HO --> F[I stay as a collaborator: see, comment, told how it goes; creator keeps all rights]
+  F --> E2[REASSIGN event marked delegated: Delegated by X to Y; audit; Task for you; creator told]
+  K --> REP{Repeating task completed}
+  F --> REP
+  REP --> N[Next occurrence: delegated subtasks not copied; a handed-over task goes back to the delegator]
+```
+- The creator, project editors and IT may delegate as subtasks; they hand over only where they may reassign (then it is a reassignment, assigned_by = them). Followers, commenters, managers who are none of these: refused. A task 5 levels deep: subtasks refused (hand it over instead).

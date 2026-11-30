@@ -1,5 +1,14 @@
 # Release notes
 
+## v1.97.0 (30 Nov 2026): subtasks and Delegate for the person a task is given to
+The owner's request (30 Nov 2026): "if a task is assigned to a person that assignee should be able to create subtask against that task and assign to others and the assignee can delegate the task to single or multiple people", with the owner's answers: delegating to several people = **one subtask per person**; after a full hand-over the previous assignee **stays as a collaborator** (D-491..D-500). **One small migration (three new columns on tasks), no new setting.**
+
+- **The assignee adds subtasks.** Whoever a task is assigned to (ad hoc tasks too) can **Add subtask** under it, give the subtasks to others (the usual rules for who can be given a task), and reorder and manage the subtasks they made.
+- **Delegate.** On a task's Subtasks card: choose up to 20 people, a due date for each (the task's by default) and a note. **One subtask each** makes a subtask per person, marked *Delegated*; you keep the task and complete it when they are done. **Hand it over** (one person) makes the task theirs, shows *Delegated by* you, and keeps you on it as a collaborator. Everyone concerned is told; the activity and the audit log record it. Inactive people and the break-glass account are refused with the reason; a double click never delegates twice.
+- **Repeating tasks:** a delegation is for this time only; the next task comes back to the person who delegated, without the delegated subtasks.
+
+**Owner steps:** GoDaddy → **Update Preview** (the migration `202611301000_task_delegation.sql` runs on start: three nullable columns on `tasks`; no trigger), check the preview (open a task assigned to you → Subtasks → **Delegate** → pick two people → *Make 2 subtasks*; each shows *Delegated*), then **Publish to Live**.
+
 ## v1.96.0 (30 Nov 2026): approvers and assignees manage collaborators
 The owner's request (30 Nov 2026): "approvers, assignee can also add or delete colaborators for approvals or tasks assigned to them" (D-481..D-485). **No migration, no new setting, no new data collected** (who added or removed a collaborator was already recorded).
 

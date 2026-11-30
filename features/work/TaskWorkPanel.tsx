@@ -16,6 +16,7 @@ import { FieldGlyph, FieldValueEditor } from "@/features/work/FieldControls";
 import type { FieldCell } from "@/server/work/custom-fields";
 import type { Recurrence } from "@/server/work/more-rules";
 import { DependencyEditor, type DependencyView } from "@/features/work/DependencyEditor";
+import { DelegateButton } from "@/features/work/DelegateDialog";
 
 // D-215: what Task & Project Management adds to the task page: its projects
 // (and section in each), subtasks, what it waits for, tags, followers,
@@ -38,7 +39,7 @@ export interface PanelData {
   parent: { id: number; taskNo: string; title: string } | null;
   links: { projectId: number; projectName: string; color: string; sectionId: number; sections: { id: number; name: string }[] }[];
   projectChoices: { id: number; name: string }[];
-  subtasks: { id: number; title: string; status: string; assigneeName: string; dueAt: string | null; subtasks: number }[];
+  subtasks: { id: number; title: string; status: string; assigneeName: string; dueAt: string | null; subtasks: number; delegatedByName?: string | null }[];
   blockedBy: DependencyView[];
   blocking: DependencyView[];
   tags: { id: number; name: string }[];
@@ -58,6 +59,11 @@ export interface PanelData {
   assigneeName?: string;
   canRepeat?: boolean;
   privacy?: { projectId: number; privacy: string; canManage: boolean }[];
+  // v1.97.0 (D-491..D-495): the assignee adds and orders subtasks; Delegate (one subtask each / hand over).
+  canSubtask?: boolean;
+  canReorder?: boolean;
+  delegate?: { subtasks: boolean; handover: boolean };
+  dueDay?: string;
 }
 
 const OPEN = ["OPEN", "IN_PROGRESS", "BLOCKED"];
@@ -71,6 +77,8 @@ export function TaskWorkPanel({ data }: { data: PanelData }) {
   const [parentRef, setParentRef] = useState("");
   const newSubtask = () => openCreateTask({ parentId: data.taskId, parentLabel: `${data.taskNo} ${data.title}` });
   const liked = data.likes.some((person) => person.id === data.meId);
+  const canSubtask = data.canSubtask ?? data.canProgress;
+  const canReorder = data.canReorder ?? data.canEdit;
 
   if (data.deleted)
     return (
@@ -183,10 +191,22 @@ export function TaskWorkPanel({ data }: { data: PanelData }) {
             Subtasks {data.subtasks.length > 0 && <span className="font-normal text-ink-muted">({data.subtasks.filter((item) => item.status === "COMPLETED").length}/{data.subtasks.length} done)</span>}
           </h2>
           {/* v1.59.5 (owner): "Add subtask" opens the same Create task dialog, under this task. */}
-          {data.canProgress && data.open && (
+          {canSubtask && data.open && (
             <button type="button" className="btn-secondary btn-compact inline-flex items-center gap-1" data-testid="add-subtask" onClick={newSubtask}>
               <Plus aria-hidden="true" className="h-4 w-4" /> Add subtask
             </button>
+          )}
+          {data.open && data.delegate && (data.delegate.subtasks || data.delegate.handover) && (
+            <DelegateButton
+              taskId={data.taskId}
+              title={data.title}
+              dueDay={data.dueDay ?? ""}
+              people={data.people}
+              meId={data.meId}
+              assigneeId={data.assigneeId ?? 0}
+              canSubtasks={data.delegate.subtasks}
+              canHandOver={data.delegate.handover}
+            />
           )}
         </div>
         <ul className="divide-y divide-line" data-testid="subtasks">
@@ -200,8 +220,13 @@ export function TaskWorkPanel({ data }: { data: PanelData }) {
                   {task.subtasks > 0 && <span className="ml-1 text-caption text-ink-muted">({task.subtasks} subtasks)</span>}
                 </Link>
                 <span className="text-caption text-ink-muted">{task.assigneeName}</span>
+                {task.delegatedByName && (
+                  <span className="rounded-full bg-info-50 px-2 py-0.5 text-caption text-info-600" title={`Delegated by ${task.delegatedByName}`} data-testid="subtask-delegated">
+                    Delegated
+                  </span>
+                )}
                 {due && <span className={`text-caption ${TONE_TEXT[due.tone]}`}>{due.text}</span>}
-                {data.canEdit && (
+                {canReorder && (
                   <span className="flex">
                     <button type="button" aria-label={`Move ${task.title} up`} disabled={index === 0} onClick={() => void call(() => subtaskOrderAction(task.id, data.subtasks[index - 1]!.id, null), { success: false })} className="rounded p-1 text-ink-faint hover:text-ink disabled:opacity-30">
                       <ArrowUp aria-hidden="true" className="h-3.5 w-3.5" />
@@ -215,7 +240,7 @@ export function TaskWorkPanel({ data }: { data: PanelData }) {
             );
           })}
         </ul>
-        {data.canProgress && data.open && <AddTask parentId={data.taskId} placeholder="Add a subtask… (Enter to add; paste several lines for several)" onPlus={newSubtask} plusLabel="Open the full subtask form" />}
+        {canSubtask && data.open && <AddTask parentId={data.taskId} placeholder="Add a subtask… (Enter to add; paste several lines for several)" onPlus={newSubtask} plusLabel="Open the full subtask form" />}
         {data.canEdit && (
           <div className="flex flex-wrap items-end gap-2 border-t border-line pt-3">
             {data.parent ? (

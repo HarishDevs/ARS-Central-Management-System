@@ -945,3 +945,14 @@ Each file has its rollback SQL at the top. No new environment variable, cron job
 1. Sign in as the Super Admin → the sidebar has **Control** → **Control panel** and **Deleted items**.
 2. Control panel → search a request number → open it: Modify, Archive / Un-archive, Move to Deleted items are there; an IT admin opening `/superadmin/control` gets the 404.
 3. Deleted items lists the requests deleted earlier from Danger zone (each with its days until Delete permanently).
+
+## Part Z: v1.97.0 (subtasks and Delegate for a task's assignee)
+
+### Z1. Migration (runs by itself on start; additive)
+- `202611301000_task_delegation.sql` (D-491..D-500): three nullable columns on `tasks` (`delegated_by` with a foreign key to `users`, `delegation_kind`, `delegated_at`). No trigger, no data change; the v1.96 code ignores them. Its recovery SQL is at the top of the file.
+- No new environment variable, cron job or provider setting.
+
+### Z2. After deploying v1.97.0
+1. Open a task assigned to you by someone else → Subtasks shows **Add subtask** and **Delegate**.
+2. Delegate → one subtask each → two people → **Make 2 subtasks**: both appear, marked **Delegated**; each person gets *Task for you*.
+3. On another task: Delegate → **Hand it over** → one person: the task shows **Delegated by** you, and you still open it as a collaborator.

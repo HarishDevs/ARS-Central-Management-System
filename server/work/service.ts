@@ -364,7 +364,8 @@ export async function quickAddTask(input: QuickTaskInput, actor: TaskActor): Pro
     if (!parent || parent.deletedAt) return fail(NOT_FOUND);
     const rights = await rightsOn(parent, viewer);
     // D-222: subtasks of an ad hoc task are its creator's to add.
-    if (!(rights.adhoc ? rights.details : rights.edit || parent.assigneeId === actor.id)) return fail("You can't add subtasks to this task.");
+    // v1.97.0 (D-491, owner): and its assignee's, on any task assigned to them (ad hoc or not).
+    if (!mayAddSubtask(parent, rights, actor.id, true)) return fail("You can't add subtasks to this task.");
     if (parent.depth + 1 > 5) return fail("Subtasks go at most 5 levels deep.");
   }
   const assigneeId = input.assigneeId ?? actor.id;
@@ -427,6 +428,19 @@ export async function quickAddTask(input: QuickTaskInput, actor: TaskActor): Pro
   });
   await send(outcome.outbox);
   return { ok: true, value: { id: outcome.id, taskNo: outcome.taskNo } };
+}
+
+// v1.97.0 (D-491, owner 30 Nov 2026: "if a task is assigned to a person that
+// assignee should be able to create subtask against that task and assign to
+// others"): who adds, nests and reorders subtasks under a task: its creator,
+// project editors and IT (rights.edit; an ad hoc task: its creator, D-222)
+// and, on any task, its assignee. An archived task takes none (D-456).
+// `adhocCreatorOnly`: adding a new subtask keeps D-222's narrower ad hoc rule
+// for everyone but the assignee; nesting and reordering keep rights.edit, as before.
+export function mayAddSubtask(parent: Pick<TaskRecord, "assigneeId" | "archivedAt">, rights: { edit: boolean; details: boolean; adhoc: boolean; commenter?: boolean }, actorId: number, adhocCreatorOnly = false): boolean {
+  if (parent.archivedAt || rights.commenter) return false;
+  if (parent.assigneeId === actorId) return true;
+  return adhocCreatorOnly && rights.adhoc ? rights.details : rights.edit;
 }
 
 // Load a task with the person's rights (null: not visible, so "not found").
@@ -629,7 +643,7 @@ export async function setParent(taskId: number, parentId: number | null, actor: 
   if (parentId !== null) {
     const parent = await taskFor(parentId, actor);
     if (!parent) return fail("Choose a task you can see.");
-    if (!parent.rights.edit) return fail("You can't add subtasks to that task.");
+    if (!mayAddSubtask(parent.task, parent.rights, actor.id)) return fail("You can't add subtasks to that task.");
     if (workMirrorLink(parent.task.formData)) return fail(mirrorRefusal(parent.task.relatedRequestNo));
     const chain = (await repo.ancestors(parentId)).map((item) => item.id);
     const below = await repo.descendants(taskId);
@@ -654,7 +668,7 @@ export async function moveSubtask(taskId: number, beforeId: number | null, after
   const loaded = await taskFor(taskId, actor);
   if (!loaded?.task.parentTaskId) return fail(NOT_FOUND);
   const parent = await taskFor(loaded.task.parentTaskId, actor);
-  if (!parent?.rights.edit) return fail("You can't reorder these subtasks.");
+  if (!parent || !mayAddSubtask(parent.task, parent.rights, actor.id)) return fail("You can't reorder these subtasks.");
   const siblings = (await repo.listSubtasks(parent.task.id)).filter((item) => item.id !== taskId);
   const at = afterId !== null ? siblings.findIndex((item) => item.id === afterId) + 1 : beforeId !== null ? siblings.findIndex((item) => item.id === beforeId) : siblings.length;
   const index = at < 0 ? siblings.length : at;

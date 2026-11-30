@@ -140,4 +140,9 @@ describe("onboarding tour steps", () => {
     expect(points).toContain("add and remove collaborators");
     expect(points).toContain("never changes who approves");
   });
+
+  it("the new-task step mentions subtasks by the assignee and Delegate (v1.97.0, D-491..D-493)", () => {
+    const points = TOUR_STEPS.find((step) => step.id === "new-task")?.points.join(" ") ?? "";
+    for (const words of ["Add subtask", "Delegate", "one subtask each", "hand it over", "collaborator"]) expect(points).toContain(words);
+  });
 });

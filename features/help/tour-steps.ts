@@ -150,6 +150,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
       "In the description, type / for the menu, @ to mention someone (they follow the task), or paste a screenshot to attach it.",
       "The date picker sets the start and due dates, the time and a repeat (for anyone); the toolbar adds files, emoji and collaborators. They're told straight away.",
       "Create task ▾ has Create and add another, which keeps the window open for the next task. A task's ⋯ makes a follow-up task or a duplicate.",
+      "A task given to you is yours to split: Add subtask and give the parts to others, or Delegate it to one or several people (one subtask each, or hand it over to one person; you stay as a collaborator).",
     ],
     path: "/users/work/my-tasks",
     target: '[data-testid="create-menu"]',

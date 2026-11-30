@@ -87,7 +87,10 @@ export async function createNextOccurrence(taskId: number, actor: { id: number; 
     const shift = dueDay ? daysBetween(dueDay, next) : 0;
     const dueAt = task.dueAt ? new Date(task.dueAt.getTime() + shift * 86_400_000) : new Date(`${next}T23:59:00+05:30`);
     const seriesId = rows[0]?.series_id ? Number(rows[0].series_id) : task.id;
-    const newId = await cloneTask(task, { parentId: task.parentTaskId, rootId: task.rootTaskId, depth: task.depth, dueAt, shiftDays: shift, recurrence: JSON.stringify(occurrence.rule), seriesId, withProjects: true, keepCreator: true }, actor.id, connection);
+    // v1.97.0 (D-497): a delegation is for this occurrence only: a task its assignee
+    // handed over comes back to them next time (while they are active).
+    const backTo = task.delegationKind === "HANDOVER" && task.delegatedBy ? await connection.query<RowDataPacket[]>("SELECT id FROM users WHERE id = ? AND active = TRUE", [task.delegatedBy]).then(([found]) => (found[0] ? Number(found[0].id) : null)) : null;
+    const newId = await cloneTask(task, { parentId: task.parentTaskId, rootId: task.rootTaskId, depth: task.depth, dueAt, shiftDays: shift, recurrence: JSON.stringify(occurrence.rule), seriesId, withProjects: true, keepCreator: true, assigneeId: backTo ?? undefined }, actor.id, connection);
     await connection.query("UPDATE tasks SET recurrence_json = NULL, series_id = ? WHERE id = ?", [seriesId, task.id]);
     const created = (await findTask(newId, connection))!;
     // v1.76.0 (D-401, BR-MYT-023): the next one stays in the person's own section.
@@ -163,13 +166,13 @@ export async function undoNextOccurrence(task: Pick<TaskRecord, "id" | "taskNo">
 // priority, assignee, form values, tags, followers, (optionally) projects.
 async function cloneTask(
   source: TaskRecord,
-  place: { parentId: number | null; rootId: number | null; depth: number; dueAt: Date | null; shiftDays: number; recurrence: unknown; seriesId: number | null; withProjects: boolean; keepCreator?: boolean },
+  place: { parentId: number | null; rootId: number | null; depth: number; dueAt: Date | null; shiftDays: number; recurrence: unknown; seriesId: number | null; withProjects: boolean; keepCreator?: boolean; assigneeId?: number },
   actorId: number,
   db: Queryable,
 ): Promise<number> {
   const taskNo = await nextRequestNumber("TSK", db);
   const id = await insertTask(
-    { taskNo, typeVersionId: source.typeVersionId, title: source.title, description: source.description, priority: source.priority, createdBy: place.keepCreator ? source.createdBy : actorId, assigneeId: source.assigneeId, dueAt: place.dueAt, startsOn: source.startsOn ? shiftDay(source.startsOn, place.shiftDays) : null, formData: withoutMirrorLink(source.formData), relatedRequestId: workMirrorLink(source.formData) ? null : source.relatedRequestId, submissionKey: null },
+    { taskNo, typeVersionId: source.typeVersionId, title: source.title, description: source.description, priority: source.priority, createdBy: place.keepCreator ? source.createdBy : actorId, assigneeId: place.assigneeId ?? source.assigneeId, dueAt: place.dueAt, startsOn: source.startsOn ? shiftDay(source.startsOn, place.shiftDays) : null, formData: withoutMirrorLink(source.formData), relatedRequestId: workMirrorLink(source.formData) ? null : source.relatedRequestId, submissionKey: null },
     db,
   );
   const position = place.parentId === null ? 0 : positionBetween(await repo.lastSubtaskPosition(place.parentId, db), null);
@@ -194,7 +197,8 @@ async function cloneTask(
   );
   for (const child of await repo.listSubtasks(source.id, db)) {
     const full = await findTask(child.id, db);
-    if (!full || full.status === "CANCELLED") continue;
+    // v1.97.0 (D-497): delegated subtasks belong to this occurrence only.
+    if (!full || full.status === "CANCELLED" || full.delegationKind === "SUBTASK") continue;
     const dueAt = full.dueAt ? new Date(full.dueAt.getTime() + place.shiftDays * 86_400_000) : null;
     await cloneTask(full, { parentId: id, rootId: place.rootId ?? id, depth: place.depth + 1, dueAt, shiftDays: place.shiftDays, recurrence: null, seriesId: null, withProjects: false }, actorId, db);
   }

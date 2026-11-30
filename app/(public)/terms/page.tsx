@@ -65,6 +65,7 @@ export default function TermsPage() {
             into another only after checking its name, because everything in it is replaced. Never load data with the hosting provider&apos;s database import tool, which deletes every table first.
           </li>
           <li>Tasks, projects, comments, mentions and notices are work records: keep them to work, and mention or add people only where they need to know.</li>
+          <li>Delegating a task (v1.97.0): delegate only to people who are to do the work. With one subtask each you keep the task and remain responsible for completing it; a task you hand over becomes the new assignee&apos;s, and you stay on it as a collaborator.</li>
           <li>Deleting a task or project is undone with Undo or restored from Deleted within 30 days. After 30 days it is removed for good and can&apos;t be brought back, so restore anything you still need in time.</li>
           <li>Reactions on comments are seen by everyone who can see the comment: use them as you would any work message. Your stars and sidebar order are yours alone.</li>
           <li>A project&apos;s tabs and saved views are shared with everyone in the project. Only its owners and editors add, rename, reorder, remove or save them; change them with care.</li>

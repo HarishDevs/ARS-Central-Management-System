@@ -88,6 +88,8 @@ export const TASK_EVENT_TEXT: Record<string, string> = {
   SUPER_ADMIN_OVERRIDE: "Changed by Super Admin",
   ARCHIVED: "Archived by Super Admin (read-only)",
   UNARCHIVED: "Un-archived by Super Admin",
+  // v1.97.0 (D-491..D-493): delegated as one subtask each (a hand-over is a REASSIGN marked delegated).
+  DELEGATED: "Delegated",
 };
 
 // v1.9.0 (D-143): one task. Only its creator, assigner, assignee, the
@@ -153,7 +155,9 @@ export async function TaskDetail({ taskId, user, query, popup }: { taskId: numbe
     when: event.createdAt,
     who: event.actorName,
     what:
-      event.eventType === "REASSIGN" && event.payload
+      event.eventType === "REASSIGN" && event.payload?.delegated
+        ? `Delegated from ${names.get(Number(event.payload.from)) ?? "someone"} to ${names.get(Number(event.payload.to)) ?? "someone"} (handed over)`
+        : event.eventType === "REASSIGN" && event.payload
         ? `Reassigned from ${names.get(Number(event.payload.from)) ?? "someone"} to ${names.get(Number(event.payload.to)) ?? "someone"}`
         : (TASK_EVENT_TEXT[event.eventType] ?? event.eventType),
     // D-215: mentions read as @Name.
@@ -244,6 +248,7 @@ export async function TaskDetail({ taskId, user, query, popup }: { taskId: numbe
             {task.deletedAt && <Badge tone="danger">Deleted</Badge>}
             {task.archivedAt && <Badge tone="neutral">Archived (read-only)</Badge>}
             {task.onBehalfByName && <Badge tone="info">Created by Super Admin on behalf of {task.createdByName}</Badge>}
+            {task.delegatedByName && <Badge tone="info">Delegated by {task.delegatedByName}</Badge>}
             {commenter && <CommenterBadge module="Tasks" />}
           </div>
           {/* v1.72.2 (D-394): each fact is dt + dd directly (axe definition-list); the picture is a dd placed first. */}
@@ -315,6 +320,7 @@ export async function TaskDetail({ taskId, user, query, popup }: { taskId: numbe
             {task.deletedAt && <Badge tone="danger">Deleted</Badge>}
             {task.archivedAt && <Badge tone="neutral">Archived (read-only)</Badge>}
             {task.onBehalfByName && <Badge tone="info">Created by Super Admin on behalf of {task.createdByName}</Badge>}
+            {task.delegatedByName && <Badge tone="info">Delegated by {task.delegatedByName}</Badge>}
             {commenter && <CommenterBadge module="Tasks" />}
           </div>
         </header>
@@ -336,6 +342,7 @@ export async function TaskDetail({ taskId, user, query, popup }: { taskId: numbe
             {task.deletedAt && <Badge tone="danger">Deleted</Badge>}
             {task.archivedAt && <Badge tone="neutral">Archived (read-only)</Badge>}
             {task.onBehalfByName && <Badge tone="info">Created by Super Admin on behalf of {task.createdByName}</Badge>}
+            {task.delegatedByName && <Badge tone="info">Delegated by {task.delegatedByName}</Badge>}
             {commenter && <CommenterBadge module="Tasks" />}
           </>
         }
@@ -379,6 +386,7 @@ export async function TaskDetail({ taskId, user, query, popup }: { taskId: numbe
               <Fact label="Assigned to" value={task.assigneeName} />
               {sectionChoice && <MySectionPicker taskId={task.id} sections={sectionChoice.sections} current={sectionChoice.current} />}
               <Fact label="Assigned by" value={task.assignedByName} />
+              {task.delegatedByName && <Fact label="Delegated by" value={`${task.delegatedByName}${task.delegationKind === "HANDOVER" ? " (handed over)" : " (one subtask each)"}`} />}
               <Fact label="Created by" value={`${task.createdByName}, ${indiaDateTimeText(task.createdAt)}`} />
               <Fact label="Due" value={task.dueAt ? indiaDateTimeText(task.dueAt) : "No due date"} />
               {task.startsOn && <Fact label="Start on" value={task.startsOn} />}
