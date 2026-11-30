@@ -1,5 +1,10 @@
 # Release notes
 
+## v1.97.1 (30 Nov 2026): the Delegate window without a second "Discard draft?" box
+CI on the v1.97.0 release commit (run 46360840018: lint / typecheck / unit / build and integration green; end-to-end 544 passed, 1 failed) caught a real fault from v1.97.0: the Delegate window asked "Discard draft?" when closed by accident, and that hidden question sat in the task pane beside the comment box's own, so the pane had two of them and the comment box's check (v1860 "Escape with an unsent comment asks first") could not tell them apart. The Delegate window no longer asks (it holds only a few choices); the comment box asks as before. **No migration** (v1.97.0's migration still runs on start if v1.97.0 was not published).
+
+**Owner steps:** GoDaddy → **Update Preview** (includes v1.97.0: the migration `202611301000_task_delegation.sql` runs on start), check a task's **Delegate**, then **Publish to Live**.
+
 ## v1.97.0 (30 Nov 2026): subtasks and Delegate for the person a task is given to
 The owner's request (30 Nov 2026): "if a task is assigned to a person that assignee should be able to create subtask against that task and assign to others and the assignee can delegate the task to single or multiple people", with the owner's answers: delegating to several people = **one subtask per person**; after a full hand-over the previous assignee **stays as a collaborator** (D-491..D-500). **One small migration (three new columns on tasks), no new setting.**
 

@@ -104,7 +104,7 @@ export function DelegateButton({
         title="Delegate this task"
         description={<>“{title}”</>}
         locked={pending}
-        guardDraft
+        // v1.97.1: no guardDraft here: its hidden "Discard draft?" dialog sat in the pane beside the comment box's own (two data-testid="discard-draft"), which CI caught (v1860 gap 14).
         testId="delegate-dialog"
         footer={
           <>
