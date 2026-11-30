@@ -644,7 +644,8 @@ flowchart LR
 ```
 
 ## F-TICKET-STATUS Ticket status by department (v1.59.2, D-360)
-Tickets raised in the period (the board's scope) → per form (v1.59.4, D-363: a table for each form, plus one for all the forms of a category with several), per requester department → due = Target date else Required date (end of that India day) → closed (status CLOSED) by the due or with none = On time; closed later = Delay; open past due = Overdue; open otherwise = Not due → Total row. Priority filter (?tpriority=) narrows the counts; the departments stay.
+Tickets raised in the period (the board's scope) → per form (v1.59.4, D-363: a table for each form, plus one for all the forms of a category with several), per requester department → due = Target date else Required date (end of that India day) → closed (status CLOSED) by the due or with none = On time; closed later = Delay; open past due = Overdue; open otherwise = Not due → Total row.
+**v1.98.0 (D-501..D-505, owner: the IT completion date, not the closure date; Analytics only):** finished = completed by IT = status Awaiting confirmation or Closed; finish moment = `resolved_at` (IT marked it done), else `closed_at` for a closed ticket without one (Super Admin direct close, old data) → completed by the due or with none = On time; later = Delay; not completed past due = Overdue; otherwise Not due. Reopened and open again → not completed (Overdue / Not due); completed again → the new `resolved_at` counts. The same rule feeds the board's Completed by IT, Open, Open now, Resolution and Twelve months figures. Ticketing module pages (lists, coordinator board, Ticket dashboards, detail, SLA, messages) unchanged. Priority filter (?tpriority=) narrows the counts; the departments stay.
 
 ## F-27 On Hold / resume
 Approver puts the request on hold (reason) → state On Hold, stays open, counts as pending, SLA paused → the approver resumes → back to Pending at the same level.

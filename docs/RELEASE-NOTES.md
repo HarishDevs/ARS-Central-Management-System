@@ -1,5 +1,14 @@
 # Release notes
 
+## v1.98.0 (30 Nov 2026): Ticket analytics counts the date IT completed a ticket
+The owner's request (30 Nov 2026, with a screenshot of the "IT Ticketing (all forms)" and "IT Hardware Ticketing" issues status tables): "all ticket dashboards in analytics only, the date to be considered for IT or ticket completion date not the Ticket closure date" (D-501..D-505). **No migration, no new setting, no new data collected.**
+
+- **Analytics → Ticket analytics → Status by department:** a ticket now counts as finished when **IT completed it** (the work marked done, now awaiting the requester's confirmation, or closed), at the moment IT completed it, not when the requester confirmed or it closed automatically. **Ontime** = completed by IT by the due (or with no due), **Delay** = completed by IT after the due, **OverDue** = not completed and past the due, **NotDue** = not completed, not yet due. The due rule is unchanged (Target date, else the end of the Required date). A ticket closed without a completion step uses its closing time. A reopened ticket counts as not completed until IT completes it again; then that latest completion counts.
+- **The rest of the Ticket analytics board uses the same date:** *Closed* on Volume becomes **Completed by IT** (with the closed and auto-closed counts in its note); the breakdown tables gain **Completed by IT**, and **Open** there means not yet completed by IT; **Open now** leaves out tickets awaiting confirmation (shown in its note); **Resolution** is raised → completed by IT (finished tickets only); **Twelve months** counts a ticket in the month IT completed it.
+- **Unchanged:** everything in the Ticketing module (My tickets, the coordinator board, Ticket dashboards, the ticket page, reminders, auto close and messages) still uses the closing date as before.
+
+**Owner steps:** GoDaddy → **Update Preview**, check Analytics → Ticket analytics (a ticket waiting for confirmation now counts as Ontime or Delay instead of OverDue / NotDue), then **Publish to Live**. No migration; no setting; no manual SQL.
+
 ## v1.97.1 (30 Nov 2026): the Delegate window without a second "Discard draft?" box
 CI on the v1.97.0 release commit (run 46360840018: lint / typecheck / unit / build and integration green; end-to-end 544 passed, 1 failed) caught a real fault from v1.97.0: the Delegate window asked "Discard draft?" when closed by accident, and that hidden question sat in the task pane beside the comment box's own, so the pane had two of them and the comment box's check (v1860 "Escape with an unsent comment asks first") could not tell them apart. The Delegate window no longer asks (it holds only a few choices); the comment box asks as before. **No migration** (v1.97.0's migration still runs on start if v1.97.0 was not published).
 

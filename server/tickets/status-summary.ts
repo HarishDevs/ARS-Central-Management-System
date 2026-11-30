@@ -9,9 +9,19 @@ import { TICKET_PRIORITIES, type TicketPriority } from "@/server/modules/setting
 //  - Due = the coordinator's Target date (due_at) when set; otherwise the
 //    requester's Required date (required_on), due by the end of that India day.
 //    Neither = no due date.
-//  - Finished = closed (closed_at), not resolved.
-//  - Closed, and no due date or closed by the due = On time. Closed after the due = Delay.
-//  - Not closed and the due has passed = Overdue. Otherwise (due not passed, or no due date) = Not due.
+//  - v1.98.0 (D-501, owner 30 Nov 2026: "all ticket dashboards in analytics
+//    only, the date to be considered for IT or ticket completion date not the
+//    Ticket closure date"): Finished = completed by IT. A ticket is finished
+//    while its status is Awaiting confirmation or Closed, and its finish moment
+//    is resolved_at (when IT marked the work done), not closed_at (the
+//    requester's confirmation or the auto close). A closed ticket without a
+//    resolved_at (closed directly by the Super Admin, or older data) falls back
+//    to closed_at (D-502). A reopened ticket that is open again is not finished;
+//    when IT completes it again, resolved_at is overwritten, so the latest
+//    completion counts (D-503). (Before v1.98.0: finished = closed_at, D-360.)
+//  - Completed by IT, and no due date or completed by the due = On time. Completed after the due = Delay.
+//  - Not completed and the due has passed = Overdue. Otherwise (due not passed, or no due date) = Not due.
+//  Used only by the Analytics Ticket board; the Ticketing module's own pages don't use it.
 
 export type TicketTimeliness = "ON_TIME" | "DELAY" | "OVERDUE" | "NOT_DUE";
 export type PriorityFilter = "ALL" | TicketPriority;
@@ -19,8 +29,11 @@ export type PriorityFilter = "ALL" | TicketPriority;
 export interface TimelinessFacts {
   dueAt: Date | null;
   requiredOn: string | null; // YYYY-MM-DD (India date)
+  // v1.98.0 (D-501): when IT completed it (entered Awaiting confirmation). Optional for older callers.
+  resolvedAt?: Date | null;
   closedAt: Date | null;
-  // A reopened ticket keeps its old closed_at: it counts as closed only while its status is CLOSED.
+  // A reopened ticket keeps its old resolved_at (and, unless the Super Admin reopened it, its old
+  // closed_at): it counts as finished only while its status is Awaiting confirmation or Closed.
   status?: string;
 }
 
@@ -75,9 +88,19 @@ export function ticketDue(ticket: Pick<TimelinessFacts, "dueAt" | "requiredOn">)
   return ticket.requiredOn ? endOfIndiaDay(ticket.requiredOn) : null;
 }
 
+// v1.98.0 (D-501, D-502): the moment IT completed the ticket, or null while it isn't finished.
+// No status given (older callers and tests): finished when it has a resolved_at or a closed_at.
+export const FINISHED_STATUSES = ["AWAITING_CONFIRMATION", "CLOSED"] as const;
+export function ticketFinishedAt(ticket: Pick<TimelinessFacts, "resolvedAt" | "closedAt" | "status">): Date | null {
+  if (ticket.status !== undefined && !(FINISHED_STATUSES as readonly string[]).includes(ticket.status)) return null;
+  if (ticket.status === "AWAITING_CONFIRMATION") return ticket.resolvedAt ?? null;
+  return ticket.resolvedAt ?? ticket.closedAt ?? null;
+}
+
 export function classifyTicket(ticket: TimelinessFacts, now: Date = new Date()): TicketTimeliness {
   const due = ticketDue(ticket);
-  if (ticket.closedAt && (ticket.status === undefined || ticket.status === "CLOSED")) return !due || ticket.closedAt.getTime() <= due.getTime() ? "ON_TIME" : "DELAY";
+  const finishedAt = ticketFinishedAt(ticket);
+  if (finishedAt) return !due || finishedAt.getTime() <= due.getTime() ? "ON_TIME" : "DELAY";
   return due && now.getTime() > due.getTime() ? "OVERDUE" : "NOT_DUE";
 }
 

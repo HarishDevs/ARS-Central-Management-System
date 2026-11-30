@@ -100,16 +100,21 @@ export async function openTicketsInScope(scope: TicketAnalyticsScope, db: Querya
   return rows.map(toTicket);
 }
 
-// Raised and closed per month (India time), from `since`.
-export async function ticketMonths(scope: TicketAnalyticsScope, since: Date, db: Queryable = getDbPool()): Promise<{ month: string; raised: number; closed: number; autoClosed: number }[]> {
+// Raised and completed by IT per month (India time), from `since`.
+// v1.98.0 (D-501, D-504): a ticket counts in the month IT completed it, not the
+// month it was closed: finished = Awaiting confirmation or Closed, at resolved_at,
+// else closed_at (the same rule as ticketFinishedAt). Auto closed = of those, the
+// ones since closed automatically.
+const FINISHED_AT = "(CASE WHEN k.status = 'AWAITING_CONFIRMATION' THEN k.resolved_at WHEN k.status = 'CLOSED' THEN COALESCE(k.resolved_at, k.closed_at) END)";
+export async function ticketMonths(scope: TicketAnalyticsScope, since: Date, db: Queryable = getDbPool()): Promise<{ month: string; raised: number; completed: number; autoClosed: number }[]> {
   const visible = scopeSql(scope);
   const [rows] = await db.query<Row[]>(
-    `SELECT m.month, SUM(m.raised) AS raised, SUM(m.closed) AS closed, SUM(m.auto_closed) AS auto_closed FROM (
-       SELECT DATE_FORMAT(k.submitted_at + INTERVAL 330 MINUTE, '%Y-%m') AS month, 1 AS raised, 0 AS closed, 0 AS auto_closed ${FROM} WHERE k.submitted_at >= ? AND ${visible.sql}
+    `SELECT m.month, SUM(m.raised) AS raised, SUM(m.completed) AS completed, SUM(m.auto_closed) AS auto_closed FROM (
+       SELECT DATE_FORMAT(k.submitted_at + INTERVAL 330 MINUTE, '%Y-%m') AS month, 1 AS raised, 0 AS completed, 0 AS auto_closed ${FROM} WHERE k.submitted_at >= ? AND ${visible.sql}
        UNION ALL
-       SELECT DATE_FORMAT(k.closed_at + INTERVAL 330 MINUTE, '%Y-%m'), 0, 1, IF(k.close_kind = 'AUTO', 1, 0) ${FROM} WHERE k.closed_at IS NOT NULL AND k.closed_at >= ? AND ${visible.sql}
+       SELECT DATE_FORMAT(${FINISHED_AT} + INTERVAL 330 MINUTE, '%Y-%m'), 0, 1, IF(k.status = 'CLOSED' AND k.close_kind = 'AUTO', 1, 0) ${FROM} WHERE ${FINISHED_AT} IS NOT NULL AND ${FINISHED_AT} >= ? AND ${visible.sql}
      ) m GROUP BY m.month ORDER BY m.month`,
     [since, ...visible.params, since, ...visible.params],
   );
-  return rows.map((row) => ({ month: String(row.month), raised: Number(row.raised), closed: Number(row.closed), autoClosed: Number(row.auto_closed) }));
+  return rows.map((row) => ({ month: String(row.month), raised: Number(row.raised), completed: Number(row.completed), autoClosed: Number(row.auto_closed) }));
 }

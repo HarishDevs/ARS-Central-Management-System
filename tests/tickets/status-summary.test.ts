@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classifyTicket, endOfIndiaDay, parsePriorityFilter, summariseStatusByDepartment, ticketDue, type StatusSummaryTicket } from "@/server/tickets/status-summary";
+import { classifyTicket, endOfIndiaDay, parsePriorityFilter, summariseStatusByDepartment, ticketDue, ticketFinishedAt, type StatusSummaryTicket } from "@/server/tickets/status-summary";
 
 // v1.59.2 (D-360, owner: "Priority wise IT Software Issues Status"): the
 // On time / Delay / Overdue / Not due rules and the per-form department tables.
@@ -150,5 +150,65 @@ describe("summariseStatusByDepartment", () => {
 
   it("no tickets: no tables", () => {
     expect(summariseStatusByDepartment([], "ALL", NOW)).toEqual([]);
+  });
+});
+
+// v1.98.0 (D-501..D-503, owner 30 Nov 2026: "all ticket dashboards in analytics
+// only, the date to be considered for IT or ticket completion date not the
+// Ticket closure date"): finished = completed by IT (resolved_at).
+describe("finished = completed by IT, not closed (v1.98.0)", () => {
+  const due = at("2026-11-18T10:00:00Z");
+  const late = at("2026-11-18T10:00:01Z");
+
+  it("awaiting confirmation counts as finished at resolved_at: On time by the due, Delay after it", () => {
+    expect(classifyTicket({ ...facts({ dueAt: due }), status: "AWAITING_CONFIRMATION", resolvedAt: due }, NOW)).toBe("ON_TIME");
+    expect(classifyTicket({ ...facts({ dueAt: due }), status: "AWAITING_CONFIRMATION", resolvedAt: late }, NOW)).toBe("DELAY");
+    expect(ticketFinishedAt({ status: "AWAITING_CONFIRMATION", resolvedAt: due, closedAt: null })).toBe(due);
+  });
+
+  it("awaiting confirmation without a resolved_at is not finished (Overdue past the due)", () => {
+    expect(ticketFinishedAt({ status: "AWAITING_CONFIRMATION", resolvedAt: null, closedAt: null })).toBeNull();
+    expect(classifyTicket({ ...facts({ dueAt: due }), status: "AWAITING_CONFIRMATION", resolvedAt: null }, NOW)).toBe("OVERDUE");
+  });
+
+  it("closed: the completion time counts, not the closing time", () => {
+    // Completed by IT before the due, confirmed (closed) by the requester days later: On time.
+    expect(classifyTicket({ ...facts({ dueAt: due, closedAt: at("2026-11-19T12:00:00Z") }), status: "CLOSED", resolvedAt: at("2026-11-18T09:00:00Z") }, NOW)).toBe("ON_TIME");
+    // Completed after the due, closed: Delay.
+    expect(classifyTicket({ ...facts({ dueAt: due, closedAt: at("2026-11-19T12:00:00Z") }), status: "CLOSED", resolvedAt: late }, NOW)).toBe("DELAY");
+  });
+
+  it("closed without a resolved_at (Super Admin close, older data): falls back to closed_at (D-502)", () => {
+    expect(ticketFinishedAt({ status: "CLOSED", resolvedAt: null, closedAt: due })).toBe(due);
+    expect(classifyTicket({ ...facts({ dueAt: due, closedAt: due }), status: "CLOSED", resolvedAt: null }, NOW)).toBe("ON_TIME");
+    expect(classifyTicket({ ...facts({ dueAt: due, closedAt: late }), status: "CLOSED", resolvedAt: null }, NOW)).toBe("DELAY");
+  });
+
+  it("reopened and open again: not finished, whatever its old resolved_at and closed_at (D-503)", () => {
+    for (const status of ["REOPENED", "ASSIGNED", "IN_PROGRESS", "NEW"]) {
+      expect(ticketFinishedAt({ status, resolvedAt: at("2026-11-17T10:00:00Z"), closedAt: at("2026-11-17T12:00:00Z") })).toBeNull();
+      expect(classifyTicket({ ...facts({ dueAt: due, closedAt: at("2026-11-17T12:00:00Z") }), status, resolvedAt: at("2026-11-17T10:00:00Z") }, NOW)).toBe("OVERDUE");
+      expect(classifyTicket({ ...facts({ dueAt: at("2026-11-25T10:00:00Z") }), status, resolvedAt: at("2026-11-17T10:00:00Z") }, NOW)).toBe("NOT_DUE");
+    }
+  });
+
+  it("reopened and completed again: the latest resolved_at counts", () => {
+    // First completion was on time; the re-completion (resolved_at overwritten) is after the due: Delay.
+    expect(classifyTicket({ ...facts({ dueAt: due }), status: "AWAITING_CONFIRMATION", resolvedAt: at("2026-11-19T08:00:00Z") }, NOW)).toBe("DELAY");
+    expect(classifyTicket({ ...facts({ dueAt: due, closedAt: at("2026-11-20T05:00:00Z") }), status: "CLOSED", resolvedAt: at("2026-11-19T08:00:00Z") }, NOW)).toBe("DELAY");
+  });
+
+  it("the department table counts awaiting confirmation as finished", () => {
+    const [table] = summariseStatusByDepartment(
+      [
+        ticket({ requiredOn: "2026-11-18", status: "AWAITING_CONFIRMATION", resolvedAt: at("2026-11-18T12:00:00Z") }), // On time (by the end of the India day)
+        ticket({ requiredOn: "2026-11-18", status: "AWAITING_CONFIRMATION", resolvedAt: at("2026-11-19T04:00:00Z") }), // Delay
+        ticket({ requiredOn: "2026-11-18", status: "CLOSED", resolvedAt: at("2026-11-18T08:00:00Z"), closedAt: at("2026-11-20T04:00:00Z") }), // On time (closed late)
+        ticket({ requiredOn: "2026-11-18", status: "REOPENED", resolvedAt: at("2026-11-18T08:00:00Z") }), // Overdue
+      ],
+      "ALL",
+      NOW,
+    );
+    expect(table!.total).toEqual({ total: 4, onTime: 2, delay: 1, overdue: 1, notDue: 0 });
   });
 });

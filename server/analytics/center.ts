@@ -10,7 +10,7 @@ export const BOARDS = [
   // v1.52.0 (owner): meetings, by access and reporting line.
   { key: "meetings", label: "Meeting analytics", what: "Meetings held, on time (the Coordinator's ticks), attendance, approvals and action follow-up, by type, department, Coordinator and action owner." },
   // v1.56.0 (D-334, owner): tickets, by access (scope, plus the forms one coordinates).
-  { key: "tickets", label: "Ticket analytics", what: "Tickets raised, closed and reopened, response and resolution times, ratings, where the open tickets are and who has them, by category, form, department and priority." },
+  { key: "tickets", label: "Ticket analytics", what: "Tickets raised, completed by IT (the completion date counts, not the closing date), closed and reopened, response and resolution times, ratings, where the open tickets are and who has them, by category, form, department and priority." },
   { key: "employees", label: "Employee analytics", what: "Each person's approval, task and information workload, kept separate." },
   { key: "departments", label: "Department analytics", what: "Each department's workload, completion and backlog by module." },
   { key: "sla", label: "SLA & performance", what: "Approval response times and task due-date performance." },

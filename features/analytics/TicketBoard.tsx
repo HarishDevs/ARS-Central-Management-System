@@ -7,7 +7,7 @@ import { viewerCategories } from "@/lib/db/repositories/tickets.repository";
 import { teamOf } from "@/server/work/task-access";
 import { TICKET_PRIORITIES, TICKET_PRIORITY_LABEL } from "@/server/modules/settings";
 import { TICKET_STATUSES, TICKET_STATUS_LABEL, isOverdue } from "@/server/tickets/rules";
-import { summariseStatusByDepartment, type PriorityFilter, type StatusTable } from "@/server/tickets/status-summary";
+import { summariseStatusByDepartment, ticketFinishedAt, type PriorityFilter, type StatusTable } from "@/server/tickets/status-summary";
 import { TicketStatusByDepartment } from "@/features/analytics/TicketStatusByDepartment";
 import type { Scope, Viewer } from "@/server/analytics/scope";
 import type { Period } from "@/server/analytics/periods";
@@ -37,8 +37,15 @@ async function scopeFor(scope: Scope, viewer: Viewer): Promise<TicketAnalyticsSc
   return { all: false, peopleIds: [viewer.id], viewerId: viewer.id, categoryIds };
 }
 
+// v1.98.0 (D-501, D-504, owner: "the date to be considered for IT or ticket
+// completion date not the Ticket closure date"): on this board a ticket is
+// finished when IT completed it (Awaiting confirmation or Closed; the moment
+// is resolved_at, else closed_at: ticketFinishedAt). Completed = finished;
+// Open = not finished; Resolution = raised → completed by IT, finished tickets
+// only. Closed and Auto closed still count the closure itself.
 interface Figures {
   raised: number;
+  completed: number;
   closed: number;
   autoClosed: number;
   open: number;
@@ -50,14 +57,16 @@ interface Figures {
 }
 function figuresOf(rows: readonly AnalyticsTicket[]): Figures {
   const ratings = rows.map((row) => row.rating).filter((value): value is number => value !== null);
+  const finished = rows.map((row) => ({ row, at: ticketFinishedAt(row) })).filter((item): item is { row: AnalyticsTicket; at: Date } => item.at !== null);
   return {
     raised: rows.length,
+    completed: finished.length,
     closed: rows.filter((row) => row.status === "CLOSED").length,
     autoClosed: rows.filter((row) => row.status === "CLOSED" && row.closeKind === "AUTO").length,
-    open: rows.filter((row) => row.status !== "CLOSED").length,
+    open: rows.length - finished.length,
     reopened: rows.filter((row) => row.reopenCount > 0).length,
     firstResponse: avg(rows.map((row) => hours(row.submittedAt, row.firstResponseAt)).filter((value): value is number => value !== null)),
-    resolution: avg(rows.map((row) => hours(row.submittedAt, row.resolvedAt)).filter((value): value is number => value !== null)),
+    resolution: avg(finished.map((item) => hours(item.row.submittedAt, item.at)).filter((value): value is number => value !== null)),
     rating: ratings.length ? Math.round((ratings.reduce((sum, value) => sum + value, 0) / ratings.length) * 10) / 10 : null,
     rated: ratings.length,
   };
@@ -67,8 +76,8 @@ function groupBy(rows: readonly AnalyticsTicket[], key: (row: AnalyticsTicket) =
   for (const row of rows) groups.set(key(row), [...(groups.get(key(row)) ?? []), row]);
   return [...groups.entries()].map(([label, items]) => ({ label, figures: figuresOf(items) })).sort((a, b) => b.figures.raised - a.figures.raised);
 }
-const BREAKDOWN_HEAD = ["Raised", "Open", "Closed", "Auto closed", "Reopened", "First response", "Resolution", "Rating"];
-const breakdownRow = (label: string, f: Figures): React.ReactNode[] => [label, f.raised, f.open, f.closed, f.autoClosed, f.reopened, hoursText(f.firstResponse), hoursText(f.resolution), f.rating === null ? "—" : `${f.rating} / 5`];
+const BREAKDOWN_HEAD = ["Raised", "Open", "Completed by IT", "Closed", "Auto closed", "Reopened", "First response", "Resolution", "Rating"];
+const breakdownRow = (label: string, f: Figures): React.ReactNode[] => [label, f.raised, f.open, f.completed, f.closed, f.autoClosed, f.reopened, hoursText(f.firstResponse), hoursText(f.resolution), f.rating === null ? "—" : `${f.rating} / 5`];
 
 export async function TicketBoard({ scope, viewer, period, previous }: { scope: Scope; viewer: Viewer; period: Period; previous: Period }) {
   const ticketScope = await scopeFor(scope, viewer);
@@ -84,6 +93,8 @@ export async function TicketBoard({ scope, viewer, period, previous }: { scope: 
   const then = figuresOf(before);
   const at = new Date();
   const overdueNow = open.filter((row) => isOverdue(row, at));
+  // v1.98.0 (D-504): open now = not completed by IT (Awaiting confirmation is completed).
+  const openNow = open.filter((row) => ticketFinishedAt(row) === null);
   const assignees = new Map<string, { name: string; open: number; overdue: number; awaiting: number }>();
   for (const row of open) {
     const key = row.assigneeName ?? "Not assigned";
@@ -117,7 +128,7 @@ export async function TicketBoard({ scope, viewer, period, previous }: { scope: 
 
       <Section title="Status by department">
         <p className="mb-3 text-caption text-ink-muted">
-          Tickets raised in the period. Due is the Target date, or else the Required date (end of that day). On time: closed by the due, or closed with no due date. Delay: closed after the due. Overdue: still open after the due. Not due: still open, due not passed or no due date.
+          Tickets raised in the period. Due is the Target date, or else the Required date (end of that day). A ticket counts as finished when IT completed it (the work marked done, now awaiting the requester’s confirmation or closed), not when it was closed. On time: completed by IT by the due, or with no due date. Delay: completed by IT after the due. Overdue: not completed and the due has passed. Not due: not completed, due not passed or no due date.
         </p>
         <TicketStatusByDepartment options={priorityOptions} tables={statusTables} from={dayText(period.from)} to={dayText(period.to)} />
       </Section>
@@ -125,8 +136,8 @@ export async function TicketBoard({ scope, viewer, period, previous }: { scope: 
       <Section title="Volume">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Kpi label="Tickets raised" value={String(now.raised)} change={<Change now={now.raised} before={then.raised} />} />
-          <Kpi label="Closed" value={String(now.closed)} note={`${now.autoClosed} auto closed · ${pctText(pct(now.closed, now.raised))} of those raised`} change={<Change now={now.closed} before={then.closed} />} />
-          <Kpi label="Open now" value={String(open.length)} note={`${overdueNow.length} overdue`} />
+          <Kpi label="Completed by IT" value={String(now.completed)} note={`${pctText(pct(now.completed, now.raised))} of those raised · ${now.closed} closed (${now.autoClosed} auto closed)`} change={<Change now={now.completed} before={then.completed} />} />
+          <Kpi label="Open now" value={String(openNow.length)} note={`${overdueNow.length} overdue · ${open.length - openNow.length} completed by IT, awaiting confirmation`} />
           <Kpi label="Reopened" value={String(now.reopened)} note="Raised in the period and reopened at least once" change={<Change now={now.reopened} before={then.reopened} lowerIsBetter />} />
         </div>
       </Section>
@@ -134,7 +145,7 @@ export async function TicketBoard({ scope, viewer, period, previous }: { scope: 
       <Section title="Speed and satisfaction">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <Kpi label="First response (average)" value={hoursText(now.firstResponse)} note="Raised → first assigned" />
-          <Kpi label="Resolution (average)" value={hoursText(now.resolution)} note="Raised → work completed" />
+          <Kpi label="Resolution (average)" value={hoursText(now.resolution)} note="Raised → completed by IT" />
           <Kpi label="Rating (average)" value={now.rating === null ? "—" : `${now.rating} / 5`} note={`${now.rated} rated`} />
         </div>
       </Section>
@@ -164,8 +175,8 @@ export async function TicketBoard({ scope, viewer, period, previous }: { scope: 
       <Section title="Twelve months">
         <Table
           caption="Tickets by month"
-          head={["Month", "Raised", "Closed", "Auto closed"]}
-          rows={months.map((row) => [formatMonth(row.month), row.raised, row.closed, row.autoClosed])}
+          head={["Month", "Raised", "Completed by IT", "Auto closed"]}
+          rows={months.map((row) => [formatMonth(row.month), row.raised, row.completed, row.autoClosed])}
         />
       </Section>
 

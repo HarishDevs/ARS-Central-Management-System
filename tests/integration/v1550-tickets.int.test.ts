@@ -4,7 +4,8 @@ import type { RowDataPacket } from "mysql2/promise";
 import { getDbPool } from "@/lib/db/client";
 import { createModuleType, publishTypeDraft, saveTypeDraft } from "@/server/modules/config";
 import { saveTicketFormSetup, findTicket, listTicketComments, ticketBoard } from "@/lib/db/repositories/tickets.repository";
-import { analyticsTickets } from "@/lib/db/repositories/ticket-analytics.repository";
+import { analyticsTickets, ticketMonths } from "@/lib/db/repositories/ticket-analytics.repository";
+import { classifyTicket, summariseStatusByDepartment } from "@/server/tickets/status-summary";
 import { assignTicket, commentOnTicket, confirmTicket, raiseTicket, reopenTicket, runTicketConfirmations, workOnTicket } from "@/server/tickets/service";
 import type { TaskActor } from "@/server/modules/tasks";
 import { insertTask } from "@/lib/db/repositories/tasks.repository";
@@ -218,6 +219,77 @@ describe("ticket analytics scope", () => {
     expect(await has({ all: true })).toBe(true);
     // A manager whose team includes the requester sees it too.
     expect(await has({ all: false, peopleIds: [people.stranger!.id, people.requester!.id], viewerId: people.stranger!.id })).toBe(true);
+  });
+});
+
+// v1.98.0 (D-501..D-504, owner: "the date to be considered for IT or ticket
+// completion date not the Ticket closure date"): the Analytics Ticket board
+// loader counts a ticket as finished when IT completed it (resolved_at).
+describe("ticket analytics: finished = completed by IT (v1.98.0)", () => {
+  it("classifies on resolved_at, falls back to closed_at, treats reopened as open, and counts the completion month", async () => {
+    const raiser = actor(await createUser({ name: "T Analytics Raiser" }), "T Analytics Raiser");
+    const raiseAs = async (title: string) => {
+      const result = await raiseTicket({ typeId, title, description: "Analytics completion date.", priority: "HIGH", requiredOn: today(), fields: { software: "Tally" }, files: [], submissionKey: submission() }, raiser);
+      if (!result.ok) throw new Error(result.message);
+      return result.value.id;
+    };
+    const resolve = async (ticketId: number) => {
+      const assigned = await assignTicket({ ticketId, assigneeId: people.assignee!.id, targetDate: today(), remarks: "Please do it", rowVersion: null }, people.coordinator!);
+      if (!assigned.ok) throw new Error(assigned.message);
+      const done = await workOnTicket({ ticketId, step: "RESOLVE", remarks: "Done and checked", rowVersion: null }, people.assignee!);
+      if (!done.ok) throw new Error(done.message);
+    };
+    const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000);
+    const set = (id: number, columns: Record<string, Date | null>) => q(`UPDATE tickets SET ${Object.keys(columns).map((c) => `${c} = ?`).join(", ")} WHERE id = ?`, [...Object.values(columns), id]);
+
+    // Awaiting confirmation, completed before the due: On time (it isn't closed yet).
+    const awaitingOnTime = await raiseAs("Awaiting, on time");
+    await resolve(awaitingOnTime);
+    await set(awaitingOnTime, { due_at: new Date(Date.now() + 3_600_000) });
+    // Awaiting confirmation, completed after the due: Delay.
+    const awaitingLate = await raiseAs("Awaiting, late");
+    await resolve(awaitingLate);
+    await set(awaitingLate, { due_at: hoursAgo(5) });
+    // Completed before the due, confirmed (closed) after it: On time.
+    const closedLate = await raiseAs("Completed in time, closed late");
+    await resolve(closedLate);
+    expect((await confirmTicket({ ticketId: closedLate, rating: 5, feedback: "" }, raiser)).ok).toBe(true);
+    await set(closedLate, { resolved_at: hoursAgo(3), due_at: hoursAgo(2) });
+    // Closed with no resolved_at (Super Admin close / older data): the closing time counts.
+    const closedNoResolve = await raiseAs("Closed without a resolve step");
+    await resolve(closedNoResolve);
+    expect((await confirmTicket({ ticketId: closedNoResolve, rating: null, feedback: "" }, raiser)).ok).toBe(true);
+    await set(closedNoResolve, { resolved_at: null, closed_at: hoursAgo(1), due_at: hoursAgo(2) });
+    // Reopened and open again: Overdue, though it has an old resolved_at.
+    const reopened = await raiseAs("Reopened");
+    await resolve(reopened);
+    await set(reopened, { resolved_at: hoursAgo(6) });
+    expect((await reopenTicket({ ticketId: reopened, reason: "Not fixed" }, raiser)).ok).toBe(true);
+    await set(reopened, { due_at: hoursAgo(4) });
+
+    const scope = { all: false as const, peopleIds: [raiser.id], viewerId: raiser.id };
+    const rows = await analyticsTickets(scope, hoursAgo(1), new Date(Date.now() + 3_600_000));
+    expect(rows.map((row) => row.id).sort((a, b) => a - b)).toEqual([awaitingOnTime, awaitingLate, closedLate, closedNoResolve, reopened].sort((a, b) => a - b));
+    const kind = (id: number) => classifyTicket(rows.find((row) => row.id === id)!);
+    expect(kind(awaitingOnTime)).toBe("ON_TIME");
+    expect(kind(awaitingLate)).toBe("DELAY");
+    expect(kind(closedLate)).toBe("ON_TIME");
+    expect(kind(closedNoResolve)).toBe("DELAY");
+    expect(kind(reopened)).toBe("OVERDUE");
+    const [table] = summariseStatusByDepartment(rows, "ALL");
+    expect(table!.total).toEqual({ total: 5, onTime: 2, delay: 2, overdue: 1, notDue: 0 });
+
+    // Completed again after the reopen: the new resolved_at replaces the old one and counts.
+    expect((await workOnTicket({ ticketId: reopened, step: "RESOLVE", remarks: "Fixed for real", rowVersion: null }, people.assignee!)).ok).toBe(true);
+    const again = (await analyticsTickets(scope, hoursAgo(1), new Date(Date.now() + 3_600_000))).find((row) => row.id === reopened)!;
+    expect(again.status).toBe("AWAITING_CONFIRMATION");
+    expect(again.resolvedAt!.getTime()).toBeGreaterThan(hoursAgo(1).getTime());
+    expect(classifyTicket(again)).toBe("DELAY");
+
+    // Twelve months: the four finished ones plus the re-completed one count as completed (by completion month).
+    const months = await ticketMonths(scope, new Date(Date.now() - 40 * 86_400_000));
+    const total = months.reduce((sum, month) => ({ raised: sum.raised + month.raised, completed: sum.completed + month.completed }), { raised: 0, completed: 0 });
+    expect(total).toEqual({ raised: 5, completed: 5 });
   });
 });
 
