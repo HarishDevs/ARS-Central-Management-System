@@ -1,0 +1,8107 @@
+{
+ "member, Me, default (this month)": {
+  "scope": "MINE",
+  "period": {
+   "key": "this_month",
+   "label": "This month",
+   "from": "2026-11-01",
+   "to": "2026-11-20"
+  },
+  "previous": {
+   "key": "custom",
+   "label": "Previous month",
+   "from": "2026-10-01",
+   "to": "2026-10-20"
+  },
+  "compare": "PREVIOUS",
+  "query": {
+   "tab": "overview",
+   "categoryId": null,
+   "typeId": null,
+   "departmentId": null,
+   "priority": null,
+   "group": null,
+   "assigneeId": null,
+   "requesterId": null,
+   "status": null,
+   "timeliness": null,
+   "view": "raised",
+   "q": "",
+   "sort": null,
+   "dir": "asc",
+   "page": 1,
+   "size": 10
+  },
+  "filter": {
+   "categoryId": null,
+   "typeId": null,
+   "departmentId": null,
+   "priority": null
+  },
+  "overview": {
+   "now": {
+    "raised": 3,
+    "completed": 1,
+    "closed": 0,
+    "autoClosed": 0,
+    "open": 2,
+    "reopened": 1,
+    "firstResponse": 2.3333333333333335,
+    "resolution": 30,
+    "rating": 4,
+    "rated": 1
+   },
+   "then": {
+    "raised": 0,
+    "completed": 0,
+    "closed": 0,
+    "autoClosed": 0,
+    "open": 0,
+    "reopened": 0,
+    "firstResponse": null,
+    "resolution": null,
+    "rating": null,
+    "rated": 0
+   },
+   "openNow": 2,
+   "awaiting": 1,
+   "overdueNow": 1,
+   "byStatus": [
+    {
+     "status": "NEW",
+     "label": "New",
+     "count": 0
+    },
+    {
+     "status": "ASSIGNED",
+     "label": "Assigned",
+     "count": 1
+    },
+    {
+     "status": "IN_PROGRESS",
+     "label": "In progress",
+     "count": 0
+    },
+    {
+     "status": "AWAITING_CONFIRMATION",
+     "label": "Awaiting confirmation",
+     "count": 1
+    },
+    {
+     "status": "REOPENED",
+     "label": "Reopened",
+     "count": 1
+    }
+   ],
+   "assignees": [
+    {
+     "id": "U_assignee",
+     "name": "P1101 Assignee",
+     "open": 2,
+     "overdue": 1,
+     "awaiting": 1
+    }
+   ],
+   "months": [
+    {
+     "month": "2025-12",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-01",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-02",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-03",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-04",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-05",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-06",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-07",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-08",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-09",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-10",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-11",
+     "raised": 3,
+     "completed": 1,
+     "autoClosed": 0
+    }
+   ],
+   "departments": {
+    "rows": [
+     {
+      "group": {
+       "key": "dD_A",
+       "id": "D_A",
+       "label": "D_A",
+       "order": 0
+      },
+      "total": 3,
+      "onTime": 1,
+      "delay": 0,
+      "overdue": 1,
+      "notDue": 1,
+      "onTimeRate": 33.3
+     }
+    ],
+    "total": {
+     "group": {
+      "key": "total",
+      "id": null,
+      "label": "Total",
+      "order": 0
+     },
+     "total": 3,
+     "onTime": 1,
+     "delay": 0,
+     "overdue": 1,
+     "notDue": 1,
+     "onTimeRate": 33.3
+    }
+   },
+   "overdueTop": [
+    {
+     "id": "T2",
+     "ticketNo": "T2_NO",
+     "title": "P1101 Laptop will not boot",
+     "categoryId": "C_hardware",
+     "categoryPosition": 2,
+     "categoryName": "IT Hardware",
+     "typeId": "F2",
+     "typeName": "P1101 Laptop issue",
+     "priority": "NORMAL",
+     "status": "ASSIGNED",
+     "closeKind": null,
+     "departmentId": "D_A",
+     "departmentName": "D_A",
+     "requesterId": "U_member",
+     "requesterName": "P1101 Member",
+     "assigneeId": "U_assignee",
+     "assigneeName": "P1101 Assignee",
+     "submittedAt": "2026-11-10T05:00:00.000Z",
+     "firstResponseAt": "2026-11-10T09:00:00.000Z",
+     "resolvedAt": null,
+     "closedAt": null,
+     "dueAt": "2026-11-15T12:30:00.000Z",
+     "requiredOn": "2026-11-30",
+     "reopenCount": 0,
+     "rating": null
+    }
+   ],
+   "overdueCount": 1
+  },
+  "status": {
+   "group": "department",
+   "rows": [
+    {
+     "group": {
+      "key": "dD_A",
+      "id": "D_A",
+      "label": "D_A",
+      "order": 0
+     },
+     "total": 3,
+     "onTime": 1,
+     "delay": 0,
+     "overdue": 1,
+     "notDue": 1,
+     "onTimeRate": 33.3
+    }
+   ],
+   "total": {
+    "group": {
+     "key": "total",
+     "id": null,
+     "label": "Total",
+     "order": 0
+    },
+    "total": 3,
+    "onTime": 1,
+    "delay": 0,
+    "overdue": 1,
+    "notDue": 1,
+    "onTimeRate": 33.3
+   }
+  },
+  "performance": {
+   "group": "category",
+   "rows": [
+    {
+     "group": {
+      "key": "cC_software",
+      "id": "C_software",
+      "label": "IT Software",
+      "order": 0
+     },
+     "raised": 2,
+     "completed": 1,
+     "closed": 0,
+     "autoClosed": 0,
+     "open": 1,
+     "reopened": 1,
+     "firstResponse": 1.5,
+     "resolution": 30,
+     "rating": 4,
+     "rated": 1
+    },
+    {
+     "group": {
+      "key": "cC_hardware",
+      "id": "C_hardware",
+      "label": "IT Hardware",
+      "order": 0
+     },
+     "raised": 1,
+     "completed": 0,
+     "closed": 0,
+     "autoClosed": 0,
+     "open": 1,
+     "reopened": 0,
+     "firstResponse": 4,
+     "resolution": null,
+     "rating": null,
+     "rated": 0
+    }
+   ],
+   "total": {
+    "group": {
+     "key": "total",
+     "id": null,
+     "label": "Total",
+     "order": 0
+    },
+    "raised": 3,
+    "completed": 1,
+    "closed": 0,
+    "autoClosed": 0,
+    "open": 2,
+    "reopened": 1,
+    "firstResponse": 2.3333333333333335,
+    "resolution": 30,
+    "rating": 4,
+    "rated": 1
+   }
+  },
+  "live": {
+   "byStatus": [
+    {
+     "status": "NEW",
+     "label": "New",
+     "count": 0
+    },
+    {
+     "status": "ASSIGNED",
+     "label": "Assigned",
+     "count": 1
+    },
+    {
+     "status": "IN_PROGRESS",
+     "label": "In progress",
+     "count": 0
+    },
+    {
+     "status": "AWAITING_CONFIRMATION",
+     "label": "Awaiting confirmation",
+     "count": 1
+    },
+    {
+     "status": "REOPENED",
+     "label": "Reopened",
+     "count": 1
+    }
+   ],
+   "assignees": [
+    {
+     "id": "U_assignee",
+     "name": "P1101 Assignee",
+     "open": 2,
+     "overdue": 1,
+     "awaiting": 1
+    }
+   ],
+   "overdue": {
+    "rows": [
+     {
+      "id": "T2",
+      "ticketNo": "T2_NO",
+      "title": "P1101 Laptop will not boot",
+      "categoryId": "C_hardware",
+      "categoryPosition": 2,
+      "categoryName": "IT Hardware",
+      "typeId": "F2",
+      "typeName": "P1101 Laptop issue",
+      "priority": "NORMAL",
+      "status": "ASSIGNED",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-10T05:00:00.000Z",
+      "firstResponseAt": "2026-11-10T09:00:00.000Z",
+      "resolvedAt": null,
+      "closedAt": null,
+      "dueAt": "2026-11-15T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": null,
+      "finishedAt": null
+     }
+    ],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 1,
+     "last": 1,
+     "total": 1
+    }
+   }
+  },
+  "registers": {
+   "raised": {
+    "rows": [
+     {
+      "id": "T2",
+      "ticketNo": "T2_NO",
+      "title": "P1101 Laptop will not boot",
+      "categoryId": "C_hardware",
+      "categoryPosition": 2,
+      "categoryName": "IT Hardware",
+      "typeId": "F2",
+      "typeName": "P1101 Laptop issue",
+      "priority": "NORMAL",
+      "status": "ASSIGNED",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-10T05:00:00.000Z",
+      "firstResponseAt": "2026-11-10T09:00:00.000Z",
+      "resolvedAt": null,
+      "closedAt": null,
+      "dueAt": "2026-11-15T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": null,
+      "finishedAt": null
+     },
+     {
+      "id": "T9",
+      "ticketNo": "T9_NO",
+      "title": "P1101 Reopened VPN",
+      "categoryId": "C_software",
+      "categoryPosition": 1,
+      "categoryName": "IT Software",
+      "typeId": "F1",
+      "typeName": "P1101 Access request",
+      "priority": "NORMAL",
+      "status": "REOPENED",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-08T06:00:00.000Z",
+      "firstResponseAt": "2026-11-08T07:00:00.000Z",
+      "resolvedAt": null,
+      "closedAt": null,
+      "dueAt": "2026-11-21T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 1,
+      "rating": null,
+      "finishedAt": null
+     },
+     {
+      "id": "T1",
+      "ticketNo": "T1_NO",
+      "title": "P1101 VPN access",
+      "categoryId": "C_software",
+      "categoryPosition": 1,
+      "categoryName": "IT Software",
+      "typeId": "F1",
+      "typeName": "P1101 Access request",
+      "priority": "HIGH",
+      "status": "AWAITING_CONFIRMATION",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-03T04:00:00.000Z",
+      "firstResponseAt": "2026-11-03T06:00:00.000Z",
+      "resolvedAt": "2026-11-04T10:00:00.000Z",
+      "closedAt": null,
+      "dueAt": "2026-11-06T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": 4,
+      "finishedAt": "2026-11-04T10:00:00.000Z"
+     }
+    ],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 1,
+     "last": 3,
+     "total": 3
+    }
+   },
+   "completed": {
+    "rows": [
+     {
+      "id": "T1",
+      "ticketNo": "T1_NO",
+      "title": "P1101 VPN access",
+      "categoryId": "C_software",
+      "categoryPosition": 1,
+      "categoryName": "IT Software",
+      "typeId": "F1",
+      "typeName": "P1101 Access request",
+      "priority": "HIGH",
+      "status": "AWAITING_CONFIRMATION",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-03T04:00:00.000Z",
+      "firstResponseAt": "2026-11-03T06:00:00.000Z",
+      "resolvedAt": "2026-11-04T10:00:00.000Z",
+      "closedAt": null,
+      "dueAt": "2026-11-06T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": 4,
+      "finishedAt": "2026-11-04T10:00:00.000Z"
+     }
+    ],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 1,
+     "last": 1,
+     "total": 1
+    }
+   },
+   "reopened": {
+    "rows": [
+     {
+      "id": "T9",
+      "ticketNo": "T9_NO",
+      "title": "P1101 Reopened VPN",
+      "categoryId": "C_software",
+      "categoryPosition": 1,
+      "categoryName": "IT Software",
+      "typeId": "F1",
+      "typeName": "P1101 Access request",
+      "priority": "NORMAL",
+      "status": "REOPENED",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-08T06:00:00.000Z",
+      "firstResponseAt": "2026-11-08T07:00:00.000Z",
+      "resolvedAt": null,
+      "closedAt": null,
+      "dueAt": "2026-11-21T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 1,
+      "rating": null,
+      "finishedAt": null
+     }
+    ],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 1,
+     "last": 1,
+     "total": 1
+    }
+   },
+   "open": {
+    "rows": [
+     {
+      "id": "T2",
+      "ticketNo": "T2_NO",
+      "title": "P1101 Laptop will not boot",
+      "categoryId": "C_hardware",
+      "categoryPosition": 2,
+      "categoryName": "IT Hardware",
+      "typeId": "F2",
+      "typeName": "P1101 Laptop issue",
+      "priority": "NORMAL",
+      "status": "ASSIGNED",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-10T05:00:00.000Z",
+      "firstResponseAt": "2026-11-10T09:00:00.000Z",
+      "resolvedAt": null,
+      "closedAt": null,
+      "dueAt": "2026-11-15T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": null,
+      "finishedAt": null
+     },
+     {
+      "id": "T9",
+      "ticketNo": "T9_NO",
+      "title": "P1101 Reopened VPN",
+      "categoryId": "C_software",
+      "categoryPosition": 1,
+      "categoryName": "IT Software",
+      "typeId": "F1",
+      "typeName": "P1101 Access request",
+      "priority": "NORMAL",
+      "status": "REOPENED",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-08T06:00:00.000Z",
+      "firstResponseAt": "2026-11-08T07:00:00.000Z",
+      "resolvedAt": null,
+      "closedAt": null,
+      "dueAt": "2026-11-21T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 1,
+      "rating": null,
+      "finishedAt": null
+     }
+    ],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 1,
+     "last": 2,
+     "total": 2
+    }
+   },
+   "overdue": {
+    "rows": [
+     {
+      "id": "T2",
+      "ticketNo": "T2_NO",
+      "title": "P1101 Laptop will not boot",
+      "categoryId": "C_hardware",
+      "categoryPosition": 2,
+      "categoryName": "IT Hardware",
+      "typeId": "F2",
+      "typeName": "P1101 Laptop issue",
+      "priority": "NORMAL",
+      "status": "ASSIGNED",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-10T05:00:00.000Z",
+      "firstResponseAt": "2026-11-10T09:00:00.000Z",
+      "resolvedAt": null,
+      "closedAt": null,
+      "dueAt": "2026-11-15T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": null,
+      "finishedAt": null
+     }
+    ],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 1,
+     "last": 1,
+     "total": 1
+    }
+   },
+   "awaiting": {
+    "rows": [
+     {
+      "id": "T1",
+      "ticketNo": "T1_NO",
+      "title": "P1101 VPN access",
+      "categoryId": "C_software",
+      "categoryPosition": 1,
+      "categoryName": "IT Software",
+      "typeId": "F1",
+      "typeName": "P1101 Access request",
+      "priority": "HIGH",
+      "status": "AWAITING_CONFIRMATION",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-03T04:00:00.000Z",
+      "firstResponseAt": "2026-11-03T06:00:00.000Z",
+      "resolvedAt": "2026-11-04T10:00:00.000Z",
+      "closedAt": null,
+      "dueAt": "2026-11-06T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": 4,
+      "finishedAt": "2026-11-04T10:00:00.000Z"
+     }
+    ],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 1,
+     "last": 1,
+     "total": 1
+    }
+   },
+   "all": {
+    "rows": [
+     {
+      "id": "T2",
+      "ticketNo": "T2_NO",
+      "title": "P1101 Laptop will not boot",
+      "categoryId": "C_hardware",
+      "categoryPosition": 2,
+      "categoryName": "IT Hardware",
+      "typeId": "F2",
+      "typeName": "P1101 Laptop issue",
+      "priority": "NORMAL",
+      "status": "ASSIGNED",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-10T05:00:00.000Z",
+      "firstResponseAt": "2026-11-10T09:00:00.000Z",
+      "resolvedAt": null,
+      "closedAt": null,
+      "dueAt": "2026-11-15T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": null,
+      "finishedAt": null
+     },
+     {
+      "id": "T9",
+      "ticketNo": "T9_NO",
+      "title": "P1101 Reopened VPN",
+      "categoryId": "C_software",
+      "categoryPosition": 1,
+      "categoryName": "IT Software",
+      "typeId": "F1",
+      "typeName": "P1101 Access request",
+      "priority": "NORMAL",
+      "status": "REOPENED",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-08T06:00:00.000Z",
+      "firstResponseAt": "2026-11-08T07:00:00.000Z",
+      "resolvedAt": null,
+      "closedAt": null,
+      "dueAt": "2026-11-21T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 1,
+      "rating": null,
+      "finishedAt": null
+     },
+     {
+      "id": "T1",
+      "ticketNo": "T1_NO",
+      "title": "P1101 VPN access",
+      "categoryId": "C_software",
+      "categoryPosition": 1,
+      "categoryName": "IT Software",
+      "typeId": "F1",
+      "typeName": "P1101 Access request",
+      "priority": "HIGH",
+      "status": "AWAITING_CONFIRMATION",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-03T04:00:00.000Z",
+      "firstResponseAt": "2026-11-03T06:00:00.000Z",
+      "resolvedAt": "2026-11-04T10:00:00.000Z",
+      "closedAt": null,
+      "dueAt": "2026-11-06T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": 4,
+      "finishedAt": "2026-11-04T10:00:00.000Z"
+     }
+    ],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 1,
+     "last": 3,
+     "total": 3
+    }
+   }
+  },
+  "choices": {
+   "categories": [
+    {
+     "id": "C_software",
+     "name": "IT Software"
+    },
+    {
+     "id": "C_hardware",
+     "name": "IT Hardware"
+    }
+   ],
+   "forms": [
+    {
+     "id": "F1",
+     "name": "P1101 Access request",
+     "categoryId": "C_software"
+    },
+    {
+     "id": "F2",
+     "name": "P1101 Laptop issue",
+     "categoryId": "C_hardware"
+    }
+   ],
+   "departments": [
+    {
+     "id": "D_A",
+     "name": "D_A"
+    },
+    {
+     "id": "D_B",
+     "name": "D_B"
+    }
+   ],
+   "assignees": [
+    {
+     "id": "U_assignee",
+     "name": "P1101 Assignee"
+    }
+   ]
+  }
+ },
+ "member, Me, last month, compare last year": {
+  "scope": "MINE",
+  "period": {
+   "key": "last_month",
+   "label": "Last month",
+   "from": "2026-10-01",
+   "to": "2026-10-31"
+  },
+  "previous": {
+   "key": "custom",
+   "label": "Same period last year",
+   "from": "2025-10-01",
+   "to": "2025-10-31"
+  },
+  "compare": "LAST_YEAR",
+  "query": {
+   "tab": "overview",
+   "categoryId": null,
+   "typeId": null,
+   "departmentId": null,
+   "priority": null,
+   "group": null,
+   "assigneeId": null,
+   "requesterId": null,
+   "status": null,
+   "timeliness": null,
+   "view": "raised",
+   "q": "",
+   "sort": null,
+   "dir": "asc",
+   "page": 1,
+   "size": 10
+  },
+  "filter": {
+   "categoryId": null,
+   "typeId": null,
+   "departmentId": null,
+   "priority": null
+  },
+  "overview": {
+   "now": {
+    "raised": 0,
+    "completed": 0,
+    "closed": 0,
+    "autoClosed": 0,
+    "open": 0,
+    "reopened": 0,
+    "firstResponse": null,
+    "resolution": null,
+    "rating": null,
+    "rated": 0
+   },
+   "then": {
+    "raised": 0,
+    "completed": 0,
+    "closed": 0,
+    "autoClosed": 0,
+    "open": 0,
+    "reopened": 0,
+    "firstResponse": null,
+    "resolution": null,
+    "rating": null,
+    "rated": 0
+   },
+   "openNow": 2,
+   "awaiting": 1,
+   "overdueNow": 1,
+   "byStatus": [
+    {
+     "status": "NEW",
+     "label": "New",
+     "count": 0
+    },
+    {
+     "status": "ASSIGNED",
+     "label": "Assigned",
+     "count": 1
+    },
+    {
+     "status": "IN_PROGRESS",
+     "label": "In progress",
+     "count": 0
+    },
+    {
+     "status": "AWAITING_CONFIRMATION",
+     "label": "Awaiting confirmation",
+     "count": 1
+    },
+    {
+     "status": "REOPENED",
+     "label": "Reopened",
+     "count": 1
+    }
+   ],
+   "assignees": [
+    {
+     "id": "U_assignee",
+     "name": "P1101 Assignee",
+     "open": 2,
+     "overdue": 1,
+     "awaiting": 1
+    }
+   ],
+   "months": [
+    {
+     "month": "2025-11",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2025-12",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-01",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-02",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-03",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-04",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-05",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-06",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-07",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-08",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-09",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-10",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    }
+   ],
+   "departments": {
+    "rows": [],
+    "total": {
+     "group": {
+      "key": "total",
+      "id": null,
+      "label": "Total",
+      "order": 0
+     },
+     "total": 0,
+     "onTime": 0,
+     "delay": 0,
+     "overdue": 0,
+     "notDue": 0,
+     "onTimeRate": null
+    }
+   },
+   "overdueTop": [
+    {
+     "id": "T2",
+     "ticketNo": "T2_NO",
+     "title": "P1101 Laptop will not boot",
+     "categoryId": "C_hardware",
+     "categoryPosition": 2,
+     "categoryName": "IT Hardware",
+     "typeId": "F2",
+     "typeName": "P1101 Laptop issue",
+     "priority": "NORMAL",
+     "status": "ASSIGNED",
+     "closeKind": null,
+     "departmentId": "D_A",
+     "departmentName": "D_A",
+     "requesterId": "U_member",
+     "requesterName": "P1101 Member",
+     "assigneeId": "U_assignee",
+     "assigneeName": "P1101 Assignee",
+     "submittedAt": "2026-11-10T05:00:00.000Z",
+     "firstResponseAt": "2026-11-10T09:00:00.000Z",
+     "resolvedAt": null,
+     "closedAt": null,
+     "dueAt": "2026-11-15T12:30:00.000Z",
+     "requiredOn": "2026-11-30",
+     "reopenCount": 0,
+     "rating": null
+    }
+   ],
+   "overdueCount": 1
+  },
+  "status": {
+   "group": "department",
+   "rows": [],
+   "total": {
+    "group": {
+     "key": "total",
+     "id": null,
+     "label": "Total",
+     "order": 0
+    },
+    "total": 0,
+    "onTime": 0,
+    "delay": 0,
+    "overdue": 0,
+    "notDue": 0,
+    "onTimeRate": null
+   }
+  },
+  "performance": {
+   "group": "category",
+   "rows": [],
+   "total": {
+    "group": {
+     "key": "total",
+     "id": null,
+     "label": "Total",
+     "order": 0
+    },
+    "raised": 0,
+    "completed": 0,
+    "closed": 0,
+    "autoClosed": 0,
+    "open": 0,
+    "reopened": 0,
+    "firstResponse": null,
+    "resolution": null,
+    "rating": null,
+    "rated": 0
+   }
+  },
+  "live": {
+   "byStatus": [
+    {
+     "status": "NEW",
+     "label": "New",
+     "count": 0
+    },
+    {
+     "status": "ASSIGNED",
+     "label": "Assigned",
+     "count": 1
+    },
+    {
+     "status": "IN_PROGRESS",
+     "label": "In progress",
+     "count": 0
+    },
+    {
+     "status": "AWAITING_CONFIRMATION",
+     "label": "Awaiting confirmation",
+     "count": 1
+    },
+    {
+     "status": "REOPENED",
+     "label": "Reopened",
+     "count": 1
+    }
+   ],
+   "assignees": [
+    {
+     "id": "U_assignee",
+     "name": "P1101 Assignee",
+     "open": 2,
+     "overdue": 1,
+     "awaiting": 1
+    }
+   ],
+   "overdue": {
+    "rows": [
+     {
+      "id": "T2",
+      "ticketNo": "T2_NO",
+      "title": "P1101 Laptop will not boot",
+      "categoryId": "C_hardware",
+      "categoryPosition": 2,
+      "categoryName": "IT Hardware",
+      "typeId": "F2",
+      "typeName": "P1101 Laptop issue",
+      "priority": "NORMAL",
+      "status": "ASSIGNED",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-10T05:00:00.000Z",
+      "firstResponseAt": "2026-11-10T09:00:00.000Z",
+      "resolvedAt": null,
+      "closedAt": null,
+      "dueAt": "2026-11-15T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": null,
+      "finishedAt": null
+     }
+    ],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 1,
+     "last": 1,
+     "total": 1
+    }
+   }
+  },
+  "registers": {
+   "raised": {
+    "rows": [],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 0,
+     "last": 0,
+     "total": 0
+    }
+   },
+   "completed": {
+    "rows": [],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 0,
+     "last": 0,
+     "total": 0
+    }
+   },
+   "reopened": {
+    "rows": [],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 0,
+     "last": 0,
+     "total": 0
+    }
+   },
+   "open": {
+    "rows": [
+     {
+      "id": "T2",
+      "ticketNo": "T2_NO",
+      "title": "P1101 Laptop will not boot",
+      "categoryId": "C_hardware",
+      "categoryPosition": 2,
+      "categoryName": "IT Hardware",
+      "typeId": "F2",
+      "typeName": "P1101 Laptop issue",
+      "priority": "NORMAL",
+      "status": "ASSIGNED",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-10T05:00:00.000Z",
+      "firstResponseAt": "2026-11-10T09:00:00.000Z",
+      "resolvedAt": null,
+      "closedAt": null,
+      "dueAt": "2026-11-15T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": null,
+      "finishedAt": null
+     },
+     {
+      "id": "T9",
+      "ticketNo": "T9_NO",
+      "title": "P1101 Reopened VPN",
+      "categoryId": "C_software",
+      "categoryPosition": 1,
+      "categoryName": "IT Software",
+      "typeId": "F1",
+      "typeName": "P1101 Access request",
+      "priority": "NORMAL",
+      "status": "REOPENED",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-08T06:00:00.000Z",
+      "firstResponseAt": "2026-11-08T07:00:00.000Z",
+      "resolvedAt": null,
+      "closedAt": null,
+      "dueAt": "2026-11-21T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 1,
+      "rating": null,
+      "finishedAt": null
+     }
+    ],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 1,
+     "last": 2,
+     "total": 2
+    }
+   },
+   "overdue": {
+    "rows": [
+     {
+      "id": "T2",
+      "ticketNo": "T2_NO",
+      "title": "P1101 Laptop will not boot",
+      "categoryId": "C_hardware",
+      "categoryPosition": 2,
+      "categoryName": "IT Hardware",
+      "typeId": "F2",
+      "typeName": "P1101 Laptop issue",
+      "priority": "NORMAL",
+      "status": "ASSIGNED",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-10T05:00:00.000Z",
+      "firstResponseAt": "2026-11-10T09:00:00.000Z",
+      "resolvedAt": null,
+      "closedAt": null,
+      "dueAt": "2026-11-15T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": null,
+      "finishedAt": null
+     }
+    ],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 1,
+     "last": 1,
+     "total": 1
+    }
+   },
+   "awaiting": {
+    "rows": [
+     {
+      "id": "T1",
+      "ticketNo": "T1_NO",
+      "title": "P1101 VPN access",
+      "categoryId": "C_software",
+      "categoryPosition": 1,
+      "categoryName": "IT Software",
+      "typeId": "F1",
+      "typeName": "P1101 Access request",
+      "priority": "HIGH",
+      "status": "AWAITING_CONFIRMATION",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-03T04:00:00.000Z",
+      "firstResponseAt": "2026-11-03T06:00:00.000Z",
+      "resolvedAt": "2026-11-04T10:00:00.000Z",
+      "closedAt": null,
+      "dueAt": "2026-11-06T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": 4,
+      "finishedAt": "2026-11-04T10:00:00.000Z"
+     }
+    ],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 1,
+     "last": 1,
+     "total": 1
+    }
+   },
+   "all": {
+    "rows": [
+     {
+      "id": "T2",
+      "ticketNo": "T2_NO",
+      "title": "P1101 Laptop will not boot",
+      "categoryId": "C_hardware",
+      "categoryPosition": 2,
+      "categoryName": "IT Hardware",
+      "typeId": "F2",
+      "typeName": "P1101 Laptop issue",
+      "priority": "NORMAL",
+      "status": "ASSIGNED",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-10T05:00:00.000Z",
+      "firstResponseAt": "2026-11-10T09:00:00.000Z",
+      "resolvedAt": null,
+      "closedAt": null,
+      "dueAt": "2026-11-15T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": null,
+      "finishedAt": null
+     },
+     {
+      "id": "T9",
+      "ticketNo": "T9_NO",
+      "title": "P1101 Reopened VPN",
+      "categoryId": "C_software",
+      "categoryPosition": 1,
+      "categoryName": "IT Software",
+      "typeId": "F1",
+      "typeName": "P1101 Access request",
+      "priority": "NORMAL",
+      "status": "REOPENED",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-08T06:00:00.000Z",
+      "firstResponseAt": "2026-11-08T07:00:00.000Z",
+      "resolvedAt": null,
+      "closedAt": null,
+      "dueAt": "2026-11-21T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 1,
+      "rating": null,
+      "finishedAt": null
+     },
+     {
+      "id": "T1",
+      "ticketNo": "T1_NO",
+      "title": "P1101 VPN access",
+      "categoryId": "C_software",
+      "categoryPosition": 1,
+      "categoryName": "IT Software",
+      "typeId": "F1",
+      "typeName": "P1101 Access request",
+      "priority": "HIGH",
+      "status": "AWAITING_CONFIRMATION",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-03T04:00:00.000Z",
+      "firstResponseAt": "2026-11-03T06:00:00.000Z",
+      "resolvedAt": "2026-11-04T10:00:00.000Z",
+      "closedAt": null,
+      "dueAt": "2026-11-06T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": 4,
+      "finishedAt": "2026-11-04T10:00:00.000Z"
+     }
+    ],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 1,
+     "last": 3,
+     "total": 3
+    }
+   }
+  },
+  "choices": {
+   "categories": [
+    {
+     "id": "C_software",
+     "name": "IT Software"
+    },
+    {
+     "id": "C_hardware",
+     "name": "IT Hardware"
+    }
+   ],
+   "forms": [
+    {
+     "id": "F1",
+     "name": "P1101 Access request",
+     "categoryId": "C_software"
+    },
+    {
+     "id": "F2",
+     "name": "P1101 Laptop issue",
+     "categoryId": "C_hardware"
+    }
+   ],
+   "departments": [
+    {
+     "id": "D_A",
+     "name": "D_A"
+    },
+    {
+     "id": "D_B",
+     "name": "D_B"
+    }
+   ],
+   "assignees": [
+    {
+     "id": "U_assignee",
+     "name": "P1101 Assignee"
+    }
+   ]
+  }
+ },
+ "lead, Team (all levels), group by priority": {
+  "scope": "TEAM",
+  "period": {
+   "key": "this_month",
+   "label": "This month",
+   "from": "2026-11-01",
+   "to": "2026-11-20"
+  },
+  "previous": {
+   "key": "custom",
+   "label": "Previous month",
+   "from": "2026-10-01",
+   "to": "2026-10-20"
+  },
+  "compare": "PREVIOUS",
+  "query": {
+   "tab": "status",
+   "categoryId": null,
+   "typeId": null,
+   "departmentId": null,
+   "priority": null,
+   "group": "priority",
+   "assigneeId": null,
+   "requesterId": null,
+   "status": null,
+   "timeliness": null,
+   "view": "raised",
+   "q": "",
+   "sort": null,
+   "dir": "asc",
+   "page": 1,
+   "size": 10
+  },
+  "filter": {
+   "categoryId": null,
+   "typeId": null,
+   "departmentId": null,
+   "priority": null
+  },
+  "overview": {
+   "now": {
+    "raised": 3,
+    "completed": 1,
+    "closed": 0,
+    "autoClosed": 0,
+    "open": 2,
+    "reopened": 1,
+    "firstResponse": 2.3333333333333335,
+    "resolution": 30,
+    "rating": 4,
+    "rated": 1
+   },
+   "then": {
+    "raised": 1,
+    "completed": 1,
+    "closed": 1,
+    "autoClosed": 0,
+    "open": 0,
+    "reopened": 0,
+    "firstResponse": 2,
+    "resolution": 48,
+    "rating": null,
+    "rated": 0
+   },
+   "openNow": 2,
+   "awaiting": 1,
+   "overdueNow": 1,
+   "byStatus": [
+    {
+     "status": "NEW",
+     "label": "New",
+     "count": 0
+    },
+    {
+     "status": "ASSIGNED",
+     "label": "Assigned",
+     "count": 1
+    },
+    {
+     "status": "IN_PROGRESS",
+     "label": "In progress",
+     "count": 0
+    },
+    {
+     "status": "AWAITING_CONFIRMATION",
+     "label": "Awaiting confirmation",
+     "count": 1
+    },
+    {
+     "status": "REOPENED",
+     "label": "Reopened",
+     "count": 1
+    }
+   ],
+   "assignees": [
+    {
+     "id": "U_assignee",
+     "name": "P1101 Assignee",
+     "open": 2,
+     "overdue": 1,
+     "awaiting": 1
+    }
+   ],
+   "months": [
+    {
+     "month": "2025-12",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-01",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-02",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-03",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-04",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-05",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-06",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-07",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-08",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-09",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-10",
+     "raised": 1,
+     "completed": 1,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-11",
+     "raised": 3,
+     "completed": 1,
+     "autoClosed": 0
+    }
+   ],
+   "departments": {
+    "rows": [
+     {
+      "group": {
+       "key": "dD_A",
+       "id": "D_A",
+       "label": "D_A",
+       "order": 0
+      },
+      "total": 3,
+      "onTime": 1,
+      "delay": 0,
+      "overdue": 1,
+      "notDue": 1,
+      "onTimeRate": 33.3
+     }
+    ],
+    "total": {
+     "group": {
+      "key": "total",
+      "id": null,
+      "label": "Total",
+      "order": 0
+     },
+     "total": 3,
+     "onTime": 1,
+     "delay": 0,
+     "overdue": 1,
+     "notDue": 1,
+     "onTimeRate": 33.3
+    }
+   },
+   "overdueTop": [
+    {
+     "id": "T2",
+     "ticketNo": "T2_NO",
+     "title": "P1101 Laptop will not boot",
+     "categoryId": "C_hardware",
+     "categoryPosition": 2,
+     "categoryName": "IT Hardware",
+     "typeId": "F2",
+     "typeName": "P1101 Laptop issue",
+     "priority": "NORMAL",
+     "status": "ASSIGNED",
+     "closeKind": null,
+     "departmentId": "D_A",
+     "departmentName": "D_A",
+     "requesterId": "U_member",
+     "requesterName": "P1101 Member",
+     "assigneeId": "U_assignee",
+     "assigneeName": "P1101 Assignee",
+     "submittedAt": "2026-11-10T05:00:00.000Z",
+     "firstResponseAt": "2026-11-10T09:00:00.000Z",
+     "resolvedAt": null,
+     "closedAt": null,
+     "dueAt": "2026-11-15T12:30:00.000Z",
+     "requiredOn": "2026-11-30",
+     "reopenCount": 0,
+     "rating": null
+    }
+   ],
+   "overdueCount": 1
+  },
+  "status": {
+   "group": "priority",
+   "rows": [
+    {
+     "group": {
+      "key": "HIGH",
+      "id": null,
+      "label": "Most Important",
+      "order": 2
+     },
+     "total": 1,
+     "onTime": 1,
+     "delay": 0,
+     "overdue": 0,
+     "notDue": 0,
+     "onTimeRate": 100
+    },
+    {
+     "group": {
+      "key": "NORMAL",
+      "id": null,
+      "label": "Normal",
+      "order": 5
+     },
+     "total": 2,
+     "onTime": 0,
+     "delay": 0,
+     "overdue": 1,
+     "notDue": 1,
+     "onTimeRate": 0
+    }
+   ],
+   "total": {
+    "group": {
+     "key": "total",
+     "id": null,
+     "label": "Total",
+     "order": 0
+    },
+    "total": 3,
+    "onTime": 1,
+    "delay": 0,
+    "overdue": 1,
+    "notDue": 1,
+    "onTimeRate": 33.3
+   }
+  },
+  "performance": {
+   "group": "priority",
+   "rows": [
+    {
+     "group": {
+      "key": "NORMAL",
+      "id": null,
+      "label": "Normal",
+      "order": 5
+     },
+     "raised": 2,
+     "completed": 0,
+     "closed": 0,
+     "autoClosed": 0,
+     "open": 2,
+     "reopened": 1,
+     "firstResponse": 2.5,
+     "resolution": null,
+     "rating": null,
+     "rated": 0
+    },
+    {
+     "group": {
+      "key": "HIGH",
+      "id": null,
+      "label": "Most Important",
+      "order": 2
+     },
+     "raised": 1,
+     "completed": 1,
+     "closed": 0,
+     "autoClosed": 0,
+     "open": 0,
+     "reopened": 0,
+     "firstResponse": 2,
+     "resolution": 30,
+     "rating": 4,
+     "rated": 1
+    }
+   ],
+   "total": {
+    "group": {
+     "key": "total",
+     "id": null,
+     "label": "Total",
+     "order": 0
+    },
+    "raised": 3,
+    "completed": 1,
+    "closed": 0,
+    "autoClosed": 0,
+    "open": 2,
+    "reopened": 1,
+    "firstResponse": 2.3333333333333335,
+    "resolution": 30,
+    "rating": 4,
+    "rated": 1
+   }
+  },
+  "live": {
+   "byStatus": [
+    {
+     "status": "NEW",
+     "label": "New",
+     "count": 0
+    },
+    {
+     "status": "ASSIGNED",
+     "label": "Assigned",
+     "count": 1
+    },
+    {
+     "status": "IN_PROGRESS",
+     "label": "In progress",
+     "count": 0
+    },
+    {
+     "status": "AWAITING_CONFIRMATION",
+     "label": "Awaiting confirmation",
+     "count": 1
+    },
+    {
+     "status": "REOPENED",
+     "label": "Reopened",
+     "count": 1
+    }
+   ],
+   "assignees": [
+    {
+     "id": "U_assignee",
+     "name": "P1101 Assignee",
+     "open": 2,
+     "overdue": 1,
+     "awaiting": 1
+    }
+   ],
+   "overdue": {
+    "rows": [
+     {
+      "id": "T2",
+      "ticketNo": "T2_NO",
+      "title": "P1101 Laptop will not boot",
+      "categoryId": "C_hardware",
+      "categoryPosition": 2,
+      "categoryName": "IT Hardware",
+      "typeId": "F2",
+      "typeName": "P1101 Laptop issue",
+      "priority": "NORMAL",
+      "status": "ASSIGNED",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-10T05:00:00.000Z",
+      "firstResponseAt": "2026-11-10T09:00:00.000Z",
+      "resolvedAt": null,
+      "closedAt": null,
+      "dueAt": "2026-11-15T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": null,
+      "finishedAt": null
+     }
+    ],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 1,
+     "last": 1,
+     "total": 1
+    }
+   }
+  },
+  "registers": {
+   "raised": {
+    "rows": [
+     {
+      "id": "T2",
+      "ticketNo": "T2_NO",
+      "title": "P1101 Laptop will not boot",
+      "categoryId": "C_hardware",
+      "categoryPosition": 2,
+      "categoryName": "IT Hardware",
+      "typeId": "F2",
+      "typeName": "P1101 Laptop issue",
+      "priority": "NORMAL",
+      "status": "ASSIGNED",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-10T05:00:00.000Z",
+      "firstResponseAt": "2026-11-10T09:00:00.000Z",
+      "resolvedAt": null,
+      "closedAt": null,
+      "dueAt": "2026-11-15T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": null,
+      "finishedAt": null
+     },
+     {
+      "id": "T9",
+      "ticketNo": "T9_NO",
+      "title": "P1101 Reopened VPN",
+      "categoryId": "C_software",
+      "categoryPosition": 1,
+      "categoryName": "IT Software",
+      "typeId": "F1",
+      "typeName": "P1101 Access request",
+      "priority": "NORMAL",
+      "status": "REOPENED",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-08T06:00:00.000Z",
+      "firstResponseAt": "2026-11-08T07:00:00.000Z",
+      "resolvedAt": null,
+      "closedAt": null,
+      "dueAt": "2026-11-21T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 1,
+      "rating": null,
+      "finishedAt": null
+     },
+     {
+      "id": "T1",
+      "ticketNo": "T1_NO",
+      "title": "P1101 VPN access",
+      "categoryId": "C_software",
+      "categoryPosition": 1,
+      "categoryName": "IT Software",
+      "typeId": "F1",
+      "typeName": "P1101 Access request",
+      "priority": "HIGH",
+      "status": "AWAITING_CONFIRMATION",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-03T04:00:00.000Z",
+      "firstResponseAt": "2026-11-03T06:00:00.000Z",
+      "resolvedAt": "2026-11-04T10:00:00.000Z",
+      "closedAt": null,
+      "dueAt": "2026-11-06T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": 4,
+      "finishedAt": "2026-11-04T10:00:00.000Z"
+     }
+    ],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 1,
+     "last": 3,
+     "total": 3
+    }
+   },
+   "completed": {
+    "rows": [
+     {
+      "id": "T1",
+      "ticketNo": "T1_NO",
+      "title": "P1101 VPN access",
+      "categoryId": "C_software",
+      "categoryPosition": 1,
+      "categoryName": "IT Software",
+      "typeId": "F1",
+      "typeName": "P1101 Access request",
+      "priority": "HIGH",
+      "status": "AWAITING_CONFIRMATION",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-03T04:00:00.000Z",
+      "firstResponseAt": "2026-11-03T06:00:00.000Z",
+      "resolvedAt": "2026-11-04T10:00:00.000Z",
+      "closedAt": null,
+      "dueAt": "2026-11-06T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": 4,
+      "finishedAt": "2026-11-04T10:00:00.000Z"
+     }
+    ],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 1,
+     "last": 1,
+     "total": 1
+    }
+   },
+   "reopened": {
+    "rows": [
+     {
+      "id": "T9",
+      "ticketNo": "T9_NO",
+      "title": "P1101 Reopened VPN",
+      "categoryId": "C_software",
+      "categoryPosition": 1,
+      "categoryName": "IT Software",
+      "typeId": "F1",
+      "typeName": "P1101 Access request",
+      "priority": "NORMAL",
+      "status": "REOPENED",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-08T06:00:00.000Z",
+      "firstResponseAt": "2026-11-08T07:00:00.000Z",
+      "resolvedAt": null,
+      "closedAt": null,
+      "dueAt": "2026-11-21T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 1,
+      "rating": null,
+      "finishedAt": null
+     }
+    ],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 1,
+     "last": 1,
+     "total": 1
+    }
+   },
+   "open": {
+    "rows": [
+     {
+      "id": "T2",
+      "ticketNo": "T2_NO",
+      "title": "P1101 Laptop will not boot",
+      "categoryId": "C_hardware",
+      "categoryPosition": 2,
+      "categoryName": "IT Hardware",
+      "typeId": "F2",
+      "typeName": "P1101 Laptop issue",
+      "priority": "NORMAL",
+      "status": "ASSIGNED",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-10T05:00:00.000Z",
+      "firstResponseAt": "2026-11-10T09:00:00.000Z",
+      "resolvedAt": null,
+      "closedAt": null,
+      "dueAt": "2026-11-15T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": null,
+      "finishedAt": null
+     },
+     {
+      "id": "T9",
+      "ticketNo": "T9_NO",
+      "title": "P1101 Reopened VPN",
+      "categoryId": "C_software",
+      "categoryPosition": 1,
+      "categoryName": "IT Software",
+      "typeId": "F1",
+      "typeName": "P1101 Access request",
+      "priority": "NORMAL",
+      "status": "REOPENED",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-08T06:00:00.000Z",
+      "firstResponseAt": "2026-11-08T07:00:00.000Z",
+      "resolvedAt": null,
+      "closedAt": null,
+      "dueAt": "2026-11-21T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 1,
+      "rating": null,
+      "finishedAt": null
+     }
+    ],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 1,
+     "last": 2,
+     "total": 2
+    }
+   },
+   "overdue": {
+    "rows": [
+     {
+      "id": "T2",
+      "ticketNo": "T2_NO",
+      "title": "P1101 Laptop will not boot",
+      "categoryId": "C_hardware",
+      "categoryPosition": 2,
+      "categoryName": "IT Hardware",
+      "typeId": "F2",
+      "typeName": "P1101 Laptop issue",
+      "priority": "NORMAL",
+      "status": "ASSIGNED",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-10T05:00:00.000Z",
+      "firstResponseAt": "2026-11-10T09:00:00.000Z",
+      "resolvedAt": null,
+      "closedAt": null,
+      "dueAt": "2026-11-15T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": null,
+      "finishedAt": null
+     }
+    ],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 1,
+     "last": 1,
+     "total": 1
+    }
+   },
+   "awaiting": {
+    "rows": [
+     {
+      "id": "T1",
+      "ticketNo": "T1_NO",
+      "title": "P1101 VPN access",
+      "categoryId": "C_software",
+      "categoryPosition": 1,
+      "categoryName": "IT Software",
+      "typeId": "F1",
+      "typeName": "P1101 Access request",
+      "priority": "HIGH",
+      "status": "AWAITING_CONFIRMATION",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-03T04:00:00.000Z",
+      "firstResponseAt": "2026-11-03T06:00:00.000Z",
+      "resolvedAt": "2026-11-04T10:00:00.000Z",
+      "closedAt": null,
+      "dueAt": "2026-11-06T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": 4,
+      "finishedAt": "2026-11-04T10:00:00.000Z"
+     }
+    ],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 1,
+     "last": 1,
+     "total": 1
+    }
+   },
+   "all": {
+    "rows": [
+     {
+      "id": "T2",
+      "ticketNo": "T2_NO",
+      "title": "P1101 Laptop will not boot",
+      "categoryId": "C_hardware",
+      "categoryPosition": 2,
+      "categoryName": "IT Hardware",
+      "typeId": "F2",
+      "typeName": "P1101 Laptop issue",
+      "priority": "NORMAL",
+      "status": "ASSIGNED",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-10T05:00:00.000Z",
+      "firstResponseAt": "2026-11-10T09:00:00.000Z",
+      "resolvedAt": null,
+      "closedAt": null,
+      "dueAt": "2026-11-15T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": null,
+      "finishedAt": null
+     },
+     {
+      "id": "T9",
+      "ticketNo": "T9_NO",
+      "title": "P1101 Reopened VPN",
+      "categoryId": "C_software",
+      "categoryPosition": 1,
+      "categoryName": "IT Software",
+      "typeId": "F1",
+      "typeName": "P1101 Access request",
+      "priority": "NORMAL",
+      "status": "REOPENED",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-08T06:00:00.000Z",
+      "firstResponseAt": "2026-11-08T07:00:00.000Z",
+      "resolvedAt": null,
+      "closedAt": null,
+      "dueAt": "2026-11-21T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 1,
+      "rating": null,
+      "finishedAt": null
+     },
+     {
+      "id": "T1",
+      "ticketNo": "T1_NO",
+      "title": "P1101 VPN access",
+      "categoryId": "C_software",
+      "categoryPosition": 1,
+      "categoryName": "IT Software",
+      "typeId": "F1",
+      "typeName": "P1101 Access request",
+      "priority": "HIGH",
+      "status": "AWAITING_CONFIRMATION",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-03T04:00:00.000Z",
+      "firstResponseAt": "2026-11-03T06:00:00.000Z",
+      "resolvedAt": "2026-11-04T10:00:00.000Z",
+      "closedAt": null,
+      "dueAt": "2026-11-06T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": 4,
+      "finishedAt": "2026-11-04T10:00:00.000Z"
+     },
+     {
+      "id": "T7",
+      "ticketNo": "T7_NO",
+      "title": "P1101 October access",
+      "categoryId": "C_software",
+      "categoryPosition": 1,
+      "categoryName": "IT Software",
+      "typeId": "F1",
+      "typeName": "P1101 Access request",
+      "priority": "NORMAL",
+      "status": "CLOSED",
+      "closeKind": "CONFIRMED",
+      "departmentId": null,
+      "departmentName": null,
+      "requesterId": "U_lead",
+      "requesterName": "P1101 Lead",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-10-20T06:00:00.000Z",
+      "firstResponseAt": "2026-10-20T08:00:00.000Z",
+      "resolvedAt": "2026-10-22T06:00:00.000Z",
+      "closedAt": "2026-10-23T06:00:00.000Z",
+      "dueAt": "2026-10-25T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": null,
+      "finishedAt": "2026-10-22T06:00:00.000Z"
+     }
+    ],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 1,
+     "last": 4,
+     "total": 4
+    }
+   }
+  },
+  "choices": {
+   "categories": [
+    {
+     "id": "C_software",
+     "name": "IT Software"
+    },
+    {
+     "id": "C_hardware",
+     "name": "IT Hardware"
+    }
+   ],
+   "forms": [
+    {
+     "id": "F1",
+     "name": "P1101 Access request",
+     "categoryId": "C_software"
+    },
+    {
+     "id": "F2",
+     "name": "P1101 Laptop issue",
+     "categoryId": "C_hardware"
+    }
+   ],
+   "departments": [
+    {
+     "id": "D_A",
+     "name": "D_A"
+    },
+    {
+     "id": "D_B",
+     "name": "D_B"
+    }
+   ],
+   "assignees": [
+    {
+     "id": "U_assignee",
+     "name": "P1101 Assignee"
+    }
+   ]
+  }
+ },
+ "manager, Team (two levels), performance by assignee": {
+  "scope": "TEAM",
+  "period": {
+   "key": "this_month",
+   "label": "This month",
+   "from": "2026-11-01",
+   "to": "2026-11-20"
+  },
+  "previous": {
+   "key": "custom",
+   "label": "Previous month",
+   "from": "2026-10-01",
+   "to": "2026-10-20"
+  },
+  "compare": "PREVIOUS",
+  "query": {
+   "tab": "performance",
+   "categoryId": null,
+   "typeId": null,
+   "departmentId": null,
+   "priority": null,
+   "group": "assignee",
+   "assigneeId": null,
+   "requesterId": null,
+   "status": null,
+   "timeliness": null,
+   "view": "raised",
+   "q": "",
+   "sort": null,
+   "dir": "asc",
+   "page": 1,
+   "size": 10
+  },
+  "filter": {
+   "categoryId": null,
+   "typeId": null,
+   "departmentId": null,
+   "priority": null
+  },
+  "overview": {
+   "now": {
+    "raised": 3,
+    "completed": 1,
+    "closed": 0,
+    "autoClosed": 0,
+    "open": 2,
+    "reopened": 1,
+    "firstResponse": 2.3333333333333335,
+    "resolution": 30,
+    "rating": 4,
+    "rated": 1
+   },
+   "then": {
+    "raised": 1,
+    "completed": 1,
+    "closed": 1,
+    "autoClosed": 0,
+    "open": 0,
+    "reopened": 0,
+    "firstResponse": 2,
+    "resolution": 48,
+    "rating": null,
+    "rated": 0
+   },
+   "openNow": 2,
+   "awaiting": 1,
+   "overdueNow": 1,
+   "byStatus": [
+    {
+     "status": "NEW",
+     "label": "New",
+     "count": 0
+    },
+    {
+     "status": "ASSIGNED",
+     "label": "Assigned",
+     "count": 1
+    },
+    {
+     "status": "IN_PROGRESS",
+     "label": "In progress",
+     "count": 0
+    },
+    {
+     "status": "AWAITING_CONFIRMATION",
+     "label": "Awaiting confirmation",
+     "count": 1
+    },
+    {
+     "status": "REOPENED",
+     "label": "Reopened",
+     "count": 1
+    }
+   ],
+   "assignees": [
+    {
+     "id": "U_assignee",
+     "name": "P1101 Assignee",
+     "open": 2,
+     "overdue": 1,
+     "awaiting": 1
+    }
+   ],
+   "months": [
+    {
+     "month": "2025-12",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-01",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-02",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-03",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-04",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-05",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-06",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-07",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-08",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-09",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-10",
+     "raised": 1,
+     "completed": 1,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-11",
+     "raised": 3,
+     "completed": 1,
+     "autoClosed": 0
+    }
+   ],
+   "departments": {
+    "rows": [
+     {
+      "group": {
+       "key": "dD_A",
+       "id": "D_A",
+       "label": "D_A",
+       "order": 0
+      },
+      "total": 3,
+      "onTime": 1,
+      "delay": 0,
+      "overdue": 1,
+      "notDue": 1,
+      "onTimeRate": 33.3
+     }
+    ],
+    "total": {
+     "group": {
+      "key": "total",
+      "id": null,
+      "label": "Total",
+      "order": 0
+     },
+     "total": 3,
+     "onTime": 1,
+     "delay": 0,
+     "overdue": 1,
+     "notDue": 1,
+     "onTimeRate": 33.3
+    }
+   },
+   "overdueTop": [
+    {
+     "id": "T2",
+     "ticketNo": "T2_NO",
+     "title": "P1101 Laptop will not boot",
+     "categoryId": "C_hardware",
+     "categoryPosition": 2,
+     "categoryName": "IT Hardware",
+     "typeId": "F2",
+     "typeName": "P1101 Laptop issue",
+     "priority": "NORMAL",
+     "status": "ASSIGNED",
+     "closeKind": null,
+     "departmentId": "D_A",
+     "departmentName": "D_A",
+     "requesterId": "U_member",
+     "requesterName": "P1101 Member",
+     "assigneeId": "U_assignee",
+     "assigneeName": "P1101 Assignee",
+     "submittedAt": "2026-11-10T05:00:00.000Z",
+     "firstResponseAt": "2026-11-10T09:00:00.000Z",
+     "resolvedAt": null,
+     "closedAt": null,
+     "dueAt": "2026-11-15T12:30:00.000Z",
+     "requiredOn": "2026-11-30",
+     "reopenCount": 0,
+     "rating": null
+    }
+   ],
+   "overdueCount": 1
+  },
+  "status": {
+   "group": "assignee",
+   "rows": [
+    {
+     "group": {
+      "key": "aU_assignee",
+      "id": "U_assignee",
+      "label": "P1101 Assignee",
+      "order": 0
+     },
+     "total": 3,
+     "onTime": 1,
+     "delay": 0,
+     "overdue": 1,
+     "notDue": 1,
+     "onTimeRate": 33.3
+    }
+   ],
+   "total": {
+    "group": {
+     "key": "total",
+     "id": null,
+     "label": "Total",
+     "order": 0
+    },
+    "total": 3,
+    "onTime": 1,
+    "delay": 0,
+    "overdue": 1,
+    "notDue": 1,
+    "onTimeRate": 33.3
+   }
+  },
+  "performance": {
+   "group": "assignee",
+   "rows": [
+    {
+     "group": {
+      "key": "aU_assignee",
+      "id": "U_assignee",
+      "label": "P1101 Assignee",
+      "order": 0
+     },
+     "raised": 3,
+     "completed": 1,
+     "closed": 0,
+     "autoClosed": 0,
+     "open": 2,
+     "reopened": 1,
+     "firstResponse": 2.3333333333333335,
+     "resolution": 30,
+     "rating": 4,
+     "rated": 1
+    }
+   ],
+   "total": {
+    "group": {
+     "key": "total",
+     "id": null,
+     "label": "Total",
+     "order": 0
+    },
+    "raised": 3,
+    "completed": 1,
+    "closed": 0,
+    "autoClosed": 0,
+    "open": 2,
+    "reopened": 1,
+    "firstResponse": 2.3333333333333335,
+    "resolution": 30,
+    "rating": 4,
+    "rated": 1
+   }
+  },
+  "live": {
+   "byStatus": [
+    {
+     "status": "NEW",
+     "label": "New",
+     "count": 0
+    },
+    {
+     "status": "ASSIGNED",
+     "label": "Assigned",
+     "count": 1
+    },
+    {
+     "status": "IN_PROGRESS",
+     "label": "In progress",
+     "count": 0
+    },
+    {
+     "status": "AWAITING_CONFIRMATION",
+     "label": "Awaiting confirmation",
+     "count": 1
+    },
+    {
+     "status": "REOPENED",
+     "label": "Reopened",
+     "count": 1
+    }
+   ],
+   "assignees": [
+    {
+     "id": "U_assignee",
+     "name": "P1101 Assignee",
+     "open": 2,
+     "overdue": 1,
+     "awaiting": 1
+    }
+   ],
+   "overdue": {
+    "rows": [
+     {
+      "id": "T2",
+      "ticketNo": "T2_NO",
+      "title": "P1101 Laptop will not boot",
+      "categoryId": "C_hardware",
+      "categoryPosition": 2,
+      "categoryName": "IT Hardware",
+      "typeId": "F2",
+      "typeName": "P1101 Laptop issue",
+      "priority": "NORMAL",
+      "status": "ASSIGNED",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-10T05:00:00.000Z",
+      "firstResponseAt": "2026-11-10T09:00:00.000Z",
+      "resolvedAt": null,
+      "closedAt": null,
+      "dueAt": "2026-11-15T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": null,
+      "finishedAt": null
+     }
+    ],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 1,
+     "last": 1,
+     "total": 1
+    }
+   }
+  },
+  "registers": {
+   "raised": {
+    "rows": [
+     {
+      "id": "T2",
+      "ticketNo": "T2_NO",
+      "title": "P1101 Laptop will not boot",
+      "categoryId": "C_hardware",
+      "categoryPosition": 2,
+      "categoryName": "IT Hardware",
+      "typeId": "F2",
+      "typeName": "P1101 Laptop issue",
+      "priority": "NORMAL",
+      "status": "ASSIGNED",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-10T05:00:00.000Z",
+      "firstResponseAt": "2026-11-10T09:00:00.000Z",
+      "resolvedAt": null,
+      "closedAt": null,
+      "dueAt": "2026-11-15T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": null,
+      "finishedAt": null
+     },
+     {
+      "id": "T9",
+      "ticketNo": "T9_NO",
+      "title": "P1101 Reopened VPN",
+      "categoryId": "C_software",
+      "categoryPosition": 1,
+      "categoryName": "IT Software",
+      "typeId": "F1",
+      "typeName": "P1101 Access request",
+      "priority": "NORMAL",
+      "status": "REOPENED",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-08T06:00:00.000Z",
+      "firstResponseAt": "2026-11-08T07:00:00.000Z",
+      "resolvedAt": null,
+      "closedAt": null,
+      "dueAt": "2026-11-21T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 1,
+      "rating": null,
+      "finishedAt": null
+     },
+     {
+      "id": "T1",
+      "ticketNo": "T1_NO",
+      "title": "P1101 VPN access",
+      "categoryId": "C_software",
+      "categoryPosition": 1,
+      "categoryName": "IT Software",
+      "typeId": "F1",
+      "typeName": "P1101 Access request",
+      "priority": "HIGH",
+      "status": "AWAITING_CONFIRMATION",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-03T04:00:00.000Z",
+      "firstResponseAt": "2026-11-03T06:00:00.000Z",
+      "resolvedAt": "2026-11-04T10:00:00.000Z",
+      "closedAt": null,
+      "dueAt": "2026-11-06T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": 4,
+      "finishedAt": "2026-11-04T10:00:00.000Z"
+     }
+    ],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 1,
+     "last": 3,
+     "total": 3
+    }
+   },
+   "completed": {
+    "rows": [
+     {
+      "id": "T1",
+      "ticketNo": "T1_NO",
+      "title": "P1101 VPN access",
+      "categoryId": "C_software",
+      "categoryPosition": 1,
+      "categoryName": "IT Software",
+      "typeId": "F1",
+      "typeName": "P1101 Access request",
+      "priority": "HIGH",
+      "status": "AWAITING_CONFIRMATION",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-03T04:00:00.000Z",
+      "firstResponseAt": "2026-11-03T06:00:00.000Z",
+      "resolvedAt": "2026-11-04T10:00:00.000Z",
+      "closedAt": null,
+      "dueAt": "2026-11-06T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": 4,
+      "finishedAt": "2026-11-04T10:00:00.000Z"
+     }
+    ],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 1,
+     "last": 1,
+     "total": 1
+    }
+   },
+   "reopened": {
+    "rows": [
+     {
+      "id": "T9",
+      "ticketNo": "T9_NO",
+      "title": "P1101 Reopened VPN",
+      "categoryId": "C_software",
+      "categoryPosition": 1,
+      "categoryName": "IT Software",
+      "typeId": "F1",
+      "typeName": "P1101 Access request",
+      "priority": "NORMAL",
+      "status": "REOPENED",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-08T06:00:00.000Z",
+      "firstResponseAt": "2026-11-08T07:00:00.000Z",
+      "resolvedAt": null,
+      "closedAt": null,
+      "dueAt": "2026-11-21T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 1,
+      "rating": null,
+      "finishedAt": null
+     }
+    ],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 1,
+     "last": 1,
+     "total": 1
+    }
+   },
+   "open": {
+    "rows": [
+     {
+      "id": "T2",
+      "ticketNo": "T2_NO",
+      "title": "P1101 Laptop will not boot",
+      "categoryId": "C_hardware",
+      "categoryPosition": 2,
+      "categoryName": "IT Hardware",
+      "typeId": "F2",
+      "typeName": "P1101 Laptop issue",
+      "priority": "NORMAL",
+      "status": "ASSIGNED",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-10T05:00:00.000Z",
+      "firstResponseAt": "2026-11-10T09:00:00.000Z",
+      "resolvedAt": null,
+      "closedAt": null,
+      "dueAt": "2026-11-15T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": null,
+      "finishedAt": null
+     },
+     {
+      "id": "T9",
+      "ticketNo": "T9_NO",
+      "title": "P1101 Reopened VPN",
+      "categoryId": "C_software",
+      "categoryPosition": 1,
+      "categoryName": "IT Software",
+      "typeId": "F1",
+      "typeName": "P1101 Access request",
+      "priority": "NORMAL",
+      "status": "REOPENED",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-08T06:00:00.000Z",
+      "firstResponseAt": "2026-11-08T07:00:00.000Z",
+      "resolvedAt": null,
+      "closedAt": null,
+      "dueAt": "2026-11-21T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 1,
+      "rating": null,
+      "finishedAt": null
+     }
+    ],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 1,
+     "last": 2,
+     "total": 2
+    }
+   },
+   "overdue": {
+    "rows": [
+     {
+      "id": "T2",
+      "ticketNo": "T2_NO",
+      "title": "P1101 Laptop will not boot",
+      "categoryId": "C_hardware",
+      "categoryPosition": 2,
+      "categoryName": "IT Hardware",
+      "typeId": "F2",
+      "typeName": "P1101 Laptop issue",
+      "priority": "NORMAL",
+      "status": "ASSIGNED",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-10T05:00:00.000Z",
+      "firstResponseAt": "2026-11-10T09:00:00.000Z",
+      "resolvedAt": null,
+      "closedAt": null,
+      "dueAt": "2026-11-15T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": null,
+      "finishedAt": null
+     }
+    ],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 1,
+     "last": 1,
+     "total": 1
+    }
+   },
+   "awaiting": {
+    "rows": [
+     {
+      "id": "T1",
+      "ticketNo": "T1_NO",
+      "title": "P1101 VPN access",
+      "categoryId": "C_software",
+      "categoryPosition": 1,
+      "categoryName": "IT Software",
+      "typeId": "F1",
+      "typeName": "P1101 Access request",
+      "priority": "HIGH",
+      "status": "AWAITING_CONFIRMATION",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-03T04:00:00.000Z",
+      "firstResponseAt": "2026-11-03T06:00:00.000Z",
+      "resolvedAt": "2026-11-04T10:00:00.000Z",
+      "closedAt": null,
+      "dueAt": "2026-11-06T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": 4,
+      "finishedAt": "2026-11-04T10:00:00.000Z"
+     }
+    ],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 1,
+     "last": 1,
+     "total": 1
+    }
+   },
+   "all": {
+    "rows": [
+     {
+      "id": "T2",
+      "ticketNo": "T2_NO",
+      "title": "P1101 Laptop will not boot",
+      "categoryId": "C_hardware",
+      "categoryPosition": 2,
+      "categoryName": "IT Hardware",
+      "typeId": "F2",
+      "typeName": "P1101 Laptop issue",
+      "priority": "NORMAL",
+      "status": "ASSIGNED",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-10T05:00:00.000Z",
+      "firstResponseAt": "2026-11-10T09:00:00.000Z",
+      "resolvedAt": null,
+      "closedAt": null,
+      "dueAt": "2026-11-15T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": null,
+      "finishedAt": null
+     },
+     {
+      "id": "T9",
+      "ticketNo": "T9_NO",
+      "title": "P1101 Reopened VPN",
+      "categoryId": "C_software",
+      "categoryPosition": 1,
+      "categoryName": "IT Software",
+      "typeId": "F1",
+      "typeName": "P1101 Access request",
+      "priority": "NORMAL",
+      "status": "REOPENED",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-08T06:00:00.000Z",
+      "firstResponseAt": "2026-11-08T07:00:00.000Z",
+      "resolvedAt": null,
+      "closedAt": null,
+      "dueAt": "2026-11-21T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 1,
+      "rating": null,
+      "finishedAt": null
+     },
+     {
+      "id": "T1",
+      "ticketNo": "T1_NO",
+      "title": "P1101 VPN access",
+      "categoryId": "C_software",
+      "categoryPosition": 1,
+      "categoryName": "IT Software",
+      "typeId": "F1",
+      "typeName": "P1101 Access request",
+      "priority": "HIGH",
+      "status": "AWAITING_CONFIRMATION",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-03T04:00:00.000Z",
+      "firstResponseAt": "2026-11-03T06:00:00.000Z",
+      "resolvedAt": "2026-11-04T10:00:00.000Z",
+      "closedAt": null,
+      "dueAt": "2026-11-06T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": 4,
+      "finishedAt": "2026-11-04T10:00:00.000Z"
+     },
+     {
+      "id": "T7",
+      "ticketNo": "T7_NO",
+      "title": "P1101 October access",
+      "categoryId": "C_software",
+      "categoryPosition": 1,
+      "categoryName": "IT Software",
+      "typeId": "F1",
+      "typeName": "P1101 Access request",
+      "priority": "NORMAL",
+      "status": "CLOSED",
+      "closeKind": "CONFIRMED",
+      "departmentId": null,
+      "departmentName": null,
+      "requesterId": "U_lead",
+      "requesterName": "P1101 Lead",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-10-20T06:00:00.000Z",
+      "firstResponseAt": "2026-10-20T08:00:00.000Z",
+      "resolvedAt": "2026-10-22T06:00:00.000Z",
+      "closedAt": "2026-10-23T06:00:00.000Z",
+      "dueAt": "2026-10-25T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": null,
+      "finishedAt": "2026-10-22T06:00:00.000Z"
+     }
+    ],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 1,
+     "last": 4,
+     "total": 4
+    }
+   }
+  },
+  "choices": {
+   "categories": [
+    {
+     "id": "C_software",
+     "name": "IT Software"
+    },
+    {
+     "id": "C_hardware",
+     "name": "IT Hardware"
+    }
+   ],
+   "forms": [
+    {
+     "id": "F1",
+     "name": "P1101 Access request",
+     "categoryId": "C_software"
+    },
+    {
+     "id": "F2",
+     "name": "P1101 Laptop issue",
+     "categoryId": "C_hardware"
+    }
+   ],
+   "departments": [
+    {
+     "id": "D_A",
+     "name": "D_A"
+    },
+    {
+     "id": "D_B",
+     "name": "D_B"
+    }
+   ],
+   "assignees": [
+    {
+     "id": "U_assignee",
+     "name": "P1101 Assignee"
+    }
+   ]
+  }
+ },
+ "hod, Department, register sorted by ageing (25 a page)": {
+  "scope": "DEPARTMENT",
+  "period": {
+   "key": "this_month",
+   "label": "This month",
+   "from": "2026-11-01",
+   "to": "2026-11-20"
+  },
+  "previous": {
+   "key": "custom",
+   "label": "Previous month",
+   "from": "2026-10-01",
+   "to": "2026-10-20"
+  },
+  "compare": "PREVIOUS",
+  "query": {
+   "tab": "register",
+   "categoryId": null,
+   "typeId": null,
+   "departmentId": null,
+   "priority": null,
+   "group": null,
+   "assigneeId": null,
+   "requesterId": null,
+   "status": null,
+   "timeliness": null,
+   "view": "raised",
+   "q": "",
+   "sort": "ageing",
+   "dir": "desc",
+   "page": 1,
+   "size": 25
+  },
+  "filter": {
+   "categoryId": null,
+   "typeId": null,
+   "departmentId": null,
+   "priority": null
+  },
+  "overview": {
+   "now": {
+    "raised": 3,
+    "completed": 1,
+    "closed": 0,
+    "autoClosed": 0,
+    "open": 2,
+    "reopened": 1,
+    "firstResponse": 2.3333333333333335,
+    "resolution": 30,
+    "rating": 4,
+    "rated": 1
+   },
+   "then": {
+    "raised": 0,
+    "completed": 0,
+    "closed": 0,
+    "autoClosed": 0,
+    "open": 0,
+    "reopened": 0,
+    "firstResponse": null,
+    "resolution": null,
+    "rating": null,
+    "rated": 0
+   },
+   "openNow": 2,
+   "awaiting": 1,
+   "overdueNow": 1,
+   "byStatus": [
+    {
+     "status": "NEW",
+     "label": "New",
+     "count": 0
+    },
+    {
+     "status": "ASSIGNED",
+     "label": "Assigned",
+     "count": 1
+    },
+    {
+     "status": "IN_PROGRESS",
+     "label": "In progress",
+     "count": 0
+    },
+    {
+     "status": "AWAITING_CONFIRMATION",
+     "label": "Awaiting confirmation",
+     "count": 1
+    },
+    {
+     "status": "REOPENED",
+     "label": "Reopened",
+     "count": 1
+    }
+   ],
+   "assignees": [
+    {
+     "id": "U_assignee",
+     "name": "P1101 Assignee",
+     "open": 2,
+     "overdue": 1,
+     "awaiting": 1
+    }
+   ],
+   "months": [
+    {
+     "month": "2025-12",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-01",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-02",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-03",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-04",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-05",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-06",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-07",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-08",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-09",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-10",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-11",
+     "raised": 3,
+     "completed": 1,
+     "autoClosed": 0
+    }
+   ],
+   "departments": {
+    "rows": [
+     {
+      "group": {
+       "key": "dD_A",
+       "id": "D_A",
+       "label": "D_A",
+       "order": 0
+      },
+      "total": 3,
+      "onTime": 1,
+      "delay": 0,
+      "overdue": 1,
+      "notDue": 1,
+      "onTimeRate": 33.3
+     }
+    ],
+    "total": {
+     "group": {
+      "key": "total",
+      "id": null,
+      "label": "Total",
+      "order": 0
+     },
+     "total": 3,
+     "onTime": 1,
+     "delay": 0,
+     "overdue": 1,
+     "notDue": 1,
+     "onTimeRate": 33.3
+    }
+   },
+   "overdueTop": [
+    {
+     "id": "T2",
+     "ticketNo": "T2_NO",
+     "title": "P1101 Laptop will not boot",
+     "categoryId": "C_hardware",
+     "categoryPosition": 2,
+     "categoryName": "IT Hardware",
+     "typeId": "F2",
+     "typeName": "P1101 Laptop issue",
+     "priority": "NORMAL",
+     "status": "ASSIGNED",
+     "closeKind": null,
+     "departmentId": "D_A",
+     "departmentName": "D_A",
+     "requesterId": "U_member",
+     "requesterName": "P1101 Member",
+     "assigneeId": "U_assignee",
+     "assigneeName": "P1101 Assignee",
+     "submittedAt": "2026-11-10T05:00:00.000Z",
+     "firstResponseAt": "2026-11-10T09:00:00.000Z",
+     "resolvedAt": null,
+     "closedAt": null,
+     "dueAt": "2026-11-15T12:30:00.000Z",
+     "requiredOn": "2026-11-30",
+     "reopenCount": 0,
+     "rating": null
+    }
+   ],
+   "overdueCount": 1
+  },
+  "status": {
+   "group": "department",
+   "rows": [
+    {
+     "group": {
+      "key": "dD_A",
+      "id": "D_A",
+      "label": "D_A",
+      "order": 0
+     },
+     "total": 3,
+     "onTime": 1,
+     "delay": 0,
+     "overdue": 1,
+     "notDue": 1,
+     "onTimeRate": 33.3
+    }
+   ],
+   "total": {
+    "group": {
+     "key": "total",
+     "id": null,
+     "label": "Total",
+     "order": 0
+    },
+    "total": 3,
+    "onTime": 1,
+    "delay": 0,
+    "overdue": 1,
+    "notDue": 1,
+    "onTimeRate": 33.3
+   }
+  },
+  "performance": {
+   "group": "category",
+   "rows": [
+    {
+     "group": {
+      "key": "cC_software",
+      "id": "C_software",
+      "label": "IT Software",
+      "order": 0
+     },
+     "raised": 2,
+     "completed": 1,
+     "closed": 0,
+     "autoClosed": 0,
+     "open": 1,
+     "reopened": 1,
+     "firstResponse": 1.5,
+     "resolution": 30,
+     "rating": 4,
+     "rated": 1
+    },
+    {
+     "group": {
+      "key": "cC_hardware",
+      "id": "C_hardware",
+      "label": "IT Hardware",
+      "order": 0
+     },
+     "raised": 1,
+     "completed": 0,
+     "closed": 0,
+     "autoClosed": 0,
+     "open": 1,
+     "reopened": 0,
+     "firstResponse": 4,
+     "resolution": null,
+     "rating": null,
+     "rated": 0
+    }
+   ],
+   "total": {
+    "group": {
+     "key": "total",
+     "id": null,
+     "label": "Total",
+     "order": 0
+    },
+    "raised": 3,
+    "completed": 1,
+    "closed": 0,
+    "autoClosed": 0,
+    "open": 2,
+    "reopened": 1,
+    "firstResponse": 2.3333333333333335,
+    "resolution": 30,
+    "rating": 4,
+    "rated": 1
+   }
+  },
+  "live": {
+   "byStatus": [
+    {
+     "status": "NEW",
+     "label": "New",
+     "count": 0
+    },
+    {
+     "status": "ASSIGNED",
+     "label": "Assigned",
+     "count": 1
+    },
+    {
+     "status": "IN_PROGRESS",
+     "label": "In progress",
+     "count": 0
+    },
+    {
+     "status": "AWAITING_CONFIRMATION",
+     "label": "Awaiting confirmation",
+     "count": 1
+    },
+    {
+     "status": "REOPENED",
+     "label": "Reopened",
+     "count": 1
+    }
+   ],
+   "assignees": [
+    {
+     "id": "U_assignee",
+     "name": "P1101 Assignee",
+     "open": 2,
+     "overdue": 1,
+     "awaiting": 1
+    }
+   ],
+   "overdue": {
+    "rows": [
+     {
+      "id": "T2",
+      "ticketNo": "T2_NO",
+      "title": "P1101 Laptop will not boot",
+      "categoryId": "C_hardware",
+      "categoryPosition": 2,
+      "categoryName": "IT Hardware",
+      "typeId": "F2",
+      "typeName": "P1101 Laptop issue",
+      "priority": "NORMAL",
+      "status": "ASSIGNED",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-10T05:00:00.000Z",
+      "firstResponseAt": "2026-11-10T09:00:00.000Z",
+      "resolvedAt": null,
+      "closedAt": null,
+      "dueAt": "2026-11-15T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": null,
+      "finishedAt": null
+     }
+    ],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 1,
+     "last": 1,
+     "total": 1
+    }
+   }
+  },
+  "registers": {
+   "raised": {
+    "rows": [
+     {
+      "id": "T1",
+      "ticketNo": "T1_NO",
+      "title": "P1101 VPN access",
+      "categoryId": "C_software",
+      "categoryPosition": 1,
+      "categoryName": "IT Software",
+      "typeId": "F1",
+      "typeName": "P1101 Access request",
+      "priority": "HIGH",
+      "status": "AWAITING_CONFIRMATION",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-03T04:00:00.000Z",
+      "firstResponseAt": "2026-11-03T06:00:00.000Z",
+      "resolvedAt": "2026-11-04T10:00:00.000Z",
+      "closedAt": null,
+      "dueAt": "2026-11-06T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": 4,
+      "finishedAt": "2026-11-04T10:00:00.000Z"
+     },
+     {
+      "id": "T9",
+      "ticketNo": "T9_NO",
+      "title": "P1101 Reopened VPN",
+      "categoryId": "C_software",
+      "categoryPosition": 1,
+      "categoryName": "IT Software",
+      "typeId": "F1",
+      "typeName": "P1101 Access request",
+      "priority": "NORMAL",
+      "status": "REOPENED",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-08T06:00:00.000Z",
+      "firstResponseAt": "2026-11-08T07:00:00.000Z",
+      "resolvedAt": null,
+      "closedAt": null,
+      "dueAt": "2026-11-21T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 1,
+      "rating": null,
+      "finishedAt": null
+     },
+     {
+      "id": "T2",
+      "ticketNo": "T2_NO",
+      "title": "P1101 Laptop will not boot",
+      "categoryId": "C_hardware",
+      "categoryPosition": 2,
+      "categoryName": "IT Hardware",
+      "typeId": "F2",
+      "typeName": "P1101 Laptop issue",
+      "priority": "NORMAL",
+      "status": "ASSIGNED",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-10T05:00:00.000Z",
+      "firstResponseAt": "2026-11-10T09:00:00.000Z",
+      "resolvedAt": null,
+      "closedAt": null,
+      "dueAt": "2026-11-15T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": null,
+      "finishedAt": null
+     }
+    ],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 1,
+     "last": 3,
+     "total": 3
+    }
+   },
+   "completed": {
+    "rows": [
+     {
+      "id": "T1",
+      "ticketNo": "T1_NO",
+      "title": "P1101 VPN access",
+      "categoryId": "C_software",
+      "categoryPosition": 1,
+      "categoryName": "IT Software",
+      "typeId": "F1",
+      "typeName": "P1101 Access request",
+      "priority": "HIGH",
+      "status": "AWAITING_CONFIRMATION",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-03T04:00:00.000Z",
+      "firstResponseAt": "2026-11-03T06:00:00.000Z",
+      "resolvedAt": "2026-11-04T10:00:00.000Z",
+      "closedAt": null,
+      "dueAt": "2026-11-06T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": 4,
+      "finishedAt": "2026-11-04T10:00:00.000Z"
+     }
+    ],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 1,
+     "last": 1,
+     "total": 1
+    }
+   },
+   "reopened": {
+    "rows": [
+     {
+      "id": "T9",
+      "ticketNo": "T9_NO",
+      "title": "P1101 Reopened VPN",
+      "categoryId": "C_software",
+      "categoryPosition": 1,
+      "categoryName": "IT Software",
+      "typeId": "F1",
+      "typeName": "P1101 Access request",
+      "priority": "NORMAL",
+      "status": "REOPENED",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-08T06:00:00.000Z",
+      "firstResponseAt": "2026-11-08T07:00:00.000Z",
+      "resolvedAt": null,
+      "closedAt": null,
+      "dueAt": "2026-11-21T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 1,
+      "rating": null,
+      "finishedAt": null
+     }
+    ],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 1,
+     "last": 1,
+     "total": 1
+    }
+   },
+   "open": {
+    "rows": [
+     {
+      "id": "T9",
+      "ticketNo": "T9_NO",
+      "title": "P1101 Reopened VPN",
+      "categoryId": "C_software",
+      "categoryPosition": 1,
+      "categoryName": "IT Software",
+      "typeId": "F1",
+      "typeName": "P1101 Access request",
+      "priority": "NORMAL",
+      "status": "REOPENED",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-08T06:00:00.000Z",
+      "firstResponseAt": "2026-11-08T07:00:00.000Z",
+      "resolvedAt": null,
+      "closedAt": null,
+      "dueAt": "2026-11-21T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 1,
+      "rating": null,
+      "finishedAt": null
+     },
+     {
+      "id": "T2",
+      "ticketNo": "T2_NO",
+      "title": "P1101 Laptop will not boot",
+      "categoryId": "C_hardware",
+      "categoryPosition": 2,
+      "categoryName": "IT Hardware",
+      "typeId": "F2",
+      "typeName": "P1101 Laptop issue",
+      "priority": "NORMAL",
+      "status": "ASSIGNED",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-10T05:00:00.000Z",
+      "firstResponseAt": "2026-11-10T09:00:00.000Z",
+      "resolvedAt": null,
+      "closedAt": null,
+      "dueAt": "2026-11-15T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": null,
+      "finishedAt": null
+     }
+    ],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 1,
+     "last": 2,
+     "total": 2
+    }
+   },
+   "overdue": {
+    "rows": [
+     {
+      "id": "T2",
+      "ticketNo": "T2_NO",
+      "title": "P1101 Laptop will not boot",
+      "categoryId": "C_hardware",
+      "categoryPosition": 2,
+      "categoryName": "IT Hardware",
+      "typeId": "F2",
+      "typeName": "P1101 Laptop issue",
+      "priority": "NORMAL",
+      "status": "ASSIGNED",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-10T05:00:00.000Z",
+      "firstResponseAt": "2026-11-10T09:00:00.000Z",
+      "resolvedAt": null,
+      "closedAt": null,
+      "dueAt": "2026-11-15T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": null,
+      "finishedAt": null
+     }
+    ],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 1,
+     "last": 1,
+     "total": 1
+    }
+   },
+   "awaiting": {
+    "rows": [
+     {
+      "id": "T1",
+      "ticketNo": "T1_NO",
+      "title": "P1101 VPN access",
+      "categoryId": "C_software",
+      "categoryPosition": 1,
+      "categoryName": "IT Software",
+      "typeId": "F1",
+      "typeName": "P1101 Access request",
+      "priority": "HIGH",
+      "status": "AWAITING_CONFIRMATION",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-03T04:00:00.000Z",
+      "firstResponseAt": "2026-11-03T06:00:00.000Z",
+      "resolvedAt": "2026-11-04T10:00:00.000Z",
+      "closedAt": null,
+      "dueAt": "2026-11-06T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": 4,
+      "finishedAt": "2026-11-04T10:00:00.000Z"
+     }
+    ],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 1,
+     "last": 1,
+     "total": 1
+    }
+   },
+   "all": {
+    "rows": [
+     {
+      "id": "T1",
+      "ticketNo": "T1_NO",
+      "title": "P1101 VPN access",
+      "categoryId": "C_software",
+      "categoryPosition": 1,
+      "categoryName": "IT Software",
+      "typeId": "F1",
+      "typeName": "P1101 Access request",
+      "priority": "HIGH",
+      "status": "AWAITING_CONFIRMATION",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-03T04:00:00.000Z",
+      "firstResponseAt": "2026-11-03T06:00:00.000Z",
+      "resolvedAt": "2026-11-04T10:00:00.000Z",
+      "closedAt": null,
+      "dueAt": "2026-11-06T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": 4,
+      "finishedAt": "2026-11-04T10:00:00.000Z"
+     },
+     {
+      "id": "T9",
+      "ticketNo": "T9_NO",
+      "title": "P1101 Reopened VPN",
+      "categoryId": "C_software",
+      "categoryPosition": 1,
+      "categoryName": "IT Software",
+      "typeId": "F1",
+      "typeName": "P1101 Access request",
+      "priority": "NORMAL",
+      "status": "REOPENED",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-08T06:00:00.000Z",
+      "firstResponseAt": "2026-11-08T07:00:00.000Z",
+      "resolvedAt": null,
+      "closedAt": null,
+      "dueAt": "2026-11-21T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 1,
+      "rating": null,
+      "finishedAt": null
+     },
+     {
+      "id": "T2",
+      "ticketNo": "T2_NO",
+      "title": "P1101 Laptop will not boot",
+      "categoryId": "C_hardware",
+      "categoryPosition": 2,
+      "categoryName": "IT Hardware",
+      "typeId": "F2",
+      "typeName": "P1101 Laptop issue",
+      "priority": "NORMAL",
+      "status": "ASSIGNED",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-10T05:00:00.000Z",
+      "firstResponseAt": "2026-11-10T09:00:00.000Z",
+      "resolvedAt": null,
+      "closedAt": null,
+      "dueAt": "2026-11-15T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": null,
+      "finishedAt": null
+     }
+    ],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 1,
+     "last": 3,
+     "total": 3
+    }
+   }
+  },
+  "choices": {
+   "categories": [
+    {
+     "id": "C_software",
+     "name": "IT Software"
+    },
+    {
+     "id": "C_hardware",
+     "name": "IT Hardware"
+    }
+   ],
+   "forms": [
+    {
+     "id": "F1",
+     "name": "P1101 Access request",
+     "categoryId": "C_software"
+    },
+    {
+     "id": "F2",
+     "name": "P1101 Laptop issue",
+     "categoryId": "C_hardware"
+    }
+   ],
+   "departments": [
+    {
+     "id": "D_A",
+     "name": "D_A"
+    },
+    {
+     "id": "D_B",
+     "name": "D_B"
+    }
+   ],
+   "assignees": [
+    {
+     "id": "U_assignee",
+     "name": "P1101 Assignee"
+    }
+   ]
+  }
+ },
+ "coordinator, Me (+ coordinated F1), register search": {
+  "scope": "MINE",
+  "period": {
+   "key": "this_month",
+   "label": "This month",
+   "from": "2026-11-01",
+   "to": "2026-11-20"
+  },
+  "previous": {
+   "key": "custom",
+   "label": "Previous month",
+   "from": "2026-10-01",
+   "to": "2026-10-20"
+  },
+  "compare": "PREVIOUS",
+  "query": {
+   "tab": "register",
+   "categoryId": null,
+   "typeId": null,
+   "departmentId": null,
+   "priority": null,
+   "group": null,
+   "assigneeId": null,
+   "requesterId": null,
+   "status": null,
+   "timeliness": null,
+   "view": "raised",
+   "q": "P1101",
+   "sort": "number",
+   "dir": "asc",
+   "page": 1,
+   "size": 10
+  },
+  "filter": {
+   "categoryId": null,
+   "typeId": null,
+   "departmentId": null,
+   "priority": null
+  },
+  "overview": {
+   "now": {
+    "raised": 3,
+    "completed": 1,
+    "closed": 0,
+    "autoClosed": 0,
+    "open": 2,
+    "reopened": 1,
+    "firstResponse": 1.5,
+    "resolution": 30,
+    "rating": 4,
+    "rated": 1
+   },
+   "then": {
+    "raised": 1,
+    "completed": 1,
+    "closed": 1,
+    "autoClosed": 0,
+    "open": 0,
+    "reopened": 0,
+    "firstResponse": 2,
+    "resolution": 48,
+    "rating": null,
+    "rated": 0
+   },
+   "openNow": 2,
+   "awaiting": 1,
+   "overdueNow": 0,
+   "byStatus": [
+    {
+     "status": "NEW",
+     "label": "New",
+     "count": 1
+    },
+    {
+     "status": "ASSIGNED",
+     "label": "Assigned",
+     "count": 0
+    },
+    {
+     "status": "IN_PROGRESS",
+     "label": "In progress",
+     "count": 0
+    },
+    {
+     "status": "AWAITING_CONFIRMATION",
+     "label": "Awaiting confirmation",
+     "count": 1
+    },
+    {
+     "status": "REOPENED",
+     "label": "Reopened",
+     "count": 1
+    }
+   ],
+   "assignees": [
+    {
+     "id": "U_assignee",
+     "name": "P1101 Assignee",
+     "open": 1,
+     "overdue": 0,
+     "awaiting": 1
+    },
+    {
+     "id": null,
+     "name": "Not assigned",
+     "open": 1,
+     "overdue": 0,
+     "awaiting": 0
+    }
+   ],
+   "months": [
+    {
+     "month": "2025-12",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-01",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-02",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-03",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-04",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-05",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-06",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-07",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-08",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-09",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-10",
+     "raised": 1,
+     "completed": 1,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-11",
+     "raised": 3,
+     "completed": 1,
+     "autoClosed": 0
+    }
+   ],
+   "departments": {
+    "rows": [
+     {
+      "group": {
+       "key": "dD_A",
+       "id": "D_A",
+       "label": "D_A",
+       "order": 0
+      },
+      "total": 2,
+      "onTime": 1,
+      "delay": 0,
+      "overdue": 0,
+      "notDue": 1,
+      "onTimeRate": 50
+     },
+     {
+      "group": {
+       "key": "dD_B",
+       "id": "D_B",
+       "label": "D_B",
+       "order": 0
+      },
+      "total": 1,
+      "onTime": 0,
+      "delay": 0,
+      "overdue": 0,
+      "notDue": 1,
+      "onTimeRate": 0
+     }
+    ],
+    "total": {
+     "group": {
+      "key": "total",
+      "id": null,
+      "label": "Total",
+      "order": 0
+     },
+     "total": 3,
+     "onTime": 1,
+     "delay": 0,
+     "overdue": 0,
+     "notDue": 2,
+     "onTimeRate": 33.3
+    }
+   },
+   "overdueTop": [],
+   "overdueCount": 0
+  },
+  "status": {
+   "group": "department",
+   "rows": [
+    {
+     "group": {
+      "key": "dD_A",
+      "id": "D_A",
+      "label": "D_A",
+      "order": 0
+     },
+     "total": 2,
+     "onTime": 1,
+     "delay": 0,
+     "overdue": 0,
+     "notDue": 1,
+     "onTimeRate": 50
+    },
+    {
+     "group": {
+      "key": "dD_B",
+      "id": "D_B",
+      "label": "D_B",
+      "order": 0
+     },
+     "total": 1,
+     "onTime": 0,
+     "delay": 0,
+     "overdue": 0,
+     "notDue": 1,
+     "onTimeRate": 0
+    }
+   ],
+   "total": {
+    "group": {
+     "key": "total",
+     "id": null,
+     "label": "Total",
+     "order": 0
+    },
+    "total": 3,
+    "onTime": 1,
+    "delay": 0,
+    "overdue": 0,
+    "notDue": 2,
+    "onTimeRate": 33.3
+   }
+  },
+  "performance": {
+   "group": "category",
+   "rows": [
+    {
+     "group": {
+      "key": "cC_software",
+      "id": "C_software",
+      "label": "IT Software",
+      "order": 0
+     },
+     "raised": 3,
+     "completed": 1,
+     "closed": 0,
+     "autoClosed": 0,
+     "open": 2,
+     "reopened": 1,
+     "firstResponse": 1.5,
+     "resolution": 30,
+     "rating": 4,
+     "rated": 1
+    }
+   ],
+   "total": {
+    "group": {
+     "key": "total",
+     "id": null,
+     "label": "Total",
+     "order": 0
+    },
+    "raised": 3,
+    "completed": 1,
+    "closed": 0,
+    "autoClosed": 0,
+    "open": 2,
+    "reopened": 1,
+    "firstResponse": 1.5,
+    "resolution": 30,
+    "rating": 4,
+    "rated": 1
+   }
+  },
+  "live": {
+   "byStatus": [
+    {
+     "status": "NEW",
+     "label": "New",
+     "count": 1
+    },
+    {
+     "status": "ASSIGNED",
+     "label": "Assigned",
+     "count": 0
+    },
+    {
+     "status": "IN_PROGRESS",
+     "label": "In progress",
+     "count": 0
+    },
+    {
+     "status": "AWAITING_CONFIRMATION",
+     "label": "Awaiting confirmation",
+     "count": 1
+    },
+    {
+     "status": "REOPENED",
+     "label": "Reopened",
+     "count": 1
+    }
+   ],
+   "assignees": [
+    {
+     "id": "U_assignee",
+     "name": "P1101 Assignee",
+     "open": 1,
+     "overdue": 0,
+     "awaiting": 1
+    },
+    {
+     "id": null,
+     "name": "Not assigned",
+     "open": 1,
+     "overdue": 0,
+     "awaiting": 0
+    }
+   ],
+   "overdue": {
+    "rows": [],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 0,
+     "last": 0,
+     "total": 0
+    }
+   }
+  },
+  "registers": {
+   "raised": {
+    "rows": [
+     {
+      "id": "T1",
+      "ticketNo": "T1_NO",
+      "title": "P1101 VPN access",
+      "categoryId": "C_software",
+      "categoryPosition": 1,
+      "categoryName": "IT Software",
+      "typeId": "F1",
+      "typeName": "P1101 Access request",
+      "priority": "HIGH",
+      "status": "AWAITING_CONFIRMATION",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-03T04:00:00.000Z",
+      "firstResponseAt": "2026-11-03T06:00:00.000Z",
+      "resolvedAt": "2026-11-04T10:00:00.000Z",
+      "closedAt": null,
+      "dueAt": "2026-11-06T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": 4,
+      "finishedAt": "2026-11-04T10:00:00.000Z"
+     },
+     {
+      "id": "T4",
+      "ticketNo": "T4_NO",
+      "title": "P1101 Shared drive",
+      "categoryId": "C_software",
+      "categoryPosition": 1,
+      "categoryName": "IT Software",
+      "typeId": "F1",
+      "typeName": "P1101 Access request",
+      "priority": "NORMAL",
+      "status": "NEW",
+      "closeKind": null,
+      "departmentId": "D_B",
+      "departmentName": "D_B",
+      "requesterId": "U_outsider",
+      "requesterName": "P1101 Outsider",
+      "assigneeId": null,
+      "assigneeName": null,
+      "submittedAt": "2026-11-18T07:00:00.000Z",
+      "firstResponseAt": null,
+      "resolvedAt": null,
+      "closedAt": null,
+      "dueAt": null,
+      "requiredOn": "2026-11-25",
+      "reopenCount": 0,
+      "rating": null,
+      "finishedAt": null
+     },
+     {
+      "id": "T9",
+      "ticketNo": "T9_NO",
+      "title": "P1101 Reopened VPN",
+      "categoryId": "C_software",
+      "categoryPosition": 1,
+      "categoryName": "IT Software",
+      "typeId": "F1",
+      "typeName": "P1101 Access request",
+      "priority": "NORMAL",
+      "status": "REOPENED",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-08T06:00:00.000Z",
+      "firstResponseAt": "2026-11-08T07:00:00.000Z",
+      "resolvedAt": null,
+      "closedAt": null,
+      "dueAt": "2026-11-21T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 1,
+      "rating": null,
+      "finishedAt": null
+     }
+    ],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 1,
+     "last": 3,
+     "total": 3
+    }
+   },
+   "completed": {
+    "rows": [
+     {
+      "id": "T1",
+      "ticketNo": "T1_NO",
+      "title": "P1101 VPN access",
+      "categoryId": "C_software",
+      "categoryPosition": 1,
+      "categoryName": "IT Software",
+      "typeId": "F1",
+      "typeName": "P1101 Access request",
+      "priority": "HIGH",
+      "status": "AWAITING_CONFIRMATION",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-03T04:00:00.000Z",
+      "firstResponseAt": "2026-11-03T06:00:00.000Z",
+      "resolvedAt": "2026-11-04T10:00:00.000Z",
+      "closedAt": null,
+      "dueAt": "2026-11-06T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": 4,
+      "finishedAt": "2026-11-04T10:00:00.000Z"
+     }
+    ],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 1,
+     "last": 1,
+     "total": 1
+    }
+   },
+   "reopened": {
+    "rows": [
+     {
+      "id": "T9",
+      "ticketNo": "T9_NO",
+      "title": "P1101 Reopened VPN",
+      "categoryId": "C_software",
+      "categoryPosition": 1,
+      "categoryName": "IT Software",
+      "typeId": "F1",
+      "typeName": "P1101 Access request",
+      "priority": "NORMAL",
+      "status": "REOPENED",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-08T06:00:00.000Z",
+      "firstResponseAt": "2026-11-08T07:00:00.000Z",
+      "resolvedAt": null,
+      "closedAt": null,
+      "dueAt": "2026-11-21T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 1,
+      "rating": null,
+      "finishedAt": null
+     }
+    ],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 1,
+     "last": 1,
+     "total": 1
+    }
+   },
+   "open": {
+    "rows": [
+     {
+      "id": "T4",
+      "ticketNo": "T4_NO",
+      "title": "P1101 Shared drive",
+      "categoryId": "C_software",
+      "categoryPosition": 1,
+      "categoryName": "IT Software",
+      "typeId": "F1",
+      "typeName": "P1101 Access request",
+      "priority": "NORMAL",
+      "status": "NEW",
+      "closeKind": null,
+      "departmentId": "D_B",
+      "departmentName": "D_B",
+      "requesterId": "U_outsider",
+      "requesterName": "P1101 Outsider",
+      "assigneeId": null,
+      "assigneeName": null,
+      "submittedAt": "2026-11-18T07:00:00.000Z",
+      "firstResponseAt": null,
+      "resolvedAt": null,
+      "closedAt": null,
+      "dueAt": null,
+      "requiredOn": "2026-11-25",
+      "reopenCount": 0,
+      "rating": null,
+      "finishedAt": null
+     },
+     {
+      "id": "T9",
+      "ticketNo": "T9_NO",
+      "title": "P1101 Reopened VPN",
+      "categoryId": "C_software",
+      "categoryPosition": 1,
+      "categoryName": "IT Software",
+      "typeId": "F1",
+      "typeName": "P1101 Access request",
+      "priority": "NORMAL",
+      "status": "REOPENED",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-08T06:00:00.000Z",
+      "firstResponseAt": "2026-11-08T07:00:00.000Z",
+      "resolvedAt": null,
+      "closedAt": null,
+      "dueAt": "2026-11-21T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 1,
+      "rating": null,
+      "finishedAt": null
+     }
+    ],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 1,
+     "last": 2,
+     "total": 2
+    }
+   },
+   "overdue": {
+    "rows": [],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 0,
+     "last": 0,
+     "total": 0
+    }
+   },
+   "awaiting": {
+    "rows": [
+     {
+      "id": "T1",
+      "ticketNo": "T1_NO",
+      "title": "P1101 VPN access",
+      "categoryId": "C_software",
+      "categoryPosition": 1,
+      "categoryName": "IT Software",
+      "typeId": "F1",
+      "typeName": "P1101 Access request",
+      "priority": "HIGH",
+      "status": "AWAITING_CONFIRMATION",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-03T04:00:00.000Z",
+      "firstResponseAt": "2026-11-03T06:00:00.000Z",
+      "resolvedAt": "2026-11-04T10:00:00.000Z",
+      "closedAt": null,
+      "dueAt": "2026-11-06T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": 4,
+      "finishedAt": "2026-11-04T10:00:00.000Z"
+     }
+    ],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 1,
+     "last": 1,
+     "total": 1
+    }
+   },
+   "all": {
+    "rows": [
+     {
+      "id": "T1",
+      "ticketNo": "T1_NO",
+      "title": "P1101 VPN access",
+      "categoryId": "C_software",
+      "categoryPosition": 1,
+      "categoryName": "IT Software",
+      "typeId": "F1",
+      "typeName": "P1101 Access request",
+      "priority": "HIGH",
+      "status": "AWAITING_CONFIRMATION",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-03T04:00:00.000Z",
+      "firstResponseAt": "2026-11-03T06:00:00.000Z",
+      "resolvedAt": "2026-11-04T10:00:00.000Z",
+      "closedAt": null,
+      "dueAt": "2026-11-06T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": 4,
+      "finishedAt": "2026-11-04T10:00:00.000Z"
+     },
+     {
+      "id": "T4",
+      "ticketNo": "T4_NO",
+      "title": "P1101 Shared drive",
+      "categoryId": "C_software",
+      "categoryPosition": 1,
+      "categoryName": "IT Software",
+      "typeId": "F1",
+      "typeName": "P1101 Access request",
+      "priority": "NORMAL",
+      "status": "NEW",
+      "closeKind": null,
+      "departmentId": "D_B",
+      "departmentName": "D_B",
+      "requesterId": "U_outsider",
+      "requesterName": "P1101 Outsider",
+      "assigneeId": null,
+      "assigneeName": null,
+      "submittedAt": "2026-11-18T07:00:00.000Z",
+      "firstResponseAt": null,
+      "resolvedAt": null,
+      "closedAt": null,
+      "dueAt": null,
+      "requiredOn": "2026-11-25",
+      "reopenCount": 0,
+      "rating": null,
+      "finishedAt": null
+     },
+     {
+      "id": "T7",
+      "ticketNo": "T7_NO",
+      "title": "P1101 October access",
+      "categoryId": "C_software",
+      "categoryPosition": 1,
+      "categoryName": "IT Software",
+      "typeId": "F1",
+      "typeName": "P1101 Access request",
+      "priority": "NORMAL",
+      "status": "CLOSED",
+      "closeKind": "CONFIRMED",
+      "departmentId": null,
+      "departmentName": null,
+      "requesterId": "U_lead",
+      "requesterName": "P1101 Lead",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-10-20T06:00:00.000Z",
+      "firstResponseAt": "2026-10-20T08:00:00.000Z",
+      "resolvedAt": "2026-10-22T06:00:00.000Z",
+      "closedAt": "2026-10-23T06:00:00.000Z",
+      "dueAt": "2026-10-25T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": null,
+      "finishedAt": "2026-10-22T06:00:00.000Z"
+     },
+     {
+      "id": "T9",
+      "ticketNo": "T9_NO",
+      "title": "P1101 Reopened VPN",
+      "categoryId": "C_software",
+      "categoryPosition": 1,
+      "categoryName": "IT Software",
+      "typeId": "F1",
+      "typeName": "P1101 Access request",
+      "priority": "NORMAL",
+      "status": "REOPENED",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-08T06:00:00.000Z",
+      "firstResponseAt": "2026-11-08T07:00:00.000Z",
+      "resolvedAt": null,
+      "closedAt": null,
+      "dueAt": "2026-11-21T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 1,
+      "rating": null,
+      "finishedAt": null
+     }
+    ],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 1,
+     "last": 4,
+     "total": 4
+    }
+   }
+  },
+  "choices": {
+   "categories": [
+    {
+     "id": "C_software",
+     "name": "IT Software"
+    },
+    {
+     "id": "C_hardware",
+     "name": "IT Hardware"
+    }
+   ],
+   "forms": [
+    {
+     "id": "F1",
+     "name": "P1101 Access request",
+     "categoryId": "C_software"
+    },
+    {
+     "id": "F2",
+     "name": "P1101 Laptop issue",
+     "categoryId": "C_hardware"
+    }
+   ],
+   "departments": [
+    {
+     "id": "D_A",
+     "name": "D_A"
+    },
+    {
+     "id": "D_B",
+     "name": "D_B"
+    }
+   ],
+   "assignees": [
+    {
+     "id": "U_assignee",
+     "name": "P1101 Assignee"
+    }
+   ]
+  }
+ },
+ "admin, Organisation, form F2, custom June–November, group by form": {
+  "scope": "ORGANISATION",
+  "period": {
+   "key": "custom",
+   "label": "1 Jun to 30 Nov 2026",
+   "from": "2026-06-01",
+   "to": "2026-11-30"
+  },
+  "previous": {
+   "key": "custom",
+   "label": "Previous period",
+   "from": "2025-11-30",
+   "to": "2026-05-31"
+  },
+  "compare": "PREVIOUS",
+  "query": {
+   "tab": "overview",
+   "categoryId": null,
+   "typeId": "F2",
+   "departmentId": null,
+   "priority": null,
+   "group": "form",
+   "assigneeId": null,
+   "requesterId": null,
+   "status": null,
+   "timeliness": null,
+   "view": "raised",
+   "q": "",
+   "sort": null,
+   "dir": "asc",
+   "page": 1,
+   "size": 10
+  },
+  "filter": {
+   "categoryId": null,
+   "typeId": "F2",
+   "departmentId": null,
+   "priority": null
+  },
+  "overview": {
+   "now": {
+    "raised": 5,
+    "completed": 3,
+    "closed": 1,
+    "autoClosed": 1,
+    "open": 2,
+    "reopened": 0,
+    "firstResponse": 1.75,
+    "resolution": 65.66666666666667,
+    "rating": null,
+    "rated": 0
+   },
+   "then": {
+    "raised": 0,
+    "completed": 0,
+    "closed": 0,
+    "autoClosed": 0,
+    "open": 0,
+    "reopened": 0,
+    "firstResponse": null,
+    "resolution": null,
+    "rating": null,
+    "rated": 0
+   },
+   "openNow": 2,
+   "awaiting": 2,
+   "overdueNow": 1,
+   "byStatus": [
+    {
+     "status": "NEW",
+     "label": "New",
+     "count": 1
+    },
+    {
+     "status": "ASSIGNED",
+     "label": "Assigned",
+     "count": 1
+    },
+    {
+     "status": "IN_PROGRESS",
+     "label": "In progress",
+     "count": 0
+    },
+    {
+     "status": "AWAITING_CONFIRMATION",
+     "label": "Awaiting confirmation",
+     "count": 2
+    },
+    {
+     "status": "REOPENED",
+     "label": "Reopened",
+     "count": 0
+    }
+   ],
+   "assignees": [
+    {
+     "id": "U_assignee",
+     "name": "P1101 Assignee",
+     "open": 1,
+     "overdue": 1,
+     "awaiting": 2
+    },
+    {
+     "id": null,
+     "name": "Not assigned",
+     "open": 1,
+     "overdue": 0,
+     "awaiting": 0
+    }
+   ],
+   "months": [
+    {
+     "month": "2025-12",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-01",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-02",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-03",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-04",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-05",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-06",
+     "raised": 1,
+     "completed": 1,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-07",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-08",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-09",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-10",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-11",
+     "raised": 4,
+     "completed": 2,
+     "autoClosed": 1
+    }
+   ],
+   "departments": {
+    "rows": [
+     {
+      "group": {
+       "key": "dD_A",
+       "id": "D_A",
+       "label": "D_A",
+       "order": 0
+      },
+      "total": 1,
+      "onTime": 0,
+      "delay": 0,
+      "overdue": 1,
+      "notDue": 0,
+      "onTimeRate": 0
+     },
+     {
+      "group": {
+       "key": "dD_B",
+       "id": "D_B",
+       "label": "D_B",
+       "order": 0
+      },
+      "total": 3,
+      "onTime": 2,
+      "delay": 1,
+      "overdue": 0,
+      "notDue": 0,
+      "onTimeRate": 66.7
+     },
+     {
+      "group": {
+       "key": "d-",
+       "id": 0,
+       "label": "No department",
+       "order": 1000000
+      },
+      "total": 1,
+      "onTime": 0,
+      "delay": 0,
+      "overdue": 1,
+      "notDue": 0,
+      "onTimeRate": 0
+     }
+    ],
+    "total": {
+     "group": {
+      "key": "total",
+      "id": null,
+      "label": "Total",
+      "order": 0
+     },
+     "total": 5,
+     "onTime": 2,
+     "delay": 1,
+     "overdue": 2,
+     "notDue": 0,
+     "onTimeRate": 40
+    }
+   },
+   "overdueTop": [
+    {
+     "id": "T2",
+     "ticketNo": "T2_NO",
+     "title": "P1101 Laptop will not boot",
+     "categoryId": "C_hardware",
+     "categoryPosition": 2,
+     "categoryName": "IT Hardware",
+     "typeId": "F2",
+     "typeName": "P1101 Laptop issue",
+     "priority": "NORMAL",
+     "status": "ASSIGNED",
+     "closeKind": null,
+     "departmentId": "D_A",
+     "departmentName": "D_A",
+     "requesterId": "U_member",
+     "requesterName": "P1101 Member",
+     "assigneeId": "U_assignee",
+     "assigneeName": "P1101 Assignee",
+     "submittedAt": "2026-11-10T05:00:00.000Z",
+     "firstResponseAt": "2026-11-10T09:00:00.000Z",
+     "resolvedAt": null,
+     "closedAt": null,
+     "dueAt": "2026-11-15T12:30:00.000Z",
+     "requiredOn": "2026-11-30",
+     "reopenCount": 0,
+     "rating": null
+    }
+   ],
+   "overdueCount": 1
+  },
+  "status": {
+   "group": "form",
+   "rows": [
+    {
+     "group": {
+      "key": "tF2",
+      "id": "F2",
+      "label": "IT Hardware · P1101 Laptop issue",
+      "order": 0
+     },
+     "total": 5,
+     "onTime": 2,
+     "delay": 1,
+     "overdue": 2,
+     "notDue": 0,
+     "onTimeRate": 40
+    }
+   ],
+   "total": {
+    "group": {
+     "key": "total",
+     "id": null,
+     "label": "Total",
+     "order": 0
+    },
+    "total": 5,
+    "onTime": 2,
+    "delay": 1,
+    "overdue": 2,
+    "notDue": 0,
+    "onTimeRate": 40
+   }
+  },
+  "performance": {
+   "group": "form",
+   "rows": [
+    {
+     "group": {
+      "key": "tF2",
+      "id": "F2",
+      "label": "IT Hardware · P1101 Laptop issue",
+      "order": 0
+     },
+     "raised": 5,
+     "completed": 3,
+     "closed": 1,
+     "autoClosed": 1,
+     "open": 2,
+     "reopened": 0,
+     "firstResponse": 1.75,
+     "resolution": 65.66666666666667,
+     "rating": null,
+     "rated": 0
+    }
+   ],
+   "total": {
+    "group": {
+     "key": "total",
+     "id": null,
+     "label": "Total",
+     "order": 0
+    },
+    "raised": 5,
+    "completed": 3,
+    "closed": 1,
+    "autoClosed": 1,
+    "open": 2,
+    "reopened": 0,
+    "firstResponse": 1.75,
+    "resolution": 65.66666666666667,
+    "rating": null,
+    "rated": 0
+   }
+  },
+  "live": {
+   "byStatus": [
+    {
+     "status": "NEW",
+     "label": "New",
+     "count": 1
+    },
+    {
+     "status": "ASSIGNED",
+     "label": "Assigned",
+     "count": 1
+    },
+    {
+     "status": "IN_PROGRESS",
+     "label": "In progress",
+     "count": 0
+    },
+    {
+     "status": "AWAITING_CONFIRMATION",
+     "label": "Awaiting confirmation",
+     "count": 2
+    },
+    {
+     "status": "REOPENED",
+     "label": "Reopened",
+     "count": 0
+    }
+   ],
+   "assignees": [
+    {
+     "id": "U_assignee",
+     "name": "P1101 Assignee",
+     "open": 1,
+     "overdue": 1,
+     "awaiting": 2
+    },
+    {
+     "id": null,
+     "name": "Not assigned",
+     "open": 1,
+     "overdue": 0,
+     "awaiting": 0
+    }
+   ],
+   "overdue": {
+    "rows": [
+     {
+      "id": "T2",
+      "ticketNo": "T2_NO",
+      "title": "P1101 Laptop will not boot",
+      "categoryId": "C_hardware",
+      "categoryPosition": 2,
+      "categoryName": "IT Hardware",
+      "typeId": "F2",
+      "typeName": "P1101 Laptop issue",
+      "priority": "NORMAL",
+      "status": "ASSIGNED",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-10T05:00:00.000Z",
+      "firstResponseAt": "2026-11-10T09:00:00.000Z",
+      "resolvedAt": null,
+      "closedAt": null,
+      "dueAt": "2026-11-15T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": null,
+      "finishedAt": null
+     }
+    ],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 1,
+     "last": 1,
+     "total": 1
+    }
+   }
+  },
+  "registers": {
+   "raised": {
+    "rows": [
+     {
+      "id": "T5",
+      "ticketNo": "T5_NO",
+      "title": "P1101 Printer jam",
+      "categoryId": "C_hardware",
+      "categoryPosition": 2,
+      "categoryName": "IT Hardware",
+      "typeId": "F2",
+      "typeName": "P1101 Laptop issue",
+      "priority": "NORMAL",
+      "status": "NEW",
+      "closeKind": null,
+      "departmentId": null,
+      "departmentName": null,
+      "requesterId": "U_stranger",
+      "requesterName": "P1101 Stranger",
+      "assigneeId": null,
+      "assigneeName": null,
+      "submittedAt": "2026-11-16T07:00:00.000Z",
+      "firstResponseAt": null,
+      "resolvedAt": null,
+      "closedAt": null,
+      "dueAt": null,
+      "requiredOn": "2026-11-17",
+      "reopenCount": 0,
+      "rating": null,
+      "finishedAt": null
+     },
+     {
+      "id": "T3",
+      "ticketNo": "T3_NO",
+      "title": "P1101 100%_broken screen",
+      "categoryId": "C_hardware",
+      "categoryPosition": 2,
+      "categoryName": "IT Hardware",
+      "typeId": "F2",
+      "typeName": "P1101 Laptop issue",
+      "priority": "URGENT",
+      "status": "AWAITING_CONFIRMATION",
+      "closeKind": null,
+      "departmentId": "D_B",
+      "departmentName": "D_B",
+      "requesterId": "U_outsider",
+      "requesterName": "P1101 Outsider",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-12T03:00:00.000Z",
+      "firstResponseAt": "2026-11-12T04:00:00.000Z",
+      "resolvedAt": "2026-11-14T08:00:00.000Z",
+      "closedAt": null,
+      "dueAt": "2026-11-13T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": null,
+      "finishedAt": "2026-11-14T08:00:00.000Z"
+     },
+     {
+      "id": "T2",
+      "ticketNo": "T2_NO",
+      "title": "P1101 Laptop will not boot",
+      "categoryId": "C_hardware",
+      "categoryPosition": 2,
+      "categoryName": "IT Hardware",
+      "typeId": "F2",
+      "typeName": "P1101 Laptop issue",
+      "priority": "NORMAL",
+      "status": "ASSIGNED",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-10T05:00:00.000Z",
+      "firstResponseAt": "2026-11-10T09:00:00.000Z",
+      "resolvedAt": null,
+      "closedAt": null,
+      "dueAt": "2026-11-15T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": null,
+      "finishedAt": null
+     },
+     {
+      "id": "T6",
+      "ticketNo": "T6_NO",
+      "title": "P1101 Mouse replacement",
+      "categoryId": "C_hardware",
+      "categoryPosition": 2,
+      "categoryName": "IT Hardware",
+      "typeId": "F2",
+      "typeName": "P1101 Laptop issue",
+      "priority": "NORMAL",
+      "status": "CLOSED",
+      "closeKind": "AUTO",
+      "departmentId": "D_B",
+      "departmentName": "D_B",
+      "requesterId": "U_outsider",
+      "requesterName": "P1101 Outsider",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-05T06:00:00.000Z",
+      "firstResponseAt": "2026-11-05T07:00:00.000Z",
+      "resolvedAt": "2026-11-06T06:00:00.000Z",
+      "closedAt": "2026-11-09T06:00:00.000Z",
+      "dueAt": "2026-11-08T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": null,
+      "finishedAt": "2026-11-06T06:00:00.000Z"
+     },
+     {
+      "id": "T8",
+      "ticketNo": "T8_NO",
+      "title": "P1101 June keyboard",
+      "categoryId": "C_hardware",
+      "categoryPosition": 2,
+      "categoryName": "IT Hardware",
+      "typeId": "F2",
+      "typeName": "P1101 Laptop issue",
+      "priority": "NORMAL",
+      "status": "AWAITING_CONFIRMATION",
+      "closeKind": null,
+      "departmentId": "D_B",
+      "departmentName": "D_B",
+      "requesterId": "U_outsider",
+      "requesterName": "P1101 Outsider",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-06-15T06:00:00.000Z",
+      "firstResponseAt": "2026-06-15T07:00:00.000Z",
+      "resolvedAt": "2026-06-20T06:00:00.000Z",
+      "closedAt": null,
+      "dueAt": "2026-06-22T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": null,
+      "finishedAt": "2026-06-20T06:00:00.000Z"
+     }
+    ],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 1,
+     "last": 5,
+     "total": 5
+    }
+   },
+   "completed": {
+    "rows": [
+     {
+      "id": "T3",
+      "ticketNo": "T3_NO",
+      "title": "P1101 100%_broken screen",
+      "categoryId": "C_hardware",
+      "categoryPosition": 2,
+      "categoryName": "IT Hardware",
+      "typeId": "F2",
+      "typeName": "P1101 Laptop issue",
+      "priority": "URGENT",
+      "status": "AWAITING_CONFIRMATION",
+      "closeKind": null,
+      "departmentId": "D_B",
+      "departmentName": "D_B",
+      "requesterId": "U_outsider",
+      "requesterName": "P1101 Outsider",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-12T03:00:00.000Z",
+      "firstResponseAt": "2026-11-12T04:00:00.000Z",
+      "resolvedAt": "2026-11-14T08:00:00.000Z",
+      "closedAt": null,
+      "dueAt": "2026-11-13T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": null,
+      "finishedAt": "2026-11-14T08:00:00.000Z"
+     },
+     {
+      "id": "T6",
+      "ticketNo": "T6_NO",
+      "title": "P1101 Mouse replacement",
+      "categoryId": "C_hardware",
+      "categoryPosition": 2,
+      "categoryName": "IT Hardware",
+      "typeId": "F2",
+      "typeName": "P1101 Laptop issue",
+      "priority": "NORMAL",
+      "status": "CLOSED",
+      "closeKind": "AUTO",
+      "departmentId": "D_B",
+      "departmentName": "D_B",
+      "requesterId": "U_outsider",
+      "requesterName": "P1101 Outsider",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-05T06:00:00.000Z",
+      "firstResponseAt": "2026-11-05T07:00:00.000Z",
+      "resolvedAt": "2026-11-06T06:00:00.000Z",
+      "closedAt": "2026-11-09T06:00:00.000Z",
+      "dueAt": "2026-11-08T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": null,
+      "finishedAt": "2026-11-06T06:00:00.000Z"
+     },
+     {
+      "id": "T8",
+      "ticketNo": "T8_NO",
+      "title": "P1101 June keyboard",
+      "categoryId": "C_hardware",
+      "categoryPosition": 2,
+      "categoryName": "IT Hardware",
+      "typeId": "F2",
+      "typeName": "P1101 Laptop issue",
+      "priority": "NORMAL",
+      "status": "AWAITING_CONFIRMATION",
+      "closeKind": null,
+      "departmentId": "D_B",
+      "departmentName": "D_B",
+      "requesterId": "U_outsider",
+      "requesterName": "P1101 Outsider",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-06-15T06:00:00.000Z",
+      "firstResponseAt": "2026-06-15T07:00:00.000Z",
+      "resolvedAt": "2026-06-20T06:00:00.000Z",
+      "closedAt": null,
+      "dueAt": "2026-06-22T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": null,
+      "finishedAt": "2026-06-20T06:00:00.000Z"
+     }
+    ],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 1,
+     "last": 3,
+     "total": 3
+    }
+   },
+   "reopened": {
+    "rows": [],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 0,
+     "last": 0,
+     "total": 0
+    }
+   },
+   "open": {
+    "rows": [
+     {
+      "id": "T5",
+      "ticketNo": "T5_NO",
+      "title": "P1101 Printer jam",
+      "categoryId": "C_hardware",
+      "categoryPosition": 2,
+      "categoryName": "IT Hardware",
+      "typeId": "F2",
+      "typeName": "P1101 Laptop issue",
+      "priority": "NORMAL",
+      "status": "NEW",
+      "closeKind": null,
+      "departmentId": null,
+      "departmentName": null,
+      "requesterId": "U_stranger",
+      "requesterName": "P1101 Stranger",
+      "assigneeId": null,
+      "assigneeName": null,
+      "submittedAt": "2026-11-16T07:00:00.000Z",
+      "firstResponseAt": null,
+      "resolvedAt": null,
+      "closedAt": null,
+      "dueAt": null,
+      "requiredOn": "2026-11-17",
+      "reopenCount": 0,
+      "rating": null,
+      "finishedAt": null
+     },
+     {
+      "id": "T2",
+      "ticketNo": "T2_NO",
+      "title": "P1101 Laptop will not boot",
+      "categoryId": "C_hardware",
+      "categoryPosition": 2,
+      "categoryName": "IT Hardware",
+      "typeId": "F2",
+      "typeName": "P1101 Laptop issue",
+      "priority": "NORMAL",
+      "status": "ASSIGNED",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-10T05:00:00.000Z",
+      "firstResponseAt": "2026-11-10T09:00:00.000Z",
+      "resolvedAt": null,
+      "closedAt": null,
+      "dueAt": "2026-11-15T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": null,
+      "finishedAt": null
+     }
+    ],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 1,
+     "last": 2,
+     "total": 2
+    }
+   },
+   "overdue": {
+    "rows": [
+     {
+      "id": "T2",
+      "ticketNo": "T2_NO",
+      "title": "P1101 Laptop will not boot",
+      "categoryId": "C_hardware",
+      "categoryPosition": 2,
+      "categoryName": "IT Hardware",
+      "typeId": "F2",
+      "typeName": "P1101 Laptop issue",
+      "priority": "NORMAL",
+      "status": "ASSIGNED",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-10T05:00:00.000Z",
+      "firstResponseAt": "2026-11-10T09:00:00.000Z",
+      "resolvedAt": null,
+      "closedAt": null,
+      "dueAt": "2026-11-15T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": null,
+      "finishedAt": null
+     }
+    ],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 1,
+     "last": 1,
+     "total": 1
+    }
+   },
+   "awaiting": {
+    "rows": [
+     {
+      "id": "T3",
+      "ticketNo": "T3_NO",
+      "title": "P1101 100%_broken screen",
+      "categoryId": "C_hardware",
+      "categoryPosition": 2,
+      "categoryName": "IT Hardware",
+      "typeId": "F2",
+      "typeName": "P1101 Laptop issue",
+      "priority": "URGENT",
+      "status": "AWAITING_CONFIRMATION",
+      "closeKind": null,
+      "departmentId": "D_B",
+      "departmentName": "D_B",
+      "requesterId": "U_outsider",
+      "requesterName": "P1101 Outsider",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-12T03:00:00.000Z",
+      "firstResponseAt": "2026-11-12T04:00:00.000Z",
+      "resolvedAt": "2026-11-14T08:00:00.000Z",
+      "closedAt": null,
+      "dueAt": "2026-11-13T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": null,
+      "finishedAt": "2026-11-14T08:00:00.000Z"
+     },
+     {
+      "id": "T8",
+      "ticketNo": "T8_NO",
+      "title": "P1101 June keyboard",
+      "categoryId": "C_hardware",
+      "categoryPosition": 2,
+      "categoryName": "IT Hardware",
+      "typeId": "F2",
+      "typeName": "P1101 Laptop issue",
+      "priority": "NORMAL",
+      "status": "AWAITING_CONFIRMATION",
+      "closeKind": null,
+      "departmentId": "D_B",
+      "departmentName": "D_B",
+      "requesterId": "U_outsider",
+      "requesterName": "P1101 Outsider",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-06-15T06:00:00.000Z",
+      "firstResponseAt": "2026-06-15T07:00:00.000Z",
+      "resolvedAt": "2026-06-20T06:00:00.000Z",
+      "closedAt": null,
+      "dueAt": "2026-06-22T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": null,
+      "finishedAt": "2026-06-20T06:00:00.000Z"
+     }
+    ],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 1,
+     "last": 2,
+     "total": 2
+    }
+   },
+   "all": {
+    "rows": [
+     {
+      "id": "T5",
+      "ticketNo": "T5_NO",
+      "title": "P1101 Printer jam",
+      "categoryId": "C_hardware",
+      "categoryPosition": 2,
+      "categoryName": "IT Hardware",
+      "typeId": "F2",
+      "typeName": "P1101 Laptop issue",
+      "priority": "NORMAL",
+      "status": "NEW",
+      "closeKind": null,
+      "departmentId": null,
+      "departmentName": null,
+      "requesterId": "U_stranger",
+      "requesterName": "P1101 Stranger",
+      "assigneeId": null,
+      "assigneeName": null,
+      "submittedAt": "2026-11-16T07:00:00.000Z",
+      "firstResponseAt": null,
+      "resolvedAt": null,
+      "closedAt": null,
+      "dueAt": null,
+      "requiredOn": "2026-11-17",
+      "reopenCount": 0,
+      "rating": null,
+      "finishedAt": null
+     },
+     {
+      "id": "T3",
+      "ticketNo": "T3_NO",
+      "title": "P1101 100%_broken screen",
+      "categoryId": "C_hardware",
+      "categoryPosition": 2,
+      "categoryName": "IT Hardware",
+      "typeId": "F2",
+      "typeName": "P1101 Laptop issue",
+      "priority": "URGENT",
+      "status": "AWAITING_CONFIRMATION",
+      "closeKind": null,
+      "departmentId": "D_B",
+      "departmentName": "D_B",
+      "requesterId": "U_outsider",
+      "requesterName": "P1101 Outsider",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-12T03:00:00.000Z",
+      "firstResponseAt": "2026-11-12T04:00:00.000Z",
+      "resolvedAt": "2026-11-14T08:00:00.000Z",
+      "closedAt": null,
+      "dueAt": "2026-11-13T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": null,
+      "finishedAt": "2026-11-14T08:00:00.000Z"
+     },
+     {
+      "id": "T2",
+      "ticketNo": "T2_NO",
+      "title": "P1101 Laptop will not boot",
+      "categoryId": "C_hardware",
+      "categoryPosition": 2,
+      "categoryName": "IT Hardware",
+      "typeId": "F2",
+      "typeName": "P1101 Laptop issue",
+      "priority": "NORMAL",
+      "status": "ASSIGNED",
+      "closeKind": null,
+      "departmentId": "D_A",
+      "departmentName": "D_A",
+      "requesterId": "U_member",
+      "requesterName": "P1101 Member",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-10T05:00:00.000Z",
+      "firstResponseAt": "2026-11-10T09:00:00.000Z",
+      "resolvedAt": null,
+      "closedAt": null,
+      "dueAt": "2026-11-15T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": null,
+      "finishedAt": null
+     },
+     {
+      "id": "T6",
+      "ticketNo": "T6_NO",
+      "title": "P1101 Mouse replacement",
+      "categoryId": "C_hardware",
+      "categoryPosition": 2,
+      "categoryName": "IT Hardware",
+      "typeId": "F2",
+      "typeName": "P1101 Laptop issue",
+      "priority": "NORMAL",
+      "status": "CLOSED",
+      "closeKind": "AUTO",
+      "departmentId": "D_B",
+      "departmentName": "D_B",
+      "requesterId": "U_outsider",
+      "requesterName": "P1101 Outsider",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-05T06:00:00.000Z",
+      "firstResponseAt": "2026-11-05T07:00:00.000Z",
+      "resolvedAt": "2026-11-06T06:00:00.000Z",
+      "closedAt": "2026-11-09T06:00:00.000Z",
+      "dueAt": "2026-11-08T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": null,
+      "finishedAt": "2026-11-06T06:00:00.000Z"
+     },
+     {
+      "id": "T8",
+      "ticketNo": "T8_NO",
+      "title": "P1101 June keyboard",
+      "categoryId": "C_hardware",
+      "categoryPosition": 2,
+      "categoryName": "IT Hardware",
+      "typeId": "F2",
+      "typeName": "P1101 Laptop issue",
+      "priority": "NORMAL",
+      "status": "AWAITING_CONFIRMATION",
+      "closeKind": null,
+      "departmentId": "D_B",
+      "departmentName": "D_B",
+      "requesterId": "U_outsider",
+      "requesterName": "P1101 Outsider",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-06-15T06:00:00.000Z",
+      "firstResponseAt": "2026-06-15T07:00:00.000Z",
+      "resolvedAt": "2026-06-20T06:00:00.000Z",
+      "closedAt": null,
+      "dueAt": "2026-06-22T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": null,
+      "finishedAt": "2026-06-20T06:00:00.000Z"
+     }
+    ],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 1,
+     "last": 5,
+     "total": 5
+    }
+   }
+  },
+  "choices": {
+   "categories": [
+    {
+     "id": "C_software",
+     "name": "IT Software"
+    },
+    {
+     "id": "C_hardware",
+     "name": "IT Hardware"
+    }
+   ],
+   "forms": [
+    {
+     "id": "F1",
+     "name": "P1101 Access request",
+     "categoryId": "C_software"
+    },
+    {
+     "id": "F2",
+     "name": "P1101 Laptop issue",
+     "categoryId": "C_hardware"
+    }
+   ],
+   "departments": [
+    {
+     "id": "D_A",
+     "name": "D_A"
+    },
+    {
+     "id": "D_B",
+     "name": "D_B"
+    }
+   ],
+   "assignees": [
+    {
+     "id": "U_assignee",
+     "name": "P1101 Assignee"
+    }
+   ]
+  }
+ },
+ "admin, Organisation, category hardware, priority URGENT": {
+  "scope": "ORGANISATION",
+  "period": {
+   "key": "this_month",
+   "label": "This month",
+   "from": "2026-11-01",
+   "to": "2026-11-20"
+  },
+  "previous": {
+   "key": "custom",
+   "label": "Previous month",
+   "from": "2026-10-01",
+   "to": "2026-10-20"
+  },
+  "compare": "PREVIOUS",
+  "query": {
+   "tab": "overview",
+   "categoryId": "C_hardware",
+   "typeId": null,
+   "departmentId": null,
+   "priority": "URGENT",
+   "group": null,
+   "assigneeId": null,
+   "requesterId": null,
+   "status": null,
+   "timeliness": null,
+   "view": "raised",
+   "q": "",
+   "sort": null,
+   "dir": "asc",
+   "page": 1,
+   "size": 10
+  },
+  "filter": {
+   "categoryId": "C_hardware",
+   "typeId": null,
+   "departmentId": null,
+   "priority": "URGENT"
+  },
+  "overview": {
+   "now": {
+    "raised": 1,
+    "completed": 1,
+    "closed": 0,
+    "autoClosed": 0,
+    "open": 0,
+    "reopened": 0,
+    "firstResponse": 1,
+    "resolution": 53,
+    "rating": null,
+    "rated": 0
+   },
+   "then": {
+    "raised": 0,
+    "completed": 0,
+    "closed": 0,
+    "autoClosed": 0,
+    "open": 0,
+    "reopened": 0,
+    "firstResponse": null,
+    "resolution": null,
+    "rating": null,
+    "rated": 0
+   },
+   "openNow": 0,
+   "awaiting": 1,
+   "overdueNow": 0,
+   "byStatus": [
+    {
+     "status": "NEW",
+     "label": "New",
+     "count": 0
+    },
+    {
+     "status": "ASSIGNED",
+     "label": "Assigned",
+     "count": 0
+    },
+    {
+     "status": "IN_PROGRESS",
+     "label": "In progress",
+     "count": 0
+    },
+    {
+     "status": "AWAITING_CONFIRMATION",
+     "label": "Awaiting confirmation",
+     "count": 1
+    },
+    {
+     "status": "REOPENED",
+     "label": "Reopened",
+     "count": 0
+    }
+   ],
+   "assignees": [
+    {
+     "id": "U_assignee",
+     "name": "P1101 Assignee",
+     "open": 0,
+     "overdue": 0,
+     "awaiting": 1
+    }
+   ],
+   "months": [
+    {
+     "month": "2025-12",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-01",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-02",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-03",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-04",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-05",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-06",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-07",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-08",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-09",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-10",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-11",
+     "raised": 1,
+     "completed": 1,
+     "autoClosed": 0
+    }
+   ],
+   "departments": {
+    "rows": [
+     {
+      "group": {
+       "key": "dD_B",
+       "id": "D_B",
+       "label": "D_B",
+       "order": 0
+      },
+      "total": 1,
+      "onTime": 0,
+      "delay": 1,
+      "overdue": 0,
+      "notDue": 0,
+      "onTimeRate": 0
+     }
+    ],
+    "total": {
+     "group": {
+      "key": "total",
+      "id": null,
+      "label": "Total",
+      "order": 0
+     },
+     "total": 1,
+     "onTime": 0,
+     "delay": 1,
+     "overdue": 0,
+     "notDue": 0,
+     "onTimeRate": 0
+    }
+   },
+   "overdueTop": [],
+   "overdueCount": 0
+  },
+  "status": {
+   "group": "department",
+   "rows": [
+    {
+     "group": {
+      "key": "dD_B",
+      "id": "D_B",
+      "label": "D_B",
+      "order": 0
+     },
+     "total": 1,
+     "onTime": 0,
+     "delay": 1,
+     "overdue": 0,
+     "notDue": 0,
+     "onTimeRate": 0
+    }
+   ],
+   "total": {
+    "group": {
+     "key": "total",
+     "id": null,
+     "label": "Total",
+     "order": 0
+    },
+    "total": 1,
+    "onTime": 0,
+    "delay": 1,
+    "overdue": 0,
+    "notDue": 0,
+    "onTimeRate": 0
+   }
+  },
+  "performance": {
+   "group": "category",
+   "rows": [
+    {
+     "group": {
+      "key": "cC_hardware",
+      "id": "C_hardware",
+      "label": "IT Hardware",
+      "order": 0
+     },
+     "raised": 1,
+     "completed": 1,
+     "closed": 0,
+     "autoClosed": 0,
+     "open": 0,
+     "reopened": 0,
+     "firstResponse": 1,
+     "resolution": 53,
+     "rating": null,
+     "rated": 0
+    }
+   ],
+   "total": {
+    "group": {
+     "key": "total",
+     "id": null,
+     "label": "Total",
+     "order": 0
+    },
+    "raised": 1,
+    "completed": 1,
+    "closed": 0,
+    "autoClosed": 0,
+    "open": 0,
+    "reopened": 0,
+    "firstResponse": 1,
+    "resolution": 53,
+    "rating": null,
+    "rated": 0
+   }
+  },
+  "live": {
+   "byStatus": [
+    {
+     "status": "NEW",
+     "label": "New",
+     "count": 0
+    },
+    {
+     "status": "ASSIGNED",
+     "label": "Assigned",
+     "count": 0
+    },
+    {
+     "status": "IN_PROGRESS",
+     "label": "In progress",
+     "count": 0
+    },
+    {
+     "status": "AWAITING_CONFIRMATION",
+     "label": "Awaiting confirmation",
+     "count": 1
+    },
+    {
+     "status": "REOPENED",
+     "label": "Reopened",
+     "count": 0
+    }
+   ],
+   "assignees": [
+    {
+     "id": "U_assignee",
+     "name": "P1101 Assignee",
+     "open": 0,
+     "overdue": 0,
+     "awaiting": 1
+    }
+   ],
+   "overdue": {
+    "rows": [],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 0,
+     "last": 0,
+     "total": 0
+    }
+   }
+  },
+  "registers": {
+   "raised": {
+    "rows": [
+     {
+      "id": "T3",
+      "ticketNo": "T3_NO",
+      "title": "P1101 100%_broken screen",
+      "categoryId": "C_hardware",
+      "categoryPosition": 2,
+      "categoryName": "IT Hardware",
+      "typeId": "F2",
+      "typeName": "P1101 Laptop issue",
+      "priority": "URGENT",
+      "status": "AWAITING_CONFIRMATION",
+      "closeKind": null,
+      "departmentId": "D_B",
+      "departmentName": "D_B",
+      "requesterId": "U_outsider",
+      "requesterName": "P1101 Outsider",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-12T03:00:00.000Z",
+      "firstResponseAt": "2026-11-12T04:00:00.000Z",
+      "resolvedAt": "2026-11-14T08:00:00.000Z",
+      "closedAt": null,
+      "dueAt": "2026-11-13T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": null,
+      "finishedAt": "2026-11-14T08:00:00.000Z"
+     }
+    ],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 1,
+     "last": 1,
+     "total": 1
+    }
+   },
+   "completed": {
+    "rows": [
+     {
+      "id": "T3",
+      "ticketNo": "T3_NO",
+      "title": "P1101 100%_broken screen",
+      "categoryId": "C_hardware",
+      "categoryPosition": 2,
+      "categoryName": "IT Hardware",
+      "typeId": "F2",
+      "typeName": "P1101 Laptop issue",
+      "priority": "URGENT",
+      "status": "AWAITING_CONFIRMATION",
+      "closeKind": null,
+      "departmentId": "D_B",
+      "departmentName": "D_B",
+      "requesterId": "U_outsider",
+      "requesterName": "P1101 Outsider",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-12T03:00:00.000Z",
+      "firstResponseAt": "2026-11-12T04:00:00.000Z",
+      "resolvedAt": "2026-11-14T08:00:00.000Z",
+      "closedAt": null,
+      "dueAt": "2026-11-13T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": null,
+      "finishedAt": "2026-11-14T08:00:00.000Z"
+     }
+    ],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 1,
+     "last": 1,
+     "total": 1
+    }
+   },
+   "reopened": {
+    "rows": [],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 0,
+     "last": 0,
+     "total": 0
+    }
+   },
+   "open": {
+    "rows": [],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 0,
+     "last": 0,
+     "total": 0
+    }
+   },
+   "overdue": {
+    "rows": [],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 0,
+     "last": 0,
+     "total": 0
+    }
+   },
+   "awaiting": {
+    "rows": [
+     {
+      "id": "T3",
+      "ticketNo": "T3_NO",
+      "title": "P1101 100%_broken screen",
+      "categoryId": "C_hardware",
+      "categoryPosition": 2,
+      "categoryName": "IT Hardware",
+      "typeId": "F2",
+      "typeName": "P1101 Laptop issue",
+      "priority": "URGENT",
+      "status": "AWAITING_CONFIRMATION",
+      "closeKind": null,
+      "departmentId": "D_B",
+      "departmentName": "D_B",
+      "requesterId": "U_outsider",
+      "requesterName": "P1101 Outsider",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-12T03:00:00.000Z",
+      "firstResponseAt": "2026-11-12T04:00:00.000Z",
+      "resolvedAt": "2026-11-14T08:00:00.000Z",
+      "closedAt": null,
+      "dueAt": "2026-11-13T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": null,
+      "finishedAt": "2026-11-14T08:00:00.000Z"
+     }
+    ],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 1,
+     "last": 1,
+     "total": 1
+    }
+   },
+   "all": {
+    "rows": [
+     {
+      "id": "T3",
+      "ticketNo": "T3_NO",
+      "title": "P1101 100%_broken screen",
+      "categoryId": "C_hardware",
+      "categoryPosition": 2,
+      "categoryName": "IT Hardware",
+      "typeId": "F2",
+      "typeName": "P1101 Laptop issue",
+      "priority": "URGENT",
+      "status": "AWAITING_CONFIRMATION",
+      "closeKind": null,
+      "departmentId": "D_B",
+      "departmentName": "D_B",
+      "requesterId": "U_outsider",
+      "requesterName": "P1101 Outsider",
+      "assigneeId": "U_assignee",
+      "assigneeName": "P1101 Assignee",
+      "submittedAt": "2026-11-12T03:00:00.000Z",
+      "firstResponseAt": "2026-11-12T04:00:00.000Z",
+      "resolvedAt": "2026-11-14T08:00:00.000Z",
+      "closedAt": null,
+      "dueAt": "2026-11-13T12:30:00.000Z",
+      "requiredOn": "2026-11-30",
+      "reopenCount": 0,
+      "rating": null,
+      "finishedAt": "2026-11-14T08:00:00.000Z"
+     }
+    ],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 1,
+     "last": 1,
+     "total": 1
+    }
+   }
+  },
+  "choices": {
+   "categories": [
+    {
+     "id": "C_software",
+     "name": "IT Software"
+    },
+    {
+     "id": "C_hardware",
+     "name": "IT Hardware"
+    }
+   ],
+   "forms": [
+    {
+     "id": "F1",
+     "name": "P1101 Access request",
+     "categoryId": "C_software"
+    },
+    {
+     "id": "F2",
+     "name": "P1101 Laptop issue",
+     "categoryId": "C_hardware"
+    }
+   ],
+   "departments": [
+    {
+     "id": "D_A",
+     "name": "D_A"
+    },
+    {
+     "id": "D_B",
+     "name": "D_B"
+    }
+   ],
+   "assignees": [
+    {
+     "id": "U_assignee",
+     "name": "P1101 Assignee"
+    }
+   ]
+  }
+ },
+ "admin, Organisation, form F1, register timeliness / status / assignee": {
+  "scope": "ORGANISATION",
+  "period": {
+   "key": "this_month",
+   "label": "This month",
+   "from": "2026-11-01",
+   "to": "2026-11-20"
+  },
+  "previous": {
+   "key": "custom",
+   "label": "Previous month",
+   "from": "2026-10-01",
+   "to": "2026-10-20"
+  },
+  "compare": "PREVIOUS",
+  "query": {
+   "tab": "register",
+   "categoryId": null,
+   "typeId": "F1",
+   "departmentId": null,
+   "priority": null,
+   "group": null,
+   "assigneeId": "U_assignee",
+   "requesterId": null,
+   "status": "REOPENED",
+   "timeliness": "OVERDUE",
+   "view": "raised",
+   "q": "",
+   "sort": null,
+   "dir": "asc",
+   "page": 1,
+   "size": 10
+  },
+  "filter": {
+   "categoryId": null,
+   "typeId": "F1",
+   "departmentId": null,
+   "priority": null
+  },
+  "overview": {
+   "now": {
+    "raised": 3,
+    "completed": 1,
+    "closed": 0,
+    "autoClosed": 0,
+    "open": 2,
+    "reopened": 1,
+    "firstResponse": 1.5,
+    "resolution": 30,
+    "rating": 4,
+    "rated": 1
+   },
+   "then": {
+    "raised": 1,
+    "completed": 1,
+    "closed": 1,
+    "autoClosed": 0,
+    "open": 0,
+    "reopened": 0,
+    "firstResponse": 2,
+    "resolution": 48,
+    "rating": null,
+    "rated": 0
+   },
+   "openNow": 2,
+   "awaiting": 1,
+   "overdueNow": 0,
+   "byStatus": [
+    {
+     "status": "NEW",
+     "label": "New",
+     "count": 1
+    },
+    {
+     "status": "ASSIGNED",
+     "label": "Assigned",
+     "count": 0
+    },
+    {
+     "status": "IN_PROGRESS",
+     "label": "In progress",
+     "count": 0
+    },
+    {
+     "status": "AWAITING_CONFIRMATION",
+     "label": "Awaiting confirmation",
+     "count": 1
+    },
+    {
+     "status": "REOPENED",
+     "label": "Reopened",
+     "count": 1
+    }
+   ],
+   "assignees": [
+    {
+     "id": "U_assignee",
+     "name": "P1101 Assignee",
+     "open": 1,
+     "overdue": 0,
+     "awaiting": 1
+    },
+    {
+     "id": null,
+     "name": "Not assigned",
+     "open": 1,
+     "overdue": 0,
+     "awaiting": 0
+    }
+   ],
+   "months": [
+    {
+     "month": "2025-12",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-01",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-02",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-03",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-04",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-05",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-06",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-07",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-08",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-09",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-10",
+     "raised": 1,
+     "completed": 1,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-11",
+     "raised": 3,
+     "completed": 1,
+     "autoClosed": 0
+    }
+   ],
+   "departments": {
+    "rows": [
+     {
+      "group": {
+       "key": "dD_A",
+       "id": "D_A",
+       "label": "D_A",
+       "order": 0
+      },
+      "total": 2,
+      "onTime": 1,
+      "delay": 0,
+      "overdue": 0,
+      "notDue": 1,
+      "onTimeRate": 50
+     },
+     {
+      "group": {
+       "key": "dD_B",
+       "id": "D_B",
+       "label": "D_B",
+       "order": 0
+      },
+      "total": 1,
+      "onTime": 0,
+      "delay": 0,
+      "overdue": 0,
+      "notDue": 1,
+      "onTimeRate": 0
+     }
+    ],
+    "total": {
+     "group": {
+      "key": "total",
+      "id": null,
+      "label": "Total",
+      "order": 0
+     },
+     "total": 3,
+     "onTime": 1,
+     "delay": 0,
+     "overdue": 0,
+     "notDue": 2,
+     "onTimeRate": 33.3
+    }
+   },
+   "overdueTop": [],
+   "overdueCount": 0
+  },
+  "status": {
+   "group": "department",
+   "rows": [
+    {
+     "group": {
+      "key": "dD_A",
+      "id": "D_A",
+      "label": "D_A",
+      "order": 0
+     },
+     "total": 2,
+     "onTime": 1,
+     "delay": 0,
+     "overdue": 0,
+     "notDue": 1,
+     "onTimeRate": 50
+    },
+    {
+     "group": {
+      "key": "dD_B",
+      "id": "D_B",
+      "label": "D_B",
+      "order": 0
+     },
+     "total": 1,
+     "onTime": 0,
+     "delay": 0,
+     "overdue": 0,
+     "notDue": 1,
+     "onTimeRate": 0
+    }
+   ],
+   "total": {
+    "group": {
+     "key": "total",
+     "id": null,
+     "label": "Total",
+     "order": 0
+    },
+    "total": 3,
+    "onTime": 1,
+    "delay": 0,
+    "overdue": 0,
+    "notDue": 2,
+    "onTimeRate": 33.3
+   }
+  },
+  "performance": {
+   "group": "category",
+   "rows": [
+    {
+     "group": {
+      "key": "cC_software",
+      "id": "C_software",
+      "label": "IT Software",
+      "order": 0
+     },
+     "raised": 3,
+     "completed": 1,
+     "closed": 0,
+     "autoClosed": 0,
+     "open": 2,
+     "reopened": 1,
+     "firstResponse": 1.5,
+     "resolution": 30,
+     "rating": 4,
+     "rated": 1
+    }
+   ],
+   "total": {
+    "group": {
+     "key": "total",
+     "id": null,
+     "label": "Total",
+     "order": 0
+    },
+    "raised": 3,
+    "completed": 1,
+    "closed": 0,
+    "autoClosed": 0,
+    "open": 2,
+    "reopened": 1,
+    "firstResponse": 1.5,
+    "resolution": 30,
+    "rating": 4,
+    "rated": 1
+   }
+  },
+  "live": {
+   "byStatus": [
+    {
+     "status": "NEW",
+     "label": "New",
+     "count": 1
+    },
+    {
+     "status": "ASSIGNED",
+     "label": "Assigned",
+     "count": 0
+    },
+    {
+     "status": "IN_PROGRESS",
+     "label": "In progress",
+     "count": 0
+    },
+    {
+     "status": "AWAITING_CONFIRMATION",
+     "label": "Awaiting confirmation",
+     "count": 1
+    },
+    {
+     "status": "REOPENED",
+     "label": "Reopened",
+     "count": 1
+    }
+   ],
+   "assignees": [
+    {
+     "id": "U_assignee",
+     "name": "P1101 Assignee",
+     "open": 1,
+     "overdue": 0,
+     "awaiting": 1
+    },
+    {
+     "id": null,
+     "name": "Not assigned",
+     "open": 1,
+     "overdue": 0,
+     "awaiting": 0
+    }
+   ],
+   "overdue": {
+    "rows": [],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 0,
+     "last": 0,
+     "total": 0
+    }
+   }
+  },
+  "registers": {
+   "raised": {
+    "rows": [],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 0,
+     "last": 0,
+     "total": 0
+    }
+   },
+   "completed": {
+    "rows": [],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 0,
+     "last": 0,
+     "total": 0
+    }
+   },
+   "reopened": {
+    "rows": [],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 0,
+     "last": 0,
+     "total": 0
+    }
+   },
+   "open": {
+    "rows": [],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 0,
+     "last": 0,
+     "total": 0
+    }
+   },
+   "overdue": {
+    "rows": [],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 0,
+     "last": 0,
+     "total": 0
+    }
+   },
+   "awaiting": {
+    "rows": [],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 0,
+     "last": 0,
+     "total": 0
+    }
+   },
+   "all": {
+    "rows": [],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 0,
+     "last": 0,
+     "total": 0
+    }
+   }
+  },
+  "choices": {
+   "categories": [
+    {
+     "id": "C_software",
+     "name": "IT Software"
+    },
+    {
+     "id": "C_hardware",
+     "name": "IT Hardware"
+    }
+   ],
+   "forms": [
+    {
+     "id": "F1",
+     "name": "P1101 Access request",
+     "categoryId": "C_software"
+    },
+    {
+     "id": "F2",
+     "name": "P1101 Laptop issue",
+     "categoryId": "C_hardware"
+    }
+   ],
+   "departments": [
+    {
+     "id": "D_A",
+     "name": "D_A"
+    },
+    {
+     "id": "D_B",
+     "name": "D_B"
+    }
+   ],
+   "assignees": [
+    {
+     "id": "U_assignee",
+     "name": "P1101 Assignee"
+    }
+   ]
+  }
+ },
+ "admin, Organisation, form F2, department none, page past the end": {
+  "scope": "ORGANISATION",
+  "period": {
+   "key": "this_year",
+   "label": "This year",
+   "from": "2026-01-01",
+   "to": "2026-11-20"
+  },
+  "previous": {
+   "key": "custom",
+   "label": "Previous period",
+   "from": "2025-02-11",
+   "to": "2025-12-31"
+  },
+  "compare": "PREVIOUS",
+  "query": {
+   "tab": "register",
+   "categoryId": null,
+   "typeId": "F2",
+   "departmentId": 0,
+   "priority": null,
+   "group": null,
+   "assigneeId": null,
+   "requesterId": null,
+   "status": null,
+   "timeliness": null,
+   "view": "raised",
+   "q": "",
+   "sort": null,
+   "dir": "asc",
+   "page": 9,
+   "size": 10
+  },
+  "filter": {
+   "categoryId": null,
+   "typeId": "F2",
+   "departmentId": 0,
+   "priority": null
+  },
+  "overview": {
+   "now": {
+    "raised": 1,
+    "completed": 0,
+    "closed": 0,
+    "autoClosed": 0,
+    "open": 1,
+    "reopened": 0,
+    "firstResponse": null,
+    "resolution": null,
+    "rating": null,
+    "rated": 0
+   },
+   "then": {
+    "raised": 0,
+    "completed": 0,
+    "closed": 0,
+    "autoClosed": 0,
+    "open": 0,
+    "reopened": 0,
+    "firstResponse": null,
+    "resolution": null,
+    "rating": null,
+    "rated": 0
+   },
+   "openNow": 1,
+   "awaiting": 0,
+   "overdueNow": 0,
+   "byStatus": [
+    {
+     "status": "NEW",
+     "label": "New",
+     "count": 1
+    },
+    {
+     "status": "ASSIGNED",
+     "label": "Assigned",
+     "count": 0
+    },
+    {
+     "status": "IN_PROGRESS",
+     "label": "In progress",
+     "count": 0
+    },
+    {
+     "status": "AWAITING_CONFIRMATION",
+     "label": "Awaiting confirmation",
+     "count": 0
+    },
+    {
+     "status": "REOPENED",
+     "label": "Reopened",
+     "count": 0
+    }
+   ],
+   "assignees": [
+    {
+     "id": null,
+     "name": "Not assigned",
+     "open": 1,
+     "overdue": 0,
+     "awaiting": 0
+    }
+   ],
+   "months": [
+    {
+     "month": "2025-12",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-01",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-02",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-03",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-04",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-05",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-06",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-07",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-08",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-09",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-10",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-11",
+     "raised": 1,
+     "completed": 0,
+     "autoClosed": 0
+    }
+   ],
+   "departments": {
+    "rows": [
+     {
+      "group": {
+       "key": "d-",
+       "id": 0,
+       "label": "No department",
+       "order": 1000000
+      },
+      "total": 1,
+      "onTime": 0,
+      "delay": 0,
+      "overdue": 1,
+      "notDue": 0,
+      "onTimeRate": 0
+     }
+    ],
+    "total": {
+     "group": {
+      "key": "total",
+      "id": null,
+      "label": "Total",
+      "order": 0
+     },
+     "total": 1,
+     "onTime": 0,
+     "delay": 0,
+     "overdue": 1,
+     "notDue": 0,
+     "onTimeRate": 0
+    }
+   },
+   "overdueTop": [],
+   "overdueCount": 0
+  },
+  "status": {
+   "group": "department",
+   "rows": [
+    {
+     "group": {
+      "key": "d-",
+      "id": 0,
+      "label": "No department",
+      "order": 1000000
+     },
+     "total": 1,
+     "onTime": 0,
+     "delay": 0,
+     "overdue": 1,
+     "notDue": 0,
+     "onTimeRate": 0
+    }
+   ],
+   "total": {
+    "group": {
+     "key": "total",
+     "id": null,
+     "label": "Total",
+     "order": 0
+    },
+    "total": 1,
+    "onTime": 0,
+    "delay": 0,
+    "overdue": 1,
+    "notDue": 0,
+    "onTimeRate": 0
+   }
+  },
+  "performance": {
+   "group": "category",
+   "rows": [
+    {
+     "group": {
+      "key": "cC_hardware",
+      "id": "C_hardware",
+      "label": "IT Hardware",
+      "order": 0
+     },
+     "raised": 1,
+     "completed": 0,
+     "closed": 0,
+     "autoClosed": 0,
+     "open": 1,
+     "reopened": 0,
+     "firstResponse": null,
+     "resolution": null,
+     "rating": null,
+     "rated": 0
+    }
+   ],
+   "total": {
+    "group": {
+     "key": "total",
+     "id": null,
+     "label": "Total",
+     "order": 0
+    },
+    "raised": 1,
+    "completed": 0,
+    "closed": 0,
+    "autoClosed": 0,
+    "open": 1,
+    "reopened": 0,
+    "firstResponse": null,
+    "resolution": null,
+    "rating": null,
+    "rated": 0
+   }
+  },
+  "live": {
+   "byStatus": [
+    {
+     "status": "NEW",
+     "label": "New",
+     "count": 1
+    },
+    {
+     "status": "ASSIGNED",
+     "label": "Assigned",
+     "count": 0
+    },
+    {
+     "status": "IN_PROGRESS",
+     "label": "In progress",
+     "count": 0
+    },
+    {
+     "status": "AWAITING_CONFIRMATION",
+     "label": "Awaiting confirmation",
+     "count": 0
+    },
+    {
+     "status": "REOPENED",
+     "label": "Reopened",
+     "count": 0
+    }
+   ],
+   "assignees": [
+    {
+     "id": null,
+     "name": "Not assigned",
+     "open": 1,
+     "overdue": 0,
+     "awaiting": 0
+    }
+   ],
+   "overdue": {
+    "rows": [],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 0,
+     "last": 0,
+     "total": 0
+    }
+   }
+  },
+  "registers": {
+   "raised": {
+    "rows": [
+     {
+      "id": "T5",
+      "ticketNo": "T5_NO",
+      "title": "P1101 Printer jam",
+      "categoryId": "C_hardware",
+      "categoryPosition": 2,
+      "categoryName": "IT Hardware",
+      "typeId": "F2",
+      "typeName": "P1101 Laptop issue",
+      "priority": "NORMAL",
+      "status": "NEW",
+      "closeKind": null,
+      "departmentId": null,
+      "departmentName": null,
+      "requesterId": "U_stranger",
+      "requesterName": "P1101 Stranger",
+      "assigneeId": null,
+      "assigneeName": null,
+      "submittedAt": "2026-11-16T07:00:00.000Z",
+      "firstResponseAt": null,
+      "resolvedAt": null,
+      "closedAt": null,
+      "dueAt": null,
+      "requiredOn": "2026-11-17",
+      "reopenCount": 0,
+      "rating": null,
+      "finishedAt": null
+     }
+    ],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 1,
+     "last": 1,
+     "total": 1
+    }
+   },
+   "completed": {
+    "rows": [],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 0,
+     "last": 0,
+     "total": 0
+    }
+   },
+   "reopened": {
+    "rows": [],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 0,
+     "last": 0,
+     "total": 0
+    }
+   },
+   "open": {
+    "rows": [
+     {
+      "id": "T5",
+      "ticketNo": "T5_NO",
+      "title": "P1101 Printer jam",
+      "categoryId": "C_hardware",
+      "categoryPosition": 2,
+      "categoryName": "IT Hardware",
+      "typeId": "F2",
+      "typeName": "P1101 Laptop issue",
+      "priority": "NORMAL",
+      "status": "NEW",
+      "closeKind": null,
+      "departmentId": null,
+      "departmentName": null,
+      "requesterId": "U_stranger",
+      "requesterName": "P1101 Stranger",
+      "assigneeId": null,
+      "assigneeName": null,
+      "submittedAt": "2026-11-16T07:00:00.000Z",
+      "firstResponseAt": null,
+      "resolvedAt": null,
+      "closedAt": null,
+      "dueAt": null,
+      "requiredOn": "2026-11-17",
+      "reopenCount": 0,
+      "rating": null,
+      "finishedAt": null
+     }
+    ],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 1,
+     "last": 1,
+     "total": 1
+    }
+   },
+   "overdue": {
+    "rows": [],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 0,
+     "last": 0,
+     "total": 0
+    }
+   },
+   "awaiting": {
+    "rows": [],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 0,
+     "last": 0,
+     "total": 0
+    }
+   },
+   "all": {
+    "rows": [
+     {
+      "id": "T5",
+      "ticketNo": "T5_NO",
+      "title": "P1101 Printer jam",
+      "categoryId": "C_hardware",
+      "categoryPosition": 2,
+      "categoryName": "IT Hardware",
+      "typeId": "F2",
+      "typeName": "P1101 Laptop issue",
+      "priority": "NORMAL",
+      "status": "NEW",
+      "closeKind": null,
+      "departmentId": null,
+      "departmentName": null,
+      "requesterId": "U_stranger",
+      "requesterName": "P1101 Stranger",
+      "assigneeId": null,
+      "assigneeName": null,
+      "submittedAt": "2026-11-16T07:00:00.000Z",
+      "firstResponseAt": null,
+      "resolvedAt": null,
+      "closedAt": null,
+      "dueAt": null,
+      "requiredOn": "2026-11-17",
+      "reopenCount": 0,
+      "rating": null,
+      "finishedAt": null
+     }
+    ],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 1,
+     "last": 1,
+     "total": 1
+    }
+   }
+  },
+  "choices": {
+   "categories": [
+    {
+     "id": "C_software",
+     "name": "IT Software"
+    },
+    {
+     "id": "C_hardware",
+     "name": "IT Hardware"
+    }
+   ],
+   "forms": [
+    {
+     "id": "F1",
+     "name": "P1101 Access request",
+     "categoryId": "C_software"
+    },
+    {
+     "id": "F2",
+     "name": "P1101 Laptop issue",
+     "categoryId": "C_hardware"
+    }
+   ],
+   "departments": [
+    {
+     "id": "D_A",
+     "name": "D_A"
+    },
+    {
+     "id": "D_B",
+     "name": "D_B"
+    }
+   ],
+   "assignees": [
+    {
+     "id": "U_assignee",
+     "name": "P1101 Assignee"
+    }
+   ]
+  }
+ },
+ "stranger, forged scope and filters (only narrows)": {
+  "scope": "MINE",
+  "period": {
+   "key": "this_month",
+   "label": "This month",
+   "from": "2026-11-01",
+   "to": "2026-11-20"
+  },
+  "previous": {
+   "key": "custom",
+   "label": "Previous month",
+   "from": "2026-10-01",
+   "to": "2026-10-20"
+  },
+  "compare": "PREVIOUS",
+  "query": {
+   "tab": "overview",
+   "categoryId": null,
+   "typeId": "F2",
+   "departmentId": "D_A",
+   "priority": null,
+   "group": null,
+   "assigneeId": null,
+   "requesterId": null,
+   "status": null,
+   "timeliness": null,
+   "view": "raised",
+   "q": "",
+   "sort": null,
+   "dir": "asc",
+   "page": 1,
+   "size": 10
+  },
+  "filter": {
+   "categoryId": null,
+   "typeId": "F2",
+   "departmentId": "D_A",
+   "priority": null
+  },
+  "overview": {
+   "now": {
+    "raised": 0,
+    "completed": 0,
+    "closed": 0,
+    "autoClosed": 0,
+    "open": 0,
+    "reopened": 0,
+    "firstResponse": null,
+    "resolution": null,
+    "rating": null,
+    "rated": 0
+   },
+   "then": {
+    "raised": 0,
+    "completed": 0,
+    "closed": 0,
+    "autoClosed": 0,
+    "open": 0,
+    "reopened": 0,
+    "firstResponse": null,
+    "resolution": null,
+    "rating": null,
+    "rated": 0
+   },
+   "openNow": 0,
+   "awaiting": 0,
+   "overdueNow": 0,
+   "byStatus": [
+    {
+     "status": "NEW",
+     "label": "New",
+     "count": 0
+    },
+    {
+     "status": "ASSIGNED",
+     "label": "Assigned",
+     "count": 0
+    },
+    {
+     "status": "IN_PROGRESS",
+     "label": "In progress",
+     "count": 0
+    },
+    {
+     "status": "AWAITING_CONFIRMATION",
+     "label": "Awaiting confirmation",
+     "count": 0
+    },
+    {
+     "status": "REOPENED",
+     "label": "Reopened",
+     "count": 0
+    }
+   ],
+   "assignees": [],
+   "months": [
+    {
+     "month": "2025-12",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-01",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-02",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-03",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-04",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-05",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-06",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-07",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-08",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-09",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-10",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    },
+    {
+     "month": "2026-11",
+     "raised": 0,
+     "completed": 0,
+     "autoClosed": 0
+    }
+   ],
+   "departments": {
+    "rows": [],
+    "total": {
+     "group": {
+      "key": "total",
+      "id": null,
+      "label": "Total",
+      "order": 0
+     },
+     "total": 0,
+     "onTime": 0,
+     "delay": 0,
+     "overdue": 0,
+     "notDue": 0,
+     "onTimeRate": null
+    }
+   },
+   "overdueTop": [],
+   "overdueCount": 0
+  },
+  "status": {
+   "group": "department",
+   "rows": [],
+   "total": {
+    "group": {
+     "key": "total",
+     "id": null,
+     "label": "Total",
+     "order": 0
+    },
+    "total": 0,
+    "onTime": 0,
+    "delay": 0,
+    "overdue": 0,
+    "notDue": 0,
+    "onTimeRate": null
+   }
+  },
+  "performance": {
+   "group": "category",
+   "rows": [],
+   "total": {
+    "group": {
+     "key": "total",
+     "id": null,
+     "label": "Total",
+     "order": 0
+    },
+    "raised": 0,
+    "completed": 0,
+    "closed": 0,
+    "autoClosed": 0,
+    "open": 0,
+    "reopened": 0,
+    "firstResponse": null,
+    "resolution": null,
+    "rating": null,
+    "rated": 0
+   }
+  },
+  "live": {
+   "byStatus": [
+    {
+     "status": "NEW",
+     "label": "New",
+     "count": 0
+    },
+    {
+     "status": "ASSIGNED",
+     "label": "Assigned",
+     "count": 0
+    },
+    {
+     "status": "IN_PROGRESS",
+     "label": "In progress",
+     "count": 0
+    },
+    {
+     "status": "AWAITING_CONFIRMATION",
+     "label": "Awaiting confirmation",
+     "count": 0
+    },
+    {
+     "status": "REOPENED",
+     "label": "Reopened",
+     "count": 0
+    }
+   ],
+   "assignees": [],
+   "overdue": {
+    "rows": [],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 0,
+     "last": 0,
+     "total": 0
+    }
+   }
+  },
+  "registers": {
+   "raised": {
+    "rows": [],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 0,
+     "last": 0,
+     "total": 0
+    }
+   },
+   "completed": {
+    "rows": [],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 0,
+     "last": 0,
+     "total": 0
+    }
+   },
+   "reopened": {
+    "rows": [],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 0,
+     "last": 0,
+     "total": 0
+    }
+   },
+   "open": {
+    "rows": [],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 0,
+     "last": 0,
+     "total": 0
+    }
+   },
+   "overdue": {
+    "rows": [],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 0,
+     "last": 0,
+     "total": 0
+    }
+   },
+   "awaiting": {
+    "rows": [],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 0,
+     "last": 0,
+     "total": 0
+    }
+   },
+   "all": {
+    "rows": [],
+    "page": {
+     "page": 1,
+     "pages": 1,
+     "offset": 0,
+     "first": 0,
+     "last": 0,
+     "total": 0
+    }
+   }
+  },
+  "choices": {
+   "categories": [
+    {
+     "id": "C_software",
+     "name": "IT Software"
+    },
+    {
+     "id": "C_hardware",
+     "name": "IT Hardware"
+    }
+   ],
+   "forms": [
+    {
+     "id": "F1",
+     "name": "P1101 Access request",
+     "categoryId": "C_software"
+    },
+    {
+     "id": "F2",
+     "name": "P1101 Laptop issue",
+     "categoryId": "C_hardware"
+    }
+   ],
+   "departments": [
+    {
+     "id": "D_A",
+     "name": "D_A"
+    },
+    {
+     "id": "D_B",
+     "name": "D_B"
+    }
+   ],
+   "assignees": []
+  }
+ }
+}
