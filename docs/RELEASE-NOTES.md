@@ -1,5 +1,10 @@
 # Release notes
 
+## v1.100.1 (1 Dec 2026): My overdue items drawn without a frame
+CI on the v1.100.0 release commit (run 46619461739) caught a real fault: the **My overdue items** page showed the report inside a sandboxed frame, and the browser logged an error on that page (KF-62). The page now draws the same report with the app's own tables (same parts, records and order as the email and the PDF; light and dark themes; screen-reader friendly). The email and its PDF are unchanged. (D-531)
+
+**Owner steps:** as for v1.100.0 (v1.100.1 includes it): GoDaddy → **Update Preview** (the migration `202612011000_overdue_report.sql` runs on start) → Super Admin → Security → General → **Send me a preview** → switch **Daily overdue report** On → **Save** → **Publish to Live**. Never use Database Manager → Import.
+
 ## v1.100.0 (1 Dec 2026): the daily overdue report, copied to the manager
 The owner's brief (1 Dec 2026, "Personalised Consolidated Overdue Escalation Report", kept in `docs/specs/OVERDUE-ESCALATION-REPORT-V1100.md` with the mockup) and the owner's change the same day: "Only one level of escalation it should be sent to the user and user's the manager" (D-519..D-530). **One migration (additive), four new settings (the report is Off until switched on).**
 

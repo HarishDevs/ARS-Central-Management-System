@@ -95,14 +95,24 @@ test("the person sees their own report and PDF; their manager may open it; nobod
   await as(context, "E2E_REQ");
   await page.goto("/users/overdue");
   await expect(page.getByRole("heading", { name: "My overdue items", level: 1 })).toBeVisible();
-  const frame = page.frameLocator('[data-testid="overdue-report"]');
-  await expect(frame.getByText(`Overdue audit ${tag}`)).toBeVisible();
-  await expect(frame.getByText("ACTION REQUIRED")).toBeVisible();
+  const report = page.getByTestId("overdue-report");
+  await expect(report.getByText(`Overdue audit ${tag}`)).toBeVisible();
+  await expect(report.locator(`[data-key="TASK:${taskId}"]`)).toBeVisible();
+  await expect(report.getByText("Copied to your reporting manager, Manoj Manager.")).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+  // No console errors on the report page (the v1.100.0 CI site audit caught a sandboxed frame's).
+  const errors: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+  await page.reload();
+  await expect(report.locator(`[data-key="TASK:${taskId}"]`)).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  expect(errors).toEqual([]);
   const own = await page.request.get("/api/overdue-report/pdf");
   expect(own.headers()["content-type"]).toBe("application/pdf");
 
-  // Nothing overdue: the empty state (axe runs here: the report frame holds the email's own
-  // markup in a sandbox, which axe's frame runner can't enter).
+  // Nothing overdue: the empty state.
   await as(context, `E2E_OVD_${tag}`);
   await page.goto("/users/overdue");
   await expect(page.getByText("Nothing is overdue")).toBeVisible();
