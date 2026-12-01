@@ -27,6 +27,7 @@ import { isModuleKey, type ModuleKey } from "@/server/analytics/core/registry";
 //  6. at most 5,000 rows, the file says when it was cut;
 //  7. an ANALYTICS_EXPORTED audit entry.
 // The old /api/analytics/tickets/export address calls the same handler.
+// (Step 1 is requireApiArea in each route file; see analyticsExportSession.)
 export const EXPORT_MAX_ROWS = 5000;
 
 export interface ExportFile {
@@ -50,14 +51,19 @@ export interface ModuleExporter {
   build: (viewer: Viewer, raw: Record<string, string | undefined>, kind: string) => Promise<ExportFile>;
 }
 
-export async function handleAnalyticsExport(request: NextRequest, module: string, exporters: Partial<Record<ModuleKey, ModuleExporter>>): Promise<Response> {
-  const raw = Object.fromEntries(request.nextUrl.searchParams) as Record<string, string | undefined>;
-  let session;
+// Step 1 runs in each route file (the route inventory test, SEC-02, reads it
+// there): `analyticsExportSession()` is requireApiArea("users", page users.analytics).
+export async function analyticsExportSession() {
   try {
-    session = await requireApiArea("users", { change: false, page: "users.analytics" });
+    return await requireApiArea("users", { change: false, page: "users.analytics" });
   } catch {
-    return apiError("NOT_FOUND", "Not found.", 404);
+    return null;
   }
+}
+
+export async function handleAnalyticsExport(request: NextRequest, module: string, exporters: Partial<Record<ModuleKey, ModuleExporter>>, session: Awaited<ReturnType<typeof analyticsExportSession>>): Promise<Response> {
+  const raw = Object.fromEntries(request.nextUrl.searchParams) as Record<string, string | undefined>;
+  if (!session) return apiError("NOT_FOUND", "Not found.", 404);
   const exporter = isModuleKey(module) ? exporters[module] : undefined;
   const kind = exporter?.kinds.find((item) => item === raw.kind);
   const format: ExportFormat = raw.format === "xlsx" ? "xlsx" : "csv";

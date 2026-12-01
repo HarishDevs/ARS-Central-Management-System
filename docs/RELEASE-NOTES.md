@@ -12,12 +12,12 @@ Stage 2 of the owner's Analytics redesign (`docs/specs/analytics-redesign/`) and
 - **How these are worked out** now also says, for every figure, whether a rise is good or bad, working hours or calendar time, the date it counts by and where it drills to.
 - **Unchanged:** every other figure's definition, who may export, the rate limits, the reports and schedules, Admin Insights.
 
-**Owner steps:** GoDaddy → **Update Preview** (no migration) → open Analytics: the sidebar group, Tickets (Apply a filter, remove a chip, save a view), an old link such as `/users/analytics?board=tasks`, and as a manager My team on Approvals or Tasks → **Publish to Live**.
+**Owner steps:** GoDaddy → **Update Preview** (v1.101.0 adds no migration; if v1.100.x is not published yet, its migration `202612011000_overdue_report.sql` runs on start, as for v1.100.0) → open Analytics: the sidebar group, Tickets (Apply a filter, remove a chip, save a view), an old link such as `/users/analytics?board=tasks`, and as a manager My team on Approvals or Tasks → **Publish to Live**.
+
 ## v1.100.1 (1 Dec 2026): My overdue items drawn without a frame
 CI on the v1.100.0 release commit (run 46619461739) caught a real fault: the **My overdue items** page showed the report inside a sandboxed frame, and the browser logged an error on that page (KF-62). The page now draws the same report with the app's own tables (same parts, records and order as the email and the PDF; light and dark themes; screen-reader friendly). The email and its PDF are unchanged. (D-531)
 
 **Owner steps:** as for v1.100.0 (v1.100.1 includes it): GoDaddy → **Update Preview** (the migration `202612011000_overdue_report.sql` runs on start) → Super Admin → Security → General → **Send me a preview** → switch **Daily overdue report** On → **Save** → **Publish to Live**. Never use Database Manager → Import.
-
 
 ## v1.100.0 (1 Dec 2026): the daily overdue report, copied to the manager
 The owner's brief (1 Dec 2026, "Personalised Consolidated Overdue Escalation Report", kept in `docs/specs/OVERDUE-ESCALATION-REPORT-V1100.md` with the mockup) and the owner's change the same day: "Only one level of escalation it should be sent to the user and user's the manager" (D-519..D-530). **One migration (additive), four new settings (the report is Off until switched on).**
