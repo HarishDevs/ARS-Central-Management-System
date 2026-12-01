@@ -968,6 +968,11 @@
 
 ## 5. Work log (newest first)
 
+### 2 Dec 2026 (v1.102.2 released; CI green)
+- Release commit **fe54760da55e6b1c60f1e5e81c8c9bc3d164f216** (`fe54760d`, on 76444496), annotated tag v1.102.2; chained checks passed (tag = HEAD, package 1.102.2 and the start script, origin/main 76444496 an ancestor, no CI run in progress, `npm audit --omit=dev --audit-level=high` clean); `git ls-remote` confirmed `refs/heads/main` and `refs/tags/v1.102.2^{}` at fe54760d. **CI run 46757940606 green** (all three jobs; e2e 571 passed, 59 skipped, plus the 31 + 1 follow-up suites). v1.102.0 = 35a88ebe (CI 46721643039 failed: 3 e2e from leftover test data), v1.102.1 = 76444496 (CI 46736803648 failed: npm advisories, v1912 and KF-65), both fixed forward; tags never moved.
+- Owner: GoDaddy → **Update Preview** (no migration; the dependency update needs the usual `npm install` the deploy runs) → Analytics → Approvals and Tasks → **Publish to Live**.
+- Test databases `ars_approvals_test_v1102` / `_v1102i` dropped; worktree `.claude/worktrees/v1102` removed.
+
 ### 2 Dec 2026 (v1.102.2: dependency advisories and the e2e clean-up, D-556, D-557)
 - v1.102.1 released as **76444496518f1c89d09248c06adb7fab902272bb** (annotated tag v1.102.1; chained checks passed; `git ls-remote` confirmed `refs/heads/main` and `refs/tags/v1.102.1^{}` at 76444496). **CI run 46736803648:** integration green; the lint / unit / build job failed at `npm audit` (advisories published after v1.102.0's run: websocket-driver, minimatch, glob); e2e **566 passed, 4 failed, 59 skipped**: the three v1.102.0 failures now pass (D-555 works); new: `v1912-list-headers` Compact view (caused by the clean-up binning instead of removing: D-557) and the crawl's three "every route" modes on one finding (`…/whatsapp/templates/none`, KF-65, not caused by v1.102).
 - **Fix (forward, v1.102.2, D-556, D-557):** `npm audit fix` (lock file) and the glob override 14.0.3 → 14.0.7; `npm audit --omit=dev` 0; the v1102 e2e clean-up deletes its cloned requests. Tests: typecheck, lint, unit **2269 / 2269**, production build OK; local e2e in CI order (v1102, v150, v1780-task-summary-r3, v1912-list-headers) **24 / 24**.
