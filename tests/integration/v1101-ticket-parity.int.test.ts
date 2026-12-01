@@ -218,7 +218,7 @@ const CASES = (): [string, TaskActor, Raw][] => [
   ["hod, Department, register sorted by ageing (25 a page)", p.hod, { scope: "DEPARTMENT", tab: "register", sort: "ageing", dir: "desc", size: "25" }],
   ["coordinator, Me (+ coordinated F1), register search", p.coordinator, { tab: "register", q: "P1101", sort: "number" }],
   ["admin, Organisation, form F2, custom June–November, group by form", p.admin, { scope: "ORGANISATION", form: "{F2}", period: "custom", from: "2026-06-01", to: "2026-11-30", group: "form" }],
-  ["admin, Organisation, category hardware, priority URGENT", p.admin, { scope: "ORGANISATION", cat: "{C_hardware}", prio: "URGENT" }],
+  ["admin, Organisation, category hardware, priority URGENT (form F2: other files' tickets left out)", p.admin, { scope: "ORGANISATION", cat: "{C_hardware}", prio: "URGENT", form: "{F2}" }],
   ["admin, Organisation, form F1, register timeliness / status / assignee", p.admin, { scope: "ORGANISATION", form: "{F1}", tab: "register", timely: "OVERDUE", tstatus: "REOPENED", assignee: "{U_assignee}" }],
   ["admin, Organisation, form F2, department none, page past the end", p.admin, { scope: "ORGANISATION", form: "{F2}", dept: "0", tab: "register", page: "9", period: "this_year" }],
   ["stranger, forged scope and filters (only narrows)", p.stranger, { scope: "ORGANISATION", dept: "{D_A}", form: "{F2}", size: "999", page: "-3", sort: "drop table" }],

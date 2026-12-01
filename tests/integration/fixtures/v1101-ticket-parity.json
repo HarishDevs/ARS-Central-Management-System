@@ -6109,7 +6109,7 @@
    ]
   }
  },
- "admin, Organisation, category hardware, priority URGENT": {
+ "admin, Organisation, category hardware, priority URGENT (form F2: other files' tickets left out)": {
   "scope": "ORGANISATION",
   "period": {
    "key": "this_month",
@@ -6127,7 +6127,7 @@
   "query": {
    "tab": "overview",
    "categoryId": "C_hardware",
-   "typeId": null,
+   "typeId": "F2",
    "departmentId": null,
    "priority": "URGENT",
    "group": null,
@@ -6144,7 +6144,7 @@
   },
   "filter": {
    "categoryId": "C_hardware",
-   "typeId": null,
+   "typeId": "F2",
    "departmentId": null,
    "priority": "URGENT"
   },

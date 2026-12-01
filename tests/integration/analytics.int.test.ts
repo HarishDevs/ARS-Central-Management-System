@@ -70,7 +70,9 @@ const scopeOf = async (actor: Actor, kind: Scope["kind"]) => (await availableSco
 
 describe("role scopes", () => {
   it("everyone has My requests; only IT has the organisation; HODs have their department", async () => {
-    expect((await availableScopes(person(requester))).map((scope) => scope.kind)).toEqual(["MINE"]);
+    // v1.101.0 (D-537, owner): My team is offered to everyone; with nobody below them it is their own records.
+    expect((await availableScopes(person(requester))).map((scope) => scope.kind)).toEqual(["MINE", "TEAM"]);
+    expect(await scopeOf(person(requester), "TEAM")).toMatchObject({ teamIds: [requester], hasReports: false });
     expect((await availableScopes(person(a1))).map((scope) => scope.kind)).toContain("APPROVALS");
     expect(await scopeOf(person(hod), "DEPARTMENT")).toMatchObject({ departmentIds: [department] });
     expect(await scopeOf(person(hod), "ORGANISATION")).toBeUndefined();

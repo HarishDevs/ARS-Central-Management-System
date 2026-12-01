@@ -2,10 +2,11 @@ import { formatMonth } from "@/lib/format/date";
 import { DataGrid } from "@/features/analytics/grid/DataGrid";
 import { gridRows } from "@/features/analytics/grid/sort-values";
 import Link from "next/link";
-import { analyticsMeetings, meetingMonths, openActionsInScope, peopleOfDepartments, type AnalyticsMeeting, type MeetingAnalyticsScope } from "@/lib/db/repositories/meeting-analytics.repository";
+import { analyticsMeetings, meetingMonths, openActionsInScope, type AnalyticsMeeting } from "@/lib/db/repositories/meeting-analytics.repository";
 import { isManagementMember } from "@/lib/db/repositories/meetings.repository";
+import { meetingScopeFor as scopeFor } from "@/server/analytics/modules/meetings/scope";
 import { durationBand, extendedBy, minutesBetween, STATUS_LABEL } from "@/server/meetings/rules";
-import { teamIdsOf, type Scope, type Viewer } from "@/server/analytics/scope";
+import type { Scope, Viewer } from "@/server/analytics/scope";
 import type { Period } from "@/server/analytics/periods";
 
 // v1.52.0 (owner: "an end to end Meeting Analytics based on the access and
@@ -21,20 +22,6 @@ const pctText = (value: number | null) => (value === null ? "—" : `${value}%`)
 const avg = (values: number[]) => (values.length ? Math.round(values.reduce((sum, value) => sum + value, 0) / values.length) : null);
 const hours = (from: Date | null, to: Date | null) => (from && to ? Math.max(0, (to.getTime() - from.getTime()) / 3_600_000) : null);
 const hoursText = (value: number | null) => (value === null ? "—" : value < 24 ? `${Math.round(value)} h` : `${(value / 24).toFixed(1)} days`);
-
-async function scopeFor(scope: Scope, viewer: Viewer, everything: boolean): Promise<MeetingAnalyticsScope> {
-  const admin = viewer.roles.includes("IT_ADMIN") || viewer.roles.includes("SUPER_ADMIN");
-  const management = await isManagementMember(viewer.id).catch(() => false);
-  if (scope.kind === "ORGANISATION" || (management && everything)) return { all: true, seeManagement: true };
-  const seeManagement = admin || management;
-  // D-537: the shared team definition (the viewer and everyone below, all levels).
-  if (scope.kind === "TEAM") return { all: false, peopleIds: teamIdsOf(scope, viewer), departmentIds: [], viewerId: viewer.id, seeManagement };
-  if (scope.kind === "DEPARTMENT") {
-    const departmentIds = scope.departmentIds ?? [];
-    return { all: false, peopleIds: [viewer.id, ...(await peopleOfDepartments(departmentIds))], departmentIds, viewerId: viewer.id, seeManagement };
-  }
-  return { all: false, peopleIds: [viewer.id], departmentIds: [], viewerId: viewer.id, seeManagement };
-}
 
 interface Figures {
   meetings: number;

@@ -6,7 +6,10 @@ import { DEFAULT_INFO_SETTINGS, DEFAULT_TASK_SETTINGS } from "@/server/modules/s
 import { createTask } from "@/server/modules/tasks";
 import { saveInformation } from "@/server/modules/information";
 import { agingBuckets } from "@/server/analytics/center";
-import type { Scope } from "@/server/analytics/scope";
+import { availableScopes, type Scope } from "@/server/analytics/scope";
+// v1.101.0 (D-537, owner): My team is the TEAM scope the server builds (the viewer and
+// everyone below them, all levels, scope.teamIds), never a hand-made { kind: "TEAM" }.
+const teamOf = async (id: number): Promise<Scope> => (await availableScopes({ id, roles: ["USER"] })).find((scope) => scope.kind === "TEAM")!;
 import { createWorkflow, publishVersion, submitRequest, type Actor } from "@/server/approvals/service";
 import { approvalSummary, departmentRows, employeeRows, infoBoard, infoSummary, qualityChecks, slaBoard, taskBoard, taskSummary } from "@/lib/db/repositories/analytics-center.repository";
 import { createDepartment, createUser, setDepartment } from "./helpers";
@@ -75,7 +78,7 @@ beforeAll(async () => {
 
 describe("tasks", () => {
   it("completion rate excludes cancelled tasks; on-time uses real completion and due times only", async () => {
-    const team: Scope = { kind: "TEAM", label: "Team" };
+    const team = await teamOf(manager);
     const summary = await taskSummary(team, viewer(manager), period);
     expect(summary).toMatchObject({ created: 5, completed: 2, open: 2, overdue: 1 });
     expect(summary.completionRate).toBe(50); // 2 completed ÷ (5 created − 1 cancelled)
@@ -88,17 +91,17 @@ describe("tasks", () => {
   });
 
   it("an empty period gives unavailable rates, not errors or zeros dressed as rates", async () => {
-    const summary = await taskSummary({ kind: "TEAM", label: "Team" }, viewer(manager), empty);
+    const summary = await taskSummary(await teamOf(manager), viewer(manager), empty);
     expect(summary.created).toBe(0);
     expect(summary.completionRate).toBeNull();
-    const board = await taskBoard({ kind: "TEAM", label: "Team" }, viewer(manager), empty, buckets);
+    const board = await taskBoard(await teamOf(manager), viewer(manager), empty, buckets);
     expect(board.delivery.onTimeRate).toBeNull();
     expect(board.duration.median).toBeNull();
   });
 
   it("scope isolation: someone else's own scope sees none of these; the HOD's department sees them", async () => {
     expect((await taskSummary({ kind: "MINE", label: "Mine" }, viewer(outsider), period)).created).toBe(0);
-    expect((await taskSummary({ kind: "TEAM", label: "Team" }, viewer(outsider), period)).created).toBe(0);
+    expect((await taskSummary(await teamOf(outsider), viewer(outsider), period)).created).toBe(0);
     expect((await taskSummary({ kind: "DEPARTMENT", label: "Dept", departmentIds: [department] }, viewer(manager), period)).created).toBe(5);
   });
 });
@@ -168,8 +171,10 @@ describe("approvals", () => {
 
 describe("people, departments, quality", () => {
   it("employees: one row per person in scope, modules kept separate; search and sort are safe", async () => {
-    const team = await employeeRows({ kind: "TEAM", label: "Team" }, viewer(manager), period, { search: "", sort: "tasks_open", page: 1, size: 25 });
-    expect(team.total).toBe(1);
+    const team = await employeeRows(await teamOf(manager), viewer(manager), period, { search: "", sort: "tasks_open", page: 1, size: 25 });
+    // D-537: My team is the manager and everyone below them (here: the worker), sorted by open tasks.
+    expect(team.total).toBe(2);
+    expect(team.rows.map((row) => row.name)).toEqual(["V112 Worker", "V112 Manager"]);
     expect(team.rows[0]).toMatchObject({ name: "V112 Worker", tasksAssigned: 5, tasksCompleted: 2, tasksOpen: 2, tasksOverdue: 1, onTimeRate: 50, submitted: 1, acksPending: 0 });
     const injected = await employeeRows(ORG, viewer(admin.id, admin.roles), period, { search: "x' OR '1'='1", sort: "name", page: 1, size: 25 });
     expect(injected.total).toBe(0);
@@ -185,7 +190,7 @@ describe("people, departments, quality", () => {
   });
 
   it("data quality finds the open task without a due date", async () => {
-    const checks = await qualityChecks({ kind: "TEAM", label: "Team" }, viewer(manager), today);
+    const checks = await qualityChecks(await teamOf(manager), viewer(manager), today);
     expect(checks.find((check) => check.key === "task_no_due")?.count).toBe(1);
     expect(checks.find((check) => check.key === "task_done_no_time")?.count).toBe(0);
   });
