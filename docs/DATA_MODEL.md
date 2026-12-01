@@ -6,7 +6,7 @@ Applies to v1.46.0 (2 Nov 2026). Earlier: v1.39.0 (31 Oct 2026).
 |---|---|
 | Database | MySQL 8.0 (`docker-compose.yml` uses `mysql:8.0`; GoDaddy's Hosted Database is MySQL 8). Every table is InnoDB, `utf8mb4` / `utf8mb4_unicode_ci` |
 | Source of truth | `database/migrations/*.sql`, **52 files**, from `202609281200_create_organisation.sql` to `202611021000_unify_condition_rules.sql` (48 at v1.39.0; v1.40.0 added 2, v1.41.0 1, v1.46.0 1) |
-| Tables | **114** made by the migrations, plus **2** made by the migration runner itself (`schema_migrations`, `schema_migration_progress`) = 116 (v1.39.0: 110 + 2; since then `hod_report_runs`, `push_subscriptions`, `admin_broadcasts`, `condition_rules_backup`) |
+| Tables | **115** made by the migrations (v1.100.0: + `overdue_report_runs`), plus **2** made by the migration runner itself (`schema_migrations`, `schema_migration_progress`) = 116 (v1.39.0: 110 + 2; since then `hod_report_runs`, `push_subscriptions`, `admin_broadcasts`, `condition_rules_backup`) |
 | Fixes | Audit defect OPS-17 ("No ERD covers the 48 migrations") |
 
 This page is a map, not a copy of the SQL. When the two differ, the SQL wins. Update this page in the same change as any new migration.
@@ -918,6 +918,7 @@ Migration names are shortened to their date-time prefix; the full file is `datab
 | `admin_broadcasts` | Notifications | Notices IT sent from Admin → Notifications (v1.41.0, §4) | 202611011200 |
 | `condition_rules_backup` | Runner | Each row's `form_json` as it was before the v1.46.0 rule conversion (`table_name`, `row_id` primary key); only for rollback; may be dropped once the release has settled | 202611021000 |
 | `hod_report_runs` | Reports | The weekly HOD report: one row per department and week (claimed before sending; SENDING, SENT or FAILED; `attempts` since v1.57.6) | 202611011000, 202611191200 |
+| `overdue_report_runs` | Reports | The daily overdue report: one row per India day and person (claimed before sending; SENDING, SENT, FAILED or SKIPPED; who was copied, counts, record keys, snapshot hash) | 202612011000 |
 | `used_security_links` | Security | "This wasn't me" links already used | 202610091000 |
 | `request_drafts` | Approvals | Autosaved request drafts, one per person and form | 202610100900 |
 | `saved_views` | Personal | A person's saved request filters | 202610100900 |
@@ -1242,3 +1243,11 @@ New events (append-only, on the item's own timeline): `approval_events` `SUPER_A
 | `tasks` + `delegated_by` → users, `delegation_kind` ENUM('SUBTASK','HANDOVER'), `delegated_at` (UTC) | | NULL = not delegated. SUBTASK: a subtask made by Delegate → one subtask each (`delegated_by` = the delegator, also its `created_by`). HANDOVER: the task's assignee handed it over (`delegated_by` = the previous assignee, who is added to `task_followers`). Shown as "Delegated by X". |
 
 Events (append-only): `task_events` `DELEGATED` on the parent (payload: mode, to, subtaskIds, key) and, for a hand-over, `REASSIGN` with payload `delegated: true` and the one-time `key`. Audit: `TASK_DELEGATED`. A subtask's `submission_key` is derived from the delegation key and the person (a repeat makes nothing new). The next occurrence of a repeating task skips `SUBTASK` children and goes back to `delegated_by` after a HANDOVER (D-497).
+
+## The daily overdue report (v1.100.0, D-519..D-530; migration 202612011000_overdue_report.sql)
+
+| Table / columns | Key columns | Notes |
+|---|---|---|
+| `overdue_report_runs`: `run_day` (India date), `user_id` → users, `cc_user_id` → users, `cc_kind` ENUM('MANAGER','HOD'), `status` ENUM('SENDING','SENT','FAILED','SKIPPED'), `item_count`, `counts_json`, `keys_json`, `snapshot_hash` CHAR(64), `pdf_attached`, `attempts`, `note`, `created_at`, `updated_at` | PK (`run_day`, `user_id`); idx (`status`, `updated_at`), (`user_id`, `run_day`) | One row per person per India working day, claimed before the email (D-519, D-525). Only people with something overdue get a row (D-527). `keys_json` = the record keys in the order shown (`APPROVAL:<step>`, `TASK:<id>`, `TICKET:<id>`, `MEETING:<id>`, `POINT:<open point id>`); `snapshot_hash` = sha256 of the snapshot the email and PDF were drawn from (D-523). SKIPPED: Do not disturb or no address (note says which). |
+
+Read only, no schema change: `approval_tasks` / `approval_requests` / `delegations`, `tasks` / `task_projects` / `projects`, `tickets` / `ticket_categories`, `meetings` / `meeting_actions` / `meeting_open_points`, `users` / `departments` (the field mapping is D-521). Settings (no rows inserted; defaults in code): `general.overdue_report`, `general.overdue_report_hour`, `general.overdue_report_pdf`, `general.overdue_report_cc_manager`. Notifications: event types `OVERDUE_REPORT`, `OVERDUE_REPORT_COPY` (category TASK). Audit: `OVERDUE_REPORT_PREVIEW`.

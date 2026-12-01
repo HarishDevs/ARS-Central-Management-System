@@ -32,7 +32,7 @@ export const metadata: Metadata = {
 // v1.82.0 (D-409): moves app to app with pairing codes, S3, links and database to database.
 // v1.89.0 (D-421): the sidebar's two small cookies (ars_sidebar, the person's fold choice; ars_vw, the window's width class) are named.
 // v1.97.0 (D-491..D-500): who delegated a task, how and when (shown on the task and in its activity and the audit log).
-const PRIVACY_EFFECTIVE = "30 November 2026";
+const PRIVACY_EFFECTIVE = "1 December 2026";
 
 export default function PrivacyPage() {
   return (
@@ -167,6 +167,13 @@ export default function PrivacyPage() {
             provider, or a Google Drive folder belonging to ARS, that keeps an <strong>encrypted</strong> copy of the daily backup outside the hosting account (only ARS holds the key). Google Calendar data is not shared with any of them beyond the hosting,
             network and encrypted backups that carry it;
           </li>
+          <li>
+            with a person&apos;s reporting manager (or, when they have no active manager, the head of their department), when IT switches on the <strong>daily overdue report</strong>: once
+            each working day, each person who has overdue work gets one email, with a PDF of the same list, of only their own overdue approvals, tasks, project tasks, tickets and meeting items
+            (numbers, titles, who raised them, departments, due dates, how many days late, status, priority and links), and that email and PDF are copied to the manager. The manager (or head) can
+            also open that person&apos;s current report in the app. Nobody else&apos;s items are ever in a person&apos;s report. The emails go through the same email providers as every other
+            message;
+          </li>
           <li>where the law requires it.</li>
         </ul>
 
@@ -219,6 +226,11 @@ export default function PrivacyPage() {
             person&apos;s behalf, the item&apos;s history and the audit log record that the Super Admin did it, the reason, and the values before and after; the people involved are told.
           </li>
           <li>
+            <strong>Daily overdue report:</strong> for each report sent, the app keeps the day, the person, who was copied, how many items of each kind it held, the record numbers it listed and a
+            fingerprint of its content, as the record that it was sent (kept with the other work records). The PDF is made for the email and is not stored in the app; the copy in each
+            mailbox follows that mailbox&apos;s own retention.
+          </li>
+          <li>
             <strong>Profile photo and About me</strong> can be changed or removed by the person at any time from Profile.
           </li>
           <li>
@@ -230,7 +242,7 @@ export default function PrivacyPage() {
         <h2>Your choices and rights</h2>
         <p>
           People can see their own details and sign-in history in the app, add or remove their photo, choose which notifications they receive (and pause them), see and remove the devices that get
-          their notifications, and connect or disconnect Google Calendar. Heads of department may receive a weekly email summarising their department&apos;s requests, if IT switches it on. To ask about, correct or remove your information, contact the IT
+          their notifications, and connect or disconnect Google Calendar. Heads of department may receive a weekly email summarising their department&apos;s requests, if IT switches it on. When IT switches on the daily overdue report, each person with overdue work gets it by email (with a PDF), copied to their reporting manager or head of department; people can see their own at any time under My overdue items. Completing or updating an item in ARS CMS takes it out of the next report. To ask about, correct or remove your information, contact the IT
           team at <MailLink address={CONTACT_EMAIL} />.
         </p>
 

@@ -376,6 +376,8 @@ export const EMAIL_ONLY_EVENTS: readonly { eventType: string; emailSubject: stri
   { eventType: "SET_PASSWORD_LINK", emailSubject: "Set your ARS CMS password", why: "The set-password link goes to the email on record; the WhatsApp code then confirms the number." },
   { eventType: "USER_INVITED", emailSubject: "You've been added to ARS CMS", why: "Owner choice (D-166): invitations go by email, with the set-password link for password users." },
   { eventType: "PASSWORD_RESET_LINK", emailSubject: "Reset your ARS CMS password", why: "Owner choice (D-166): the reset link goes to the email on record; the WhatsApp code then confirms it." },
+  // v1.100.0 (D-524..D-526): the daily overdue report (email TO the person, CC their manager; with a short in-app notice for both).
+  { eventType: "OVERDUE_REPORT", emailSubject: "ACTION REQUIRED: your overdue items in ARS CMS (N) – date", why: "Coordinator's decision (D-526): a long table of overdue items with a PDF, which a WhatsApp template can't carry; the reporting manager (else the HOD) is in CC and both get an in-app notice (OVERDUE_REPORT, OVERDUE_REPORT_COPY)." },
 ];
 
 export function findTemplateEntry(code: string): TemplateEntry | undefined {

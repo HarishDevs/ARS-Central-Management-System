@@ -39,6 +39,7 @@ export const USERS_ROUTE_PATTERNS: readonly string[] = [
   "^/users/no-access$",
   "^/users/notifications$",
   "^/users/notifications/settings$",
+  "^/users/overdue$",
   "^/users/people/[^/]+$",
   "^/users/profile$",
   "^/users/profile/calendar$",

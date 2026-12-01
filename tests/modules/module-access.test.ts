@@ -78,7 +78,8 @@ describe("every page of the user space has a module decision", () => {
   // v1.55.1 (D-329, owner: "ticketing as a separate module"): the ticket pages name the TICKET module.
   // v1.91.0 (D-433, owner: "make it common for all like we have for calendar and analytics"):
   // Collaborating is shared; its tabs follow the person's modules and collaborations.
-  const SHARED = ["users.overview", "users.menu", "users.calendar", "users.analytics", "users.collaborating", "users.help", "users.profile", "users.notifications", "users.delegation"];
+  // v1.100.0 (D-529): My overdue items is shared too (it lists every module's overdue items).
+  const SHARED = ["users.overview", "users.menu", "users.calendar", "users.analytics", "users.collaborating", "users.help", "users.profile", "users.notifications", "users.delegation", "users.overdue"];
   it("approval, task and information pages name their module; nothing is left undecided", () => {
     for (const page of PAGES.filter((item) => item.area === "users")) {
       if (SHARED.includes(page.key)) expect(page.module, page.key).toBeUndefined();

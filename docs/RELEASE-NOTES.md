@@ -1,5 +1,18 @@
 # Release notes
 
+## v1.100.0 (1 Dec 2026): the daily overdue report, copied to the manager
+The owner's brief (1 Dec 2026, "Personalised Consolidated Overdue Escalation Report", kept in `docs/specs/OVERDUE-ESCALATION-REPORT-V1100.md` with the mockup) and the owner's change the same day: "Only one level of escalation it should be sent to the user and user's the manager" (D-519..D-530). **One migration (additive), four new settings (the report is Off until switched on).**
+
+- **One email a working day per person** with something overdue (from 9:00 am India time by default; never on weekly offs or holidays), listing **only that person's own** overdue items: **My Approvals** (as the current approver or an active delegate; never requests they only raised), **Tasks**, **Projects** (a table per project, only their tasks), **Tickets** (Target date, else Required date) and **Meetings** (Pending MOM actions, meetings they coordinate or own that were never held, follow-up points past their review date). Only the parts with records appear; overdue days in India calendar days; an Open link per row; at most 200 rows per part.
+- **The PDF** of the same list is attached (same snapshot, so the same records); **the reporting manager is in CC** (else the department's head; never the person), named under the greeting. The manager gets no separate report.
+- **Nothing overdue, nothing sent.** One email per person per day, even if the job runs again. Completing an item takes it out of the next day's report.
+- **In the app:** "Your overdue report: N items" for the person and "Overdue report for <name>: N items" for the manager, opening **My overdue items** (`/users/overdue`) with Download PDF.
+- **Super Admin → Security → General:** the switch, the send hour, Attach the PDF, Copy the reporting manager, and **Send me a preview** (show in the browser, download the PDF, or email it only to yourself).
+- **Email:** the sender can now copy (CC) people, through GoDaddy SMTP and Resend.
+- **Unchanged:** the approval reminders and escalations, IT's reminder rules, task reminders and the morning summary, ticket confirmations, meeting and project reminders, the weekly HOD report.
+
+**Owner steps:** GoDaddy → **Update Preview** (the migration `202612011000_overdue_report.sql` runs on start) → Super Admin → Security → General → **Send me a preview** (check it in the browser, the PDF and your mailbox) → switch **Daily overdue report** On → **Save** → **Publish to Live**. Never use Database Manager → Import.
+
 ## v1.99.0 (1 Dec 2026): Ticket Analytics redesigned
 The owner's brief (1 Dec 2026, "ARS CMS – Ticket Analytics Dashboard Redesign & Implementation", kept in `docs/specs/TICKET-ANALYTICS-V199.md`) and mockups (D-506..D-518). **No migration, no new setting, no new data collected.**
 

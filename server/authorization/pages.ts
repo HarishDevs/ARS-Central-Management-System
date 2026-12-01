@@ -71,6 +71,8 @@ export const PAGES: readonly PageDef[] = [
   // pages (dashboard, intelligence, insights, sources, reports, history)
   // redirect to it, and sources, reports and history moved to Super Admin.
   { key: "users.ai_assistant", module: "AI", area: "users", label: "AI: assistant", what: "Asking the AI questions about the business.", paths: [under("/users/ai")], apis: [/^\/api\/ai\//] },
+  // v1.100.0 (D-529): the daily overdue report in the app (common to every module, like Calendar).
+  { key: "users.overdue", area: "users", label: "My overdue items", what: "The person's daily overdue report as it is now, and its PDF; a manager or head of department opens the reports of the people it copies them on.", paths: [under("/users/overdue")], apis: [/^\/api\/overdue-report\//] },
   { key: "users.help", area: "users", label: "Help", what: "How-tos and status meanings.", paths: [under("/users/help")] },
   { key: "users.profile", area: "users", label: "Profile", what: "Personal details and theme.", paths: [under("/users/profile")] },
   { key: "users.notifications", area: "users", label: "Inbox and notifications", what: "The Inbox (every notification, bookmarks, archive) and the notification settings.", paths: [under("/users/inbox"), under("/users/notifications")] },

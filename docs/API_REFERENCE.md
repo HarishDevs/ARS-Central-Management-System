@@ -473,3 +473,9 @@ No new route handler: the control panel works through Server Actions in `app/sup
 
 ## Delegate a task (v1.97.0, D-491..D-500)
 No new route handler: the task pane's Delegate dialog calls the Server Action `delegateAction` in `app/users/work/delegate-actions.ts` (`{ taskId, mode: "SUBTASKS" | "HANDOVER", people: [{ userId, dueDay }], note, key (UUID), holidayOk }`). It checks the session (`requireApiArea("users")`) and the Tasks switch, then `server/work/delegation.ts` `delegateTask` checks the person's rights on the task and every person chosen (D-495, D-496) inside one transaction with a row lock on the task. Answers `{ ok, message, value: { mode, subtaskIds, repeated? }, holiday? }`; the same `key` again answers "Already delegated" without changing anything.
+
+## Daily overdue report (v1.100.0, D-519..D-529)
+- `GET /api/overdue-report/pdf[?for=<userId>]`: the PDF of a person's overdue report as it is now. Signed in (users area). Without `for`: the caller's own. With `for`: only that person's reporting manager or their department's HOD; anyone else gets 404 (as for a missing report). Rate-limited with the other PDFs (20 a minute). `Content-Security-Policy: default-src 'none'; sandbox`.
+- `GET /api/superadmin/overdue-report/preview?userId=<id>&format=html|pdf`: any person's report, as HTML (the email itself, scripts not allowed) or its PDF. Super Admin only (others 404); audited `OVERDUE_REPORT_PREVIEW`; sends nothing. A person with nothing overdue gets a plain-text "would not be sent" answer.
+- Server Action `sendOverduePreviewAction` (`app/superadmin/security/general/actions.ts`, form field `userId`): emails the preview only to the Super Admin's own address. Super Admin only; 20 an hour; audited.
+- The page `/users/overdue[?for=<id>]` uses the same access rule as the PDF route.

@@ -649,6 +649,33 @@ Tickets raised in the period (the board's scope) → per form (v1.59.4, D-363: a
 
 **v1.99.0 (D-510):** one table with **Group by** (Department, Category, Ticket form, Requester, Priority, Assignee) instead of a table per form; the Category / Ticket form / Department / Priority filters narrow it (`?tpriority=` still read as Priority); On-time % = On time ÷ Total (N/A at 0); each count → the Ticket Register with `timely=` (the SQL twin of the same rule).
 
+## F-OVERDUE-REPORT Daily overdue report: one email per person, the manager in CC (v1.100.0, D-519..D-529)
+```mermaid
+flowchart TD
+  J[POST /api/jobs/run every 5 min → step overdueDigest] --> S{general.overdue_report ON?}
+  S -->|no| OFF[counts: off]
+  S -->|yes| R[recover SENDING rows older than 1 h → FAILED]
+  R --> D{India working day and hour ≥ send hour?}
+  D -->|no| ND[counts: not due; a missed day is never sent later]
+  D -->|yes| C[collectOverdue: approvals · tasks · project tasks · tickets · meetings A/B/C, by CMS user ID]
+  C --> P[for each active person with items]
+  P --> F[itemsFor: only this person's records, one copy each]
+  F --> SN{buildSnapshot}
+  SN -->|nothing| X[nothing sent, no row]
+  SN -->|snapshot| CL{claim overdue_report_runs day + person, or a FAILED one with tries left}
+  CL -->|taken| SKIP[already sent today]
+  CL -->|claimed| DND{Do not disturb now, or no address?}
+  DND -->|yes| SK[row SKIPPED; in-app notice only]
+  DND -->|no| CC[ccFor: active reporting manager, else active HOD, else nobody; never the person; setting can turn CC off]
+  CC --> RE[render HTML email + PDF from the same frozen snapshot]
+  RE --> M[sendEmail TO person, CC manager/HOD, PDF attached, key ars-overdue-day-uID]
+  M -->|ok| OK[row SENT: counts, keys, sha256 hash, cc] --> N1[in-app OVERDUE_REPORT → /users/overdue] --> N2[copied person: in-app OVERDUE_REPORT_COPY → /users/overdue?for=ID]
+  M -->|error| FL[row FAILED with the reason; tried again that day up to 3 tries; unknown outcome never repeated]
+  SA[Super Admin → Security → General → Send me a preview] --> PV[buildPersonReport for any person] --> PV2[Show in browser · Download PDF · Email it to me: own address only, no CC, nothing logged as sent; audited]
+  U[/users/overdue] --> U2[the viewer's own live report; ?for=ID only for that person's reporting manager or HOD, else 404]
+```
+Module mapping (D-521): **My Approvals** = `approval_tasks` PENDING, `task_type` APPROVAL, approver = the person (and an active delegate, marked "as delegate"), `due_at` passed, request IN_PROGRESS, not binned or archived; the requester is never the owner. **Tasks** = `tasks.assignee_id`, OPEN / IN_PROGRESS / BLOCKED, `due_at` passed, not binned or archived, not a meeting action, not a ticket's task, not in a live project. **Projects** = the same, with the task (or its top-level task) in a live project (`task_projects`), one table per project. **Tickets** = `tickets.assignee_id`, due = Target date (`due_at`) else the end of the Required date's India day (`ticketDue`), NEW / ASSIGNED / IN_PROGRESS / REOPENED (AWAITING_CONFIRMATION is done by IT, v1.98). **Meetings A** Pending MOM actions = the action item's task (`meeting_actions.task_id` / `tasks.meeting_id`) assigned to the person, overdue, open. **Meetings B** Overdue meeting schedule = `meetings` still SCHEDULED (MOM never entered = not conducted) whose `scheduled_end` passed, to the Coordinator (organiser) and the Meeting Owner; never participants. **Meetings C** Missed follow-ups = `meeting_open_points` OPEN, `owner_id` = the person, `review_on` before today, only the latest copy of a point carried forward. Anything with `deleted_at` (Super Admin bin) is left out. Overdue days are India calendar days. The approval SLA ladder, IT rules, task reminders, ticket confirmations, meeting reminders, project reminders and the weekly HOD report run as before (D-528).
+
 ## F-TICKET-ANALYTICS Ticket Analytics board (v1.99.0, D-506..D-517)
 ```mermaid
 flowchart TD

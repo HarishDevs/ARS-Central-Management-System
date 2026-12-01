@@ -956,3 +956,27 @@ Each file has its rollback SQL at the top. No new environment variable, cron job
 1. Open a task assigned to you by someone else → Subtasks shows **Add subtask** and **Delegate**.
 2. Delegate → one subtask each → two people → **Make 2 subtasks**: both appear, marked **Delegated**; each person gets *Task for you*.
 3. On another task: Delegate → **Hand it over** → one person: the task shows **Delegated by** you, and you still open it as a collaborator.
+
+## Part AA: v1.100.0 (the daily overdue report)
+
+### AA1. Migration (runs by itself on start; additive)
+- `202612011000_overdue_report.sql` (D-519..D-530): one new table `overdue_report_runs` (one row per India day and person: who was copied, status, counts, record keys, the snapshot's hash). No trigger, no data change; the v1.99 code never reads it. Its recovery SQL is at the top of the file. **Never use GoDaddy's Database Manager → Import for it**: the app's start command applies it (`npm start` runs `migrate.js`).
+- No new environment variable, cron job or provider setting. The report uses the existing job runner (`POST /api/jobs/run`, every 5 minutes), the existing email settings (Connections → Email) and `APP_BASE_URL` for its links and logo.
+
+### AA2. Settings (Super Admin → Security → General)
+| Setting | Default | What it does |
+|---|---|---|
+| Daily overdue report | **Off** | On: the job step `overdueDigest` emails each person with something overdue one report a working day |
+| Overdue report send hour | 9 | India time, 5 to 12; a later job run still sends that day; a missed day is not sent later |
+| Attach the PDF to the overdue report | On | The PDF of the same list goes with the email |
+| Copy the reporting manager on the overdue report | On | CC: the active reporting manager, else the active head of the person's department, else nobody |
+
+Every change is in the settings history and the audit log. **Send me a preview** (same page): choose a person → Show in the browser / Download the PDF / Email it to me (only to the Super Admin's own address; audited `OVERDUE_REPORT_PREVIEW`).
+
+### AA3. After deploying v1.100.0 (owner)
+1. GoDaddy → **Update Preview** (the migration runs on start).
+2. Super Admin → Security → General → **Send me a preview**: pick yourself, then a person with overdue work; check Show in the browser and the PDF; press **Email it to me** and check the email in Outlook / Gmail (logo, tables, Open links, the PDF).
+3. Switch **Daily overdue report** On and **Save** (the send hour, PDF and CC as wanted).
+4. The next working day after the send hour, check Super Admin → Monitoring → Automation: **Daily overdue report** shows the counts (people, sent, copied, skipped, failed).
+5. **Publish to Live**.
+To stop it at once: switch it Off (nothing else changes; the run table stays).

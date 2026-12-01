@@ -59,10 +59,11 @@ export interface HtmlOptions {
 }
 
 export function renderReportHtml(snapshot: OverdueSnapshot, options: HtmlOptions): string {
+  const tileWidth = `${Math.floor(100 / Math.max(1, snapshot.tiles.length))}%`;
   const tiles = snapshot.tiles
     .map((tile) => {
       const colour = MODULE_COLOUR[tile.module];
-      return `<td valign="top" style="padding:4px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${colour.bg};border:1px solid ${colour.border};border-radius:8px;"><tr><td align="center" style="${FONT}padding:10px 6px;"><div style="font-size:26px;font-weight:800;color:${colour.fg};line-height:1.1;">${String(tile.count).padStart(2, "0")}</div><div style="font-size:13px;color:${INK};">${esc(tile.label)}</div>${tile.sub ? `<div style="font-size:11px;color:${colour.fg};">${esc(tile.sub)}</div>` : ""}</td></tr></table></td>`;
+      return `<td valign="top" width="${tileWidth}" style="padding:4px;width:${tileWidth};"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${colour.bg};border:1px solid ${colour.border};border-radius:8px;"><tr><td align="center" style="${FONT}padding:10px 6px;"><div style="font-size:26px;font-weight:800;color:${colour.fg};line-height:1.1;">${String(tile.count).padStart(2, "0")}</div><div style="font-size:13px;color:${INK};">${esc(tile.label)}</div>${tile.sub ? `<div style="font-size:11px;color:${colour.fg};">${esc(tile.sub)}</div>` : ""}</td></tr></table></td>`;
     })
     .join("");
   const sections = snapshot.sections

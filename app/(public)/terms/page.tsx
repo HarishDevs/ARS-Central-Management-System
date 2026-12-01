@@ -19,7 +19,7 @@ export default function TermsPage() {
     <PublicPage>
       <Prose>
         <h1>Terms of use</h1>
-        <p className="text-label text-ink-muted">Effective 30 November 2026 · approved by the head of IT, 2 November 2026</p>
+        <p className="text-label text-ink-muted">Effective 1 December 2026 · approved by the head of IT, 2 November 2026</p>
         <p>
           ARS CMS (approval.arssteels.net) is provided by {COMPANY} (&ldquo;ARS&rdquo;) for its employees to carry out company work. By signing in you agree to these terms and to ARS&apos;s
           policies that apply to company systems.
@@ -30,6 +30,10 @@ export default function TermsPage() {
         <ul>
           <li>Use it for genuine company work, and enter accurate information.</li>
           <li>Approve, decide or acknowledge only what you have actually reviewed. Your decisions are recorded under your name.</li>
+          <li>
+            Keep the status of your approvals, tasks, tickets and meeting items up to date in ARS CMS. When IT switches on the daily overdue report, the work assigned to you that is past its
+            due date is emailed to you each working day and copied to your reporting manager (or head of department); it lists what ARS CMS records, and it never changes who an item is assigned to.
+          </li>
           <li>
             Approving several requests at once on Waiting for me is your own decision for each of them: tick only requests you have reviewed. Each is recorded under your name as if you had approved
             it on its own.
