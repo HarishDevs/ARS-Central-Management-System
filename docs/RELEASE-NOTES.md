@@ -1,5 +1,8 @@
 # Release notes
 
+## v1.102.1 (2 Dec 2026): test clean-up for v1.102.0
+CI on the v1.102.0 release caught that the new Analytics end-to-end test left its sample requests and tasks in the test database, which pushed other tests' items down their lists (D-555). The test now removes them. **No change to the app itself; no migration.** Owner steps as for v1.102.0.
+
 ## v1.102.0 (1 Dec 2026): Approval Analytics in five tabs, Task Analytics in four, full registers
 Stage 3 (part 1) of the owner's Analytics redesign (`docs/specs/analytics-redesign/`, plan section "v1.102.0"; D-544..D-552). **No migration, no new setting, no new data collected.**
 

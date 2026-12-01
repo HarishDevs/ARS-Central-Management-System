@@ -116,6 +116,14 @@ test.afterAll(async () => {
   const conn = await db();
   try {
     await conn.query("DELETE FROM analytics_views WHERE target = 'DASHBOARD' AND name LIKE 'E2E V1102%'");
+    // v1.102.1 (D-555): the e2e database is shared by every later file (queues, Waiting for me,
+    // a person's Tasks card): this file's records leave it. Requests go to the Super Admin bin
+    // with their waiting tasks closed; tasks are cancelled and binned (both hidden everywhere).
+    await conn.query(
+      "UPDATE approval_tasks t JOIN approval_requests r ON r.id = t.request_id SET t.status = 'CANCELLED' WHERE t.status = 'PENDING' AND (r.request_no LIKE 'E2E-V1102-%' OR r.title LIKE 'E2E V1102 laptop %')",
+    );
+    await conn.query("UPDATE approval_requests SET deleted_at = UTC_TIMESTAMP(), delete_reason = 'e2e v1102 clean-up' WHERE deleted_at IS NULL AND (request_no LIKE 'E2E-V1102-%' OR title LIKE 'E2E V1102 laptop %')");
+    await conn.query("UPDATE tasks SET status = 'CANCELLED', cancelled_at = COALESCE(cancelled_at, UTC_TIMESTAMP()), deleted_at = UTC_TIMESTAMP() WHERE task_no LIKE 'TSK-V1102-%' AND deleted_at IS NULL");
   } finally {
     await conn.end();
   }
