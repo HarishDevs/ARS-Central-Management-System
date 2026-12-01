@@ -1,9 +1,16 @@
 # Release notes
 
+## v1.101.1 (1 Dec 2026): Analytics sidebar without a Report Centre entry yet
+CI on the v1.101.0 release (run 46667074899) caught two things (D-543). **No migration, no new setting.**
+- The Analytics group in the sidebar no longer lists **Report Centre**: for IT it opened the Admin space's Reports with no way back to the Analytics menu (Classic view). Report Centre comes with v1.108; IT keeps **Admin → Insights → Reports**.
+- A test now expects the Approvals module address after "← Back to Analytics".
+
+**Owner steps:** as for v1.101.0 (v1.101.1 includes it): GoDaddy → **Update Preview** → check Analytics → **Publish to Live**.
+
 ## v1.101.0 (1 Dec 2026): Analytics, one page per module, and My team = your whole reporting line
 Stage 2 of the owner's Analytics redesign (`docs/specs/analytics-redesign/`) and the owner's decision on My team the same day (D-532..D-542). **No migration, no new setting, no new data collected.**
 
-- **Analytics is a group in the sidebar:** Executive, Approvals, Tasks, Information, Meetings, Tickets, People & Departments, SLA & Compliance, Trends & Forecasts and Data Quality (the ones your access allows), plus Report Centre for IT. Each has its own address, e.g. `/users/analytics/tickets`.
+- **Analytics is a group in the sidebar:** Executive, Approvals, Tasks, Information, Meetings, Tickets, People & Departments, SLA & Compliance, Trends & Forecasts and Data Quality (the ones your access allows) (Report Centre comes with v1.108). Each has its own address, e.g. `/users/analytics/tickets`.
 - **Old links still work:** `/users/analytics?board=…` and bookmarks, emails and saved views open the right module with the same filters.
 - **My team, every module:** you and **everyone below you in the reporting line, at every level** (managers now see their whole reporting line in approvals, tasks, information and people too, as tickets and meetings already did). With nobody reporting to you, My team shows your own records.
 - **Ticket Analytics on the new common layout:** breadcrumb, the filter bar with **chips** for the filters in use (× removes one), tabs, KPI cards coloured by whether the change is good for that figure, **As of · Refresh**, **Saved views** and **Export**. Every number is the same as v1.99.0 (proved by a test against figures recorded on v1.99.0).

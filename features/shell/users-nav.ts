@@ -1,5 +1,5 @@
 import "server-only";
-import { canUseReports, enabledFeatures } from "@/server/settings/features";
+import { enabledFeatures } from "@/server/settings/features";
 import { hasModule } from "@/server/modules/modules";
 import { availableScopes, type Scope } from "@/server/analytics/scope";
 import { boardsFor } from "@/server/analytics/center";
@@ -84,7 +84,8 @@ export async function usersNav(user: { id: number; roles: readonly string[]; mod
     { href: "/users/calendar", label: "Calendar" },
     // v1.101.0 (D-534, owner's Analytics redesign): Analytics is a collapsible
     // group, one entry per module the person may open (the same rules as the
-    // pages, boardsFor), then Report Centre for the people who run reports.
+    // pages, boardsFor). v1.101.1 (D-543): no Report Centre entry yet: /users/reports
+    // sends IT to the Admin space, which leaves no way back (Report Centre is v1.108).
     ...(features.analytics ? await analyticsNav(user) : []),
   ];
 }
@@ -94,6 +95,5 @@ export async function analyticsNav(user: { id: number; roles: readonly string[];
   const scopes: Scope[] = await availableScopes({ id: user.id, roles: user.roles }).catch((): Scope[] => [{ kind: "MINE", label: "My requests" }]);
   const boards = boardsFor({ modules, scopes: scopes.map((scope) => scope.kind), teamHasReports: scopes.find((scope) => scope.kind === "TEAM")?.hasReports });
   const items: NavItem[] = modulesFor(boards).map((key) => ({ href: `/users/analytics/${key}`, label: moduleSpec(key).label, section: "Analytics", ...(key === "approvals" ? { also: ["/users/analytics/list"] } : key === "executive" ? { also: ["/users/analytics/metrics"] } : {}) }));
-  if (await canUseReports(user).catch(() => false)) items.push({ href: "/users/reports", label: "Report Centre", section: "Analytics" });
   return items;
 }

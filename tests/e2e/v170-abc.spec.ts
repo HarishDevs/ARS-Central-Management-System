@@ -56,7 +56,8 @@ test("B analytics: new KPIs, comparison, more filters, charts and drill-down", a
   await expect(page.getByRole("heading", { name: "Open now" })).toBeVisible();
   await expect(page.locator("main").getByText(/request(s)? ?|No requests match/).first()).toBeVisible();
   await page.getByRole("link", { name: "← Back to Analytics" }).click();
-  await expect(page).toHaveURL(/\/users\/analytics\?.*status=IN_PROGRESS/);
+  // v1.101.0 (D-535): back to the Approvals module address (was /users/analytics?board=approvals), filters kept.
+  await expect(page).toHaveURL(/\/users\/analytics\/approvals\?.*status=IN_PROGRESS/);
 });
 
 test("B08 alerts offer severity, channels and quiet hours", async ({ page, context }) => {

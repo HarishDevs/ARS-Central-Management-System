@@ -22,7 +22,7 @@
 | Charts | `features/analytics/charts/Composition.tsx` (Donut, GroupedBars, StackedRows), `features/analytics/Charts.tsx` (LineChart, BarList, StackedBar, Heatmap), `charts/ChartFrame.tsx` | one chart set; ChartFrame = title, info, action and ready / empty / error / not-enough-history |
 | Grid | `features/analytics/grid/DataGrid.tsx`, `Pager.tsx`, `ServerRegister.tsx`, `sort-values.ts` | client table (small aggregated sets; `minWidth="auto"` sizes by columns), server-paged register, pager |
 | States | `features/analytics/states/States.tsx` | Empty, Unavailable, Not enough historical data, Error, Loading skeleton |
-| Sidebar | `features/shell/users-nav.ts` | Analytics is a collapsible group, one item per module the person may open, plus Report Centre (`/users/reports`) for people who run reports |
+| Sidebar | `features/shell/users-nav.ts` | Analytics is a collapsible group, one item per module the person may open (Report Centre: v1.108; D-543) |
 | Ticket Analytics | `features/analytics/modules/tickets/TicketAnalytics.tsx`, `server/analytics/modules/tickets/{spec,data,export}.ts` | the first module on the shell; same tabs, figures, drill-downs, registers and exports as v1.99.0 |
 
 ## Acceptance (from the audit) and evidence
