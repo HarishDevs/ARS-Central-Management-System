@@ -954,6 +954,9 @@
 
 ## 5. Work log (newest first)
 
+### 1 Dec 2026 (v1.101.1 released; CI green)
+- Release commit **3e4916fcaf182a5acaf1e36664da8a4be4278497** (`3e4916fc`, on cf87ef39), annotated tag v1.101.1; chained checks passed (tag = HEAD, package 1.101.1 and the start script, origin/main an ancestor, no CI run in progress); `git ls-remote` confirmed `refs/heads/main` and `refs/tags/v1.101.1^{}` = 3e4916fc. CI run **46683515139: success** (all three jobs). v1.101.0 (cf87ef39, CI 46667074899 failed: two e2e, fixed by v1.101.1; tag left in place). Owner publishes v1.101.1 (no migration of its own). Test DBs `ars_approvals_test_v1101` / `_v1101i` dropped and the worktree removed after this commit.
+
 ### 1 Dec 2026 (v1.101.1: CI fix for v1.101.0, D-543)
 - v1.101.0 released as **cf87ef392e9c2850a622bc01808e12cd2e4fa504** (annotated tag v1.101.0, object c5050f60; chained checks passed: tag = HEAD, package 1.101.0 and the start script, origin/main 9c951cd7 an ancestor, no CI run in progress; `git ls-remote` confirmed `refs/heads/main` and `refs/tags/v1.101.0^{}` = cf87ef39). CI run **46667074899: failure** (lint / typecheck / unit / build and integration green; e2e 553 passed, 2 failed, 1 flaky): `v128-classic-nav` E2E_ADMIN (the Report Centre entry left the Classic Analytics menu for the Admin space) and `v170-abc` B analytics (an old-address URL assertion missed in v1.101.0); `v1850-admin` Records axe passed on retry (KF-64).
 - **Fix (forward, v1.101.1, D-543):** the Analytics group has no Report Centre entry (v1.108 brings it); the v170-abc assertion expects the Approvals module address. Tests: local e2e (Chromium) v128-classic-nav, v170-abc, v1850-admin, v1101-analytics-foundation, v171-nav: **27 passed, 2 skipped**; unit (shell, help, routing, security, analytics) green; lint 0, typecheck 0, build OK.
