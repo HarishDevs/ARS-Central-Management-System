@@ -1,5 +1,19 @@
 # Release notes
 
+## v1.102.0 (1 Dec 2026): Approval Analytics in five tabs, Task Analytics in four, full registers
+Stage 3 (part 1) of the owner's Analytics redesign (`docs/specs/analytics-redesign/`, plan section "v1.102.0"; D-544..D-552). **No migration, no new setting, no new data collected.**
+
+- **Approval Analytics** (`/users/analytics/approvals`) is on the common Analytics layout, in five tabs: **Overview** (raised, approved, rejected, withdrawn, open, waiting for approvers, completion rate, average and median turnaround, rework rate; approval funnel, status, types, trend, departments), **Response Times** (average and median decision time, decided within / approaching / breached the response time, paused and time on hold, distribution, ageing, departments, steps), **Where Requests Wait** (bottlenecks, by department, heatmap, ageing, the ten longest waiting), **Approver Performance** (one row per approver) and **Request Register**.
+- **Request Register: no 500-row limit.** Every request behind a number, paged on the server (10 / 25 / 50 / 100), searchable and sortable on every column, with the current step, current approver, current step due and ageing. Every KPI and chart opens it with exactly the requests it counted. Old drill-down links (`/users/analytics/list?kind=…`) open the register with the same filters.
+- **Task Analytics** (`/users/analytics/tasks`) in four tabs: **Overview**, **Delivery Performance** (on time and late, days late, median and 90th-percentile time to complete, due-date changes, reassignments, time blocked), **Workload & Capacity** (one row per assignee, paged) and **Task Register** (with the project, ageing and days overdue). New filters: priority, task type, the assignee's department, assignee.
+- **Saved views of Approval Analytics now keep every filter** (status now, approver, step, response time, open for) and the tab, not only the period, type and department (D-553).
+- **Kept:** the approval filters, the Approvals saved views (and your default view), Admin **Reports and alerts**, who may see and export what, the rate limits, every existing figure's definition.
+- **Exports** (CSV or Excel, Can export permission) for the register, approver performance, steps and task workload, with the page's filters; up to 5,000 rows (Reports → Request register makes larger background files).
+- **Honest labels:** on time uses the task's current due date and time blocked uses recorded status changes (both "Partial"); unassigned task work is "Not applicable"; time on hold counts holds whose start is recorded.
+- **Fix (audit bug 5):** the task note no longer says tasks don't repeat or have subtasks: subtasks count as tasks and each occurrence of a recurring task counts on its own.
+
+**Owner steps:** GoDaddy → **Update Preview** (no migration) → open Analytics → Approvals (each tab; click a KPI and check the register count; open an old saved view) and Tasks (each tab; Apply a filter) → **Publish to Live**.
+
 ## v1.101.1 (1 Dec 2026): Analytics sidebar without a Report Centre entry yet
 CI on the v1.101.0 release (run 46667074899) caught two things (D-543). **No migration, no new setting.**
 - The Analytics group in the sidebar no longer lists **Report Centre**: for IT it opened the Admin space's Reports with no way back to the Analytics menu (Classic view). Report Centre comes with v1.108; IT keeps **Admin → Insights → Reports**.

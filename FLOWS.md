@@ -690,12 +690,35 @@ flowchart TD
   REG -->|yes| SC[resolveScope: the viewer's scopes only; TEAM = viewer + everyone below, all levels, cycle-safe]
   SC --> BRD{board allowed?}
   BRD -->|no| FB[redirect to the first allowed module, scope and period kept]
-  BRD -->|tickets| SH[AnalyticsShell: FilterToolbar Apply / Reset, chips, ModuleTabs, KpiTile by dictionary direction, ChartFrame, ServerRegister, Saved views, Export]
+  BRD -->|tickets, approvals v1.102, tasks v1.102| SH[AnalyticsShell: FilterToolbar Apply / Reset, chips, ModuleTabs, KpiTile by dictionary direction, ChartFrame, ServerRegister, Saved views, Export]
   BRD -->|other boards| CS[CenterScreen / AnalyticsScreen as before + Saved views]
   SH --> EXP[/api/analytics/module/export: area, feature, module, Can export, 20 a minute, scope re-resolved, 5,000 rows, audit/]
   SH --> SV[Saved view: analytics_module target, module parameters only; default opens on a bare address]
 ```
 - My team (D-538) is the same list in approvals (requests raised by the team), tasks (assignee), information (sender), people and departments, tickets (raised by or assigned to) and meetings (owner, coordinator, creator or attendee).
+
+## F-APPROVAL-TASK-ANALYTICS Approval Analytics (5 tabs) and Task Analytics (4 tabs) (v1.102.0, D-544..D-552)
+```mermaid
+flowchart TD
+  A[/users/analytics/approvals?tab=…/ or the Admin mirror] --> C[approvalContext: analyticsContext, scope from the viewer's scopes + readFilter v1.7.0: type, department ORG only, status, approver, step, sla, aging against the real choices]
+  C --> T{tab}
+  T -->|overview| O[KPIs raised / approved / rejected / withdrawn / open / waiting / completion / avg + median turnaround / rework; funnel, status, types, trend, departments ORG]
+  T -->|response| R[avg + median decision, within / approaching / breached / paused, time on hold, distribution, ageing, departments, steps]
+  T -->|waiting| W[bottlenecks by step, by department, heatmap, ageing, 10 longest waiting]
+  T -->|approvers| P[approver table, ranking, workload, decisions over time; MINE: a note]
+  T -->|register| RG[approvalRegister: view condition = the KPI's own SQL; COUNT + LIMIT/OFFSET; sort + r.id tie-break; search]
+  O & R & W & P -->|click a number| RG
+  L[/users/analytics/list?kind=… v1.7.0/] --> LQ[legacyListQuery: kind → view, sortBy → sort, filters kept] --> RG
+  RG --> REC[/users/requests/id/]
+  K[/users/analytics/tasks?tab=…/] --> KC[taskBoardContext: scope + prio, ttype, dept of the assignee, assignee]
+  KC --> KT{tab}
+  KT -->|overview / delivery / workload| KF[taskBoard + taskTrend with the filters; delivery history; workload matrix, server pages]
+  KT -->|register| KR[taskRegister: view condition, COUNT + page, sort + t.id tie-break]
+  KF -->|click a number| KR --> TREC[/users/tasks/id/]
+  RG & KR --> X[/api/analytics/approvals or tasks/export: the shared gate; ≤ 5,000 rows; more: Reports → Request register, background/]
+```
+- KPI = register total by construction: each register view is the same condition the KPI counts (D-545); deleted requests and tasks in the Super Admin bin never count.
+- Unsupported history is never estimated: time on hold counts only holds with a recorded start (Partial); on time uses the current due date (Partial); blocked time only status changes recorded as task events (Partial); unassigned work is Not applicable.
 
 ## F-TICKET-ANALYTICS Ticket Analytics board (v1.99.0, D-506..D-517; on the shared foundation since v1.101.0, D-537)
 ```mermaid
@@ -1169,6 +1192,7 @@ Workflow builder → **Preview the form**: the form as requesters see it, includ
 Needs attention → a request flagged "Workflow state doesn't add up" → **Re-check and fix**. Either "nothing to fix", "fixed: task records now match", or "can't be fixed by a button: report it". Audited; the workflow itself never changes.
 
 ## F-112 Analytics drill-down and filters (v1.7.0, D-134)
+*v1.102.0 (D-545): the list is now the Request Register tab of Approval Analytics (server pages, no 500-row cap); `/users/analytics/list?kind=…` redirects there with the filters. See F-APPROVAL-TASK-ANALYTICS.*
 1. Analytics → set the period, **Compare with**, type, department and **More filters** (status now, approver, step, response time, open for).
 2. Click a count card, a bar, a legend entry or a heatmap cell: the list of requests behind it opens, with the same filters.
 3. **← Back to Analytics** returns with the filters kept.
