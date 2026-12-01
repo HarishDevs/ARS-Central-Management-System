@@ -122,7 +122,12 @@ test.afterAll(async () => {
     await conn.query(
       "UPDATE approval_tasks t JOIN approval_requests r ON r.id = t.request_id SET t.status = 'CANCELLED' WHERE t.status = 'PENDING' AND (r.request_no LIKE 'E2E-V1102-%' OR r.title LIKE 'E2E V1102 laptop %')",
     );
-    await conn.query("UPDATE approval_requests SET deleted_at = UTC_TIMESTAMP(), delete_reason = 'e2e v1102 clean-up' WHERE deleted_at IS NULL AND (request_no LIKE 'E2E-V1102-%' OR title LIKE 'E2E V1102 laptop %')");
+    // v1.102.2 (D-557): the cloned requests are removed outright (they have no history rows),
+    // so later files that count a person's decisions in SQL (v1912 "Approved by me") see only
+    // their own; the one request raised through the app keeps its history and goes to the bin.
+    await conn.query("DELETE t FROM approval_tasks t JOIN approval_requests r ON r.id = t.request_id WHERE r.request_no LIKE 'E2E-V1102-%'");
+    await conn.query("DELETE FROM approval_requests WHERE request_no LIKE 'E2E-V1102-%'");
+    await conn.query("UPDATE approval_requests SET deleted_at = UTC_TIMESTAMP(), delete_reason = 'e2e v1102 clean-up' WHERE deleted_at IS NULL AND title LIKE 'E2E V1102 laptop %'");
     await conn.query("UPDATE tasks SET status = 'CANCELLED', cancelled_at = COALESCE(cancelled_at, UTC_TIMESTAMP()), deleted_at = UTC_TIMESTAMP() WHERE task_no LIKE 'TSK-V1102-%' AND deleted_at IS NULL");
   } finally {
     await conn.end();

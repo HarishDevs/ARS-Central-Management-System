@@ -1,6 +1,6 @@
 {
   "name": "ars-approval-system",
-  "version": "1.102.1",
+  "version": "1.102.2",
   "private": true,
   "description": "ARS Approval Platform — multi-level approvals in any custom manner",
   "engines": {
@@ -70,7 +70,7 @@
     "postcss-selector-parser": "7.1.6",
     "google-gax": {
       "rimraf": {
-        "glob": "14.0.3"
+        "glob": "14.0.7"
       }
     }
   }

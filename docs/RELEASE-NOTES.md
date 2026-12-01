@@ -1,5 +1,8 @@
 # Release notes
 
+## v1.102.2 (2 Dec 2026): library security updates
+Security advisories published on 2 Dec 2026 for three libraries the app uses indirectly (`websocket-driver` under Firebase, `minimatch` and `glob` under Google Cloud) are fixed by updating them to their patched versions (D-556). The Analytics end-to-end test now removes its sample requests completely (D-557). **No change to features; no migration.** Owner steps as for v1.102.0.
+
 ## v1.102.1 (2 Dec 2026): test clean-up for v1.102.0
 CI on the v1.102.0 release caught that the new Analytics end-to-end test left its sample requests and tasks in the test database, which pushed other tests' items down their lists (D-555). The test now removes them. **No change to the app itself; no migration.** Owner steps as for v1.102.0.
 
