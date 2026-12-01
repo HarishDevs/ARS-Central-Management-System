@@ -1,5 +1,9 @@
 import "server-only";
-import { enabledFeatures } from "@/server/settings/features";
+import { canUseReports, enabledFeatures } from "@/server/settings/features";
+import { hasModule } from "@/server/modules/modules";
+import { availableScopes, type Scope } from "@/server/analytics/scope";
+import { boardsFor } from "@/server/analytics/center";
+import { moduleSpec, modulesFor } from "@/server/analytics/core/registry";
 import { coordinatesAny, viewerCategories } from "@/lib/db/repositories/tickets.repository";
 import type { NavItem } from "@/features/shell/SideNav";
 import { hasCollabTabs } from "@/server/collaborating/service";
@@ -78,6 +82,18 @@ export async function usersNav(user: { id: number; roles: readonly string[]; mod
     // anyone with a module that has collaborators or a collaboration (D-434).
     ...(collaborating ? [{ href: "/users/collaborating", label: "Collaborating" }] : []),
     { href: "/users/calendar", label: "Calendar" },
-    ...(features.analytics ? [{ href: "/users/analytics", label: "Analytics" }] : []),
+    // v1.101.0 (D-533, owner's Analytics redesign): Analytics is a collapsible
+    // group, one entry per module the person may open (the same rules as the
+    // pages, boardsFor), then Report Centre for the people who run reports.
+    ...(features.analytics ? await analyticsNav(user) : []),
   ];
+}
+
+export async function analyticsNav(user: { id: number; roles: readonly string[]; modules: readonly ModuleCode[] }): Promise<NavItem[]> {
+  const modules = { approval: hasModule(user, "APPROVAL"), task: hasModule(user, "TASK"), information: hasModule(user, "INFORMATION"), meeting: hasModule(user, "MEETING"), ticket: hasModule(user, "TICKET") };
+  const scopes: Scope[] = await availableScopes({ id: user.id, roles: user.roles }).catch((): Scope[] => [{ kind: "MINE", label: "My requests" }]);
+  const boards = boardsFor({ modules, scopes: scopes.map((scope) => scope.kind), teamHasReports: scopes.find((scope) => scope.kind === "TEAM")?.hasReports });
+  const items: NavItem[] = modulesFor(boards).map((key) => ({ href: `/users/analytics/${key}`, label: moduleSpec(key).label, section: "Analytics", ...(key === "approvals" ? { also: ["/users/analytics/list"] } : key === "executive" ? { also: ["/users/analytics/metrics"] } : {}) }));
+  if (await canUseReports(user).catch(() => false)) items.push({ href: "/users/reports", label: "Report Centre", section: "Analytics" });
+  return items;
 }

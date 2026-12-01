@@ -18,16 +18,16 @@ export function legacyAnalyticsTarget(query: Query): { module: ModuleKey; query:
   const rest: Record<string, string> = {};
   for (const [key, value] of Object.entries(query)) if (key !== "board" && value !== undefined && value !== "") rest[key] = value;
   const board = query.board;
-  let module: ModuleKey;
+  let target: ModuleKey;
   if (board) {
-    module = moduleOfBoard(board) ?? "executive";
+    target = moduleOfBoard(board) ?? "executive";
     if (board === "employees" || board === "departments") rest.tab = board;
   } else if (APPROVAL_FILTERS.some((key) => query[key])) {
-    module = "approvals";
+    target = "approvals";
   } else {
-    module = "executive";
+    target = "executive";
   }
-  return { module, query: rest };
+  return { module: target, query: rest };
 }
 
 const queryString = (query: Record<string, string | undefined>) => {

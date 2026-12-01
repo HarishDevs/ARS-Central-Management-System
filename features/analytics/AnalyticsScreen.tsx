@@ -10,6 +10,7 @@ import { FitPages } from "@/features/analytics/FitPages";
 import { redirect } from "next/navigation";
 import { boardOfModule, modulePath, type ModuleKey } from "@/server/analytics/core/registry";
 import { analyticsHref, legacyAnalyticsHref } from "@/server/analytics/core/legacy";
+import { viewTarget } from "@/server/analytics/core/views";
 import { canExport } from "@/server/settings/features";
 import { BoardPicker, CenterScreen } from "@/features/analytics/CenterScreen";
 import { boardsFor, soonBoards, type BoardKey } from "@/server/analytics/center";
@@ -54,9 +55,10 @@ export async function AnalyticsScreen({ searchParams, base, module = "approvals"
   const path = modulePath(base, module);
   // B07 → v1.101.0 (D-535): the Approvals module keeps the DASHBOARD saved views;
   // opened with no filters, your default view applies (not after Clear on this page).
-  const views = module === "approvals" ? await listViews(user.id, "DASHBOARD") : [];
-  const defaultView = module === "approvals" && (await openedPlainly(path, query)) ? views.find((view) => view.isDefault && Object.keys(view.query).length > 0) : undefined;
-  if (defaultView) redirect(legacyAnalyticsHref(base, { board: "approvals", ...defaultView.query }));
+  // Every other module keeps its own views (target analytics_<module>, D-535).
+  const views = await listViews(user.id, viewTarget(module));
+  const defaultView = (await openedPlainly(path, query)) ? views.find((view) => view.isDefault && Object.keys(view.query).length > 0) : undefined;
+  if (defaultView) redirect(module === "approvals" ? legacyAnalyticsHref(base, { board: "approvals", ...defaultView.query }) : withParams(path, defaultView.query));
   // C04: analytics is query-heavy; a burst of reloads is slowed down.
   const limited = await guardAnalyticsRate(user.id);
   const { scope, scopes } = await resolveScope(query.scope ?? (base === "/admin/insights/analytics" ? "ORGANISATION" : undefined), viewer);
@@ -81,7 +83,7 @@ export async function AnalyticsScreen({ searchParams, base, module = "approvals"
   const board = requested as BoardKey;
   // D-307 (owner): dashboards of modules not given yet are listed, locked.
   const soon = tasksOnly ? [] : soonBoards(allModules);
-  if (board !== "approvals" && !limited) return <CenterScreen base={base} board={board} boards={boards} soon={soon} modules={modules} query={query} scope={scope} scopes={scopes} viewer={viewer} canExport={await canExport(user)} />;
+  if (board !== "approvals" && !limited) return <CenterScreen base={base} board={board} boards={boards} soon={soon} modules={modules} query={query} scope={scope} scopes={scopes} viewer={viewer} canExport={await canExport(user)} views={views} />;
   const now = new Date();
   const period = resolvePeriod({ key: query.period, from: query.from, to: query.to }, indiaToday(now));
   const choices = await dashboardChoices();

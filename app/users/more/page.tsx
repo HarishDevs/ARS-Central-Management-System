@@ -92,7 +92,8 @@ export default async function MorePage() {
       title: "Intelligence",
       entries: pick([
         has("/users/ai/assistant") && { href: "/users/ai/assistant", label: "AI Assistant", icon: MessagesSquare },
-        has("/users/analytics") && { href: "/users/analytics", label: "Analytics", icon: BarChart3 },
+        // v1.101.0 (D-533): the sidebar lists each Analytics module; More keeps one Analytics entry.
+        nav.some((item) => item.href.startsWith("/users/analytics/")) && !isHiddenHref("/users/analytics", access.hidden) && { href: "/users/analytics", label: "Analytics", icon: BarChart3 },
       ]),
     },
     {

@@ -1,14 +1,12 @@
-import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { requireArea } from "@/server/authorization/guards";
-import { AnalyticsScreen } from "@/features/analytics/AnalyticsScreen";
-
-// WEB-05 (v1.10.0): a plain, non-confidential browser title.
-export const metadata: Metadata = { title: "Analytics (Admin)" };
+import { legacyAnalyticsHref } from "@/server/analytics/core/legacy";
 
 export const dynamic = "force-dynamic";
 
-// Analytics (Addendum A, D-122; v1.7.0 list B). The screen is shared by both spaces.
+// v1.101.0 (D-534): the Admin Analytics address and its old ?board= links
+// redirect to the module addresses (Whole organisation stays the default).
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  await requireArea("admin"); // G-1 (v1.10.0): a layout check alone is not enough
-  return <AnalyticsScreen searchParams={await searchParams} base="/admin/insights/analytics" />;
+  await requireArea("admin"); // G-1 (v1.10.0)
+  redirect(legacyAnalyticsHref("/admin/insights/analytics", await searchParams));
 }

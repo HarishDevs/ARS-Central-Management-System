@@ -39,6 +39,11 @@ import {
 import { ListPage } from "@/features/ui/ListPage";
 import { analyticsHref } from "@/server/analytics/core/legacy";
 import { modulePath, moduleOfBoard } from "@/server/analytics/core/registry";
+import { cleanViewQuery, viewTarget } from "@/server/analytics/core/views";
+import { MODULE_QUERY_SPECS } from "@/server/analytics/modules/specs";
+import { withParams } from "@/server/analytics/query";
+import { SavedViewMenu } from "@/features/analytics/shell/SavedViewMenu";
+import type { AnalyticsView } from "@/lib/db/repositories/analytics-views.repository";
 
 // v1.12.0 (D-156): the Analytics Center's boards other than Approval
 // analytics (which keeps its own screen). Everything is aggregated on the
@@ -135,9 +140,9 @@ function Table({ caption, head, rows, testid }: { caption: string; head: string[
   return <ClientSortTable caption={caption} head={head} rows={rows} testid={testid} minWidth="min-w-[640px]" />;
 }
 
-export async function CenterScreen({ base, board, boards, soon = [], modules, query, scope, scopes, viewer, canExport }: { base: Base; board: Exclude<BoardKey, "approvals">; boards: readonly BoardKey[]; soon?: readonly BoardKey[]; modules: BoardAccess["modules"]; query: Query; scope: Scope; scopes: Scope[]; viewer: Viewer; canExport: boolean }) {
-  // v1.99.0 (D-506, D-516): the Ticket board has its own screen (five tabs, its own filter bar).
-  if (board === "tickets") return <TicketBoard base={base} boards={boards} soon={soon} query={query} viewer={viewer} canExport={canExport} />;
+export async function CenterScreen({ base, board, boards, soon = [], modules, query, scope, scopes, viewer, canExport, views = [] }: { base: Base; board: Exclude<BoardKey, "approvals">; boards: readonly BoardKey[]; soon?: readonly BoardKey[]; modules: BoardAccess["modules"]; query: Query; scope: Scope; scopes: Scope[]; viewer: Viewer; canExport: boolean; views?: AnalyticsView[] }) {
+  // v1.99.0 (D-506, D-516) → v1.101.0 (D-532): Tickets is the first module on the shared Analytics shell.
+  if (board === "tickets") return <TicketBoard base={base} boards={boards} soon={soon} query={query} viewer={viewer} canExport={canExport} views={views} />;
   const now = new Date();
   const today = indiaToday(now);
   const period = resolvePeriod({ key: query.period, from: query.from, to: query.to }, today);
@@ -156,6 +161,8 @@ export async function CenterScreen({ base, board, boards, soon = [], modules, qu
             <Link href={`${base}/metrics`} className="link text-label">
               How these are worked out
             </Link>
+            {/* v1.101.0 (D-535, audit bug 11): every board keeps saved views. */}
+            <SavedViewMenu target={viewTarget(moduleOfBoard(board) ?? "executive")} views={views} hrefOf={(saved) => withParams(modulePath(base, moduleOfBoard(board) ?? "executive"), saved)} query={cleanViewQuery({ ...carry, tab: board === "employees" || board === "departments" ? board : undefined, mscope: query.mscope, q: board === "employees" ? query.q : undefined, sort: board === "employees" ? query.sort : undefined }, MODULE_QUERY_SPECS[moduleOfBoard(board) ?? "executive"])} />
           </PageHeader>
       }
     >

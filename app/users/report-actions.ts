@@ -13,6 +13,8 @@ import { canUseReports, featureOn } from "@/server/settings/features";
 import { after } from "next/server";
 import { requestExport, runExportJob } from "@/server/reports/background";
 import { cleanListQuery, isListPath, isListTarget } from "@/server/lists/views";
+import { cleanViewQuery, moduleOfViewTarget } from "@/server/analytics/core/views";
+import { MODULE_QUERY_SPECS } from "@/server/analytics/modules/specs";
 
 const OFF: ActionResult = { ok: false, message: "Scheduled reports and alerts are switched off at the moment." };
 const NOT_FOUND: ActionResult = { ok: false, message: "Not found." };
@@ -73,11 +75,24 @@ export async function saveViewAction(_previous: ActionResult | null, formData: F
     revalidatePath(path);
     return { ok: true, message: `Saved "${name}".` };
   }
+  // v1.101.0 (D-535): a saved view of an Analytics module (target analytics_<module>),
+  // open to everyone who may open Analytics; only the module's own filters are kept.
+  const analyticsModule = moduleOfViewTarget(target);
+  if (analyticsModule) {
+    if (!(await featureOn("analytics", user))) return NOT_FOUND;
+    if (name.length < 2) return { ok: false, message: "Give the view a name.", fieldErrors: { viewName: "Use 2 to 80 characters." } };
+    const query = cleanViewQuery(Object.fromEntries([...formData.entries()].filter(([key]) => key.startsWith("q_")).map(([key, value]) => [key.slice(2), value])), MODULE_QUERY_SPECS[analyticsModule]);
+    if ((await saveView({ userId: user.id, target, name, query, shared: false })) === "TOO_MANY") return { ok: false, message: "You have 100 saved views. Delete one first." };
+    revalidatePath(`/users/analytics/${analyticsModule}`);
+    revalidatePath(`/admin/insights/analytics/${analyticsModule}`);
+    return { ok: true, message: `Saved "${name}".` };
+  }
   if (!/^(DASHBOARD|[a-z_]{3,60})$/.test(target)) return { ok: false, message: "Not found." };
   // v1.7.2: personal list pages keep their own views; anything else is a report (IT only).
   if (!LIST_TARGETS.includes(target) && target !== "DASHBOARD" && !(await canUseReports(user))) return NOT_FOUND;
   if (name.length < 2) return { ok: false, message: "Give the view a name.", fieldErrors: { viewName: "Use 2 to 80 characters." } };
   if ((await saveView({ userId: user.id, target, name, query: queryFrom(formData) as Record<string, string>, shared: false })) === "TOO_MANY") return { ok: false, message: "You have 100 saved views. Delete one first." };
+  if (target === "DASHBOARD") revalidatePath("/users/analytics/approvals");
   revalidatePath(target === "DASHBOARD" ? "/users/analytics" : target === "my_requests" ? "/users/requests" : target === "collaborating" ? "/users/collaborating" : target === "my_approved" ? "/users/approved" : target === "approved_by_me" ? "/users/approved-by-me" : `/admin/insights/reports/${target}`);
   return { ok: true, message: `Saved "${name}".` };
 }
@@ -86,8 +101,8 @@ export async function deleteViewAction(_previous: ActionResult | null, formData:
   const user = await me();
   const viewId = id(formData.get("viewId"));
   if (!user || viewId === null || !(await deleteView(user.id, viewId))) return { ok: false, message: "Not found." };
-  revalidatePath("/users/analytics");
-  revalidatePath("/admin/insights/analytics");
+  revalidatePath("/users/analytics", "layout");
+  revalidatePath("/admin/insights/analytics", "layout");
   revalidatePath("/users/requests");
   revalidatePath("/users/collaborating");
   revalidatePath("/users/queue");
@@ -197,8 +212,8 @@ export async function shareViewAction(_previous: ActionResult | null, formData: 
   const shared = formData.get("shared") === "on";
   if (!user || viewId === null || !(await setViewShared(user.id, viewId, shared))) return { ok: false, message: "Not found." };
   await recordAudit({ actorUserId: user.id, action: shared ? "VIEW_SHARED" : "VIEW_UNSHARED", entityType: "VIEW", entityId: viewId, sessionId: user.sessionId });
-  revalidatePath("/users/analytics");
-  revalidatePath("/admin/insights/analytics");
+  revalidatePath("/users/analytics", "layout");
+  revalidatePath("/admin/insights/analytics", "layout");
   revalidatePath("/users/requests");
   revalidatePath("/users/collaborating");
   revalidatePath("/users/queue");
@@ -214,8 +229,8 @@ export async function defaultViewAction(_previous: ActionResult | null, formData
   const viewId = id(formData.get("viewId"));
   const isDefault = formData.get("isDefault") === "on";
   if (!user || viewId === null || !(await setDefaultView(user.id, viewId, isDefault))) return { ok: false, message: "Not found." };
-  revalidatePath("/users/analytics");
-  revalidatePath("/admin/insights/analytics");
+  revalidatePath("/users/analytics", "layout");
+  revalidatePath("/admin/insights/analytics", "layout");
   revalidatePath("/users/requests");
   revalidatePath("/users/collaborating");
   revalidatePath("/users/queue");
