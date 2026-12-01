@@ -91,7 +91,13 @@ export async function saveViewAction(_previous: ActionResult | null, formData: F
   // v1.7.2: personal list pages keep their own views; anything else is a report (IT only).
   if (!LIST_TARGETS.includes(target) && target !== "DASHBOARD" && !(await canUseReports(user))) return NOT_FOUND;
   if (name.length < 2) return { ok: false, message: "Give the view a name.", fieldErrors: { viewName: "Use 2 to 80 characters." } };
-  if ((await saveView({ userId: user.id, target, name, query: queryFrom(formData) as Record<string, string>, shared: false })) === "TOO_MANY") return { ok: false, message: "You have 100 saved views. Delete one first." };
+  // v1.102.0 (D-553): an Approval Analytics view (DASHBOARD) keeps every approval filter and
+  // the tab, not only the report keys (status, approver, step, response time and age were
+  // dropped before): the module's own parameters (Approvals spec), the step label as text.
+  const raw = Object.fromEntries([...formData.entries()].filter(([key]) => key.startsWith("q_")).map(([key, value]) => [key.slice(2), value]));
+  const step = typeof raw.step === "string" && raw.step.length <= 200 && /^[^<>\u0000-\u001f]+$/.test(raw.step) ? { step: raw.step } : ({} as Record<string, string>);
+  const query = target === "DASHBOARD" ? { ...cleanViewQuery(raw, MODULE_QUERY_SPECS.approvals), ...step } : (queryFrom(formData) as Record<string, string>);
+  if ((await saveView({ userId: user.id, target, name, query, shared: false })) === "TOO_MANY") return { ok: false, message: "You have 100 saved views. Delete one first." };
   if (target === "DASHBOARD") revalidatePath("/users/analytics/approvals");
   revalidatePath(target === "DASHBOARD" ? "/users/analytics" : target === "my_requests" ? "/users/requests" : target === "collaborating" ? "/users/collaborating" : target === "my_approved" ? "/users/approved" : target === "approved_by_me" ? "/users/approved-by-me" : `/admin/insights/reports/${target}`);
   return { ok: true, message: `Saved "${name}".` };

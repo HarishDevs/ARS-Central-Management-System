@@ -20,8 +20,11 @@ function PageControl({ page, to, label, children, target, current = false, disab
   const className = `${BTN} ${current ? CURRENT : ""}`;
   if (disabled || current) {
     return (
-      <span className={className} aria-disabled={disabled || undefined} aria-current={current ? "page" : undefined} aria-label={label}>
-        {children}
+      // v1.102.0 (D-554): a plain span may not carry aria-label (axe aria-prohibited-attr,
+      // found by the crawl on the Request Register); the label is visually hidden text.
+      <span className={className} aria-disabled={disabled || undefined} aria-current={current ? "page" : undefined}>
+        <span className="sr-only">{label}</span>
+        <span aria-hidden="true">{children}</span>
       </span>
     );
   }

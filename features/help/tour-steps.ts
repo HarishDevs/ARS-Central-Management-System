@@ -299,6 +299,8 @@ export const TOUR_STEPS: readonly TourStep[] = [
       "Choose whose numbers, the period and the filters, then Apply; Reset goes back to the defaults. Chips show the filters in use.",
       "My team is you and everyone below you in the reporting line, at every level, in every module; with nobody reporting to you it shows your own records.",
       "Saved views keep the filters you use; make one your default. Counts open the records behind them, and Export downloads CSV or Excel.",
+      // v1.102.0 (D-544, D-547): Approvals and Tasks in tabs, each with a full register.
+      "Approvals has five tabs and Tasks four, each ending with a register of every matching request or task: searchable, sortable and paged, with no row limit.",
     ],
     path: "/users/analytics/executive",
     target: HEADER,

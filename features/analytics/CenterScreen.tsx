@@ -3,7 +3,6 @@ import { ClientSortTable } from "@/features/ui/ClientSortTable";
 import { DateRangeField } from "@/features/ui/DateRangeField";
 import { TicketBoard } from "@/features/analytics/TicketBoard";
 import { ComingSoonCard } from "@/features/ui/ComingSoon";
-import { TaskPriorityPill } from "@/features/ui/ChoicePill";
 import Link from "next/link";
 import { ListToolbar } from "@/features/ui/ListToolbar";
 import { PhoneFold } from "@/features/analytics/PhoneFold";
@@ -31,9 +30,7 @@ import {
   monthlyActivity,
   qualityChecks,
   slaBoard,
-  taskBoard,
   taskSummary,
-  taskTrend,
   type EmployeeSort,
 } from "@/lib/db/repositories/analytics-center.repository";
 import { ListPage } from "@/features/ui/ListPage";
@@ -140,7 +137,7 @@ function Table({ caption, head, rows, testid }: { caption: string; head: string[
   return <ClientSortTable caption={caption} head={head} rows={rows} testid={testid} minWidth="min-w-[640px]" />;
 }
 
-export async function CenterScreen({ base, board, boards, soon = [], modules, query, scope, scopes, viewer, canExport, views = [] }: { base: Base; board: Exclude<BoardKey, "approvals">; boards: readonly BoardKey[]; soon?: readonly BoardKey[]; modules: BoardAccess["modules"]; query: Query; scope: Scope; scopes: Scope[]; viewer: Viewer; canExport: boolean; views?: AnalyticsView[] }) {
+export async function CenterScreen({ base, board, boards, soon = [], modules, query, scope, scopes, viewer, canExport, views = [] }: { base: Base; board: Exclude<BoardKey, "approvals" | "tasks">; boards: readonly BoardKey[]; soon?: readonly BoardKey[]; modules: BoardAccess["modules"]; query: Query; scope: Scope; scopes: Scope[]; viewer: Viewer; canExport: boolean; views?: AnalyticsView[] }) {
   // v1.99.0 (D-506, D-516) → v1.101.0 (D-533): Tickets is the first module on the shared Analytics shell.
   if (board === "tickets") return <TicketBoard base={base} boards={boards} soon={soon} query={query} viewer={viewer} canExport={canExport} views={views} />;
   const now = new Date();
@@ -233,7 +230,6 @@ export async function CenterScreen({ base, board, boards, soon = [], modules, qu
       {/* D-258: the board in pages that each fit the window. */}
       <FitPages label="Analytics">
       {board === "overview" && <Overview scope={scope} viewer={viewer} period={period} previous={previous} compareLabel={compareLabel} today={today} modules={modules} soon={soon} />}
-      {board === "tasks" && <Tasks scope={scope} viewer={viewer} period={period} previous={previous} compareLabel={compareLabel} buckets={buckets} />}
       {board === "information" && <Information scope={scope} viewer={viewer} period={period} previous={previous} compareLabel={compareLabel} buckets={buckets} today={today} />}
       {board === "meetings" && (
         <MeetingBoard
@@ -367,81 +363,6 @@ async function Overview({ scope, viewer, period, previous, compareLabel, today, 
           />
         </Section>
       )}
-    </>
-  );
-}
-
-async function Tasks({ scope, viewer, period, previous, compareLabel, buckets }: Common & { buckets: ReturnType<typeof agingBuckets> }) {
-  const [data, before, trend] = await Promise.all([taskBoard(scope, viewer, period, buckets), taskBoard(scope, viewer, previous, buckets), taskTrend(scope, viewer, period)]);
-  return (
-    <>
-      <Section title="Volume and status" note="Every task has an assignee (it can't be saved without one), so “tasks without an assignee” is always 0. Tasks don't repeat and have no subtasks.">
-        <Grid>
-          <KpiCard metric="x_tasks_created" value={data.createdInPeriod} previous={before.createdInPeriod} compareLabel={compareLabel} />
-          <KpiCard metric="x_tasks_completed" value={data.completedInPeriod} previous={before.completedInPeriod} compareLabel={compareLabel} />
-          <KpiCard metric="x_task_completion" value={data.completionRate} previous={before.completionRate} compareLabel={compareLabel} />
-          <KpiCard metric="t_cancel_rate" value={data.cancellationRate} previous={before.cancellationRate} lowerIsBetter compareLabel={compareLabel} />
-          <KpiCard metric="x_tasks_overdue" value={data.overdue} lowerIsBetter />
-          <KpiCard metric="t_due_today" value={data.dueToday} />
-          <KpiCard metric="t_due_week" value={data.dueWeek} />
-          <KpiCard metric="t_no_due" value={data.noDueDate} lowerIsBetter />
-          <KpiCard metric="t_reopened" value={data.reopened} previous={before.reopened} lowerIsBetter compareLabel={compareLabel} />
-          <KpiCard metric="t_postponed" value={data.postponed} previous={before.postponed} lowerIsBetter compareLabel={compareLabel} />
-          <KpiCard metric="t_reassigned" value={data.reassigned} previous={before.reassigned} compareLabel={compareLabel} />
-          <KpiCard metric="t_blocked" value={data.blocked.count} note={data.blocked.avgHours === null ? undefined : `Blocked for ${hoursText(data.blocked.avgHours)} on average`} lowerIsBetter />
-        </Grid>
-      </Section>
-      <Section title="Delivery against due dates" note="Only tasks with a due date count; the due date is the one the task has now.">
-        <Grid>
-          <KpiCard metric="t_on_time" value={data.delivery.onTimeRate} previous={before.delivery.onTimeRate} compareLabel={compareLabel} note={`${data.delivery.onTime} on time, ${data.delivery.late} late; ${data.delivery.untimed} had no due date`} />
-          <KpiCard metric="t_days_late" value={data.delivery.avgDaysLate} lowerIsBetter />
-          <KpiCard metric="t_duration" value={data.duration.median} lowerIsBetter note={`Average ${hoursText(data.duration.avg)} · 90th percentile ${data.duration.p90 === null ? "needs 10+ tasks" : hoursText(data.duration.p90)} · ${data.duration.count} completed`} />
-        </Grid>
-      </Section>
-      <Section title="Created and completed">
-        <LineChart
-          title="Tasks created and completed"
-          labels={trend.labels.map((label) => (label.length === 7 ? monthLabel(label) : formatDate(label, { year: "never" })))}
-          series={[
-            { key: "created", label: "Created", colorVar: "--color-primary-600", marker: "circle" },
-            { key: "completed", label: "Completed", colorVar: "--color-success-600", marker: "square", dash: "6 3" },
-          ]}
-          values={{ created: trend.created, completed: trend.completed }}
-          empty="No tasks created or completed in this period."
-        />
-      </Section>
-      <div className="mb-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <BarList title="Open now, by status" rows={[{ label: "Not started", value: data.status.OPEN ?? 0 }, { label: "In progress", value: data.status.IN_PROGRESS ?? 0 }, { label: "Blocked", value: data.status.BLOCKED ?? 0 }]} empty="No open tasks." />
-        <BarList title="Open tasks by age" rows={buckets.map((bucket) => ({ label: bucket.label, value: data.aging[bucket.key] ?? 0 }))} empty="No open tasks." />
-        <BarList title="Overdue tasks by time past due" rows={buckets.map((bucket) => ({ label: bucket.label, value: data.overdueAging[bucket.key] ?? 0 }))} empty="Nothing overdue." />
-        <BarList title="By priority (open now)" rows={data.byPriority.map((row) => ({ label: row.label.toLowerCase(), value: row.open, note: `${row.completed} completed · ${pct(row.onTimeRate)} on time` }))} empty="No tasks." />
-        <BarList title="By task type (open now)" rows={data.byType.map((row) => ({ label: row.label, value: row.open, note: `${row.completed} completed in the period` }))} empty="No tasks." />
-        <BarList title="By assignee's department (open now)" rows={data.byDepartment.map((row) => ({ label: row.label, value: row.open, note: `${row.overdue} overdue · ${row.completed} completed · ${pct(row.onTimeRate)} on time` }))} empty="No tasks." />
-      </div>
-      <Section title="Workload by assignee" note="A workload and throughput indicator, not a productivity score: task size, priority and assignment differ.">
-        <BarList title="Open tasks by assignee" rows={data.byAssignee.map((row) => ({ label: row.label, value: row.open, note: `${row.overdue} overdue · ${row.completed} completed in the period` }))} empty="No open tasks." />
-      </Section>
-      <Section title="Oldest open tasks">
-        <Table
-          caption="Oldest open tasks"
-          head={["Task", "Priority", "Assignee", "Open for", "Overdue"]}
-          rows={data.oldest.map((row) => [
-            <Link key={row.id} href={`/users/tasks/${row.id}`} className="link">
-              {row.taskNo}
-            </Link>,
-            <TaskPriorityPill key={`p-${row.id}`} priority={row.priority} showNormal />,
-            row.assignee,
-            `${row.ageDays} days`,
-            row.overdue ? "Yes" : "No",
-          ])}
-        />
-      </Section>
-      <Section title="Not tracked">
-        <div className="space-y-2">
-          <Unavailable title="Effort and utilisation" why="Tasks record no effort estimates or time logs, and there are no working hours per person." />
-          <Unavailable title="Dependencies and recurring tasks" why="Tasks can wait on other tasks and repeat (Tasks & projects), but this board doesn't count them yet." />
-        </div>
-      </Section>
     </>
   );
 }

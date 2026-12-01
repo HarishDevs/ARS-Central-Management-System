@@ -32,7 +32,7 @@ export const metadata: Metadata = {
 // v1.82.0 (D-409): moves app to app with pairing codes, S3, links and database to database.
 // v1.89.0 (D-421): the sidebar's two small cookies (ars_sidebar, the person's fold choice; ars_vw, the window's width class) are named.
 // v1.97.0 (D-491..D-500): who delegated a task, how and when (shown on the task and in its activity and the audit log).
-const PRIVACY_EFFECTIVE = "1 December 2026";
+const PRIVACY_EFFECTIVE = "1 December 2026"; // v1.102.0: same day as v1.101.0, so the date stays
 
 export default function PrivacyPage() {
   return (
@@ -179,6 +179,12 @@ export default function PrivacyPage() {
             information, people and departments, tickets and meetings) covers the person viewing and everyone below them in the reporting line at every level (their direct reports, their
             reports&apos; reports, and so on), so a manager sees the figures, lists and downloads of their whole reporting line. A person with nobody reporting to them sees only their own
             records under My team. Nothing new is collected or stored for this: the figures are worked out when the page opens, from the reporting manager IT already records;
+          </li>
+          <li>
+            in <strong>Approval and Task Analytics</strong> (v1.102.0), within the same scopes: per-approver figures (decisions made, approved, rejected, sent back, waiting and
+            overdue, and the average and median time to decide) and per-assignee task workload (assigned, completed, open, overdue, due today and blocked) are shown to the people
+            whose scope covers those approvers and assignees (their managers up the reporting line, the HOD of their department, and the IT team). These are worked out from
+            approval and task records the app already keeps; nothing new is collected or stored, and they are labelled as workload indicators, not performance scores;
           </li>
           <li>where the law requires it.</li>
         </ul>
