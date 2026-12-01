@@ -1,6 +1,6 @@
 import { Download } from "lucide-react";
 
-// v1.99.0 (D-515) → v1.101.0 (D-532, D-540): the Export menu of an Analytics
+// v1.99.0 (D-515) → v1.101.0 (D-533, D-541): the Export menu of an Analytics
 // module. Every item downloads through the shared export route
 // (/api/analytics/<module>/export) with the page's own address, so the file has
 // exactly the filters, scope and period on screen; the server re-checks the

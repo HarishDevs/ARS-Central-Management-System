@@ -1,6 +1,6 @@
 import { AlertTriangle, History, Inbox, Info } from "lucide-react";
 
-// v1.101.0 (D-532; owner's brief §12, §13, §16): the shared Analytics states.
+// v1.101.0 (D-533; owner's brief §12, §13, §16): the shared Analytics states.
 // A figure with no data is never drawn as 0: it says so. "Not enough historical
 // data available" is for months before a module's first record; "Not available"
 // for a figure the stored data can't support (never fabricated).

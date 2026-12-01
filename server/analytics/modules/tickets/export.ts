@@ -8,7 +8,7 @@ import { EXPORT_MAX_ROWS, type ModuleExporter } from "@/server/analytics/core/ex
 import { effectiveGroup, loadLive, loadPerformance, loadRegister, loadStatus, ticketBoardContext } from "@/server/analytics/modules/tickets/data";
 import { ANALYSE_LABEL, GROUP_LABEL, REGISTER_VIEW_LABEL, ageingDays, durationText, ratingText } from "@/server/tickets/analytics-board";
 
-// v1.99.0 (D-515, owner's Ticket Analytics brief §4–§6) → v1.101.0 (D-540): CSV
+// v1.99.0 (D-515, owner's Ticket Analytics brief §4–§6) → v1.101.0 (D-541): CSV
 // or Excel of a Ticket Analytics table, with the same scope, period and filters
 // as the page, through the shared export handler (server/analytics/core/export.ts).
 // The kinds, columns, rows, titles and audit entry are v1.99.0's, unchanged.

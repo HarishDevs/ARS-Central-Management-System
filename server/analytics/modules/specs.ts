@@ -2,7 +2,7 @@ import type { QuerySpec } from "@/server/analytics/core/query";
 import type { ModuleKey } from "@/server/analytics/core/registry";
 import { TICKET_QUERY_SPEC } from "@/server/analytics/modules/tickets/spec";
 
-// v1.101.0 (D-532): the address spec of each module on the shared filter
+// v1.101.0 (D-533): the address spec of each module on the shared filter
 // engine. Modules still rendered by the Analytics Center boards (their own
 // readers) use a minimal spec for saved views: scope, period and comparison,
 // plus their board-specific parameters.

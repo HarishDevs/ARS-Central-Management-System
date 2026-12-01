@@ -15,9 +15,9 @@ import { gridRows } from "@/features/analytics/grid/sort-values";
 import { PAGE_SIZES as OLD_SIZES, pageInfo as oldPageInfo } from "@/server/tickets/paging";
 import { PAGE_SIZES, pageInfo } from "@/server/analytics/core/paging";
 
-// v1.101.0 (D-531..D-540): the shared Analytics foundation's pure parts.
+// v1.101.0 (D-532..D-541): the shared Analytics foundation's pure parts.
 
-describe("legacy Analytics addresses keep working (D-534, owner's brief rule 15)", () => {
+describe("legacy Analytics addresses keep working (D-535, owner's brief rule 15)", () => {
   it("every old board opens its module, keeping every other parameter", () => {
     const filters = { scope: "TEAM", period: "custom", from: "2026-11-01", to: "2026-11-30", compare: "LAST_YEAR" };
     for (const board of BOARDS.map((item) => item.key)) {
@@ -52,7 +52,7 @@ describe("legacy Analytics addresses keep working (D-534, owner's brief rule 15)
   });
 });
 
-describe("module registry (D-531, D-533)", () => {
+describe("module registry (D-532, D-534)", () => {
   it("covers every Analytics Center board exactly once", () => {
     const boards = ANALYTICS_MODULES.flatMap((item) => [...item.boards]);
     expect([...boards].sort()).toEqual(BOARDS.map((item) => item.key).sort());
@@ -77,7 +77,7 @@ describe("module registry (D-531, D-533)", () => {
   });
 });
 
-describe("My team: the whole reporting line, every module (D-537, owner 1 Dec 2026)", () => {
+describe("My team: the whole reporting line, every module (D-538, owner 1 Dec 2026)", () => {
   // 1 ← 2 ← 4, 1 ← 3, 2 ← 5 ← 6; 9 alone; 7 ↔ 8 a loop.
   const managers = new Map<number, number | null>([
     [1, null],
@@ -108,7 +108,7 @@ describe("My team: the whole reporting line, every module (D-537, owner 1 Dec 20
   });
 });
 
-describe("shared filter engine, register and saved views (D-532, D-535)", () => {
+describe("shared filter engine, register and saved views (D-533, D-536)", () => {
   it("unknown values never pass; the module default period applies", () => {
     const parsed = parseAnalyticsQuery<{ sort: string | null; size: number; page: number }>({ sort: "1;drop", size: "7", page: "-1" }, TICKET_QUERY_SPEC);
     expect(parsed).toMatchObject({ sort: null, size: 10, page: 1 });
@@ -140,7 +140,7 @@ describe("shared filter engine, register and saved views (D-532, D-535)", () => 
   });
 });
 
-describe("metric dictionary v2 (D-538)", () => {
+describe("metric dictionary v2 (D-539)", () => {
   it("carries all 91 metrics with their v1 fields unchanged, and every v2 field set", () => {
     expect(DICTIONARY).toHaveLength(91);
     expect(DICTIONARY).toHaveLength(ALL_METRICS.length);

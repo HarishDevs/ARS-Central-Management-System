@@ -7,7 +7,7 @@ import { legacyAnalyticsHref } from "@/server/analytics/core/legacy";
 
 export const dynamic = "force-dynamic";
 
-// v1.101.0 (D-534; owner's brief rule 15): /users/analytics and every old
+// v1.101.0 (D-535; owner's brief rule 15): /users/analytics and every old
 // /users/analytics?board=…&… address (links, bookmarks, saved views, emails)
 // redirect to the module address, keeping every filter
 // (server/analytics/core/legacy.ts). Opened with nothing, the person's default

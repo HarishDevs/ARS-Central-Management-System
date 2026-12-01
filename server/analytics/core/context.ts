@@ -3,7 +3,7 @@ import { resolveScope, type Scope, type Viewer } from "@/server/analytics/scope"
 import { comparisonPeriod, indiaToday, resolvePeriod, type CompareMode, type Period } from "@/server/analytics/periods";
 import { parseAnalyticsQuery, periodInput, type QuerySpec } from "@/server/analytics/core/query";
 
-// v1.101.0 (D-532; Stage 1 audit §4.1, from v1.99.0's ticketBoardContext): what
+// v1.101.0 (D-533; Stage 1 audit §4.1, from v1.99.0's ticketBoardContext): what
 // every Analytics module page, export and saved view starts from. The scope is
 // always resolved here from the scopes this viewer has (resolveScope, cached per
 // request), whatever the address says; the period comes from the module's

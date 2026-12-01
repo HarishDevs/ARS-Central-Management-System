@@ -79,7 +79,7 @@ const ICONS: Record<string, LucideIcon> = {
   "/admin/records/meetings": CalendarClock,
   "/admin/setup": Settings,
   "/users/analytics": BarChart3,
-  // v1.101.0 (D-533): the Analytics modules.
+  // v1.101.0 (D-534): the Analytics modules.
   "/users/analytics/executive": LayoutDashboard,
   "/users/analytics/approvals": FileCheck2,
   "/users/analytics/tasks": ListTodo,

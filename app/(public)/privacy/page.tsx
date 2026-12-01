@@ -174,6 +174,12 @@ export default function PrivacyPage() {
             also open that person&apos;s current report in the app. Nobody else&apos;s items are ever in a person&apos;s report. The emails go through the same email providers as every other
             message;
           </li>
+          <li>
+            in <strong>Analytics</strong>, with the people above someone in the reporting line: since v1.101.0, &ldquo;My team&rdquo; in every Analytics module (approvals, tasks,
+            information, people and departments, tickets and meetings) covers the person viewing and everyone below them in the reporting line at every level (their direct reports, their
+            reports&apos; reports, and so on), so a manager sees the figures, lists and downloads of their whole reporting line. A person with nobody reporting to them sees only their own
+            records under My team. Nothing new is collected or stored for this: the figures are worked out when the page opens, from the reporting manager IT already records;
+          </li>
           <li>where the law requires it.</li>
         </ul>
 

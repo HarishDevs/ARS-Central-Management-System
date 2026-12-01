@@ -490,10 +490,13 @@ Only if IT turned it on for you. Tap the round Pico Bot button: its window grows
 Month, week, day or **Agenda** (the period as a list). The **Show** dropdown picks what is on the calendar: Approvals, Tasks, **Meetings** (every meeting you are on, even without the Meeting module, with their times and a **Join** button for the meeting link), Information, Needed by and Personal, each ticked when shown, with how many entries it has; choose one to hide or show it. Each kind has its own coloured stripe beside its label. **Add a personal entry** at the bottom; open an entry to edit or delete it. "From Google" marks entries from your Google Calendar.
 
 ### Analytics
-One page with tabs. You see only the dashboards for your modules and role.
-- **Choosing what you see:** whose numbers (your requests, your approvals, **your tasks**, your team, your department, or everyone for IT), the period and the comparison, then **Apply**.
-- **"How these are worked out"** explains every number.
-- **A figure shown as "not available"** isn't recorded by the app yet; it is never guessed.
+**Analytics** in the sidebar is a group (since v1.101.0) with one page per module: **Executive**, **Approvals**, **Tasks**, **Information**, **Meetings**, **Tickets**, **People & Departments**, **SLA & Compliance**, **Trends & Forecasts** and **Data Quality** (and **Report Centre** for IT). You see only the modules for your access and role. Each module has its own address (for example `/users/analytics/tickets`); old links and bookmarks (`/users/analytics?board=…`) still open the right module with the same filters.
+- **Choosing what you see:** whose numbers (your requests, your approvals, **your tasks**, **your team**, your department, or everyone for IT), the period and the comparison, then **Apply**. Nothing changes until you press Apply; **Reset** goes back to the module's defaults.
+- **My team (v1.101.0):** you and **everyone below you in the reporting line, at every level** (your direct reports, their reports, and so on), in every module. If nobody reports to you, My team shows your own records.
+- **Ticket Analytics** is the first module on the new common layout: a breadcrumb, the filter bar with **chips** for the filters in use (× removes one), tabs, KPI cards that compare with the previous period (green when the change is good for that figure, red when it is bad, grey when it is neither), the **As of … · Refresh** line, **Saved views** and **Export** (CSV or Excel, with the Can export permission). On a phone the filters open from a **Filters** button at the bottom of the screen.
+- **Saved views (v1.101.0):** every module has **Saved views**: save the filters you use, open them again, and make one your default (it opens when you open the module with no filters). Your views are private.
+- **"How these are worked out"** explains every number: its meaning, formula, what is in and out, the date it counts by, whether it is working hours or calendar time, and whether a rise is good or bad.
+- **A figure shown as "not available"** isn't recorded by the app yet; it is never guessed. Tasks in the Super Admin bin are never counted.
 
 ### Profile
 Open it from the account menu (your name, top right). It has five tabs:

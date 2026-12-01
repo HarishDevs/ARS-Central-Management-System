@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { CalendarDays, Filter, FolderTree, Layers, ListFilter, RotateCcw, Users, X, Building2, Flag, UserRound, CircleDot } from "lucide-react";
 import { DateRangeField } from "@/features/ui/DateRangeField";
 
-// v1.99.0 (D-506, D-508) → v1.101.0 (D-532; owner's Analytics brief §6 "one
+// v1.99.0 (D-506, D-508) → v1.101.0 (D-533; owner's Analytics brief §6 "one
 // reusable filter engine"): the filter toolbar of every Analytics module. A
 // plain GET form: choosing values changes nothing until Apply (no request per
 // selection), then one navigation carries every filter in the address (the
@@ -78,9 +78,12 @@ export function FilterToolbar({
   return (
     <section aria-label={label} className="mb-4" data-testid={testid}>
       <div className="mb-2 flex items-center justify-between gap-2 md:hidden">
-        <button type="button" className="btn-secondary btn-compact" aria-expanded={open} aria-controls={id} onClick={() => setOpen((value) => !value)} data-testid={toggleTestId}>
-          <Filter aria-hidden="true" className="h-4 w-4" /> Filters{activeCount ? ` (${activeCount})` : ""}
-        </button>
+        {/* While the sheet is open, the same toggle sits in the sheet's header (it closes it). */}
+        {!open && (
+          <button type="button" className="btn-secondary btn-compact" aria-expanded={false} aria-controls={id} onClick={() => setOpen(true)} data-testid={toggleTestId}>
+            <Filter aria-hidden="true" className="h-4 w-4" /> Filters{activeCount ? ` (${activeCount})` : ""}
+          </button>
+        )}
         {activeCount > 0 && (
           <Link href={resetHref} className="link text-label">
             Reset
@@ -113,7 +116,14 @@ export function FilterToolbar({
           }, 0);
         }}
       >
-        <p className="mb-3 text-body font-semibold md:hidden">Filters</p>
+        {open && (
+          <div className="mb-3 flex items-center justify-between gap-2 md:hidden">
+            <button type="button" className="btn-secondary btn-compact" aria-expanded={true} aria-controls={id} onClick={() => setOpen(false)} data-testid={toggleTestId}>
+              <Filter aria-hidden="true" className="h-4 w-4" /> Filters{activeCount ? ` (${activeCount})` : ""}
+            </button>
+            <span className="text-caption text-ink-muted">Choose, then Apply</span>
+          </div>
+        )}
         {Object.entries(keep).map(([name, value]) => (value ? <input key={name} type="hidden" name={name} value={value} /> : null))}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-[repeat(4,minmax(0,1fr))_auto]">
           <Select id={`${prefix}-scope`} name="scope" label="Scope" icon="scope" options={scopes} value={scope} />

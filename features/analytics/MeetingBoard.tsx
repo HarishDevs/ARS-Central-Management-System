@@ -127,7 +127,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-// v1.58.0 (D-351, owner): every column sorts both ways. v1.101.0 (D-532, bug 1 of
+// v1.58.0 (D-351, owner): every column sorts both ways. v1.101.0 (D-533, bug 1 of
 // the Stage 1 audit): the shared DataGrid, sized by its columns, so the two-column
 // "Open action items by age" keeps its count column in a half-width card at 1440 px.
 function Table({ caption, head, rows, testid }: { caption: string; head: string[]; rows: React.ReactNode[][]; testid?: string }) {

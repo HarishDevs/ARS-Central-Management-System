@@ -18,7 +18,7 @@ export async function ticketScopeFor(scope: Scope, viewer: Viewer): Promise<Tick
   const named = await viewerCategories(viewer.id).catch((): number[] => []);
   if (scope.kind === "ORGANISATION" || named === "ALL") return { all: true };
   const categoryIds = named;
-  // D-537: the shared team definition (the viewer and everyone below, all levels).
+  // D-538: the shared team definition (the viewer and everyone below, all levels).
   if (scope.kind === "TEAM") return { all: false, peopleIds: teamIdsOf(scope, viewer), viewerId: viewer.id, categoryIds };
   if (scope.kind === "DEPARTMENT") return { all: false, peopleIds: [viewer.id, ...(await peopleOfDepartments(scope.departmentIds ?? []))], viewerId: viewer.id, categoryIds };
   return { all: false, peopleIds: [viewer.id], viewerId: viewer.id, categoryIds };

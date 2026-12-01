@@ -1,4 +1,4 @@
-// v1.99.0 (D-512, owner's brief §10) → v1.101.0 (D-532, shared foundation): page maths for
+// v1.99.0 (D-512, owner's brief §10) → v1.101.0 (D-533, shared foundation): page maths for
 // every Analytics table. Pure and import-free, so both the server registers and the browser tables use it.
 export const PAGE_SIZES = [10, 25, 50, 100] as const;
 

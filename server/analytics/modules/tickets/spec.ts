@@ -3,7 +3,7 @@ import { PAGE_SIZES } from "@/server/analytics/core/paging";
 import { TICKET_PRIORITIES } from "@/server/modules/settings";
 import { TICKET_STATUSES } from "@/server/tickets/rules";
 
-// v1.101.0 (D-532, D-536): the Ticket Analytics module's address, declared for
+// v1.101.0 (D-533, D-537): the Ticket Analytics module's address, declared for
 // the shared filter engine (server/analytics/core/query.ts). The parameter
 // names and the validation are exactly v1.99.0's parseTicketBoardQuery (D-506,
 // D-508), which now reads through this spec; tests/analytics/ticket-query-parity.test.ts

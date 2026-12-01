@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 type Props = { params: Promise<{ module: string }>; searchParams: Promise<Record<string, string | undefined>> };
 
-// v1.101.0 (D-533): one address per Analytics module (/users/analytics/<module>),
+// v1.101.0 (D-534): one address per Analytics module (/users/analytics/<module>),
 // validated against the module registry; anything else is a 404. An address
 // that still carries ?board= (an old link pasted onto a module address) goes
 // where the board says.

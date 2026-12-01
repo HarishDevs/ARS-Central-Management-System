@@ -1,6 +1,6 @@
 import { teamBelow } from "@/server/work/hierarchy";
 
-// v1.101.0 (D-537, owner 1 Dec 2026, supersedes the per-module definitions;
+// v1.101.0 (D-538, owner 1 Dec 2026, supersedes the per-module definitions;
 // closes Q-xxx "My team" of the Stage 1 audit): "My team" in EVERY Analytics
 // module (approvals, tasks, information, people and departments, tickets,
 // meetings) is the person and everyone below them in the reporting line, at

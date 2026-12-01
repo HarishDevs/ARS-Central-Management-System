@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { X } from "lucide-react";
 
-// v1.101.0 (D-532; owner's brief §6.5): the filters in use, as readable chips.
+// v1.101.0 (D-533; owner's brief §6.5): the filters in use, as readable chips.
 // Each chip removes its own filter (a link to the address without it).
 export interface FilterChip {
   key: string;

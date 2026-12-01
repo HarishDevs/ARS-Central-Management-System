@@ -25,7 +25,7 @@ export type BoardKey = (typeof BOARDS)[number]["key"];
 export interface BoardAccess {
   modules: { approval: boolean; task: boolean; information: boolean; meeting?: boolean; ticket?: boolean };
   scopes: readonly string[]; // the ScopeKinds this person has
-  // v1.101.0 (D-537): My team is offered to everyone; the people boards still
+  // v1.101.0 (D-538): My team is offered to everyone; the people boards still
   // need someone below the person (false = nobody reports to them).
   teamHasReports?: boolean;
 }

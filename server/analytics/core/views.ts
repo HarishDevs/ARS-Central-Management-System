@@ -1,7 +1,7 @@
 import { knownParams, type QuerySpec } from "@/server/analytics/core/query";
 import { isModuleKey, type ModuleKey } from "@/server/analytics/core/registry";
 
-// v1.101.0 (D-535; audit bug 11): saved views for every Analytics module, in
+// v1.101.0 (D-536; audit bug 11): saved views for every Analytics module, in
 // the existing analytics_views table (no migration). Target "analytics_<module>"
 // (the Approvals module keeps its DASHBOARD views, D-122). A view keeps only the
 // parameters the module's spec knows, each a short plain value; it never stores

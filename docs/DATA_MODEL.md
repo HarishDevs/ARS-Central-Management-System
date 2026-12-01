@@ -937,7 +937,7 @@ Migration names are shortened to their date-time prefix; the full file is `datab
 | `request_amendments` | Approvals | Links an amendment request to its original | 202610121100 |
 | `workflow_migrations` | Approvals | A run moving open requests to another version | 202610121200 |
 | `workflow_migration_items` | Approvals | Each request's outcome in that run | 202610121200 |
-| `analytics_views` | Reports | Saved Analytics and report filters | 202610121300 |
+| `analytics_views` | Reports | Saved Analytics and report filters. `target`: `DASHBOARD` (Approvals), `analytics_<module>` (v1.101.0, D-536: the other Analytics modules), report keys, `list_…` (lists) | 202610121300 |
 | `report_schedules` | Reports | Reports emailed on a schedule | 202610121300 |
 | `report_runs` | Reports | Each scheduled run (`attempts` since v1.57.6: an interrupted run is retried once) | 202610121300, 202611191200 |
 | `alert_rules` | Reports | A person's metric alerts | 202610121300 |

@@ -72,7 +72,7 @@ type Query = Record<string, string | undefined>;
 
 // Everything from the address is validated here: unknown values are dropped
 // (they never reach SQL as text), numbers are whole and positive, sizes are 10 / 25 / 50 / 100.
-// v1.101.0 (D-532): read by the shared filter engine through the Ticket module's
+// v1.101.0 (D-533): read by the shared filter engine through the Ticket module's
 // spec (server/analytics/modules/tickets/spec.ts); the result is unchanged
 // (tests/analytics/ticket-query-parity.test.ts).
 export function parseTicketBoardQuery(query: Query): TicketBoardQuery {

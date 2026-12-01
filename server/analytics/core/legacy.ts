@@ -1,6 +1,6 @@
 import { isModuleKey, moduleOfBoard, type ModuleKey } from "@/server/analytics/core/registry";
 
-// v1.101.0 (D-534; owner's brief rule 15, "existing Analytics URLs keep working
+// v1.101.0 (D-535; owner's brief rule 15, "existing Analytics URLs keep working
 // or redirect"): the old Analytics addresses (/users/analytics?board=<key>&…, and
 // the Admin mirror) map to the module addresses. Pure, so every old board and
 // filter combination is unit-tested (tests/analytics/legacy-redirect.test.ts).

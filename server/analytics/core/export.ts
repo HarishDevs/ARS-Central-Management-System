@@ -12,7 +12,7 @@ import { logError } from "@/lib/logging/logger";
 import type { Viewer } from "@/server/analytics/scope";
 import { isModuleKey, type ModuleKey } from "@/server/analytics/core/registry";
 
-// v1.101.0 (D-540; Stage 1 audit §4.1 / §6): the one export route of the shared
+// v1.101.0 (D-541; Stage 1 audit §4.1 / §6): the one export route of the shared
 // Analytics foundation, GET /api/analytics/<module>/export?kind=…&format=csv|xlsx
 // plus the page's own address. Every module export goes through the same gate,
 // in this order, exactly as v1.99.0's ticket export did:

@@ -82,7 +82,7 @@ export async function usersNav(user: { id: number; roles: readonly string[]; mod
     // anyone with a module that has collaborators or a collaboration (D-434).
     ...(collaborating ? [{ href: "/users/collaborating", label: "Collaborating" }] : []),
     { href: "/users/calendar", label: "Calendar" },
-    // v1.101.0 (D-533, owner's Analytics redesign): Analytics is a collapsible
+    // v1.101.0 (D-534, owner's Analytics redesign): Analytics is a collapsible
     // group, one entry per module the person may open (the same rules as the
     // pages, boardsFor), then Report Centre for the people who run reports.
     ...(features.analytics ? await analyticsNav(user) : []),

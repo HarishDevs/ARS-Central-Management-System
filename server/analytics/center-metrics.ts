@@ -4,10 +4,10 @@ import type { Metric } from "@/server/analytics/metrics";
 // approval analytics (rendered in-app and in docs/ANALYTICS_METRIC_DICTIONARY.md).
 // Each says which board shows it and how reliable it is with today's data.
 const SCOPED = "Everyone, for the records in the scope they may see (own, team, department, organisation)";
-const TASK_SCOPE = "Tasks: own (assigned to or created by the person), team (assignee is the person or anyone below them in the reporting line, all levels; D-537), department (assignee in the HOD's departments), organisation (IT, Super Admin)";
+const TASK_SCOPE = "Tasks: own (assigned to or created by the person), team (assignee is the person or anyone below them in the reporting line, all levels; D-538), department (assignee in the HOD's departments), organisation (IT, Super Admin)";
 const INFO_SCOPE = "Information: by sender (own, team, department, organisation); acknowledgements by recipient";
 const TICKET_SCOPE = "Tickets: raised by or assigned to the people in the scope (me; my reporting line, all levels; the departments I head; everyone for IT), plus every ticket of the forms I coordinate (D-334)";
-const PEOPLE = "Own row; the reporting line below the person, all levels (managers, D-537); department members (HODs); everyone (IT, Super Admin)";
+const PEOPLE = "Own row; the reporting line below the person, all levels (managers, D-538); department members (HODs); everyone (IT, Super Admin)";
 
 type CenterMetric = Metric & Required<Pick<Metric, "board" | "reliability">>;
 

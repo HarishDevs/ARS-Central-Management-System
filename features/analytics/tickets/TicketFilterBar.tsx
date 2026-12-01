@@ -1,7 +1,7 @@
 import { FilterToolbar, type Choice } from "@/features/analytics/shell/FilterToolbar";
 
 // v1.99.0 (D-506, D-508, owner's brief §7 and mockups 99–105) → v1.101.0
-// (D-532): the Ticket module's fields on the shared FilterToolbar. Same
+// (D-533): the Ticket module's fields on the shared FilterToolbar. Same
 // parameters, ids and test ids as v1.99.0 (tf-…); Category narrows the Ticket
 // form list from the list already on the page.
 export type { Choice };

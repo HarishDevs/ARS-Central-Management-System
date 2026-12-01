@@ -676,11 +676,32 @@ flowchart TD
 ```
 Module mapping (D-521): **My Approvals** = `approval_tasks` PENDING, `task_type` APPROVAL, approver = the person (and an active delegate, marked "as delegate"), `due_at` passed, request IN_PROGRESS, not binned or archived; the requester is never the owner. **Tasks** = `tasks.assignee_id`, OPEN / IN_PROGRESS / BLOCKED, `due_at` passed, not binned or archived, not a meeting action, not a ticket's task, not in a live project. **Projects** = the same, with the task (or its top-level task) in a live project (`task_projects`), one table per project. **Tickets** = `tickets.assignee_id`, due = Target date (`due_at`) else the end of the Required date's India day (`ticketDue`), NEW / ASSIGNED / IN_PROGRESS / REOPENED (AWAITING_CONFIRMATION is done by IT, v1.98). **Meetings A** Pending MOM actions = the action item's task (`meeting_actions.task_id` / `tasks.meeting_id`) assigned to the person, overdue, open. **Meetings B** Overdue meeting schedule = `meetings` still SCHEDULED (MOM never entered = not conducted) whose `scheduled_end` passed, to the Coordinator (organiser) and the Meeting Owner; never participants. **Meetings C** Missed follow-ups = `meeting_open_points` OPEN, `owner_id` = the person, `review_on` before today, only the latest copy of a point carried forward. Anything with `deleted_at` (Super Admin bin) is left out. Overdue days are India calendar days. The approval SLA ladder, IT rules, task reminders, ticket confirmations, meeting reminders, project reminders and the weekly HOD report run as before (D-528).
 
-## F-TICKET-ANALYTICS Ticket Analytics board (v1.99.0, D-506..D-517)
+## F-ANALYTICS-FOUNDATION Analytics modules on the shared foundation (v1.101.0, D-532..D-541)
 ```mermaid
 flowchart TD
-  A[/users/analytics?board=tickets/] --> S[resolveScope: the viewer's own scopes; a forged ?scope= falls back] --> TS[ticketScopeFor: all / people + coordinated forms + named categories]
-  A --> P[parseTicketBoardQuery: tab, cat, form, dept, prio, group, view, assignee, tstatus, timely, q, sort, dir, page, size; unknown values dropped]
+  OLD[/users/analytics?board=key&filters/ or a bookmark / email / saved view] --> LEG[legacyAnalyticsTarget: board → module; employees / departments → people ?tab=; approval filters → approvals; nothing → executive; every other parameter kept]
+  BARE[/users/analytics, no filters/] --> DEF{default DASHBOARD view?}
+  DEF -->|yes| LEG
+  DEF -->|no| EXE[/users/analytics/executive/]
+  LEG --> MOD[/users/analytics/module/ or /admin/insights/analytics/module/]
+  NAV[Sidebar: Analytics group, one item per module allowed by boardsFor] --> MOD
+  MOD --> REG{module in the registry?}
+  REG -->|no| NF[404]
+  REG -->|yes| SC[resolveScope: the viewer's scopes only; TEAM = viewer + everyone below, all levels, cycle-safe]
+  SC --> BRD{board allowed?}
+  BRD -->|no| FB[redirect to the first allowed module, scope and period kept]
+  BRD -->|tickets| SH[AnalyticsShell: FilterToolbar Apply / Reset, chips, ModuleTabs, KpiTile by dictionary direction, ChartFrame, ServerRegister, Saved views, Export]
+  BRD -->|other boards| CS[CenterScreen / AnalyticsScreen as before + Saved views]
+  SH --> EXP[/api/analytics/module/export: area, feature, module, Can export, 20 a minute, scope re-resolved, 5,000 rows, audit/]
+  SH --> SV[Saved view: analytics_module target, module parameters only; default opens on a bare address]
+```
+- My team (D-538) is the same list in approvals (requests raised by the team), tasks (assignee), information (sender), people and departments, tickets (raised by or assigned to) and meetings (owner, coordinator, creator or attendee).
+
+## F-TICKET-ANALYTICS Ticket Analytics board (v1.99.0, D-506..D-517; on the shared foundation since v1.101.0, D-537)
+```mermaid
+flowchart TD
+  A[/users/analytics/tickets (v1.101.0; ?board=tickets redirects)/] --> S[resolveScope: the viewer's own scopes; a forged ?scope= falls back] --> TS[ticketScopeFor: all / people + coordinated forms + named categories]
+  A --> P[parseTicketBoardQuery = parseAnalyticsQuery with TICKET_QUERY_SPEC: tab, cat, form, dept, prio, group, view, assignee, tstatus, timely, q, sort, dir, page, size; unknown values dropped]
   A --> PER[Period: ?period= else This month; previous = comparisonPeriod]
   F[Filter bar GET form: Apply = one navigation, page 1; Reset = board + tab] --> A
   TS --> T{tab}

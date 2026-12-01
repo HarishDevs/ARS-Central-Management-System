@@ -3,7 +3,7 @@ import type { LucideIcon } from "lucide-react";
 import { Hint } from "@/features/ui/Hint";
 import { DIRECTION_LABEL, metricOf, type Direction } from "@/server/analytics/dictionary";
 
-// v1.101.0 (D-532, D-538; owner's brief §11): the one KPI tile of the shared
+// v1.101.0 (D-533, D-539; owner's brief §11): the one KPI tile of the shared
 // Analytics foundation (from v1.99.0's Ticket Kpi). Title, value, the
 // comparison with the previous period (difference, % change, arrow), the
 // definition from the metric dictionary (info tip), and a drill-down link when

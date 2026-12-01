@@ -6,7 +6,7 @@ import { compareCells } from "@/features/analytics/grid/sort-values";
 import { pageInfo } from "@/server/analytics/core/paging";
 import { PagerBar } from "@/features/analytics/grid/Pager";
 
-// v1.99.0 (D-510, D-511, owner's brief §10) → v1.101.0 (D-532): the shared Analytics table for
+// v1.99.0 (D-510, D-511, owner's brief §10) → v1.101.0 (D-533): the shared Analytics table for
 // aggregated rows that are already on the page (small): sort on every column
 // (both ways), search, Rows per page (10 / 25 / 50 / 100) and page buttons,
 // all in the browser, no request. A Total row stays last whatever the sort,
@@ -24,7 +24,7 @@ export interface GridRow {
   search: string;
 }
 
-// v1.101.0 (D-532, bug 1 of the Stage 1 audit): minWidth "auto" sizes the table by
+// v1.101.0 (D-533, bug 1 of the Stage 1 audit): minWidth "auto" sizes the table by
 // its columns (a two-column table never needs 640 px, so it fits a half-width card).
 export const autoMinWidth = (columns: number) => (columns <= 3 ? "min-w-0" : columns <= 5 ? "min-w-[480px]" : "min-w-[640px]");
 

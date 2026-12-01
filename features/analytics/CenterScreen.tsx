@@ -52,7 +52,7 @@ import type { AnalyticsView } from "@/lib/db/repositories/analytics-views.reposi
 type Base = "/users/analytics" | "/admin/insights/analytics";
 type Query = Record<string, string | undefined>;
 
-// v1.101.0 (D-533): a board link goes straight to its module address
+// v1.101.0 (D-534): a board link goes straight to its module address
 // (/users/analytics/<module>), the board itself never travels as ?board=.
 export function boardHref(base: Base, query: Query, changes: Query): string {
   return analyticsHref(base, { ...query, ...changes });
@@ -141,7 +141,7 @@ function Table({ caption, head, rows, testid }: { caption: string; head: string[
 }
 
 export async function CenterScreen({ base, board, boards, soon = [], modules, query, scope, scopes, viewer, canExport, views = [] }: { base: Base; board: Exclude<BoardKey, "approvals">; boards: readonly BoardKey[]; soon?: readonly BoardKey[]; modules: BoardAccess["modules"]; query: Query; scope: Scope; scopes: Scope[]; viewer: Viewer; canExport: boolean; views?: AnalyticsView[] }) {
-  // v1.99.0 (D-506, D-516) → v1.101.0 (D-532): Tickets is the first module on the shared Analytics shell.
+  // v1.99.0 (D-506, D-516) → v1.101.0 (D-533): Tickets is the first module on the shared Analytics shell.
   if (board === "tickets") return <TicketBoard base={base} boards={boards} soon={soon} query={query} viewer={viewer} canExport={canExport} views={views} />;
   const now = new Date();
   const today = indiaToday(now);
@@ -161,7 +161,7 @@ export async function CenterScreen({ base, board, boards, soon = [], modules, qu
             <Link href={`${base}/metrics`} className="link text-label">
               How these are worked out
             </Link>
-            {/* v1.101.0 (D-535, audit bug 11): every board keeps saved views. */}
+            {/* v1.101.0 (D-536, audit bug 11): every board keeps saved views. */}
             <SavedViewMenu target={viewTarget(moduleOfBoard(board) ?? "executive")} views={views} hrefOf={(saved) => withParams(modulePath(base, moduleOfBoard(board) ?? "executive"), saved)} query={cleanViewQuery({ ...carry, tab: board === "employees" || board === "departments" ? board : undefined, mscope: query.mscope, q: board === "employees" ? query.q : undefined, sort: board === "employees" ? query.sort : undefined }, MODULE_QUERY_SPECS[moduleOfBoard(board) ?? "executive"])} />
           </PageHeader>
       }

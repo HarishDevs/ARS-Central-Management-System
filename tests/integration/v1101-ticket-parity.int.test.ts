@@ -9,7 +9,7 @@ import { assignTicket, raiseTicket, workOnTicket } from "@/server/tickets/servic
 import type { TaskActor } from "@/server/modules/tasks";
 import { createDepartment, createUser, setDepartment } from "./helpers";
 
-// v1.101.0 (D-531..D-542, Analytics foundation, Stage 2): Ticket Analytics moved
+// v1.101.0 (D-532..D-542, Analytics foundation, Stage 2): Ticket Analytics moved
 // onto the shared foundation with IDENTICAL numbers. The golden file
 // tests/integration/fixtures/v1101-ticket-parity.json was recorded by running
 // this file (UPDATE_PARITY_GOLDEN=1) against the untouched v1.99.0 code
@@ -247,7 +247,7 @@ async function oldApi(): Promise<Api> {
   };
 }
 
-describe("Ticket Analytics parity: v1.101.0 numbers equal v1.99.0 (D-536)", () => {
+describe("Ticket Analytics parity: v1.101.0 numbers equal v1.99.0 (D-537)", () => {
   it("every tab, register and choice list matches the golden file recorded on v1.99.0", async () => {
     const results: Record<string, unknown> = {};
     const apis: [string, Api][] = [["compatibility API (server/tickets/analytics-data)", await oldApi()]];

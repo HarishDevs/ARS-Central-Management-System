@@ -8,7 +8,7 @@ import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 // column title to sort A→Z, again for Z→A. The value sorted is the cell's own
 // number or text (₹, commas and % ignored; "3 days" and "5 h" compared as hours;
 // "—" and empty cells last). The first column is the row's name.
-// v1.101.0 (D-532): the sort values live in a plain module so server pages can use them too.
+// v1.101.0 (D-533): the sort values live in a plain module so server pages can use them too.
 export { compareCells, sortValueOf, textOf } from "@/features/analytics/grid/sort-values";
 import { compareCells, sortValueOf } from "@/features/analytics/grid/sort-values";
 

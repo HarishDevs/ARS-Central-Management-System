@@ -35,7 +35,7 @@ export async function prepareReport(key: string, query: ReportQuery, viewer: Vie
   const report = REPORT[key];
   if (!report) return null;
   const { scopes } = await resolveScope(undefined, viewer);
-  // v1.101.0 (D-537): "My team" is offered to everyone, but a report keeps needing a real team (as before).
+  // v1.101.0 (D-538): "My team" is offered to everyone, but a report keeps needing a real team (as before).
   const allowed = reportScopes(scopes).filter((scope) => report.scopes.includes(scope.kind));
   if (!allowed.length) return null;
   const scope = allowed.find((item) => item.kind === query.scope) ?? allowed.find((item) => item.kind === "ORGANISATION") ?? allowed[allowed.length - 1]!;

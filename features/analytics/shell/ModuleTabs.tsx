@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 
-// v1.99.0 (D-516) → v1.101.0 (D-532): the tab strip of an Analytics module.
+// v1.99.0 (D-516) → v1.101.0 (D-533): the tab strip of an Analytics module.
 // Each tab is a plain link (a GET navigation), so only the active tab's data
 // is loaded (lazy tabs), and Back / Forward move between tabs.
 export interface ModuleTab {

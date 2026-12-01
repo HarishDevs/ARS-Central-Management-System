@@ -9,7 +9,7 @@ import { teamPeople } from "@/server/analytics/core/team";
 // the server for every query; the page only offers the scopes returned here.
 // - MINE: requests the person raised (everyone).
 // - APPROVALS: tasks given to the person or decided by them.
-// - TEAM (v1.101.0, D-537, owner): the person and everyone below them in the
+// - TEAM (v1.101.0, D-538, owner): the person and everyone below them in the
 //   reporting line, at every level, in every module (scope.teamIds,
 //   server/analytics/core/team.ts). Offered to everyone: with nobody below
 //   them it is their own records only (hasReports false).
@@ -23,7 +23,7 @@ export interface Scope {
   kind: ScopeKind;
   label: string;
   departmentIds?: number[];
-  // TEAM only (D-537): the viewer first, then everyone below them, all levels.
+  // TEAM only (D-538): the viewer first, then everyone below them, all levels.
   teamIds?: number[];
   hasReports?: boolean;
 }
@@ -49,7 +49,7 @@ const scopesOf = cache(async (viewerId: number, roles: string): Promise<Scope[]>
   if (Number(tasks?.has_tasks)) scopes.push({ kind: "APPROVALS", label: "My approvals" });
   const [[work]] = await db.query<RowDataPacket[]>("SELECT EXISTS(SELECT 1 FROM tasks WHERE assignee_id = ? AND deleted_at IS NULL) AS has_work", [viewer.id]);
   if (Number(work?.has_work)) scopes.push({ kind: "TASKS", label: "My tasks" });
-  // D-537 (owner): My team for everyone; the whole reporting line below, or just the person.
+  // D-538 (owner): My team for everyone; the whole reporting line below, or just the person.
   const teamIds = teamPeople(await getManagerMap(db), viewer.id);
   scopes.push({ kind: "TEAM", label: "My team", teamIds, hasReports: teamIds.length > 1 });
   const [departments] = await db.query<(RowDataPacket & { id: number })[]>("SELECT id FROM departments WHERE hod_user_id = ? AND active = TRUE", [viewer.id]);
@@ -58,7 +58,7 @@ const scopesOf = cache(async (viewerId: number, roles: string): Promise<Scope[]>
   return scopes;
 });
 
-// The TEAM scope's people (D-537): never empty (at least the viewer).
+// The TEAM scope's people (D-538): never empty (at least the viewer).
 export const teamIdsOf = (scope: Scope, viewer: Viewer): number[] => (scope.teamIds?.length ? scope.teamIds : [viewer.id]);
 
 // The SQL condition on r (request) and rq (raiser) for a request-level scope.
@@ -93,6 +93,6 @@ export async function resolveScope(kind: string | undefined, viewer: Viewer): Pr
   return { scope: scopes.find((scope) => scope.kind === kind) ?? fallback, scopes };
 }
 
-// v1.101.0 (D-537): reports and their schedules keep needing a real team, as
+// v1.101.0 (D-538): reports and their schedules keep needing a real team, as
 // before (a person with nobody below them has the same rows under My requests).
 export const reportScopes = (scopes: readonly Scope[]): Scope[] => scopes.filter((scope) => !(scope.kind === "TEAM" && scope.hasReports === false));

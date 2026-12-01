@@ -2,7 +2,7 @@ import Link from "next/link";
 import { LinkPager } from "@/features/analytics/grid/Pager";
 import { PAGE_SIZES, type PageInfo } from "@/server/analytics/core/paging";
 
-// v1.99.0 (D-512) → v1.101.0 (D-532; owner's brief §13): the server-paged
+// v1.99.0 (D-512) → v1.101.0 (D-533; owner's brief §13): the server-paged
 // register of every Analytics module. Only the page shown is loaded; sort,
 // page and page size are in the address (links), so Back / Forward and the
 // export use exactly the same list. Sorting is done by the server across every

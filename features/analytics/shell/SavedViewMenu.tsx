@@ -2,7 +2,7 @@ import { Bookmark } from "lucide-react";
 import { SavedViews, SaveViewForm } from "@/features/analytics/ReportForms";
 import type { AnalyticsView } from "@/lib/db/repositories/analytics-views.repository";
 
-// v1.101.0 (D-535; owner's brief §5 B and §6.8, audit bug 11): saved views on
+// v1.101.0 (D-536; owner's brief §5 B and §6.8, audit bug 11): saved views on
 // every module rebuilt on the shared shell. A view stores the module's own
 // filters only (the parameters its spec knows); the scope is re-checked
 // whenever it is opened. Your default view opens when the module is opened

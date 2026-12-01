@@ -1,4 +1,4 @@
-// v1.101.0 (D-531, D-533; owner's Analytics redesign, Stage 2): the module
+// v1.101.0 (D-532, D-534; owner's Analytics redesign, Stage 2): the module
 // registry of the shared Analytics foundation. Pure and import-free (the
 // sidebar, the pages, the redirects and the tests read it). Each module has its
 // own address, /users/analytics/<module> (and the Admin mirror

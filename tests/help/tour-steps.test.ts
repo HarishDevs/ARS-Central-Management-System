@@ -12,6 +12,15 @@ describe("onboarding tour steps", () => {
     for (const section of ["Approvals", "Tasks", "Calendar"]) expect(TOUR_STEPS.some((step) => step.section === section)).toBe(true);
   });
 
+  it("the Analytics step names the module group, My team (all levels), Saved views and Export (v1.101.0, D-538)", () => {
+    const step = TOUR_STEPS.find((item) => item.id === "analytics")!;
+    expect(step.path).toBe("/users/analytics/executive");
+    const text = `${step.intro} ${step.points.join(" ")}`;
+    for (const words of ["Executive", "Tickets", "People & Departments", "Apply", "Reset", "every level", "own records", "Saved views", "Export"]) expect(text).toContain(words);
+    // Hidden with the Analytics page.
+    expect(tourStepsFor((path) => !path.startsWith("/users/analytics")).map((item) => item.id)).not.toContain("analytics");
+  });
+
   it("the Task Summary step names the range, My sections, Customise and the CSV (v1.76.0, D-401)", () => {
     const text = TOUR_STEPS.find((step) => step.id === "tasks")!.points.join(" ");
     for (const words of ["All my open tasks", "My sections", "Customise", "CSV"]) expect(text).toContain(words);

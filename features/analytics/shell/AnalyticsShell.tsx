@@ -6,7 +6,7 @@ import { Breadcrumbs } from "@/features/ui/Display";
 import { Hint } from "@/features/ui/Hint";
 import { formatIndiaTime } from "@/server/notifications/security-messages";
 
-// v1.101.0 (D-532; owner's Analytics brief §5 A–F): the one page frame of every
+// v1.101.0 (D-533; owner's Analytics brief §5 A–F): the one page frame of every
 // Analytics module rebuilt on the shared foundation (Tickets first). Top to
 // bottom: breadcrumb (Home / Admin › Analytics › module), the module title with
 // its description, the scope and period line, the actions (module switcher,

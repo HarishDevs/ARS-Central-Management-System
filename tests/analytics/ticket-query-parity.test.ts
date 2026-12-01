@@ -5,7 +5,7 @@ import { TICKET_QUERY_SPEC } from "@/server/analytics/modules/tickets/spec";
 import { TICKET_PRIORITIES } from "@/server/modules/settings";
 import { TICKET_STATUSES } from "@/server/tickets/rules";
 
-// v1.101.0 (D-532, D-536): the Ticket board's address is now read by the shared
+// v1.101.0 (D-533, D-537): the Ticket board's address is now read by the shared
 // filter engine. The oracle below is v1.99.0's parseTicketBoardQuery, copied
 // verbatim from origin/main 1693c135 (server/tickets/analytics-board.ts) before
 // it was changed; the shared parser must give exactly its result for every input.

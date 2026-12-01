@@ -53,16 +53,16 @@ export async function AnalyticsScreen({ searchParams, base, module = "approvals"
   const isAdmin = user.roles.includes("IT_ADMIN") || user.roles.includes("SUPER_ADMIN");
   const query = searchParams;
   const path = modulePath(base, module);
-  // B07 → v1.101.0 (D-535): the Approvals module keeps the DASHBOARD saved views;
+  // B07 → v1.101.0 (D-536): the Approvals module keeps the DASHBOARD saved views;
   // opened with no filters, your default view applies (not after Clear on this page).
-  // Every other module keeps its own views (target analytics_<module>, D-535).
+  // Every other module keeps its own views (target analytics_<module>, D-536).
   const views = await listViews(user.id, viewTarget(module));
   const defaultView = (await openedPlainly(path, query)) ? views.find((view) => view.isDefault && Object.keys(view.query).length > 0) : undefined;
   if (defaultView) redirect(module === "approvals" ? legacyAnalyticsHref(base, { board: "approvals", ...defaultView.query }) : withParams(path, defaultView.query));
   // C04: analytics is query-heavy; a burst of reloads is slowed down.
   const limited = await guardAnalyticsRate(user.id);
   const { scope, scopes } = await resolveScope(query.scope ?? (base === "/admin/insights/analytics" ? "ORGANISATION" : undefined), viewer);
-  // v1.12.0 (D-156) → v1.101.0 (D-533): each board has its own address (the module);
+  // v1.12.0 (D-156) → v1.101.0 (D-534): each board has its own address (the module);
   // the board comes from the address, never from a ?board= parameter.
   // D-206 (owner): only the dashboards this person needs, by module and role.
   const allModules = { approval: hasModule(user, "APPROVAL"), task: hasModule(user, "TASK"), information: hasModule(user, "INFORMATION"), meeting: hasModule(user, "MEETING"), ticket: hasModule(user, "TICKET") };

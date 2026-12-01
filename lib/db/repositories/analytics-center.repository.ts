@@ -29,7 +29,7 @@ async function query(sql: string, params: unknown[]): Promise<Row[]> {
 }
 
 // ---- scopes for tasks, information and people --------------------------------
-// MINE / APPROVALS: the person's own; TEAM (v1.101.0, D-537): the person and
+// MINE / APPROVALS: the person's own; TEAM (v1.101.0, D-538): the person and
 // everyone below them, all levels (scope.teamIds); DEPARTMENT:
 // people in the HOD's departments; ORGANISATION: everyone (IT, Super Admin).
 export function peopleScopeSql(scope: Scope, viewer: Viewer, alias: string): { sql: string; params: unknown[] } {
@@ -67,7 +67,7 @@ function recipientScope(scope: Scope, viewer: Viewer): { join: string; sql: stri
   return { join: "JOIN users ru ON ru.id = rc.user_id", ...peopleScopeSql(scope, viewer, "ru") };
 }
 
-// v1.101.0 (D-539, bug 2 of the Stage 1 audit): tasks in the Super Admin bin
+// v1.101.0 (D-540, bug 2 of the Stage 1 audit): tasks in the Super Admin bin
 // (tasks.deleted_at) are left out of every task figure, as requests, tickets and
 // meetings already are. Every task query of this file reads this derived table.
 const LIVE_TASKS = "(SELECT * FROM tasks WHERE deleted_at IS NULL)";

@@ -16,7 +16,7 @@ import type { TaskActor } from "@/server/modules/tasks";
 import type { ModuleCode } from "@/types/auth";
 import { createDepartment, createUser } from "./helpers";
 
-// v1.101.0 (D-537, owner 1 Dec 2026; governance D-432 §4.1): "My team" is the
+// v1.101.0 (D-538, owner 1 Dec 2026; governance D-432 §4.1): "My team" is the
 // whole reporting line in EVERY Analytics module, enforced on the server. Real
 // MySQL; every loader and the export route are called directly (no UI), with
 // forged scopes. Also: tasks in the Super Admin bin are never counted (audit
@@ -164,7 +164,7 @@ async function figures(who: TaskActor, scope: Scope) {
   return { approvals: approvals.created, tasks: tasks.open, info: info.published, employees: employees.rows.map((row) => row.name).sort(), tickets: ours(tickets), meetings };
 }
 
-describe("My team = the whole reporting line, in every module (D-537)", () => {
+describe("My team = the whole reporting line, in every module (D-538)", () => {
   it("is offered to everyone; the team is the viewer and everyone below, all levels", async () => {
     expect(await team(p.top)).toMatchObject({ kind: "TEAM", hasReports: true });
     expect(sorted(...(await team(p.top)).teamIds!)).toEqual(sorted(p.top.id, p.mid.id, p.leaf.id));
@@ -202,7 +202,7 @@ describe("My team = the whole reporting line, in every module (D-537)", () => {
   });
 });
 
-describe("tasks in the Super Admin bin are never counted (audit bug 2, D-539)", () => {
+describe("tasks in the Super Admin bin are never counted (audit bug 2, D-540)", () => {
   it("summary, board, people and department figures leave the deleted task out", async () => {
     const leafTeam = await team(p.leaf);
     expect((await taskSummary(leafTeam, viewer(p.leaf), period())).created).toBe(1);
@@ -218,7 +218,7 @@ describe("tasks in the Super Admin bin are never counted (audit bug 2, D-539)", 
   });
 });
 
-describe("the shared export route (D-540)", () => {
+describe("the shared export route (D-541)", () => {
   it("serves the ticket export exactly as the v1.99.0 address does", async () => {
     state.user = { id: p.admin.id, roles: p.admin.roles, modules: ["APPROVAL", "TASK", "INFORMATION", "MEETING", "TICKET"], name: "F11 Admin" };
     const query = `kind=status&format=csv&scope=ORGANISATION&period=7d&form=${formId}&group=priority`;

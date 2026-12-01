@@ -25,7 +25,7 @@ import {
   twelveMonths,
 } from "@/server/tickets/analytics-board";
 
-// v1.99.0 (D-506, D-512) → v1.101.0 (D-532, D-536): what the Ticket Analytics
+// v1.99.0 (D-506, D-512) → v1.101.0 (D-533, D-537): what the Ticket Analytics
 // module loads, tab by tab, on the shared foundation: the context comes from
 // analyticsContext (scope resolved from the viewer's scopes, period with the
 // module default, the address validated by TICKET_QUERY_SPEC) plus the ticket

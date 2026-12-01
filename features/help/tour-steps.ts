@@ -290,6 +290,20 @@ export const TOUR_STEPS: readonly TourStep[] = [
     target: HEADER,
   },
   {
+    // v1.101.0 (D-532..D-542, owner's Analytics redesign): the Analytics group and the common layout.
+    id: "analytics",
+    section: "Everyday",
+    title: "Analytics: one page per module",
+    intro: "Analytics in the sidebar is a group: Executive, Approvals, Tasks, Information, Meetings, Tickets, People & Departments, SLA & Compliance, Trends & Forecasts and Data Quality (the ones your access allows).",
+    points: [
+      "Choose whose numbers, the period and the filters, then Apply; Reset goes back to the defaults. Chips show the filters in use.",
+      "My team is you and everyone below you in the reporting line, at every level, in every module; with nobody reporting to you it shows your own records.",
+      "Saved views keep the filters you use; make one your default. Counts open the records behind them, and Export downloads CSV or Excel.",
+    ],
+    path: "/users/analytics/executive",
+    target: HEADER,
+  },
+  {
     id: "finish",
     section: "Everyday",
     title: "You're ready",

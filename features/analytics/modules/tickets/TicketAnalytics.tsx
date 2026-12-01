@@ -55,7 +55,7 @@ import {
 // figures keep their v1.98.0 formulas (server/tickets/analytics-board.ts).
 // Everything the board shows is in the address: tab, filters, Group by,
 // search, sort, page and page size. Only the active tab's data is loaded.
-// v1.101.0 (D-532, D-536): the first module on the shared Analytics foundation,
+// v1.101.0 (D-533, D-537): the first module on the shared Analytics foundation,
 // at /users/analytics/tickets (and the Admin mirror): AnalyticsShell (breadcrumb,
 // header, actions, refresh stamp), the shared FilterToolbar with chips,
 // ModuleTabs, KpiTile (direction from the metric dictionary), ChartFrame,
@@ -227,7 +227,7 @@ function ticketScopeChoices(scopes: { kind: string; label: string }[], current: 
 }
 
 // --- Pieces ---------------------------------------------------------------------
-// v1.101.0 (D-532): a card is the shared ChartFrame.
+// v1.101.0 (D-533): a card is the shared ChartFrame.
 const Card = ChartFrame;
 
 function Mini({ icon: Icon, label, value, note }: { icon: typeof Zap; label: string; value: string; note: string }) {
@@ -590,7 +590,7 @@ const COLUMN_LABEL: Record<RegisterSortKey, string> = {
 };
 
 type Row = RegisterPage["rows"][number];
-// The register's columns for the shared ServerRegister (v1.101.0, D-532).
+// The register's columns for the shared ServerRegister (v1.101.0, D-533).
 function registerColumn(key: RegisterSortKey, now: Date): RegisterColumn<Row> {
   const cell = (row: Row): React.ReactNode => {
     switch (key) {

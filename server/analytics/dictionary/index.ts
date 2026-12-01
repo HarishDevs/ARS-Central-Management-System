@@ -1,7 +1,7 @@
 import { ALL_METRICS, type Metric } from "@/server/analytics/metrics";
 import type { ModuleKey } from "@/server/analytics/core/registry";
 
-// v1.101.0 (D-538; owner's brief §15 "one central Metric Dictionary"; Stage 1
+// v1.101.0 (D-539; owner's brief §15 "one central Metric Dictionary"; Stage 1
 // audit §5): the dictionary's v2 schema. Every one of the 91 existing entries
 // (server/analytics/metrics.ts 36 + center-metrics.ts 55) is carried over with
 // its meaning, formula, inclusions, exclusions, timing, unit, source, scopes,

@@ -1,6 +1,6 @@
 import { pageInfo, type PageInfo } from "@/server/analytics/core/paging";
 
-// v1.101.0 (D-532; Stage 1 audit §4.1, from v1.99.0's ticket loadRegister): one
+// v1.101.0 (D-533; Stage 1 audit §4.1, from v1.99.0's ticket loadRegister): one
 // server-side page of any register. The module gives the query (count + rows for
 // an offset and limit); the page asked for is clamped by the count: a page past
 // the end shows the last page (one more query), never an empty table. The same

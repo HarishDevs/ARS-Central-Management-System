@@ -1,6 +1,6 @@
 import { isValidElement } from "react";
 
-// v1.58.0 (D-351) → v1.101.0 (D-532): the value a table cell sorts by, in a
+// v1.58.0 (D-351) → v1.101.0 (D-533): the value a table cell sorts by, in a
 // plain module (no "use client"), so a server page can turn its rows into
 // DataGrid rows (gridRows) and the browser tables sort the same way.
 export function textOf(node: React.ReactNode): string {
