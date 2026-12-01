@@ -11,8 +11,10 @@ async function as(context: BrowserContext, loginId: string) {
 }
 
 const BOARD_CHECKS: [string, RegExp | string][] = [
-  ["Approval analytics", "Open requests"],
-  ["Task analytics", "Delivery against due dates"],
+  // v1.102.0 (D-544, D-547, intended change): Approval and Task Analytics are on the
+  // shared shell; their Overview tabs open first (delivery moved to its own tab).
+  ["Approval analytics", "Waiting for approvers"],
+  ["Task analytics", "Completion rate"],
   ["Information analytics", "Volume and lifecycle"],
   ["Employee analytics", /People \(\d+\)/],
   ["Department analytics", /Departments \(\d+\)/],
@@ -114,13 +116,16 @@ test("a requester gets no people or department dashboards, and other scopes are 
 test("choosing whose numbers from the dropdown keeps the dashboard", async ({ page, context }) => {
   await as(context, "E2E_ADMIN");
   await page.goto("/users/analytics?board=tasks&scope=ORGANISATION");
-  await page.getByLabel("Whose numbers").selectOption({ label: "My requests" });
+  // v1.102.0 (D-547, intended change): Task Analytics chooses the scope in its
+  // filter toolbar (Scope, then Apply), like every module on the shared shell.
+  await page.getByTestId("kf-scope").selectOption("MINE");
+  await page.getByTestId("kf-apply").click();
   await expect(page).toHaveURL(/scope=MINE/);
   // v1.101.0 (D-534): the board is the module address now (/users/analytics/tasks), not ?board=tasks.
   await expect(page).toHaveURL(/\/users\/analytics\/tasks\?/);
-  // v1.89.0 (D-420): the section is a grid, which used to stay visible on every page
-  // (it ignored `hidden`); now it is on its own page of the board, like the others.
-  await seeOnSomePage(page, "Delivery against due dates");
+  // Delivery against due dates is the Delivery Performance tab now.
+  await page.getByTestId("task-tab-delivery").click();
+  await expect(page.getByTestId("task-delivery-kpis")).toBeVisible();
 });
 
 test("older approval links still open Approval analytics", async ({ page, context }) => {

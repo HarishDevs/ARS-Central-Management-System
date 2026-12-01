@@ -142,7 +142,10 @@ describe("shared filter engine, register and saved views (D-533, D-536)", () => 
 
 describe("metric dictionary v2 (D-539)", () => {
   it("carries all 91 metrics with their v1 fields unchanged, and every v2 field set", () => {
-    expect(DICTIONARY).toHaveLength(91);
+    // v1.102.0 (D-546, intended change): the 91 v1.101 entries come first, unchanged;
+    // Approval and Task Analytics add their own after them (110 in all).
+    expect(DICTIONARY.slice(0, 91).map((metric) => metric.key)).toContain("k_rating");
+    expect(DICTIONARY).toHaveLength(110);
     expect(DICTIONARY).toHaveLength(ALL_METRICS.length);
     for (const [index, metric] of ALL_METRICS.entries()) {
       const v2 = DICTIONARY[index]!;

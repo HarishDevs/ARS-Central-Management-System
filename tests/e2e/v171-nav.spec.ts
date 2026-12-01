@@ -25,8 +25,9 @@ test("Analytics from the Admin space keeps the Admin space; Reports are there to
   await page.getByLabel("Dashboard", { exact: true }).selectOption({ label: "Approval analytics" });
   // v1.101.0 (D-534): the module address of Approval analytics, still in the Admin space.
   await expect(page).toHaveURL(/\/admin\/insights\/analytics\/approvals(\?|$)/);
-  await page.getByRole("link", { name: /Open requests/ }).first().click();
-  await expect(page).toHaveURL(/\/admin\/insights\/analytics\/list\?/);
+  // v1.102.0 (D-545, intended change): a card opens the Request Register tab, still in the Admin space.
+  await page.getByTestId("kpi-open").getByRole("link").first().click();
+  await expect(page).toHaveURL(/\/admin\/insights\/analytics\/approvals\?.*tab=register&view=open/);
   await expect(page.getByRole("button", { name: /Account menu/ })).toContainText("Admin");
   await page.getByTestId("hub-tabs").getByRole("link", { name: "Reports" }).click();
   await expect(page).toHaveURL(/\/admin\/insights\/reports$/);

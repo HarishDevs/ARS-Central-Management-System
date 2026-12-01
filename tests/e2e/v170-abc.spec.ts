@@ -36,27 +36,27 @@ test("B analytics: new KPIs, comparison, more filters, charts and drill-down", a
   await context.addInitScript(() => window.localStorage.setItem("ars.fitPages.all", "1"));
   await as(context, "E2E_ADMIN");
   await page.goto("/users/analytics?board=approvals&scope=ORGANISATION&period=90d");
-  await expect(page.getByText("Due today", { exact: true }).first()).toBeVisible();
+  // v1.102.0 (D-544, D-545, intended change): the same measures on the shared shell, spread
+  // over tabs; the filters apply with Apply; a card opens the Request Register (no 500-row cap).
+  await expect(page.getByText("Task due today", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("Approved first time", { exact: true }).first()).toBeVisible();
+  await page.getByTestId("approval-tab-waiting").click();
   await expect(page.getByRole("region", { name: "Where tasks wait, by department and step" })).toBeVisible();
-  await expect(page.getByText("Backlog and overdue", { exact: true }).first()).toBeVisible();
-  // v1.51.1: the filters are in the toolbar's Filter dropdown (no "More filters" fold).
-  await page.getByTestId("filter-menu").locator("summary").click();
-  await page.getByLabel("Compare with").selectOption("LAST_YEAR");
-  await page.getByTestId("filter-menu").getByRole("button", { name: "Apply" }).click();
+  await page.getByTestId("approval-tab-response").click();
+  await expect(page.getByText("Decisions and response times passed", { exact: true }).first()).toBeVisible();
+  await page.getByTestId("approval-tab-overview").click();
+  await page.getByTestId("af-compare").selectOption("LAST_YEAR");
+  await page.getByTestId("af-apply").click();
   await expect(page).toHaveURL(/compare=LAST_YEAR/);
-  await expect(page.getByText(/vs same period last year|No earlier figure to compare/).first()).toBeVisible();
-  await page.getByTestId("filter-menu").locator("summary").click();
-  await page.getByLabel("Status now").selectOption("IN_PROGRESS");
-  await page.getByTestId("filter-menu").getByRole("button", { name: "Apply" }).click();
+  await expect(page.getByText(/vs same period last year|No earlier figure to compare|Same as the same period last year/).first()).toBeVisible();
+  await page.getByTestId("af-status").selectOption("IN_PROGRESS");
+  await page.getByTestId("af-apply").click();
   await expect(page).toHaveURL(/status=IN_PROGRESS/);
-  // A card opens the list behind it, with the filters carried.
-  await page.getByRole("link", { name: /Open requests/ }).first().click();
-  await expect(page).toHaveURL(/\/users\/analytics\/list\?.*status=IN_PROGRESS.*kind=open/);
-  await expect(page.getByRole("heading", { name: "Open now" })).toBeVisible();
-  await expect(page.locator("main").getByText(/request(s)? ?|No requests match/).first()).toBeVisible();
-  await page.getByRole("link", { name: "← Back to Analytics" }).click();
-  // v1.101.0 (D-535): back to the Approvals module address (was /users/analytics?board=approvals), filters kept.
+  // A card opens the register behind it, with the filters carried.
+  await page.getByTestId("kpi-open").getByRole("link").first().click();
+  await expect(page).toHaveURL(/\/users\/analytics\/approvals\?.*status=IN_PROGRESS.*tab=register&view=open/);
+  await expect(page.getByTestId("register-total")).toContainText("right now");
+  await page.getByTestId("approval-tab-overview").click();
   await expect(page).toHaveURL(/\/users\/analytics\/approvals\?.*status=IN_PROGRESS/);
 });
 

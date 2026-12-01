@@ -13,18 +13,21 @@ test("IT sees the organisation; filters and periods apply; every chart has a tab
   await context.addInitScript(() => window.localStorage.setItem("ars.fitPages.all", "1"));
   await as(context, "E2E_ADMIN");
   await page.goto("/users/analytics?board=approvals"); // v1.12.0: Approval analytics is one of the boards
-  await expect(page.getByRole("heading", { name: "Analytics", exact: true })).toBeVisible();
-  await expect(page.getByLabel("Whose numbers")).toHaveValue("ORGANISATION");
-  await expect(page.getByText("Open requests", { exact: true })).toBeVisible();
-  await expect(page.getByText(/vs previous period|No earlier figure to compare/).first()).toBeVisible();
+  // v1.102.0 (D-544, intended change): Approval Analytics is on the shared shell:
+  // its own title, the Scope in the filter toolbar (Apply), KPI tiles, and the
+  // response-time status on the Response Times tab.
+  await expect(page.getByRole("heading", { name: "Approval Analytics", exact: true })).toBeVisible();
+  await expect(page.getByTestId("af-scope")).toHaveValue("ORGANISATION");
+  await expect(page.getByTestId("kpi-open")).toBeVisible();
+  await expect(page.getByText(/vs previous period|No earlier figure to compare|Same as the previous period/).first()).toBeVisible();
   await page.getByText("Show as a table").first().click();
   await expect(page.getByRole("table", { name: "Raised and decided over time" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Response-time status" })).toBeVisible();
-  await page.getByTestId("filter-menu").locator("summary").click();
-  await page.getByLabel("Period").selectOption("90d");
-  await page.getByTestId("filter-menu").getByRole("button", { name: "Apply" }).click();
+  await page.getByTestId("af-period").selectOption("90d");
+  await page.getByTestId("af-apply").click();
   await expect(page).toHaveURL(/period=90d/);
   await expect(page.getByText(/Last 90 days/).first()).toBeVisible();
+  await page.getByTestId("approval-tab-response").click();
+  await expect(page.getByRole("region", { name: "Response-time status" })).toBeVisible();
   await page.screenshot({ path: "test-results/v160-analytics-org.png", fullPage: true });
   await page.getByRole("link", { name: "How these are worked out" }).click();
   await expect(page.getByRole("heading", { name: "How the numbers are worked out" })).toBeVisible();

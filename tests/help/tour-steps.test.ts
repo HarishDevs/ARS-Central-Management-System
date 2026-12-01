@@ -15,6 +15,8 @@ describe("onboarding tour steps", () => {
   it("the Analytics step names the module group, My team (all levels), Saved views and Export (v1.101.0, D-538)", () => {
     const step = TOUR_STEPS.find((item) => item.id === "analytics")!;
     expect(step.path).toBe("/users/analytics/executive");
+    // v1.102.0 (D-544, D-547): the step mentions the Approvals and Tasks tabs and their registers.
+    expect(step.points.join(" ")).toMatch(/Approvals has five tabs and Tasks four/);
     const text = `${step.intro} ${step.points.join(" ")}`;
     for (const words of ["Executive", "Tickets", "People & Departments", "Apply", "Reset", "every level", "own records", "Saved views", "Export"]) expect(text).toContain(words);
     // Hidden with the Analytics page.
