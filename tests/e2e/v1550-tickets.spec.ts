@@ -181,15 +181,18 @@ test("the coordinator board shows where the ticket is now", async ({ page, conte
 // v1.56.0 (D-334, owner): Ticket analytics, by access.
 test("Analytics has a Ticket analytics board for the coordinator, with their form's tickets", async ({ page, context }) => {
   await as(context, "E2E_MGR");
-  await page.goto("/users/analytics?board=tickets&period=custom&from=2026-01-01&to=2030-12-31");
+  // v1.99.0 (D-506, D-510, D-511): the board is in tabs; By category is Performance Analysis (Analyse by Category, the default).
+  await page.goto("/users/analytics?board=tickets&period=custom&from=2026-01-01&to=2030-12-31&tab=performance");
   const board = page.getByTestId("ticket-analytics");
   await expect(board).toBeVisible();
-  await expect(board.getByTestId("ticket-by-category")).toContainText("IT Hardware");
-  // v1.59.4 (D-363, owner): Status by department has a table for each form, named after it.
-  await expect(page.getByTestId("ticket-status-by-department")).toContainText(`${formName} issues status`);
+  await expect(board.getByTestId("ticket-performance-table")).toContainText("IT Hardware");
+  await expect(board.getByTestId("ticket-performance-table").getByRole("columnheader", { name: /Completed by IT/ })).toBeVisible();
+  // v1.59.4 (D-363, owner) → v1.99.0 (D-510): one Status table; Group by Ticket form gives the form's own row, named after it.
+  await page.goto("/users/analytics?board=tickets&period=custom&from=2026-01-01&to=2030-12-31&tab=status&group=form");
+  await expect(page.getByTestId("ticket-status-by-department")).toContainText(`IT Hardware · ${formName}`);
   // v1.98.0 (D-501, D-504, owner): the board counts the date IT completed a ticket, not its closing date.
   await expect(board.getByText(/A ticket counts as finished when IT completed it/)).toBeVisible();
-  await expect(board.getByTestId("ticket-by-category").getByRole("columnheader", { name: /Completed by IT/ })).toBeVisible();
+  await page.goto("/users/analytics?board=tickets&period=custom&from=2026-01-01&to=2030-12-31");
   await expect(board.getByText("Completed by IT", { exact: true }).first()).toBeVisible();
   await page.screenshot({ path: "test-results/v1560-ticket-analytics.png", fullPage: true });
 });

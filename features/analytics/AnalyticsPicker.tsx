@@ -18,11 +18,15 @@ export function AnalyticsPicker({
   board,
   scopes,
   scope,
+  compact = false,
 }: {
   boards: PickerOption[];
   board: string;
-  scopes: PickerOption[];
+  // v1.99.0 (D-516): the Ticket board chooses the scope in its own filter bar.
+  scopes?: PickerOption[];
   scope: string;
+  // v1.99.0 (D-516): a single inline select (the Ticket board's header), no card.
+  compact?: boolean;
 }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
@@ -37,11 +41,11 @@ export function AnalyticsPicker({
   };
   return (
     <div
-      className="card mb-4 flex flex-wrap items-end gap-3 px-4 py-3"
+      className={compact ? "flex items-center gap-2" : "card mb-4 flex flex-wrap items-end gap-3 px-4 py-3"}
       aria-busy={pending || undefined}
     >
       <div className="min-w-0">
-        <label htmlFor="analytics-board" className="field-label">
+        <label htmlFor="analytics-board" className={compact ? "sr-only" : "field-label"}>
           Dashboard
         </label>
         <select
@@ -49,7 +53,7 @@ export function AnalyticsPicker({
           key={board}
           defaultValue={board}
           onChange={(event) => go(boards, event.target.value)}
-          className="field-input field-compact w-64 max-w-full"
+          className={`field-input field-compact max-w-full ${compact ? "w-48" : "w-64"}`}
           data-testid="board-picker"
         >
           {boards.map((option) => (
@@ -59,6 +63,7 @@ export function AnalyticsPicker({
           ))}
         </select>
       </div>
+      {scopes && (
       <div className="min-w-0">
         <label htmlFor="analytics-scope" className="field-label">
           Whose numbers
@@ -78,6 +83,7 @@ export function AnalyticsPicker({
           ))}
         </select>
       </div>
+      )}
       {pending && (
         <span className="pb-2 text-caption text-ink-muted">Opening…</span>
       )}

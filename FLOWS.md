@@ -647,6 +647,29 @@ flowchart LR
 Tickets raised in the period (the board's scope) → per form (v1.59.4, D-363: a table for each form, plus one for all the forms of a category with several), per requester department → due = Target date else Required date (end of that India day) → closed (status CLOSED) by the due or with none = On time; closed later = Delay; open past due = Overdue; open otherwise = Not due → Total row.
 **v1.98.0 (D-501..D-505, owner: the IT completion date, not the closure date; Analytics only):** finished = completed by IT = status Awaiting confirmation or Closed; finish moment = `resolved_at` (IT marked it done), else `closed_at` for a closed ticket without one (Super Admin direct close, old data) → completed by the due or with none = On time; later = Delay; not completed past due = Overdue; otherwise Not due. Reopened and open again → not completed (Overdue / Not due); completed again → the new `resolved_at` counts. The same rule feeds the board's Completed by IT, Open, Open now, Resolution and Twelve months figures. Ticketing module pages (lists, coordinator board, Ticket dashboards, detail, SLA, messages) unchanged. Priority filter (?tpriority=) narrows the counts; the departments stay.
 
+**v1.99.0 (D-510):** one table with **Group by** (Department, Category, Ticket form, Requester, Priority, Assignee) instead of a table per form; the Category / Ticket form / Department / Priority filters narrow it (`?tpriority=` still read as Priority); On-time % = On time ÷ Total (N/A at 0); each count → the Ticket Register with `timely=` (the SQL twin of the same rule).
+
+## F-TICKET-ANALYTICS Ticket Analytics board (v1.99.0, D-506..D-517)
+```mermaid
+flowchart TD
+  A[/users/analytics?board=tickets/] --> S[resolveScope: the viewer's own scopes; a forged ?scope= falls back] --> TS[ticketScopeFor: all / people + coordinated forms + named categories]
+  A --> P[parseTicketBoardQuery: tab, cat, form, dept, prio, group, view, assignee, tstatus, timely, q, sort, dir, page, size; unknown values dropped]
+  A --> PER[Period: ?period= else This month; previous = comparisonPeriod]
+  F[Filter bar GET form: Apply = one navigation, page 1; Reset = board + tab] --> A
+  TS --> T{tab}
+  P --> T
+  PER --> T
+  T -->|overview| O[loadOverview: period rows + previous rows + open now + 12 months + status by group + top 20 overdue]
+  T -->|status| ST[loadStatus: period rows → statusByGroup classifyTicket → rows + Total]
+  T -->|performance| PF[loadPerformance: period rows → figuresOf per group + figuresOf all = Total]
+  T -->|live| L[loadLive: open now → by status + assignee load; ticketRegister view=overdue, one page]
+  T -->|register| R[loadRegister: ticketRegister COUNT + one page, LIMIT/OFFSET, whitelisted sort, escaped search]
+  O & ST & PF & L --> D[Counts → ?tab=register&view=…&filters] --> R
+  R --> TK[/users/tickets/id: its own access check/]
+  T --> X[Export → /api/analytics/tickets/export: same context, Can export, rate limit, audit, CSV / XLSX, ≤ 5,000 rows]
+```
+The 11 sections before v1.99.0 → now: Status by department → Status by Department tab (+ Overview summary); Volume → Overview KPI cards; Speed and satisfaction → Overview; Where the open tickets are (now) → Overview ring + Live Operations; Assignees (now) → Overview top 5 + Live Operations (all); By category / By ticket form / By requester's department / By priority → Performance Analysis (Analyse by); Twelve months → Overview chart (table under "Show as a table"); Overdue now → Overview top 20 + Live Operations / Ticket Register (all).
+
 ## F-27 On Hold / resume
 Approver puts the request on hold (reason) → state On Hold, stays open, counts as pending, SLA paused → the approver resumes → back to Pending at the same level.
 

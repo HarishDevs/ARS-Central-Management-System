@@ -2,7 +2,7 @@ import { formatDate, formatMonth, formatPeriod } from "@/lib/format/date";
 // Reporting periods in India time (D-122). Pure. A request belongs to a
 // period by the India date it was raised; decisions by the India date they
 // were made. Every period has an equally long previous period to compare.
-export type PeriodKey = "today" | "yesterday" | "7d" | "30d" | "90d" | "this_month" | "last_month" | "this_quarter" | "last_quarter" | "this_fy" | "last_fy" | "custom";
+export type PeriodKey = "today" | "yesterday" | "7d" | "30d" | "90d" | "this_month" | "last_month" | "this_quarter" | "last_quarter" | "this_year" | "this_fy" | "last_fy" | "custom";
 
 export interface Period {
   key: PeriodKey;
@@ -21,6 +21,8 @@ export const PERIOD_LABEL: Record<PeriodKey, string> = {
   last_month: "Last month",
   this_quarter: "This quarter",
   last_quarter: "Previous quarter",
+  // v1.99.0 (D-507, owner's Ticket Analytics brief): the calendar year so far.
+  this_year: "This year",
   this_fy: "This financial year",
   last_fy: "Last financial year",
   custom: "Custom",
@@ -72,6 +74,8 @@ export function resolvePeriod(input: { key?: string; from?: string; to?: string 
       const quarterStartMonth = [1, 4, 7, 10].filter((m) => m <= month).pop()!;
       return { key, label: PERIOD_LABEL[key], from: monthStart(year, quarterStartMonth), to: today };
     }
+    case "this_year":
+      return { key, label: PERIOD_LABEL[key], from: `${year}-01-01`, to: today };
     case "this_fy":
       return { key, label: PERIOD_LABEL[key], from: `${fyStart(today)}-04-01`, to: today };
     case "last_fy":

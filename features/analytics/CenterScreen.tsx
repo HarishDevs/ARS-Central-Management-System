@@ -135,6 +135,8 @@ function Table({ caption, head, rows, testid }: { caption: string; head: string[
 }
 
 export async function CenterScreen({ base, board, boards, soon = [], modules, query, scope, scopes, viewer, canExport }: { base: Base; board: Exclude<BoardKey, "approvals">; boards: readonly BoardKey[]; soon?: readonly BoardKey[]; modules: BoardAccess["modules"]; query: Query; scope: Scope; scopes: Scope[]; viewer: Viewer; canExport: boolean }) {
+  // v1.99.0 (D-506, D-516): the Ticket board has its own screen (five tabs, its own filter bar).
+  if (board === "tickets") return <TicketBoard base={base} boards={boards} soon={soon} query={query} viewer={viewer} canExport={canExport} />;
   const now = new Date();
   const today = indiaToday(now);
   const period = resolvePeriod({ key: query.period, from: query.from, to: query.to }, today);
@@ -235,7 +237,6 @@ export async function CenterScreen({ base, board, boards, soon = [], modules, qu
           everythingHref={boardHref(base, carry, query.mscope === "all" ? {} : { mscope: "all" })}
         />
       )}
-      {board === "tickets" && <TicketBoard scope={scope} viewer={viewer} period={period} previous={previous} />}
       {board === "employees" && <Employees base={base} carry={carry} query={query} scope={scope} viewer={viewer} period={period} exportHref={canExport ? exportHref("employees") : null} />}
       {board === "departments" && <Departments scope={scope} period={period} exportHref={canExport ? exportHref("departments") : null} />}
       {board === "sla" && <Sla base={base} carry={carry} scope={scope} viewer={viewer} period={period} />}

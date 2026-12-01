@@ -1,5 +1,17 @@
 # Release notes
 
+## v1.99.0 (1 Dec 2026): Ticket Analytics redesigned
+The owner's brief (1 Dec 2026, "ARS CMS – Ticket Analytics Dashboard Redesign & Implementation", kept in `docs/specs/TICKET-ANALYTICS-V199.md`) and mockups (D-506..D-518). **No migration, no new setting, no new data collected.**
+
+- **One filter bar** on top: Scope, Period (**This month** by default on this board; new **This year**), Category, Ticket form, Department, Priority and Group by; **Apply** once for the whole board, **Reset** to clear. Every choice is kept in the address (Back, refresh and links keep the view).
+- **Five tabs** instead of one long page: **Overview** (four KPI cards with the change from the previous period, speed and rating, open tickets by status as a ring chart, top 5 assignees, twelve months as bars, status by department, the 20 oldest overdue), **Status by Department** (one table with Group by and On-time %, and a chart), **Performance Analysis** (one table instead of the four By category / form / department / priority tables, with a Total row), **Live Operations** (now: open by status, every assignee, every overdue ticket) and **Ticket Register** (every ticket of a list, server-side pages of 10 / 25 / 50 / 100, sort, search).
+- **Counts open their tickets** in the Ticket Register with the same scope, period and filters; a ticket number opens the ticket.
+- **CSV and Excel downloads** of the tables (Can export permission; audited).
+- **Phone:** two KPI tiles a row, the filters behind a **Filters** button, tables as cards, nothing scrolls sideways.
+- **Unchanged:** every figure's definition (v1.98.0's "completed by IT" included); who sees which tickets; the Coordinator board and the Ticketing module's own dashboards and lists.
+
+**Owner steps:** GoDaddy → **Update Preview**, check Analytics → Ticket analytics (the five tabs; Apply a filter; open a count; on a phone, Filters), then **Publish to Live**. No migration; no setting; no manual SQL.
+
 ## v1.98.0 (30 Nov 2026): Ticket analytics counts the date IT completed a ticket
 The owner's request (30 Nov 2026, with a screenshot of the "IT Ticketing (all forms)" and "IT Hardware Ticketing" issues status tables): "all ticket dashboards in analytics only, the date to be considered for IT or ticket completion date not the Ticket closure date" (D-501..D-505). **No migration, no new setting, no new data collected.**
 
