@@ -2,7 +2,7 @@ import "server-only";
 import type { RowDataPacket } from "mysql2/promise";
 import { getDbPool } from "@/lib/db/client";
 import { likeEscape } from "@/server/search/filters";
-import { requestScopeSql, type Scope, type Viewer } from "@/server/analytics/scope";
+import { requestScopeSql, teamIdsOf, type Scope, type Viewer } from "@/server/analytics/scope";
 import { averageOf, countBuckets, lastMonths, medianOf, p90Of, rate, type AgeBucket } from "@/server/analytics/center";
 import type { Period } from "@/server/analytics/periods";
 
@@ -29,7 +29,8 @@ async function query(sql: string, params: unknown[]): Promise<Row[]> {
 }
 
 // ---- scopes for tasks, information and people --------------------------------
-// MINE / APPROVALS: the person's own; TEAM: direct reports; DEPARTMENT:
+// MINE / APPROVALS: the person's own; TEAM (v1.101.0, D-537): the person and
+// everyone below them, all levels (scope.teamIds); DEPARTMENT:
 // people in the HOD's departments; ORGANISATION: everyone (IT, Super Admin).
 export function peopleScopeSql(scope: Scope, viewer: Viewer, alias: string): { sql: string; params: unknown[] } {
   switch (scope.kind) {
@@ -38,7 +39,7 @@ export function peopleScopeSql(scope: Scope, viewer: Viewer, alias: string): { s
     case "TASKS":
       return { sql: `${alias}.id = ?`, params: [viewer.id] };
     case "TEAM":
-      return { sql: `${alias}.reporting_manager_id = ?`, params: [viewer.id] };
+      return { sql: `${alias}.id IN (?)`, params: [teamIdsOf(scope, viewer)] };
     case "DEPARTMENT":
       return scope.departmentIds?.length ? { sql: `${alias}.department_id IN (?)`, params: [scope.departmentIds] } : { sql: "FALSE", params: [] };
     case "ORGANISATION":
@@ -66,6 +67,10 @@ function recipientScope(scope: Scope, viewer: Viewer): { join: string; sql: stri
   return { join: "JOIN users ru ON ru.id = rc.user_id", ...peopleScopeSql(scope, viewer, "ru") };
 }
 
+// v1.101.0 (D-539, bug 2 of the Stage 1 audit): tasks in the Super Admin bin
+// (tasks.deleted_at) are left out of every task figure, as requests, tickets and
+// meetings already are. Every task query of this file reads this derived table.
+const LIVE_TASKS = "(SELECT * FROM tasks WHERE deleted_at IS NULL)";
 const REQUEST_JOINS = "FROM approval_requests r JOIN users rq ON rq.id = r.requester_id";
 const OPEN_TASK = "t.status IN ('OPEN', 'IN_PROGRESS', 'BLOCKED')";
 
@@ -135,7 +140,7 @@ export async function taskSummary(scope: Scope, viewer: Viewer, period: Period):
        SUM(${OPEN_TASK} AND t.due_at < UTC_TIMESTAMP()) AS overdue,
        SUM(t.due_at >= ? AND t.due_at < ? AND ((t.completed_at IS NOT NULL AND t.completed_at > t.due_at) OR (${OPEN_TASK} AND t.due_at < UTC_TIMESTAMP()))) AS late,
        AVG(CASE WHEN t.status = 'COMPLETED' AND t.completed_at >= ? AND t.completed_at < ? THEN TIMESTAMPDIFF(MINUTE, t.created_at, t.completed_at) / 60 END) AS avg_hours
-     FROM tasks t ${s.join} WHERE ${s.sql}`,
+     FROM ${LIVE_TASKS} t ${s.join} WHERE ${s.sql}`,
     [from, to, from, to, from, to, from, to, from, to, from, to, ...s.params],
   );
   return {
@@ -193,8 +198,8 @@ export async function activeContributors(scope: Scope, viewer: Viewer, period: P
     `SELECT COUNT(DISTINCT x.user_id) AS n FROM (
        SELECT requester_id AS user_id FROM approval_requests WHERE submitted_at >= ? AND submitted_at < ? AND deleted_at IS NULL
        UNION ALL SELECT decided_by FROM approval_tasks WHERE decided_at >= ? AND decided_at < ? AND decided_by IS NOT NULL
-       UNION ALL SELECT created_by FROM tasks WHERE created_at >= ? AND created_at < ?
-       UNION ALL SELECT completed_by FROM tasks WHERE completed_at >= ? AND completed_at < ? AND completed_by IS NOT NULL
+       UNION ALL SELECT created_by FROM tasks WHERE deleted_at IS NULL AND created_at >= ? AND created_at < ?
+       UNION ALL SELECT completed_by FROM tasks WHERE deleted_at IS NULL AND completed_at >= ? AND completed_at < ? AND completed_by IS NOT NULL
        UNION ALL SELECT created_by FROM info_items WHERE published_at >= ? AND published_at < ?
        UNION ALL SELECT user_id FROM info_recipients WHERE acknowledged_at >= ? AND acknowledged_at < ?
      ) x JOIN users u ON u.id = x.user_id WHERE u.is_break_glass = FALSE AND ${people.sql}`,
@@ -226,8 +231,8 @@ export async function monthlyActivity(scope: Scope, viewer: Viewer, today: strin
   const [raised, closed, created, completed, published, acks] = await Promise.all([
     query(`SELECT ${MONTH("r.submitted_at")} AS m, COUNT(*) AS n ${REQUEST_JOINS} WHERE r.deleted_at IS NULL AND r.submitted_at >= ? AND ${r.sql} GROUP BY m`, [from, ...r.params]),
     query(`SELECT ${MONTH("r.closed_at")} AS m, COUNT(*) AS n ${REQUEST_JOINS} WHERE r.deleted_at IS NULL AND r.status IN ('APPROVED', 'REJECTED') AND r.closed_at >= ? AND ${r.sql} GROUP BY m`, [from, ...r.params]),
-    query(`SELECT ${MONTH("t.created_at")} AS m, COUNT(*) AS n FROM tasks t ${t.join} WHERE t.created_at >= ? AND ${t.sql} GROUP BY m`, [from, ...t.params]),
-    query(`SELECT ${MONTH("t.completed_at")} AS m, COUNT(*) AS n FROM tasks t ${t.join} WHERE t.status = 'COMPLETED' AND t.completed_at >= ? AND ${t.sql} GROUP BY m`, [from, ...t.params]),
+    query(`SELECT ${MONTH("t.created_at")} AS m, COUNT(*) AS n FROM ${LIVE_TASKS} t ${t.join} WHERE t.created_at >= ? AND ${t.sql} GROUP BY m`, [from, ...t.params]),
+    query(`SELECT ${MONTH("t.completed_at")} AS m, COUNT(*) AS n FROM ${LIVE_TASKS} t ${t.join} WHERE t.status = 'COMPLETED' AND t.completed_at >= ? AND ${t.sql} GROUP BY m`, [from, ...t.params]),
     query(`SELECT ${MONTH("i.published_at")} AS m, COUNT(*) AS n FROM info_items i ${i.join} WHERE i.published_at >= ? AND ${i.sql} GROUP BY m`, [from, ...i.params]),
     query(`SELECT ${MONTH("rc.acknowledged_at")} AS m, COUNT(*) AS n FROM info_recipients rc ${rc.join} WHERE rc.acknowledged_at >= ? AND ${rc.sql} GROUP BY m`, [from, ...rc.params]),
   ]);
@@ -274,7 +279,7 @@ export interface TaskBoard {
 export async function taskBoard(scope: Scope, viewer: Viewer, period: Period, buckets: AgeBucket[]): Promise<TaskBoard> {
   const [from, to] = range(period);
   const s = taskScope(scope, viewer);
-  const base = `FROM tasks t ${s.join} WHERE ${s.sql}`;
+  const base = `FROM ${LIVE_TASKS} t ${s.join} WHERE ${s.sql}`;
   const [counts, statusRows, durations, events, byPriority, byType, byDepartment, byAssignee, ages, blocked, oldest] = await Promise.all([
     query(
       `SELECT
@@ -302,7 +307,7 @@ export async function taskBoard(scope: Scope, viewer: Viewer, period: Period, bu
          SUM(e.event_type = 'EDIT' AND JSON_EXTRACT(e.payload_json, '$.dueChanged') = TRUE
            AND JSON_UNQUOTE(JSON_EXTRACT(e.payload_json, '$.after.dueAt')) > JSON_UNQUOTE(JSON_EXTRACT(e.payload_json, '$.before.dueAt'))) AS postponed,
          SUM(e.event_type = 'REASSIGN') AS reassigned
-       FROM task_events e JOIN tasks t ON t.id = e.task_id ${s.join} WHERE ${s.sql} AND e.created_at >= ? AND e.created_at < ?`,
+       FROM task_events e JOIN ${LIVE_TASKS} t ON t.id = e.task_id ${s.join} WHERE ${s.sql} AND e.created_at >= ? AND e.created_at < ?`,
       [...s.params, from, to],
     ),
     query(
@@ -314,7 +319,7 @@ export async function taskBoard(scope: Scope, viewer: Viewer, period: Period, bu
     ),
     query(
       `SELECT mt.name AS label, SUM(${OPEN_TASK}) AS open_now, SUM(t.status = 'COMPLETED' AND t.completed_at >= ? AND t.completed_at < ?) AS completed
-       FROM tasks t ${s.join} JOIN module_type_versions v ON v.id = t.type_version_id JOIN module_types mt ON mt.id = v.type_id WHERE ${s.sql}
+       FROM ${LIVE_TASKS} t ${s.join} JOIN module_type_versions v ON v.id = t.type_version_id JOIN module_types mt ON mt.id = v.type_id WHERE ${s.sql}
        GROUP BY mt.id, mt.name ORDER BY open_now DESC LIMIT 15`,
       [from, to, ...s.params],
     ),
@@ -323,7 +328,7 @@ export async function taskBoard(scope: Scope, viewer: Viewer, period: Period, bu
          SUM(t.status = 'COMPLETED' AND t.completed_at >= ? AND t.completed_at < ?) AS completed,
          SUM(t.status = 'COMPLETED' AND t.completed_at >= ? AND t.completed_at < ? AND t.due_at IS NOT NULL) AS timed,
          SUM(t.status = 'COMPLETED' AND t.completed_at >= ? AND t.completed_at < ? AND t.completed_at <= t.due_at) AS on_time
-       FROM tasks t ${s.join} LEFT JOIN departments d ON d.id = ta.department_id WHERE ${s.sql} GROUP BY label ORDER BY open_now DESC LIMIT 30`,
+       FROM ${LIVE_TASKS} t ${s.join} LEFT JOIN departments d ON d.id = ta.department_id WHERE ${s.sql} GROUP BY label ORDER BY open_now DESC LIMIT 30`,
       [from, to, from, to, from, to, ...s.params],
     ),
     query(
@@ -384,8 +389,8 @@ export async function taskTrend(scope: Scope, viewer: Viewer, period: Period): P
   const days = Math.round((to.getTime() - from.getTime()) / 86_400_000);
   const key = (column: string) => (days <= 62 ? `DATE_FORMAT(DATE_ADD(${column}, INTERVAL 330 MINUTE), '%Y-%m-%d')` : MONTH(column));
   const [created, completed] = await Promise.all([
-    query(`SELECT ${key("t.created_at")} AS k, COUNT(*) AS n FROM tasks t ${s.join} WHERE ${s.sql} AND t.created_at >= ? AND t.created_at < ? GROUP BY k`, [...s.params, from, to]),
-    query(`SELECT ${key("t.completed_at")} AS k, COUNT(*) AS n FROM tasks t ${s.join} WHERE ${s.sql} AND t.status = 'COMPLETED' AND t.completed_at >= ? AND t.completed_at < ? GROUP BY k`, [...s.params, from, to]),
+    query(`SELECT ${key("t.created_at")} AS k, COUNT(*) AS n FROM ${LIVE_TASKS} t ${s.join} WHERE ${s.sql} AND t.created_at >= ? AND t.created_at < ? GROUP BY k`, [...s.params, from, to]),
+    query(`SELECT ${key("t.completed_at")} AS k, COUNT(*) AS n FROM ${LIVE_TASKS} t ${s.join} WHERE ${s.sql} AND t.status = 'COMPLETED' AND t.completed_at >= ? AND t.completed_at < ? GROUP BY k`, [...s.params, from, to]),
   ]);
   const labels: string[] = [];
   if (days <= 62) {
@@ -564,12 +569,12 @@ export async function employeeRows(scope: Scope, viewer: Viewer, period: Period,
        (SELECT AVG(TIMESTAMPDIFF(MINUTE, t.created_at, t.decided_at)) / 60 FROM approval_tasks t WHERE t.decided_by = u.id AND t.task_type = 'APPROVAL' AND t.decided_at >= ? AND t.decided_at < ?) AS avg_decision,
        (SELECT COUNT(*) FROM approval_tasks t JOIN approval_requests r ON r.id = t.request_id WHERE t.approver_id = u.id AND t.status = 'PENDING' AND r.status = 'IN_PROGRESS' AND r.deleted_at IS NULL) AS pending_approvals,
        (SELECT COUNT(*) FROM approval_tasks t JOIN approval_requests r ON r.id = t.request_id WHERE t.approver_id = u.id AND t.status = 'PENDING' AND r.status = 'IN_PROGRESS' AND r.deleted_at IS NULL AND t.due_at < UTC_TIMESTAMP()) AS overdue_approvals,
-       (SELECT COUNT(*) FROM tasks t WHERE t.assignee_id = u.id AND t.created_at >= ? AND t.created_at < ?) AS tasks_assigned,
-       (SELECT COUNT(*) FROM tasks t WHERE t.assignee_id = u.id AND t.status = 'COMPLETED' AND t.completed_at >= ? AND t.completed_at < ?) AS tasks_completed,
-       (SELECT COUNT(*) FROM tasks t WHERE t.assignee_id = u.id AND ${OPEN_TASK}) AS tasks_open,
-       (SELECT COUNT(*) FROM tasks t WHERE t.assignee_id = u.id AND ${OPEN_TASK} AND t.due_at < UTC_TIMESTAMP()) AS tasks_overdue,
-       (SELECT COUNT(*) FROM tasks t WHERE t.assignee_id = u.id AND t.status = 'COMPLETED' AND t.completed_at >= ? AND t.completed_at < ? AND t.due_at IS NOT NULL) AS tasks_timed,
-       (SELECT COUNT(*) FROM tasks t WHERE t.assignee_id = u.id AND t.status = 'COMPLETED' AND t.completed_at >= ? AND t.completed_at < ? AND t.completed_at <= t.due_at) AS tasks_on_time,
+       (SELECT COUNT(*) FROM ${LIVE_TASKS} t WHERE t.assignee_id = u.id AND t.created_at >= ? AND t.created_at < ?) AS tasks_assigned,
+       (SELECT COUNT(*) FROM ${LIVE_TASKS} t WHERE t.assignee_id = u.id AND t.status = 'COMPLETED' AND t.completed_at >= ? AND t.completed_at < ?) AS tasks_completed,
+       (SELECT COUNT(*) FROM ${LIVE_TASKS} t WHERE t.assignee_id = u.id AND ${OPEN_TASK}) AS tasks_open,
+       (SELECT COUNT(*) FROM ${LIVE_TASKS} t WHERE t.assignee_id = u.id AND ${OPEN_TASK} AND t.due_at < UTC_TIMESTAMP()) AS tasks_overdue,
+       (SELECT COUNT(*) FROM ${LIVE_TASKS} t WHERE t.assignee_id = u.id AND t.status = 'COMPLETED' AND t.completed_at >= ? AND t.completed_at < ? AND t.due_at IS NOT NULL) AS tasks_timed,
+       (SELECT COUNT(*) FROM ${LIVE_TASKS} t WHERE t.assignee_id = u.id AND t.status = 'COMPLETED' AND t.completed_at >= ? AND t.completed_at < ? AND t.completed_at <= t.due_at) AS tasks_on_time,
        (SELECT COUNT(*) FROM info_items i WHERE i.created_by = u.id AND i.published_at >= ? AND i.published_at < ?) AS info_published,
        (SELECT COUNT(*) FROM info_recipients rc JOIN info_items i ON i.id = rc.info_id WHERE rc.user_id = u.id AND i.ack_required AND i.status = 'PUBLISHED' AND rc.acknowledged_at IS NULL) AS acks_pending
      FROM users u LEFT JOIN departments d ON d.id = u.department_id
@@ -580,7 +585,7 @@ export async function employeeRows(scope: Scope, viewer: Viewer, period: Period,
   const medians = new Map<number, number | null>();
   if (ids.length) {
     const durations = await query(
-      "SELECT t.assignee_id AS id, TIMESTAMPDIFF(MINUTE, t.created_at, t.completed_at) / 60 AS hours FROM tasks t WHERE t.assignee_id IN (?) AND t.status = 'COMPLETED' AND t.completed_at >= ? AND t.completed_at < ? LIMIT 20000",
+      `SELECT t.assignee_id AS id, TIMESTAMPDIFF(MINUTE, t.created_at, t.completed_at) / 60 AS hours FROM ${LIVE_TASKS} t WHERE t.assignee_id IN (?) AND t.status = 'COMPLETED' AND t.completed_at >= ? AND t.completed_at < ? LIMIT 20000`,
       [ids, from, to],
     );
     for (const id of ids) medians.set(id, hours(medianOf(durations.filter((row) => num(row.id) === id).map((row) => Number(row.hours)))));
@@ -638,12 +643,12 @@ export async function departmentRows(scope: Scope, period: Period): Promise<Depa
        (SELECT COUNT(*) FROM approval_requests r JOIN users rq ON rq.id = r.requester_id WHERE rq.department_id = d.id AND r.deleted_at IS NULL AND r.status IN ('IN_PROGRESS', 'ON_HOLD', 'CHANGES_REQUIRED')) AS req_open,
        (SELECT COUNT(DISTINCT r.id) FROM approval_tasks t JOIN approval_requests r ON r.id = t.request_id JOIN users rq ON rq.id = r.requester_id WHERE rq.department_id = d.id AND r.deleted_at IS NULL AND r.status = 'IN_PROGRESS' AND t.status = 'PENDING' AND t.due_at < UTC_TIMESTAMP()) AS req_overdue,
        (SELECT AVG(TIMESTAMPDIFF(MINUTE, r.submitted_at, r.closed_at)) / 60 FROM approval_requests r JOIN users rq ON rq.id = r.requester_id WHERE rq.department_id = d.id AND r.deleted_at IS NULL AND r.status IN ('APPROVED', 'REJECTED') AND r.closed_at >= ? AND r.closed_at < ?) AS cycle,
-       (SELECT COUNT(*) FROM tasks t JOIN users ta ON ta.id = t.assignee_id WHERE ta.department_id = d.id AND t.created_at >= ? AND t.created_at < ?) AS t_created,
-       (SELECT COUNT(*) FROM tasks t JOIN users ta ON ta.id = t.assignee_id WHERE ta.department_id = d.id AND t.status = 'COMPLETED' AND t.completed_at >= ? AND t.completed_at < ?) AS t_completed,
-       (SELECT COUNT(*) FROM tasks t JOIN users ta ON ta.id = t.assignee_id WHERE ta.department_id = d.id AND ${OPEN_TASK}) AS t_open,
-       (SELECT COUNT(*) FROM tasks t JOIN users ta ON ta.id = t.assignee_id WHERE ta.department_id = d.id AND ${OPEN_TASK} AND t.due_at < UTC_TIMESTAMP()) AS t_overdue,
-       (SELECT COUNT(*) FROM tasks t JOIN users ta ON ta.id = t.assignee_id WHERE ta.department_id = d.id AND t.status = 'COMPLETED' AND t.completed_at >= ? AND t.completed_at < ? AND t.due_at IS NOT NULL) AS t_timed,
-       (SELECT COUNT(*) FROM tasks t JOIN users ta ON ta.id = t.assignee_id WHERE ta.department_id = d.id AND t.status = 'COMPLETED' AND t.completed_at >= ? AND t.completed_at < ? AND t.completed_at <= t.due_at) AS t_on_time,
+       (SELECT COUNT(*) FROM ${LIVE_TASKS} t JOIN users ta ON ta.id = t.assignee_id WHERE ta.department_id = d.id AND t.created_at >= ? AND t.created_at < ?) AS t_created,
+       (SELECT COUNT(*) FROM ${LIVE_TASKS} t JOIN users ta ON ta.id = t.assignee_id WHERE ta.department_id = d.id AND t.status = 'COMPLETED' AND t.completed_at >= ? AND t.completed_at < ?) AS t_completed,
+       (SELECT COUNT(*) FROM ${LIVE_TASKS} t JOIN users ta ON ta.id = t.assignee_id WHERE ta.department_id = d.id AND ${OPEN_TASK}) AS t_open,
+       (SELECT COUNT(*) FROM ${LIVE_TASKS} t JOIN users ta ON ta.id = t.assignee_id WHERE ta.department_id = d.id AND ${OPEN_TASK} AND t.due_at < UTC_TIMESTAMP()) AS t_overdue,
+       (SELECT COUNT(*) FROM ${LIVE_TASKS} t JOIN users ta ON ta.id = t.assignee_id WHERE ta.department_id = d.id AND t.status = 'COMPLETED' AND t.completed_at >= ? AND t.completed_at < ? AND t.due_at IS NOT NULL) AS t_timed,
+       (SELECT COUNT(*) FROM ${LIVE_TASKS} t JOIN users ta ON ta.id = t.assignee_id WHERE ta.department_id = d.id AND t.status = 'COMPLETED' AND t.completed_at >= ? AND t.completed_at < ? AND t.completed_at <= t.due_at) AS t_on_time,
        (SELECT COUNT(*) FROM info_items i JOIN users ic ON ic.id = i.created_by WHERE ic.department_id = d.id AND i.published_at >= ? AND i.published_at < ?) AS i_published,
        (SELECT COUNT(*) FROM info_recipients rc JOIN info_items i ON i.id = rc.info_id JOIN users ru ON ru.id = rc.user_id WHERE ru.department_id = d.id AND i.ack_required AND i.status IN ('PUBLISHED', 'ARCHIVED') AND i.published_at >= ? AND i.published_at < ?) AS ack_total,
        (SELECT COUNT(*) FROM info_recipients rc JOIN info_items i ON i.id = rc.info_id JOIN users ru ON ru.id = rc.user_id WHERE ru.department_id = d.id AND i.ack_required AND i.status IN ('PUBLISHED', 'ARCHIVED') AND i.published_at >= ? AND i.published_at < ? AND rc.acknowledged_at IS NOT NULL) AS ack_done,
@@ -698,9 +703,9 @@ export async function slaBoard(scope: Scope, viewer: Viewer, period: Period): Pr
        ${TJOIN} WHERE r.deleted_at IS NULL AND ${DECIDED} AND ${s.sql} GROUP BY t.node_label HAVING breaches > 0 ORDER BY breaches DESC LIMIT 15`,
       [from, to, ...s.params],
     ),
-    query(`SELECT SUM(t.due_at IS NOT NULL) AS timed, SUM(t.completed_at <= t.due_at) AS on_time, SUM(t.due_at IS NULL) AS untimed FROM tasks t ${t.join} WHERE t.status = 'COMPLETED' AND t.completed_at >= ? AND t.completed_at < ? AND ${t.sql}`, [from, to, ...t.params]),
+    query(`SELECT SUM(t.due_at IS NOT NULL) AS timed, SUM(t.completed_at <= t.due_at) AS on_time, SUM(t.due_at IS NULL) AS untimed FROM ${LIVE_TASKS} t ${t.join} WHERE t.status = 'COMPLETED' AND t.completed_at >= ? AND t.completed_at < ? AND ${t.sql}`, [from, to, ...t.params]),
     query(
-      `SELECT t.priority AS label, SUM(t.due_at IS NOT NULL) AS timed, SUM(t.completed_at <= t.due_at) AS on_time FROM tasks t ${t.join}
+      `SELECT t.priority AS label, SUM(t.due_at IS NOT NULL) AS timed, SUM(t.completed_at <= t.due_at) AS on_time FROM ${LIVE_TASKS} t ${t.join}
        WHERE t.status = 'COMPLETED' AND t.completed_at >= ? AND t.completed_at < ? AND ${t.sql} GROUP BY t.priority`,
       [from, to, ...t.params],
     ),
@@ -737,10 +742,10 @@ export async function qualityChecks(scope: Scope, viewer: Viewer, today: string)
     ["req_no_pending", "Approvals", "Requests in progress with no outstanding task and no blocked step", "Admin → Needs attention", one(`SELECT COUNT(*) AS n ${REQUEST_JOINS} WHERE r.deleted_at IS NULL AND r.status = 'IN_PROGRESS' AND ${r.sql} AND NOT EXISTS (SELECT 1 FROM approval_tasks t WHERE t.request_id = r.id AND t.status = 'PENDING') AND JSON_SEARCH(r.state_json, 'one', 'BLOCKED') IS NULL`, r.params)],
     ["req_closed_no_time", "Approvals", "Finished requests without a closing time", "IT: check the request history", one(`SELECT COUNT(*) AS n ${REQUEST_JOINS} WHERE r.deleted_at IS NULL AND r.status IN ('APPROVED', 'REJECTED', 'CANCELLED') AND r.closed_at IS NULL AND ${r.sql}`, r.params)],
     ["req_inactive_approver", "Approvals", "Outstanding approvals held by inactive people", "Admin → Needs attention (hand over)", one(`SELECT COUNT(*) AS n FROM approval_tasks t JOIN approval_requests r ON r.id = t.request_id JOIN users rq ON rq.id = r.requester_id JOIN users ap ON ap.id = t.approver_id WHERE t.status = 'PENDING' AND r.status = 'IN_PROGRESS' AND r.deleted_at IS NULL AND ap.active = FALSE AND ${r.sql}`, r.params)],
-    ["task_no_due", "Tasks", "Open tasks without a due date", "The task's page → Edit (or require due dates in the task type)", one(`SELECT COUNT(*) AS n FROM tasks t ${t.join} WHERE ${OPEN_TASK} AND t.due_at IS NULL AND ${t.sql}`, t.params)],
-    ["task_done_no_time", "Tasks", "Completed tasks without a completion time", "IT: check the task history", one(`SELECT COUNT(*) AS n FROM tasks t ${t.join} WHERE t.status = 'COMPLETED' AND t.completed_at IS NULL AND ${t.sql}`, t.params)],
-    ["task_inactive_assignee", "Tasks", "Open tasks assigned to inactive people", "The task's page → Reassign", one(`SELECT COUNT(*) AS n FROM tasks t ${t.join} WHERE ${OPEN_TASK} AND ta.active = FALSE AND ${t.sql}`, t.params)],
-    ["task_no_department", "Tasks", "Open tasks whose assignee has no department (left out of department figures)", "Admin → Users: set the department", one(`SELECT COUNT(*) AS n FROM tasks t ${t.join} WHERE ${OPEN_TASK} AND ta.department_id IS NULL AND ${t.sql}`, t.params)],
+    ["task_no_due", "Tasks", "Open tasks without a due date", "The task's page → Edit (or require due dates in the task type)", one(`SELECT COUNT(*) AS n FROM ${LIVE_TASKS} t ${t.join} WHERE ${OPEN_TASK} AND t.due_at IS NULL AND ${t.sql}`, t.params)],
+    ["task_done_no_time", "Tasks", "Completed tasks without a completion time", "IT: check the task history", one(`SELECT COUNT(*) AS n FROM ${LIVE_TASKS} t ${t.join} WHERE t.status = 'COMPLETED' AND t.completed_at IS NULL AND ${t.sql}`, t.params)],
+    ["task_inactive_assignee", "Tasks", "Open tasks assigned to inactive people", "The task's page → Reassign", one(`SELECT COUNT(*) AS n FROM ${LIVE_TASKS} t ${t.join} WHERE ${OPEN_TASK} AND ta.active = FALSE AND ${t.sql}`, t.params)],
+    ["task_no_department", "Tasks", "Open tasks whose assignee has no department (left out of department figures)", "Admin → Users: set the department", one(`SELECT COUNT(*) AS n FROM ${LIVE_TASKS} t ${t.join} WHERE ${OPEN_TASK} AND ta.department_id IS NULL AND ${t.sql}`, t.params)],
     ["info_no_recipients", "Information", "Published information with no recipients", "Withdraw it, or publish again to the right people", one(`SELECT COUNT(*) AS n FROM info_items i ${i.join} WHERE i.status = 'PUBLISHED' AND NOT EXISTS (SELECT 1 FROM info_recipients rc WHERE rc.info_id = i.id) AND ${i.sql}`, i.params)],
     ["info_no_publish_time", "Information", "Published information without a publishing time", "IT: check the information history", one(`SELECT COUNT(*) AS n FROM info_items i ${i.join} WHERE i.status IN ('PUBLISHED', 'WITHDRAWN', 'ARCHIVED') AND i.published_at IS NULL AND ${i.sql}`, i.params)],
     ["info_bad_dates", "Information", "Information that expires before it takes effect", "The information's page → Edit", one(`SELECT COUNT(*) AS n FROM info_items i ${i.join} WHERE i.expires_on IS NOT NULL AND i.effective_on IS NOT NULL AND i.expires_on < i.effective_on AND ${i.sql}`, i.params)],

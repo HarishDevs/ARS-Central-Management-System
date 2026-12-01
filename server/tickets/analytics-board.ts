@@ -1,6 +1,8 @@
 import { TICKET_PRIORITIES, TICKET_PRIORITY_LABEL, type TicketPriority } from "@/server/modules/settings";
 import { TICKET_STATUSES, TICKET_STATUS_LABEL, isOverdue, type TicketStatus } from "@/server/tickets/rules";
-import { PAGE_SIZES } from "@/server/tickets/paging";
+import { PAGE_SIZES } from "@/server/analytics/core/paging";
+import { moduleHref, parseAnalyticsQuery, periodInput } from "@/server/analytics/core/query";
+import { TICKET_QUERY_SPEC } from "@/server/analytics/modules/tickets/spec";
 import { classifyTicket, ticketFinishedAt, type StatusCounts, type TicketTimeliness } from "@/server/tickets/status-summary";
 
 // v1.99.0 (D-506..D-513, owner's Ticket Analytics brief, 1 Dec 2026): the pure
@@ -67,58 +69,29 @@ export interface TicketBoardQuery {
 }
 
 type Query = Record<string, string | undefined>;
-const id = (value: string | undefined, allowZero = false): number | null => {
-  if (value === undefined || !/^\d{1,12}$/.test(value)) return null;
-  const n = Number(value);
-  return n > 0 || (allowZero && n === 0) ? n : null;
-};
-const pick = <T extends string>(value: string | undefined, allowed: readonly T[]): T | null => ((allowed as readonly string[]).includes(value ?? "") ? (value as T) : null);
 
 // Everything from the address is validated here: unknown values are dropped
 // (they never reach SQL as text), numbers are whole and positive, sizes are 10 / 25 / 50 / 100.
+// v1.101.0 (D-532): read by the shared filter engine through the Ticket module's
+// spec (server/analytics/modules/tickets/spec.ts); the result is unchanged
+// (tests/analytics/ticket-query-parity.test.ts).
 export function parseTicketBoardQuery(query: Query): TicketBoardQuery {
-  const size = Number(query.size);
-  return {
-    tab: pick(query.tab, TICKET_TABS.map((tab) => tab.key)) ?? "overview",
-    categoryId: id(query.cat),
-    typeId: id(query.form),
-    departmentId: id(query.dept, true),
-    // v1.59.2's ?tpriority= link still works (D-508).
-    priority: pick(query.prio ?? query.tpriority, TICKET_PRIORITIES),
-    group: pick(query.group, GROUP_KEYS),
-    assigneeId: id(query.assignee, true),
-    requesterId: id(query.requester),
-    status: pick(query.tstatus, TICKET_STATUSES),
-    timeliness: pick(query.timely, TIMELINESS),
-    view: pick(query.view, Object.keys(REGISTER_VIEW_LABEL) as RegisterViewKey[]) ?? "raised",
-    q: (query.q ?? "").trim().slice(0, 100),
-    sort: pick(query.sort, REGISTER_SORT_KEYS),
-    dir: query.dir === "desc" ? "desc" : "asc",
-    page: Math.max(1, Math.min(100_000, Math.floor(Number(query.page)) || 1)),
-    size: (PAGE_SIZES as readonly number[]).includes(size) ? (size as (typeof PAGE_SIZES)[number]) : 10,
-  };
+  return parseAnalyticsQuery<TicketBoardQuery>(query, TICKET_QUERY_SPEC);
 }
 
 // D-507: the Ticket board opens on This month when the address names no period.
 export function ticketPeriodInput(query: Query): { key: string; from?: string; to?: string } {
-  return { key: query.period || "this_month", from: query.from, to: query.to };
+  return periodInput(query, TICKET_QUERY_SPEC);
 }
 
 // The address of the board with some values changed (null / "" removes one).
 // Keys that only make sense inside one list are dropped when the tab changes.
 export function boardHref(base: string, carry: Query, changes: Query = {}): string {
-  const merged: Query = { ...carry, ...changes };
-  if (changes.tab !== undefined && changes.tab !== carry.tab) {
-    for (const key of ["page", "q", "sort", "dir"] as const) if (!(key in changes)) delete merged[key];
-  }
-  const params = new URLSearchParams();
-  for (const [key, value] of Object.entries(merged)) if (value !== undefined && value !== null && value !== "") params.set(key, value);
-  const text = params.toString();
-  return text ? `${base}?${text}` : base;
+  return moduleHref(base, carry, changes);
 }
 
 // --- Page maths: in ./paging (no imports, so the browser tables can use it too) ---
-export { pageInfo, pageNumbers, PAGE_SIZES, type PageInfo } from "@/server/tickets/paging";
+export { pageInfo, pageNumbers, PAGE_SIZES, type PageInfo } from "@/server/analytics/core/paging";
 
 // --- Figures (formulas unchanged: D-501..D-505, D-509) -----------------------
 export interface BoardTicket {

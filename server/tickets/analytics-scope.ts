@@ -2,8 +2,7 @@ import "server-only";
 import type { TicketAnalyticsScope } from "@/lib/db/repositories/ticket-analytics.repository";
 import { peopleOfDepartments } from "@/lib/db/repositories/meeting-analytics.repository";
 import { viewerCategories } from "@/lib/db/repositories/tickets.repository";
-import { teamOf } from "@/server/work/task-access";
-import type { Scope, Viewer } from "@/server/analytics/scope";
+import { teamIdsOf, type Scope, type Viewer } from "@/server/analytics/scope";
 
 // v1.56.0 (D-334) → v1.99.0: the tickets a viewer's Analytics scope covers, moved
 // out of TicketBoard.tsx unchanged so the page and the export route share it.
@@ -19,7 +18,8 @@ export async function ticketScopeFor(scope: Scope, viewer: Viewer): Promise<Tick
   const named = await viewerCategories(viewer.id).catch((): number[] => []);
   if (scope.kind === "ORGANISATION" || named === "ALL") return { all: true };
   const categoryIds = named;
-  if (scope.kind === "TEAM") return { all: false, peopleIds: [viewer.id, ...(await teamOf(viewer.id))], viewerId: viewer.id, categoryIds };
+  // D-537: the shared team definition (the viewer and everyone below, all levels).
+  if (scope.kind === "TEAM") return { all: false, peopleIds: teamIdsOf(scope, viewer), viewerId: viewer.id, categoryIds };
   if (scope.kind === "DEPARTMENT") return { all: false, peopleIds: [viewer.id, ...(await peopleOfDepartments(scope.departmentIds ?? []))], viewerId: viewer.id, categoryIds };
   return { all: false, peopleIds: [viewer.id], viewerId: viewer.id, categoryIds };
 }

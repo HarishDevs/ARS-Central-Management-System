@@ -266,7 +266,12 @@ describe("Ticket Analytics parity: v1.101.0 numbers equal v1.99.0 (D-536)", () =
       return;
     }
     const golden = JSON.parse(fs.readFileSync(GOLDEN, "utf8"));
-    for (const [label, out] of Object.entries(results)) expect(JSON.parse(JSON.stringify(out)), label).toEqual(golden);
+    for (const [label, out] of Object.entries(results)) {
+      const plain = JSON.parse(JSON.stringify(out)) as Record<string, Record<string, unknown>>;
+      expect(Object.keys(plain).sort(), label).toEqual(Object.keys(golden).sort());
+      // Case by case and part by part, so a difference names where it is.
+      for (const [name, parts] of Object.entries(plain)) for (const [part, value] of Object.entries(parts)) expect(value, `${label} / ${name} / ${part}`).toEqual(golden[name][part]);
+    }
     // The fixture is not trivial: every case sees tickets, and the cases differ.
     const first = golden["member, Me, default (this month)"];
     expect(first.overview.now.raised).toBeGreaterThan(0);

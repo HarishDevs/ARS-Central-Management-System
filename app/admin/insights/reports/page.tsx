@@ -11,7 +11,7 @@ import { Hint } from "@/features/ui/Hint";
 import { AlertForm, ScheduleForm, ToggleForm } from "@/features/analytics/ReportForms";
 import { listActiveUserOptions } from "@/lib/db/repositories/admin-users.repository";
 import { canExport } from "@/server/settings/features";
-import { availableScopes } from "@/server/analytics/scope";
+import { availableScopes, reportScopes } from "@/server/analytics/scope";
 import { REPORT, reportsFor } from "@/server/reports/catalogue";
 import { ALERT_METRICS, SEVERITY_LABEL, listAlertRules, listRuns, listSchedules } from "@/server/reports/schedules";
 import { describeSchedule } from "@/server/reports/schedule-time";
@@ -31,7 +31,7 @@ export default async function ReportsPage() {
   const scheduling = (await canExport(user)) && (await featureOn("scheduled_reports", user));
   const viewer = { id: user.id, roles: user.roles };
   const scopes = await availableScopes(viewer);
-  const reports = reportsFor(scopes.map((scope) => scope.kind));
+  const reports = reportsFor(reportScopes(scopes).map((scope) => scope.kind));
   const [schedules, runs, alerts, exports] = await Promise.all([listSchedules(user.id), listRuns(user.id, 10), listAlertRules(user.id), listExports(user.id, 10)]);
   // B06: people who can be added to a schedule (each gets their own numbers).
   const people = scheduling && schedules.length ? (await listActiveUserOptions()).filter((person) => person.id !== user.id).map((person) => ({ id: person.id, label: personLabel(person), detail: person.departmentName ?? undefined })) : [];

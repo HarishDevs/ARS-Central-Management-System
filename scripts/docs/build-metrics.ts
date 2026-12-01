@@ -1,7 +1,7 @@
 // Writes docs/ANALYTICS_METRIC_DICTIONARY.md from server/analytics/metrics.ts.
 // Run: npx tsx scripts/docs/build-metrics.ts
 import fs from "node:fs";
-import { ALL_METRICS as METRICS } from "../../server/analytics/metrics";
+import { DICTIONARY as METRICS, DIRECTION_LABEL, TIME_BASIS_LABEL, AGE_BUCKET_SCHEMES } from "../../server/analytics/dictionary";
 import { AGING_BUCKETS, APPROACHING_SHARE, SLA_LABEL } from "../../server/analytics/semantics";
 
 const cell = (text: string) => text.replace(/\|/g, "\\|").replace(/\n/g, " ");
@@ -23,7 +23,7 @@ const lines = [
   "- **Scope is enforced on the server** (`server/analytics/scope.ts`):",
   "  - *My requests*: requests the person raised.",
   "  - *My approvals*: tasks given to or decided by the person.",
-  "  - *My team*: requests raised by direct reports.",
+  "  - *My team* (v1.101.0, D-537): the person and everyone below them in the reporting line, at every level, in every module; with nobody below them, their own records only.",
   "  - *My department*: requests raised in departments the person is HOD of.",
   "  - *Whole organisation*: IT team and Super Admin only.",
   "- **Pending is not overdue.**",
@@ -38,9 +38,17 @@ const lines = [
   "",
   "## Metrics",
   "",
-  "| Key | Board | Metric | Meaning | Formula | Included | Left out | When | Unit | Source | Who sees it | Reliability | Limits |",
-  "|---|---|---|---|---|---|---|---|---|---|---|---|---|",
-  ...METRICS.map((metric) => `| \`${metric.key}\` | ${cell(metric.board ?? "")} | ${cell(metric.name)} | ${cell(metric.meaning)} | ${cell(metric.formula)} | ${cell(metric.includes)} | ${cell(metric.excludes)} | ${metric.timing} | ${metric.unit} | ${cell(metric.source)} | ${cell(metric.scopes)} | ${metric.reliability ?? "Reliable"} | ${cell(metric.limits ?? "—")} |`),
+  "Schema v2 (v1.101.0, D-538): every entry also has its module, direction (is a rise good?), time basis (working hours or calendar time), date basis, numerator and denominator (rates), drill-down register and the date its data starts (`server/analytics/dictionary/index.ts`).",
+  "",
+  "| Key | Module | Board | Metric | Meaning | Formula | Numerator | Denominator | Included | Left out | When | Date basis | Time basis | Direction | Unit | Source | Who sees it | Reliability | Drill-down | Since | Limits |",
+  "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|",
+  ...METRICS.map((metric) => `| \`${metric.key}\` | ${metric.modules.join(", ")} | ${cell(metric.board ?? "")} | ${cell(metric.name)} | ${cell(metric.meaning)} | ${cell(metric.formula)} | ${cell(metric.numerator ?? "—")} | ${cell(metric.denominator ?? "—")} | ${cell(metric.includes)} | ${cell(metric.excludes)} | ${metric.timing} | ${cell(metric.dateBasis)} | ${TIME_BASIS_LABEL[metric.timeBasis]} | ${DIRECTION_LABEL[metric.direction]} | ${metric.unit} | ${cell(metric.source)} | ${cell(metric.scopes)} | ${metric.reliability ?? "Reliable"} | ${metric.drill} | ${metric.since} | ${cell(metric.limits ?? "—")} |`),
+  "",
+  "## Age-bucket schemes (audit bug 7)",
+  "",
+  "| Where | Buckets | Kind | Source |",
+  "|---|---|---|---|",
+  ...AGE_BUCKET_SCHEMES.map((scheme) => `| ${cell(scheme.where)} | ${cell(scheme.buckets)} | ${scheme.kind} | \`${scheme.source}\` |`),
   "",
 ];
 fs.writeFileSync("docs/ANALYTICS_METRIC_DICTIONARY.md", lines.join("\n"));

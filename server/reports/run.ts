@@ -1,5 +1,5 @@
 import "server-only";
-import { resolveScope, type Scope, type Viewer } from "@/server/analytics/scope";
+import { reportScopes, resolveScope, type Scope, type Viewer } from "@/server/analytics/scope";
 import { indiaToday, resolvePeriod } from "@/server/analytics/periods";
 import { dashboardChoices } from "@/lib/db/repositories/dashboards.repository";
 import { REPORT, type ReportDefinition, type ReportResult } from "@/server/reports/catalogue";
@@ -35,7 +35,8 @@ export async function prepareReport(key: string, query: ReportQuery, viewer: Vie
   const report = REPORT[key];
   if (!report) return null;
   const { scopes } = await resolveScope(undefined, viewer);
-  const allowed = scopes.filter((scope) => report.scopes.includes(scope.kind));
+  // v1.101.0 (D-537): "My team" is offered to everyone, but a report keeps needing a real team (as before).
+  const allowed = reportScopes(scopes).filter((scope) => report.scopes.includes(scope.kind));
   if (!allowed.length) return null;
   const scope = allowed.find((item) => item.kind === query.scope) ?? allowed.find((item) => item.kind === "ORGANISATION") ?? allowed[allowed.length - 1]!;
   const choices = await dashboardChoices();

@@ -8,9 +8,11 @@ import { isMobileLayout } from "@/server/ui/layout-mode";
 import { BarChart3 } from "lucide-react";
 import { FitPages } from "@/features/analytics/FitPages";
 import { redirect } from "next/navigation";
+import { boardOfModule, modulePath, type ModuleKey } from "@/server/analytics/core/registry";
+import { analyticsHref, legacyAnalyticsHref } from "@/server/analytics/core/legacy";
 import { canExport } from "@/server/settings/features";
 import { BoardPicker, CenterScreen } from "@/features/analytics/CenterScreen";
-import { boardsFor, parseBoard, soonBoards } from "@/server/analytics/center";
+import { boardsFor, soonBoards, type BoardKey } from "@/server/analytics/center";
 import { hasModule } from "@/server/modules/modules";
 import { requireArea } from "@/server/authorization/guards";
 import { PageHeader } from "@/features/shell/PageHeader";
@@ -42,35 +44,41 @@ export type AnalyticsBase = "/users/analytics" | "/admin/insights/analytics";
 // every query, depend on who is looking (server/analytics/scope.ts). Numbers
 // follow the metric dictionary; "How these are worked out" opens it. Every
 // number with a list behind it opens that list with the same filters.
-export async function AnalyticsScreen({ searchParams, base }: { searchParams: Record<string, string | undefined>; base: AnalyticsBase }) {
+export async function AnalyticsScreen({ searchParams, base, module = "approvals" }: { searchParams: Record<string, string | undefined>; base: AnalyticsBase; module?: ModuleKey }) {
   const { user } = await requireArea("users");
   // v1.72.1 (D-395): a switched-off feature says so (not a 404).
   await requireFeature("analytics", user);
   const viewer = { id: user.id, roles: user.roles };
   const isAdmin = user.roles.includes("IT_ADMIN") || user.roles.includes("SUPER_ADMIN");
   const query = searchParams;
-  const views = await listViews(user.id, "DASHBOARD");
-  // B07: no filters in the address → your default view, if you have one.
-  // v1.72.1 (D-395): not after Clear on this page (openedPlainly).
-  const defaultView = (await openedPlainly(base, query)) ? views.find((view) => view.isDefault && Object.keys(view.query).length > 0) : undefined;
-  if (defaultView) redirect(`${base}?${new URLSearchParams(defaultView.query).toString()}`);
+  const path = modulePath(base, module);
+  // B07 → v1.101.0 (D-535): the Approvals module keeps the DASHBOARD saved views;
+  // opened with no filters, your default view applies (not after Clear on this page).
+  const views = module === "approvals" ? await listViews(user.id, "DASHBOARD") : [];
+  const defaultView = module === "approvals" && (await openedPlainly(path, query)) ? views.find((view) => view.isDefault && Object.keys(view.query).length > 0) : undefined;
+  if (defaultView) redirect(legacyAnalyticsHref(base, { board: "approvals", ...defaultView.query }));
   // C04: analytics is query-heavy; a burst of reloads is slowed down.
   const limited = await guardAnalyticsRate(user.id);
   const { scope, scopes } = await resolveScope(query.scope ?? (base === "/admin/insights/analytics" ? "ORGANISATION" : undefined), viewer);
-  // v1.12.0 (D-156): the Analytics Center. Dashboards are tabs of this page.
-  // An older link or saved view with approval filters opens Approval analytics.
-  const APPROVAL_FILTERS = ["type", "department", "status", "approver", "step", "sla", "aging"];
-  const requested = query.board ? parseBoard(query.board) : APPROVAL_FILTERS.some((key) => query[key]) ? "approvals" : "overview";
-  // D-206 (owner): only the dashboards this person needs, by module and role; a
-  // dashboard they can't use (an old link or saved view) opens the overview.
+  // v1.12.0 (D-156) → v1.101.0 (D-533): each board has its own address (the module);
+  // the board comes from the address, never from a ?board= parameter.
+  // D-206 (owner): only the dashboards this person needs, by module and role.
   const allModules = { approval: hasModule(user, "APPROVAL"), task: hasModule(user, "TASK"), information: hasModule(user, "INFORMATION"), meeting: hasModule(user, "MEETING"), ticket: hasModule(user, "TICKET") };
   // D-262 (owner): "My tasks" is about the person's tasks only: the Overview
   // (its Tasks part) and the Tasks dashboard; approval and information numbers
   // don't apply to it, so they aren't shown as zeros.
   const tasksOnly = scope.kind === "TASKS";
   const modules = tasksOnly ? { approval: false, task: true, information: false, meeting: false, ticket: false } : allModules;
-  const boards = tasksOnly ? (["overview", "tasks"] as const).filter((key) => boardsFor({ modules: allModules, scopes: scopes.map((item) => item.kind) }).includes(key)) : boardsFor({ modules, scopes: scopes.map((item) => item.kind) });
-  const board = boards.includes(requested as (typeof boards)[number]) ? requested : tasksOnly ? "tasks" : "overview";
+  const teamHasReports = scopes.find((item) => item.kind === "TEAM")?.hasReports;
+  const kinds = scopes.map((item) => item.kind);
+  const boards = tasksOnly ? (["overview", "tasks"] as const).filter((key) => boardsFor({ modules: allModules, scopes: kinds, teamHasReports }).includes(key)) : boardsFor({ modules, scopes: kinds, teamHasReports });
+  const requested = boardOfModule(module, query.tab, boards);
+  // A dashboard this person can't use (an old link or saved view) opens their first one, keeping scope and period.
+  if (!boards.includes(requested as (typeof boards)[number])) {
+    const fallback: BoardKey = tasksOnly ? "tasks" : "overview";
+    redirect(analyticsHref(base, { board: fallback, scope: query.scope, period: query.period, from: query.from, to: query.to, compare: query.compare }));
+  }
+  const board = requested as BoardKey;
   // D-307 (owner): dashboards of modules not given yet are listed, locked.
   const soon = tasksOnly ? [] : soonBoards(allModules);
   if (board !== "approvals" && !limited) return <CenterScreen base={base} board={board} boards={boards} soon={soon} modules={modules} query={query} scope={scope} scopes={scopes} viewer={viewer} canExport={await canExport(user)} />;
@@ -118,7 +126,7 @@ export async function AnalyticsScreen({ searchParams, base }: { searchParams: Re
     benchmarked ? loadQuality(organisation, viewer, orgFilter) : Promise.resolve(null),
   ]);
   const drill = (kind: DrillKind, changes: Record<string, string | null> = {}) => withParams(`${base}/list`, carried, { kind, ...changes });
-  const here = (changes: Record<string, string | null>) => withParams(base, carried, changes);
+  const here = (changes: Record<string, string | null>) => withParams(path, Object.fromEntries(Object.entries(carried).filter(([key]) => key !== "board")), changes);
   const approvals = scope.kind === "APPROVALS";
   const day = (iso: string) => formatDate(iso);
   const onTime = share(kpis.onTimeDecisions, kpis.timedDecisions);
@@ -142,11 +150,11 @@ export async function AnalyticsScreen({ searchParams, base }: { searchParams: Re
       {/* v1.51.1 (owner): toolbar filters instead of a filter form. */}
       <ListToolbar
         id="analytics-filters"
-        path={base}
+        path={path}
         label="Filter analytics"
-        keep={{ scope: scope.kind, board: "approvals" }}
+        keep={{ scope: scope.kind }}
         filterCount={[period.key !== "30d", compare !== "PREVIOUS", carried.type, carried.department, carried.status, carried.approver, carried.step, carried.sla, carried.aging].filter(Boolean).length}
-        clearHref={`${base}?board=approvals&scope=${scope.kind}`}
+        clearHref={`${path}?scope=${scope.kind}`}
         filters={
           <>
           <div>
@@ -275,7 +283,7 @@ export async function AnalyticsScreen({ searchParams, base }: { searchParams: Re
       <FitPages label="Analytics">
 
       <div className="mb-6 flex flex-wrap items-start gap-6">
-        <SavedViews views={views.map((view) => ({ id: view.id, name: view.name, href: `${base}?${new URLSearchParams(view.query).toString()}`, mine: view.mine, shared: view.shared, isDefault: view.isDefault, ownerName: view.ownerName }))} />
+        <SavedViews views={views.map((view) => ({ id: view.id, name: view.name, href: legacyAnalyticsHref(base, { board: "approvals", ...view.query }), mine: view.mine, shared: view.shared, isDefault: view.isDefault, ownerName: view.ownerName }))} />
         <SaveViewForm target="DASHBOARD" query={carried} />
         {isAdmin && (
           <Link href="/admin/insights/reports" className="link text-label">

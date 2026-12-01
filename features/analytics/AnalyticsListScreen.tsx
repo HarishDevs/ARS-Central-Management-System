@@ -33,13 +33,14 @@ export async function AnalyticsListScreen({ searchParams, base }: { searchParams
   const query = searchParams;
   const kind = (query.kind && query.kind in DRILL_LABEL ? query.kind : null) as DrillKind | null;
   // v1.74.1 (D-397): an address without a (known) number opens the dashboard, not a 404.
-  if (!kind) redirect(base);
+  if (!kind) redirect(`${base}/approvals`);
   const viewer = { id: user.id, roles: user.roles };
   const { scope } = await resolveScope(query.scope, viewer);
   const period = resolvePeriod({ key: query.period, from: query.from, to: query.to }, indiaToday(new Date()));
   const choices = await dashboardChoices();
   const { filter, carried } = readFilter(query, { scope, period, typeIds: choices.types.map((type) => type.id), departmentIds: choices.departments.map((department) => department.id) });
-  const back = withParams(base, carried);
+  // v1.101.0 (D-533): back to the Approvals module address, with the same filters.
+  const back = withParams(`${base}/approvals`, carried);
   if (await guardAnalyticsRate(user.id)) {
     return (
       <p role="alert" className="card px-4 py-3 text-label text-warning-600">

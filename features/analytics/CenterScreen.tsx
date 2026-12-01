@@ -37,6 +37,8 @@ import {
   type EmployeeSort,
 } from "@/lib/db/repositories/analytics-center.repository";
 import { ListPage } from "@/features/ui/ListPage";
+import { analyticsHref } from "@/server/analytics/core/legacy";
+import { modulePath, moduleOfBoard } from "@/server/analytics/core/registry";
 
 // v1.12.0 (D-156): the Analytics Center's boards other than Approval
 // analytics (which keeps its own screen). Everything is aggregated on the
@@ -45,11 +47,10 @@ import { ListPage } from "@/features/ui/ListPage";
 type Base = "/users/analytics" | "/admin/insights/analytics";
 type Query = Record<string, string | undefined>;
 
+// v1.101.0 (D-533): a board link goes straight to its module address
+// (/users/analytics/<module>), the board itself never travels as ?board=.
 export function boardHref(base: Base, query: Query, changes: Query): string {
-  const params = new URLSearchParams();
-  for (const [key, value] of Object.entries({ ...query, ...changes })) if (value) params.set(key, value);
-  const text = params.toString();
-  return text ? `${base}?${text}` : base;
+  return analyticsHref(base, { ...query, ...changes });
 }
 
 // v1.12.1 (owner): the dashboard and whose numbers are chosen from
@@ -164,9 +165,9 @@ export async function CenterScreen({ base, board, boards, soon = [], modules, qu
       {/* v1.51.1 (owner): toolbar filters instead of a filter form. */}
       <ListToolbar
         id="center-filters"
-        path={base}
+        path={modulePath(base, moduleOfBoard(board) ?? "executive")}
         label="Filter analytics"
-        keep={{ board, scope: scope.kind, mscope: query.mscope === "all" ? "all" : undefined }}
+        keep={{ tab: board === "employees" || board === "departments" ? board : undefined, scope: scope.kind, mscope: query.mscope === "all" ? "all" : undefined }}
         filterCount={[period.key !== "30d", compare !== "PREVIOUS", board === "employees" && query.q, board === "employees" && query.sort && query.sort !== "name"].filter(Boolean).length}
         clearHref={boardHref(base, { board, scope: scope.kind }, {})}
         filters={

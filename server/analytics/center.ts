@@ -25,10 +25,13 @@ export type BoardKey = (typeof BOARDS)[number]["key"];
 export interface BoardAccess {
   modules: { approval: boolean; task: boolean; information: boolean; meeting?: boolean; ticket?: boolean };
   scopes: readonly string[]; // the ScopeKinds this person has
+  // v1.101.0 (D-537): My team is offered to everyone; the people boards still
+  // need someone below the person (false = nobody reports to them).
+  teamHasReports?: boolean;
 }
 export function boardsFor(access: BoardAccess): BoardKey[] {
   const { modules, scopes } = access;
-  const manages = scopes.some((kind) => kind === "TEAM" || kind === "DEPARTMENT" || kind === "ORGANISATION");
+  const manages = scopes.some((kind) => (kind === "TEAM" && access.teamHasReports !== false) || kind === "DEPARTMENT" || kind === "ORGANISATION");
   const allowed: Record<BoardKey, boolean> = {
     overview: true,
     approvals: modules.approval,

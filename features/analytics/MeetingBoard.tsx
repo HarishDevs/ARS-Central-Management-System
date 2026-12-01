@@ -1,11 +1,11 @@
 import { formatMonth } from "@/lib/format/date";
-import { ClientSortTable } from "@/features/ui/ClientSortTable";
+import { DataGrid } from "@/features/analytics/grid/DataGrid";
+import { gridRows } from "@/features/analytics/grid/sort-values";
 import Link from "next/link";
 import { analyticsMeetings, meetingMonths, openActionsInScope, peopleOfDepartments, type AnalyticsMeeting, type MeetingAnalyticsScope } from "@/lib/db/repositories/meeting-analytics.repository";
 import { isManagementMember } from "@/lib/db/repositories/meetings.repository";
-import { teamOf } from "@/server/work/task-access";
 import { durationBand, extendedBy, minutesBetween, STATUS_LABEL } from "@/server/meetings/rules";
-import type { Scope, Viewer } from "@/server/analytics/scope";
+import { teamIdsOf, type Scope, type Viewer } from "@/server/analytics/scope";
 import type { Period } from "@/server/analytics/periods";
 
 // v1.52.0 (owner: "an end to end Meeting Analytics based on the access and
@@ -27,7 +27,8 @@ async function scopeFor(scope: Scope, viewer: Viewer, everything: boolean): Prom
   const management = await isManagementMember(viewer.id).catch(() => false);
   if (scope.kind === "ORGANISATION" || (management && everything)) return { all: true, seeManagement: true };
   const seeManagement = admin || management;
-  if (scope.kind === "TEAM") return { all: false, peopleIds: [viewer.id, ...(await teamOf(viewer.id))], departmentIds: [], viewerId: viewer.id, seeManagement };
+  // D-537: the shared team definition (the viewer and everyone below, all levels).
+  if (scope.kind === "TEAM") return { all: false, peopleIds: teamIdsOf(scope, viewer), departmentIds: [], viewerId: viewer.id, seeManagement };
   if (scope.kind === "DEPARTMENT") {
     const departmentIds = scope.departmentIds ?? [];
     return { all: false, peopleIds: [viewer.id, ...(await peopleOfDepartments(departmentIds))], departmentIds, viewerId: viewer.id, seeManagement };
@@ -139,9 +140,15 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-// v1.58.0 (D-351, owner): every column sorts both ways (ClientSortTable).
+// v1.58.0 (D-351, owner): every column sorts both ways. v1.101.0 (D-532, bug 1 of
+// the Stage 1 audit): the shared DataGrid, sized by its columns, so the two-column
+// "Open action items by age" keeps its count column in a half-width card at 1440 px.
 function Table({ caption, head, rows, testid }: { caption: string; head: string[]; rows: React.ReactNode[][]; testid?: string }) {
-  return <ClientSortTable caption={caption} head={head} rows={rows} testid={testid} minWidth="min-w-[640px]" />;
+  return (
+    <div className="card min-w-0 px-3 py-2">
+      <DataGrid caption={caption} columns={head.map((label, index) => ({ label, numeric: index > 0 && rows.every((row) => typeof row[index] === "number") }))} rows={gridRows(rows)} testid={testid} minWidth="auto" searchable={rows.length > 10} paged={rows.length > 10} />
+    </div>
+  );
 }
 
 const breakdownRow = (label: React.ReactNode, f: Figures) => [label, f.meetings, f.held, pctText(f.pointsOnTime), pctText(f.startedOnTime), pctText(f.endedOnTime), pctText(f.momOnTime), pctText(f.attendance), `${f.actionsDone} of ${f.actions}`, f.actionsOverdue];
