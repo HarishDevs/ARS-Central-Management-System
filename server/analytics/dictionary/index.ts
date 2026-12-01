@@ -29,7 +29,7 @@ export interface MetricV2 extends Metric {
   dateBasis: string;
   numerator: string | null;
   denominator: string | null;
-  drill: string; // "tickets:register:overdue", "approvals:list:raised" … or "none"
+  drill: string; // "tickets:register:overdue", "approvals:register:raised" … or "none"
   since: string; // YYYY-MM-DD
 }
 
@@ -72,9 +72,9 @@ const WORKING = new Set(["on_time_rate", "overdue_tasks", "overdue_requests", "d
 
 // The register a number opens (the drill-down engine, owner's brief §10).
 const DRILL: Record<string, string> = {
-  raised: "approvals:list:raised", approved: "approvals:list:approved", rejected: "approvals:list:rejected", withdrawn: "approvals:list:withdrawn",
-  open_requests: "approvals:list:open", pending_requests: "approvals:list:pending", overdue_requests: "approvals:list:overdue", awaiting_requester: "approvals:list:awaiting",
-  paused: "approvals:list:paused", due_today: "approvals:list:due_today", due_week: "approvals:list:due_week", sent_back: "approvals:list:sent_back", withdrawal_rate: "approvals:list:withdrawn",
+  raised: "approvals:register:raised", approved: "approvals:register:approved", rejected: "approvals:register:rejected", withdrawn: "approvals:register:withdrawn",
+  open_requests: "approvals:register:open", pending_requests: "approvals:register:pending", overdue_requests: "approvals:register:overdue", awaiting_requester: "approvals:register:awaiting",
+  paused: "approvals:register:paused", due_today: "approvals:register:due_today", due_week: "approvals:register:due_week", sent_back: "approvals:register:sent_back", withdrawal_rate: "approvals:register:withdrawn",
   k_raised: "tickets:register:raised", k_completed: "tickets:register:completed", k_reopened: "tickets:register:reopened", k_open_now: "tickets:register:open",
   k_overdue_now: "tickets:register:overdue", k_awaiting: "tickets:register:awaiting", k_timeliness: "tickets:register:raised+timely", k_closed: "tickets:register:raised+status", k_auto_closed: "tickets:register:raised+status",
 };
@@ -113,12 +113,12 @@ export function toV2(metric: Metric): MetricV2 {
     id: metric.key,
     module: modules[0]!,
     modules,
-    direction: DOWN_GOOD.has(metric.key) ? "down_good" : UP_GOOD.has(metric.key) ? "up_good" : "neutral",
-    timeBasis: WORKING.has(metric.key) ? "working" : metric.unit === "hours" || /ageing|aging|age\b/i.test(metric.key) ? "calendar" : "n/a",
+    direction: metric.direction ?? (DOWN_GOOD.has(metric.key) ? "down_good" : UP_GOOD.has(metric.key) ? "up_good" : "neutral"),
+    timeBasis: metric.timeBasis ?? (WORKING.has(metric.key) ? "working" : metric.unit === "hours" || /ageing|aging|age\b/i.test(metric.key) ? "calendar" : "n/a"),
     dateBasis: dateBasisOf(metric),
     numerator,
     denominator,
-    drill: DRILL[metric.key] ?? "none",
+    drill: metric.drill ?? DRILL[metric.key] ?? "none",
     since: MODULE_SINCE[modules[0]!],
   };
 }

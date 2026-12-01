@@ -159,7 +159,10 @@ export interface DrillRow {
   closedAt: Date | null;
 }
 
-export async function loadDrill(kind: DrillKind, scope: Scope, viewer: Viewer, filter: AnalyticsFilter, db: Queryable = getDbPool()): Promise<{ rows: DrillRow[]; truncated: boolean }> {
+// v1.102.0 (D-545): the condition behind each number, shared by the Request
+// Register (server/analytics/modules/approvals) so a number and its register
+// always agree. Every condition already carries the scope and filters.
+export function drillCondition(kind: DrillKind, scope: Scope, viewer: Viewer, filter: AnalyticsFilter): { sql: string; params: unknown[] } {
   const w = where(scope, viewer, filter);
   const p = where(scope, viewer, filter, "pending");
   const tk = where(scope, viewer, filter, "task");
@@ -169,41 +172,34 @@ export async function loadDrill(kind: DrillKind, scope: Scope, viewer: Viewer, f
     sql: `r.id IN (SELECT t.request_id ${TASK_JOINS} WHERE ${scoped.sql} AND ${condition})`,
     params: [...scoped.params, ...params],
   });
-  let condition: { sql: string; params: unknown[] };
   switch (kind) {
     case "raised":
-      condition = { sql: `${w.sql} AND ${INDIA_DATE("r.submitted_at")} BETWEEN ? AND ?`, params: [...w.params, ...period] };
-      break;
+      return { sql: `${w.sql} AND ${INDIA_DATE("r.submitted_at")} BETWEEN ? AND ?`, params: [...w.params, ...period] };
     case "approved":
     case "rejected":
     case "withdrawn":
-      condition = { sql: `${w.sql} AND r.status = ? AND r.closed_at IS NOT NULL AND ${INDIA_DATE("r.closed_at")} BETWEEN ? AND ?`, params: [...w.params, kind === "approved" ? "APPROVED" : kind === "rejected" ? "REJECTED" : "CANCELLED", ...period] };
-      break;
+      return { sql: `${w.sql} AND r.status = ? AND r.closed_at IS NOT NULL AND ${INDIA_DATE("r.closed_at")} BETWEEN ? AND ?`, params: [...w.params, kind === "approved" ? "APPROVED" : kind === "rejected" ? "REJECTED" : "CANCELLED", ...period] };
     case "open":
-      condition = { sql: `${w.sql} AND r.status IN ('IN_PROGRESS', 'ON_HOLD', 'CHANGES_REQUIRED')`, params: w.params };
-      break;
+      return { sql: `${w.sql} AND r.status IN ('IN_PROGRESS', 'ON_HOLD', 'CHANGES_REQUIRED')`, params: w.params };
     case "awaiting":
-      condition = { sql: `${w.sql} AND r.status = 'CHANGES_REQUIRED'`, params: w.params };
-      break;
+      return { sql: `${w.sql} AND r.status = 'CHANGES_REQUIRED'`, params: w.params };
     case "paused":
-      condition = { sql: `${w.sql} AND r.status = 'ON_HOLD'`, params: w.params };
-      break;
+      return { sql: `${w.sql} AND r.status = 'ON_HOLD'`, params: w.params };
     case "pending":
-      condition = taskExists(p, "t.status = 'PENDING' AND r.status = 'IN_PROGRESS'");
-      break;
+      return taskExists(p, "t.status = 'PENDING' AND r.status = 'IN_PROGRESS'");
     case "overdue":
-      condition = taskExists(p, "t.status = 'PENDING' AND r.status = 'IN_PROGRESS' AND t.due_at < CURRENT_TIMESTAMP");
-      break;
+      return taskExists(p, "t.status = 'PENDING' AND r.status = 'IN_PROGRESS' AND t.due_at < CURRENT_TIMESTAMP");
     case "due_today":
-      condition = taskExists(p, `t.status = 'PENDING' AND r.status = 'IN_PROGRESS' AND t.due_at IS NOT NULL AND ${INDIA_DATE("t.due_at")} = ${INDIA_DATE("CURRENT_TIMESTAMP")}`);
-      break;
+      return taskExists(p, `t.status = 'PENDING' AND r.status = 'IN_PROGRESS' AND t.due_at IS NOT NULL AND ${INDIA_DATE("t.due_at")} = ${INDIA_DATE("CURRENT_TIMESTAMP")}`);
     case "due_week":
-      condition = taskExists(p, "t.status = 'PENDING' AND r.status = 'IN_PROGRESS' AND t.due_at >= CURRENT_TIMESTAMP AND t.due_at < DATE_ADD(CURRENT_TIMESTAMP, INTERVAL 7 DAY)");
-      break;
+      return taskExists(p, "t.status = 'PENDING' AND r.status = 'IN_PROGRESS' AND t.due_at >= CURRENT_TIMESTAMP AND t.due_at < DATE_ADD(CURRENT_TIMESTAMP, INTERVAL 7 DAY)");
     case "sent_back":
-      condition = taskExists(tk, `t.task_type = 'APPROVAL' AND t.status = 'CHANGES_REQUESTED' AND t.decided_at IS NOT NULL AND ${INDIA_DATE("t.decided_at")} BETWEEN ? AND ?`, period);
-      break;
+      return taskExists(tk, `t.task_type = 'APPROVAL' AND t.status = 'CHANGES_REQUESTED' AND t.decided_at IS NOT NULL AND ${INDIA_DATE("t.decided_at")} BETWEEN ? AND ?`, period);
   }
+}
+
+export async function loadDrill(kind: DrillKind, scope: Scope, viewer: Viewer, filter: AnalyticsFilter, db: Queryable = getDbPool()): Promise<{ rows: DrillRow[]; truncated: boolean }> {
+  const condition = drillCondition(kind, scope, viewer, filter);
   const [rows] = await db.query<(RowDataPacket & { id: number; request_no: string; title: string; workflow_name: string; requester_name: string; status: string; submitted_at: Date; closed_at: Date | null })[]>(
     `SELECT r.id, r.request_no, r.title, w.name AS workflow_name, rq.name AS requester_name, r.status, r.submitted_at, r.closed_at
      ${JOINS} WHERE r.deleted_at IS NULL AND ${condition.sql} ORDER BY r.submitted_at DESC LIMIT 501`,

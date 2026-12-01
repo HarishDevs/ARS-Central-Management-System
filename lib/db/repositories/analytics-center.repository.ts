@@ -49,12 +49,22 @@ export function peopleScopeSql(scope: Scope, viewer: Viewer, alias: string): { s
 
 // Tasks: in MINE the person's own (assigned to or created by them);
 // otherwise by the assignee.
-function taskScope(scope: Scope, viewer: Viewer): { join: string; sql: string; params: unknown[] } {
+export function taskScope(scope: Scope, viewer: Viewer): { join: string; sql: string; params: unknown[] } {
   // D-262: My tasks = the tasks given to the person.
   if (scope.kind === "TASKS") return { join: "JOIN users ta ON ta.id = t.assignee_id", sql: "t.assignee_id = ?", params: [viewer.id] };
   if (scope.kind === "MINE" || scope.kind === "APPROVALS") return { join: "JOIN users ta ON ta.id = t.assignee_id", sql: "(t.assignee_id = ? OR t.created_by = ?)", params: [viewer.id, viewer.id] };
   const people = peopleScopeSql(scope, viewer, "ta");
   return { join: "JOIN users ta ON ta.id = t.assignee_id", ...people };
+}
+
+// v1.102.0 (D-547): Task Analytics narrows the scope with its own filters
+// (priority, type, assignee's department, assignee): one more condition ANDed
+// into the scope, so every figure of the board reads the same tasks. Filters
+// only narrow; they can't widen the scope.
+export type ExtraCondition = { sql: string; params: unknown[] };
+function narrowed(scope: Scope, viewer: Viewer, extra?: ExtraCondition): { join: string; sql: string; params: unknown[] } {
+  const s = taskScope(scope, viewer);
+  return extra && extra.sql ? { join: s.join, sql: `(${s.sql}) AND (${extra.sql})`, params: [...s.params, ...extra.params] } : s;
 }
 
 // Information records: by the sender.
@@ -276,9 +286,9 @@ export interface TaskBoard {
   oldest: { id: number; taskNo: string; priority: string; assignee: string; ageDays: number; overdue: boolean }[];
 }
 
-export async function taskBoard(scope: Scope, viewer: Viewer, period: Period, buckets: AgeBucket[]): Promise<TaskBoard> {
+export async function taskBoard(scope: Scope, viewer: Viewer, period: Period, buckets: AgeBucket[], extra?: ExtraCondition): Promise<TaskBoard> {
   const [from, to] = range(period);
-  const s = taskScope(scope, viewer);
+  const s = narrowed(scope, viewer, extra);
   const base = `FROM ${LIVE_TASKS} t ${s.join} WHERE ${s.sql}`;
   const [counts, statusRows, durations, events, byPriority, byType, byDepartment, byAssignee, ages, blocked, oldest] = await Promise.all([
     query(
@@ -383,9 +393,9 @@ export async function taskBoard(scope: Scope, viewer: Viewer, period: Period, bu
 }
 
 // Daily (≤ 62 days) or monthly series of tasks created and completed.
-export async function taskTrend(scope: Scope, viewer: Viewer, period: Period): Promise<{ labels: string[]; created: number[]; completed: number[] }> {
+export async function taskTrend(scope: Scope, viewer: Viewer, period: Period, extra?: ExtraCondition): Promise<{ labels: string[]; created: number[]; completed: number[] }> {
   const [from, to] = range(period);
-  const s = taskScope(scope, viewer);
+  const s = narrowed(scope, viewer, extra);
   const days = Math.round((to.getTime() - from.getTime()) / 86_400_000);
   const key = (column: string) => (days <= 62 ? `DATE_FORMAT(DATE_ADD(${column}, INTERVAL 330 MINUTE), '%Y-%m-%d')` : MONTH(column));
   const [created, completed] = await Promise.all([
