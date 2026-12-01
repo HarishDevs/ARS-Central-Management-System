@@ -116,7 +116,8 @@ test("choosing whose numbers from the dropdown keeps the dashboard", async ({ pa
   await page.goto("/users/analytics?board=tasks&scope=ORGANISATION");
   await page.getByLabel("Whose numbers").selectOption({ label: "My requests" });
   await expect(page).toHaveURL(/scope=MINE/);
-  await expect(page).toHaveURL(/board=tasks/);
+  // v1.101.0 (D-533): the board is the module address now (/users/analytics/tasks), not ?board=tasks.
+  await expect(page).toHaveURL(/\/users\/analytics\/tasks\?/);
   // v1.89.0 (D-420): the section is a grid, which used to stay visible on every page
   // (it ignored `hidden`); now it is on its own page of the board, like the others.
   await seeOnSomePage(page, "Delivery against due dates");

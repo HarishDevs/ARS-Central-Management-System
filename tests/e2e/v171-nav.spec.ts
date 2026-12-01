@@ -23,7 +23,8 @@ test("Analytics from the Admin space keeps the Admin space; Reports are there to
   await expect(page.getByLabel("Whose numbers")).toHaveValue("ORGANISATION");
   // v1.12.0: the Executive overview opens first; the drill-down lists are on Approval analytics.
   await page.getByLabel("Dashboard", { exact: true }).selectOption({ label: "Approval analytics" });
-  await expect(page).toHaveURL(/\/admin\/insights\/analytics\?.*board=approvals/);
+  // v1.101.0 (D-533): the module address of Approval analytics, still in the Admin space.
+  await expect(page).toHaveURL(/\/admin\/insights\/analytics\/approvals(\?|$)/);
   await page.getByRole("link", { name: /Open requests/ }).first().click();
   await expect(page).toHaveURL(/\/admin\/insights\/analytics\/list\?/);
   await expect(page.getByRole("button", { name: /Account menu/ })).toContainText("Admin");

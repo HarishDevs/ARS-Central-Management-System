@@ -125,7 +125,8 @@ test("Apply-based filters: Category narrows Ticket form in the browser, one navi
   expect(requests).toHaveLength(1);
   await expect(page.getByTestId("kpi-raised")).toContainText("5"); // 25 tickets, every fifth is Critical
   await page.getByTestId("tf-reset").click();
-  await expect(page).toHaveURL(/board=tickets$/);
+  // v1.101.0 (D-533): Reset opens the Ticket module address with nothing else (was ?board=tickets).
+  await expect(page).toHaveURL(/\/users\/analytics\/tickets$/);
 });
 
 test("Status by Department: one table, Group by regroups, the Total row and a chart beside it", async ({ page, context }) => {
