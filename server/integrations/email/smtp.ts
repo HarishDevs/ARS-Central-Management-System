@@ -1,6 +1,6 @@
 import "server-only";
 import nodemailer from "nodemailer";
-import { EmailSendError, EMAIL_TIMEOUT_MS, type SendEmailInput } from "@/server/integrations/resend/client";
+import { ccList, EmailSendError, EMAIL_TIMEOUT_MS, type SendEmailInput } from "@/server/integrations/resend/client";
 
 // v1.54.8 (owner: send from the GoDaddy cPanel mailbox no_reply@cms.arssteels.net
 // instead of Resend). Plain SMTP with sign-in, through the hosting's own mail
@@ -81,12 +81,15 @@ export async function sendSmtpEmail(
   const late = new Promise<never>((_, reject) => {
     timer = setTimeout(() => reject(new EmailSendError("EMAIL_UNCONFIRMED", `The ${provider === "SENDMAIL" ? "mail program" : "mail server"} didn't finish within ${Math.round(timeoutMs / 1000)} s; the email may still be delivered (see cPanel → Track Delivery).`, undefined, { provider })), timeoutMs);
   });
+  // v1.100.0 (D-525): copied people get the same email (Cc header + envelope).
+  const cc = ccList(input);
   try {
     const info = await Promise.race([late, transport.sendMail({
       from: { name: oneLine(from.name), address: from.address },
       // The bounce address is the mailbox too (sendmail -f).
-      envelope: { from: from.address, to: input.to },
+      envelope: { from: from.address, to: cc.length ? [input.to, ...cc] : input.to },
       to: input.to,
+      ...(cc.length ? { cc } : {}),
       subject: oneLine(input.subject),
       text: input.text,
       ...(input.html ? { html: input.html } : {}),

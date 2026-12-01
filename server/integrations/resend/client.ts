@@ -23,6 +23,9 @@ export const EMAIL_TIMEOUT_MS = 15_000;
 
 export interface SendEmailInput {
   to: string;
+  // v1.100.0 (D-525, owner): people copied on the same email (the daily
+  // overdue report copies the reporting manager). Addresses only; never the "to" address.
+  cc?: string[];
   subject: string;
   text: string;
   html?: string;
@@ -32,6 +35,19 @@ export interface SendEmailInput {
   // same send (a retry after a timeout that did reach Resend) isn't delivered
   // twice. 1-256 characters.
   idempotencyKey?: string;
+}
+
+// v1.100.0 (D-525): the copied addresses, cleaned: one line each, no blanks,
+// no repeats, never the "to" address (nobody is copied on their own email).
+export function ccList(input: Pick<SendEmailInput, "to" | "cc">): string[] {
+  const to = input.to.trim().toLowerCase();
+  const out: string[] = [];
+  for (const raw of input.cc ?? []) {
+    const address = raw.replace(/[\r\n,;]+/g, " ").trim();
+    if (!address || address.includes(" ") || address.toLowerCase() === to || out.some((item) => item.toLowerCase() === address.toLowerCase())) continue;
+    out.push(address);
+  }
+  return out;
 }
 
 export async function sendEmail(
@@ -56,6 +72,7 @@ export async function sendEmail(
       body: JSON.stringify({
         from: `${config.fromName} <${config.fromAddress}>`,
         to: input.to,
+        ...(ccList(input).length ? { cc: ccList(input) } : {}),
         // D-QA-15: one line only, so a title can't add mail headers.
         subject: input.subject.replace(/[\r\n]+/g, " ").trim(),
         text: input.text,
