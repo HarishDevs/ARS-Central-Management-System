@@ -941,6 +941,9 @@
 
 ## 5. Work log (newest first)
 
+### 1 Dec 2026 (v1.100.1 released; CI green (all three jobs))
+- Release commit **fe8540294080dfd207f50341ab5116fb5392d024** (`fe854029`, on 1693c135), annotated tag v1.100.1, chained checks (tag = HEAD, start script intact, version 1.100.1, origin/main 1693c135 an ancestor), pushed main and the tag; `git ls-remote` confirms `refs/heads/main` and `refs/tags/v1.100.1^{}` both at fe854029. **CI run 46637502753 on fe854029: green (all three jobs).** v1.100.0 (1693c135, tag v1.100.0) stays tagged as released; its CI run 46619461739 failed (KF-62, fixed here). Owner: Update Preview (the migration `202612011000_overdue_report.sql` runs on start) → Super Admin → Security → General → Send me a preview → switch Daily overdue report On → Save → Publish to Live.
+
 ### 1 Dec 2026 (v1.100.1: CI fix for v1.100.0, D-531)
 - v1.100.0 released as **1693c135d6d3b62e0d32c68b24f3137c6fc3e812** (annotated tag v1.100.0, object 917d22ce; chained checks passed; `git ls-remote` confirmed `refs/heads/main` and `refs/tags/v1.100.0^{}` at 1693c135). **CI run 46619461739 failed** in e2e only: zz-site-audit found a console error on `/users/overdue` (Chromium: script blocked in the sandboxed `about:srcdoc` frame), first attempt and retry (KF-62, a v1.100.0 product fault). Also in that run: React #418 on the deliveries page on the first attempt only (KF-10) and v1850-admin Records flaky (KF-22). Lint / typecheck / unit / build and integration were green.
 - **Fix (forward, v1.100.1):** the page draws the report from the same snapshot with the app's own tables and badges (D-531), no frame. Tests: the v1100 e2e spec now asserts no console errors and runs axe on the report; v1100 spec 3 / 3 and zz-site-audit locally: `/users/overdue` clean; the audit's only findings were `/users/reports` 404 for E2E_REQ in this partial selection (KF-63, unrelated, not in CI's full run); lint 0, typecheck 0, build OK. v1.100.0's tag is left as it is.
