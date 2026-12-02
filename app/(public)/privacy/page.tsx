@@ -32,7 +32,7 @@ export const metadata: Metadata = {
 // v1.82.0 (D-409): moves app to app with pairing codes, S3, links and database to database.
 // v1.89.0 (D-421): the sidebar's two small cookies (ars_sidebar, the person's fold choice; ars_vw, the window's width class) are named.
 // v1.97.0 (D-491..D-500): who delegated a task, how and when (shown on the task and in its activity and the audit log).
-const PRIVACY_EFFECTIVE = "1 December 2026"; // v1.102.0: same day as v1.101.0, so the date stays
+const PRIVACY_EFFECTIVE = "2 December 2026"; // v1.103.0: per-person acknowledgement and action-owner figures in Analytics
 
 export default function PrivacyPage() {
   return (
@@ -185,6 +185,14 @@ export default function PrivacyPage() {
             overdue, and the average and median time to decide) and per-assignee task workload (assigned, completed, open, overdue, due today and blocked) are shown to the people
             whose scope covers those approvers and assignees (their managers up the reporting line, the HOD of their department, and the IT team). These are worked out from
             approval and task records the app already keeps; nothing new is collected or stored, and they are labelled as workload indicators, not performance scores;
+          </li>
+          <li>
+            in <strong>Information and Meeting Analytics</strong> (v1.103.0), within the same scopes: per-person acknowledgement figures (records received, opened in ARS,
+            acknowledged, still pending, and when they were opened and acknowledged), per-person meeting attendance and open meeting action items (open, overdue, waiting for
+            confirmation), and whether a notice was sent, delivered, skipped or failed on each channel. A recipient&apos;s name is shown to the sender of the information, to
+            IT, and to people whose scope covers that recipient (their managers up the reporting line and the HOD of their department); otherwise the row is counted but the
+            name is hidden. Email has no delivery receipt, so an email is shown as sent (or as failed when sending failed), never as delivered. All of this is worked out from records the app already
+            keeps; nothing new is collected. A large Ticket register download made in the background by IT is kept as a private file for 7 days, like every background export;
           </li>
           <li>where the law requires it.</li>
         </ul>

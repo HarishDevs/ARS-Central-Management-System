@@ -1,5 +1,19 @@
 # Release notes
 
+## v1.103.0 (2 Dec 2026): Information and Meeting Analytics in four tabs each; Ticket Analytics reconciles with the Ticket dashboard
+Stage 3 (part 2) of the owner's Analytics redesign (`docs/specs/analytics-redesign/`, plan section "v1.103.0"; D-558..D-567; spec `docs/specs/INFO-MEETING-TICKET-ANALYTICS-V1103.md`). **No migration, no new setting, no new data collected.**
+
+- **Information Analytics** (`/users/analytics/information`) on the common Analytics layout, in four tabs: **Overview** (published, needing acknowledgement, acknowledged, pending, acknowledgement rate, opened in ARS, active, expired; trends, lifecycle, by type and sender), **Acknowledgement Performance** (rate, time to acknowledge, pending by age, departments and employees ranked, lowest-acknowledged records, pending list), **Notification Delivery** (sent, delivered, delivery %, failed, skipped and queued per channel; failure trend) and **Information Register** (every record, with its recipients).
+- **Email delivery is never guessed:** email has no delivery receipt, so it shows *Delivery confirmation not available*; it counts as failed only when sending failed. Skipped and queued are shown apart from failures.
+- **Meeting Analytics** (`/users/analytics/meetings`) rebuilt on the common layout, in four tabs: **Overview**, **Meeting Performance** (the Coordinator's on-time ticks, extensions, MOM approval time; by Coordinator, type and department), **Attendance & Actions** (attendance, action items, the five ageing buckets, every action owner on server pages: no top-25 cut) and **Meeting Register** (every meeting, action item and owner behind a number). Every figure is now worked out on the server and explained in *How these are worked out* (23 new definitions).
+- **Meetings past midnight (TD-017):** in the MOM, an end time earlier than the start (e.g. 23:30–00:15) is the next day, up to 12 hours after the start. Meetings already saved are unchanged.
+- **Ticket Analytics:** *Completed by IT* is labelled with its basis (the date IT completed the work) and a new **Closed (by closing date)** card, with its own register list, counts by the closing date as the Ticket dashboard does (TD-057). **Overdue now** uses the Target date, or the end of the Required date when there is no Target date, the same rule as Status by department (TD-058): tickets with only a past Required date now show as overdue.
+- **Large Ticket register downloads:** over 5,000 rows, IT can have the same list (filters, view, search, sort) made in the background, up to 50,000 rows (Reports → *Ticket register (Analytics)*).
+- **Kept:** who may see what (Management sees all meetings; Management-only meetings stay limited), the old `?board=information|meetings` addresses, saved views, the rate limits, Can export and its audit entries.
+- **Not available (never estimated):** acknowledgement deadlines and overdue acknowledgements (no deadline is stored), email delivery receipts, points / MOM deadline compliance from timestamps (the Coordinator's ticks are used).
+
+**Owner steps:** GoDaddy → **Update Preview** (no migration) → open Analytics → Information (each tab; the email line on Notification Delivery) and Meetings (each tab; Attendance & Actions) and Tickets (the Closed (by closing date) card) → **Publish to Live**.
+
 ## v1.102.2 (2 Dec 2026): library security updates
 Security advisories published on 2 Dec 2026 for three libraries the app uses indirectly (`websocket-driver` under Firebase, `minimatch` and `glob` under Google Cloud) are fixed by updating them to their patched versions (D-556). The Analytics end-to-end test now removes its sample requests completely (D-557). **No change to features; no migration.** Owner steps as for v1.102.0.
 

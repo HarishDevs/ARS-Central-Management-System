@@ -301,6 +301,8 @@ export const TOUR_STEPS: readonly TourStep[] = [
       "Saved views keep the filters you use; make one your default. Counts open the records behind them, and Export downloads CSV or Excel.",
       // v1.102.0 (D-544, D-547): Approvals and Tasks in tabs, each with a full register.
       "Approvals has five tabs and Tasks four, each ending with a register of every matching request or task: searchable, sortable and paged, with no row limit.",
+      // v1.103.0 (D-558, D-562): Information and Meetings in four tabs each.
+      "Information and Meetings have four tabs each: acknowledgements and notice delivery, meeting performance, attendance and action items, each with its own register.",
     ],
     path: "/users/analytics/executive",
     target: HEADER,

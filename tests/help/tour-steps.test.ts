@@ -17,6 +17,8 @@ describe("onboarding tour steps", () => {
     expect(step.path).toBe("/users/analytics/executive");
     // v1.102.0 (D-544, D-547): the step mentions the Approvals and Tasks tabs and their registers.
     expect(step.points.join(" ")).toMatch(/Approvals has five tabs and Tasks four/);
+    // v1.103.0 (D-558, D-562): and the Information and Meetings tabs.
+    expect(step.points.join(" ")).toMatch(/Information and Meetings have four tabs each/);
     const text = `${step.intro} ${step.points.join(" ")}`;
     for (const words of ["Executive", "Tickets", "People & Departments", "Apply", "Reset", "every level", "own records", "Saved views", "Export"]) expect(text).toContain(words);
     // Hidden with the Analytics page.

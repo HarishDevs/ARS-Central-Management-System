@@ -690,7 +690,7 @@ flowchart TD
   REG -->|yes| SC[resolveScope: the viewer's scopes only; TEAM = viewer + everyone below, all levels, cycle-safe]
   SC --> BRD{board allowed?}
   BRD -->|no| FB[redirect to the first allowed module, scope and period kept]
-  BRD -->|tickets, approvals v1.102, tasks v1.102| SH[AnalyticsShell: FilterToolbar Apply / Reset, chips, ModuleTabs, KpiTile by dictionary direction, ChartFrame, ServerRegister, Saved views, Export]
+  BRD -->|tickets, approvals v1.102, tasks v1.102, information v1.103, meetings v1.103| SH[AnalyticsShell: FilterToolbar Apply / Reset, chips, ModuleTabs, KpiTile by dictionary direction, ChartFrame, ServerRegister, Saved views, Export]
   BRD -->|other boards| CS[CenterScreen / AnalyticsScreen as before + Saved views]
   SH --> EXP[/api/analytics/module/export: area, feature, module, Can export, 20 a minute, scope re-resolved, 5,000 rows, audit/]
   SH --> SV[Saved view: analytics_module target, module parameters only; default opens on a bare address]
@@ -719,6 +719,31 @@ flowchart TD
 ```
 - KPI = register total by construction: each register view is the same condition the KPI counts (D-545); deleted requests and tasks in the Super Admin bin never count.
 - Unsupported history is never estimated: time on hold counts only holds with a recorded start (Partial); on time uses the current due date (Partial); blocked time only status changes recorded as task events (Partial); unassigned work is Not applicable.
+
+## F-INFO-MEETING-ANALYTICS Information Analytics (4 tabs), Meeting Analytics (4 tabs), Ticket enhancements (v1.103.0, D-558..D-567)
+```mermaid
+flowchart TD
+  I[/users/analytics/information?tab=…/ or ?board=information] --> IC[infoBoardContext: analyticsContext + INFO_QUERY_SPEC: itype, sender, dept of the sender, ackreq, state; register list / view / rview / basis / dview / channel]
+  IC --> IT{tab}
+  IT -->|overview| IO[published, needing ack, acknowledged, pending, ack rate, opened, active, expired: records by the sender's scope]
+  IT -->|ack| IA[recipients in the viewer's scope: ack rate, time to ack, pending ageing, departments, employees, lowest, pending list]
+  IT -->|delivery| ID[notification_deliveries per channel: sent, delivered, failed, skipped, queued; EMAIL: confirmation not available, never failed unless FAILED]
+  IT -->|register| IR[records / recipients / notices: COUNT + page, sort + id tie-break, search; titles to sender + IT; names to sender, IT, the recipient's scope]
+  IO & IA & ID -->|click a number| IR --> IREC[/users/information/id/]
+  M[/users/analytics/meetings?tab=…/ or ?board=meetings] --> MC[meetingBoardContext: analyticsContext + meetingScopeFor: mscope=all only for the Management group; confidential filter]
+  MC --> MT{tab}
+  MT -->|overview / performance / actions| MF[per-meeting SQL row: figures, ticks, attendance; action items period + now; five ageing buckets; owners on server pages]
+  MT -->|register| MR[meetings / action items / owners: COUNT + page, sort + id tie-break]
+  MF -->|click a number| MR --> MREC[/users/meetings/id/]
+  K[Ticket Analytics] --> KC[Completed by IT: IT completion date; Closed by closing date: register view closed]
+  K --> KO[Overdue now = ticketOverdueNow: Target date, else end of the Required date]
+  K --> KB{register over 5,000 rows?}
+  KB -->|IT| BG[BackgroundExportForm → requestExport ticket_register → runExportJob: same loader, filters, view, search, sort; ≤ 50,000 rows; 7 days]
+  KB -->|others| NAR[narrow the filters]
+  IR & MR --> X[/api/analytics/information or meetings/export: the shared gate; ≤ 5,000 rows/]
+```
+- KPI = register total by construction (each figure's register condition is the one it counts); deleted meetings and tasks in the Super Admin bin never count; information has no bin.
+- Not stored, never estimated: acknowledgement deadlines, email delivery receipts, deadline-based points / MOM compliance (the Coordinator's ticks are used).
 
 ## F-TICKET-ANALYTICS Ticket Analytics board (v1.99.0, D-506..D-517; on the shared foundation since v1.101.0, D-537)
 ```mermaid
@@ -1329,14 +1354,14 @@ Roles: one **Meeting Owner** (approves the points and the MOM) and one **Coordin
 1. **Schedule** (Meetings → New meeting, D-425): title, type (one general format; the type suggests default points), date and times, Owner, Coordinator (defaults to the scheduler), participants, organising and involved departments, mode/venue/link, priority, visibility (General or Management only), external guests, optional "Points due by" and "MOM due by" deadlines, and the Owner's choice if points aren't approved in time (hold anyway / don't start). Owner and Coordinator are added as participants. Everyone is told (MEETING_INVITED).
 2. **Points:** the Coordinator edits and sends them; the Owner approves or returns them with remarks. If the Coordinator is the Owner, sending approves them. Approved points are shared with the participants (MEETING_PUBLISHED). Changing approved points before the meeting sends them back to draft.
 3. **Answers:** invitees (not the Owner or Coordinator) answer Attend / Maybe / Can't attend before the meeting; Can't attend needs a reason and tells the Coordinator.
-4. **Run:** the Coordinator starts it (refused under "don't start" until the points are approved) or records it as held with the real times; marks attendance; writes the MOM: discussion per point, decisions, action items (title, one responsible person, priority, due date), open points.
+4. **Run:** the Coordinator starts it (refused under "don't start" until the points are approved) or records it as held with the real times (v1.103.0, D-561: an extended meeting's end time earlier than the start is the next day, up to 12 hours after the start); marks attendance; writes the MOM: discussion per point, decisions, action items (title, one responsible person, priority, due date), open points.
 5. **MOM approval:** sent to the Owner; returned with remarks, or approved. On approval each action item becomes a **General task** (assigned by the Coordinator; the Owner follows it) with `tasks.meeting_id` set; the task page links back to the meeting. Participants are told.
 6. **Follow-up:** the register (Meetings → Follow-ups) shows each action's state from its task (in progress, overdue, done to confirm, confirmed, cancelled). The Owner or Coordinator **confirms** a completed task, **sends it back** with a note (the task reopens) or adds a note. Open points are closed with a note.
 7. **Follow-up meeting:** carries every unconfirmed action (a new row pointing to the same task) and every open point into the next meeting of the series.
 8. **Close:** only when every action is confirmed, cancelled or carried forward.
 9. **Visibility:** the people on the meeting; HODs of its departments (General meetings only); the Management group (ED, MD, set in Admin → Meeting settings) and IT see all.
 10. **Reminders:** the job runner reminds the Coordinator once per deadline when the points or MOM are due within a day.
-11. **Dashboard:** compliance from timestamps (points in time, started/ended on time with 5 minutes' grace, MOM in time), attendance, actions done/overdue, by type and department.
+11. **Dashboard:** compliance from timestamps (points in time, started/ended on time with 5 minutes' grace, MOM in time), attendance, actions done/overdue, by type and department. *Since v1.103.0 Meeting Analytics is the four-tab module (F-INFO-MEETING-ANALYTICS).*
 
 ## F-211 Request page and journey (v1.48.0, D-283, D-284)
 1. Open a request → the journey card (refresh = check now; share = copy the link; tap a level for its details; Status guide explains the colours).

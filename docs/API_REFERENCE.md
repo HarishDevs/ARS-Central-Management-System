@@ -78,7 +78,7 @@ Routes that answer differently are noted below.
 | `/api/forms/[token]/cover` | GET | `requireApiArea("users")` + the form's fill rule (or a builder) | A project form's cover image (v1.66.0, D-374) |
 | `/api/requests/[id]/summary.pdf` | GET | `requireApiArea("users")` + record check | PDF summary of a request |
 | `/api/exports/[id]` | GET | `requireApiArea("users")` + reports + export permission, owner only | Download a background export |
-| `/api/reports/[key]` | GET | `requireApiArea("users")` + reports + export permission | Export a catalogue report (CSV/XLSX/PDF) |
+| `/api/reports/[key]` | GET | `requireApiArea("users")` + reports + export permission | Export a catalogue report (CSV/XLSX/PDF); v1.103.0 (D-566): `ticket_register` reads the Ticket Analytics register's own filters (`cat`, `form`, `dept`, `prio`, `assignee`, `requester`, `tstatus`, `timely`, `view`, `sort`, `dir`, `q`) |
 | `/api/analytics/export` | GET | `requireApiArea("users"` or `"admin")` + analytics + export permission | CSV of an analytics board |
 | `/api/analytics/tickets/export` | GET | `requireApiArea("users")` + analytics + Ticketing module + export permission | CSV / Excel of a Ticket Analytics table (v1.99.0, D-515; the shared handler since v1.101.0) |
 | `/api/analytics/[module]/export` | GET | `requireApiArea("users")` + analytics + the module's own check + export permission | CSV / Excel of an Analytics module table (v1.101.0, D-541; tickets; approvals and tasks since v1.102.0, D-549) |
@@ -240,6 +240,7 @@ All answer a file with `Content-Disposition: attachment` (or `inline` where note
 - One handler for every Analytics module (`server/analytics/core/export.ts`; exporters in `server/analytics/modules/exporters.ts`; today `tickets`). Auth: `requireApiArea("users", page users.analytics)`; then a module that exports and a known `kind`, `featureOn("analytics")`, the module's own check (Tickets: `hasModule TICKET`) and `canExport`. 20 a minute (`report-export`). The module's loader re-resolves the scope from the person's scopes (a forged `scope=` falls back) and validates every filter through the module's spec. Audited (`ANALYTICS_EXPORTED`).
 - Query: `kind`, `format=csv|xlsx`, plus the page's own parameters.
 - v1.102.0 (D-549): `approvals` (`hasModule APPROVAL`; kinds `register` (the register view in `view`), `approvers`, `steps`) and `tasks` (`hasModule TASK`; kinds `register`, `workload`). Audit entity ids `analytics:approvals:<kind>` and `analytics:tasks:<kind>`.
+- v1.103.0 (D-558, D-562): `information` (`hasModule INFORMATION`; kinds `register`, `recipients`, `deliveries`, `employees`) and `meetings` (`hasModule MEETING`; kinds `register`, `actions`, `owners`). Audit entity ids `analytics:information:<kind>` and `analytics:meetings:<kind>`. Tickets: the register `view` may be `closed` (closed in the period by the closing date, D-564).
 - `200` CSV (header block) or XLSX; at most 5,000 rows; `403` (no Can export); `404` (unknown module, module that doesn't export, unknown kind, analytics off, module missing, not signed in); `429`; `500 SYSTEM_ERROR`.
 
 ### GET `/api/analytics/tickets/export` (v1.99.0, D-515; since v1.101.0 the shared handler above for `tickets`)
