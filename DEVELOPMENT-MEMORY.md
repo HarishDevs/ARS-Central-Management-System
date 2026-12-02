@@ -988,6 +988,9 @@
 
 ## 5. Work log (newest first)
 
+### 2 Dec 2026 (v1.104.1 released; CI green)
+- Release commit **14f3cca9d529abd97927a67a1a0089180a83e261** (`14f3cca9`, on dbcfb6b5), annotated tag v1.104.1; chained checks passed (no CI in progress, tag = HEAD, package 1.104.1 and the start script, origin/main an ancestor); `git ls-remote` confirmed `refs/heads/main` and `refs/tags/v1.104.1^{}` = 14f3cca9. CI run **46836542562: success** (all three jobs). Test databases `ars_approvals_test_v1104` / `_v1104i` dropped and the worktree removed after this record. Owner publishes (no migration).
+
 ### 2 Dec 2026 (v1.104.0 released; CI failed on 4 e2e tests; v1.104.1 fix)
 - Release commit **dbcfb6b5db26b24a89e0827d1e1fed9743d8280a** (`dbcfb6b5`, on aef5e8b3), annotated tag v1.104.0; chained checks passed (tag = HEAD, package 1.104.0 and the start script, origin/main an ancestor, no migration, no CI run in progress: 46809245331 had finished green); `git ls-remote` confirmed `refs/heads/main` and `refs/tags/v1.104.0^{}` = dbcfb6b5. CI run **46818738840: failure**: lint / typecheck / unit / build and integration green; e2e 571 passed, 4 failed (axe target-size on the Executive Overview module links in `v160-ui` and `v1730-crawl` ×2; `v1890-content` CON-08 looked for the old period picker). Fixed forward in v1.104.1 (D-577); the v1.104.0 tag stays where it is.
 
