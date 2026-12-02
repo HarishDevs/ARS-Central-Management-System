@@ -38,6 +38,9 @@ const kpiNumber = async (page: Page, testid: string) => Number(((await page.getB
 // The total of a register's pager (scope: the register's own test id when the page has other paged tables).
 const registerTotal = async (page: Page, scope?: string) => Number(/of ([\d,]+)/.exec((await (scope ? page.getByTestId(scope) : page).getByTestId("pager-showing").first().textContent()) ?? "")?.[1]?.replace(/,/g, "") ?? "0");
 
+// Users given the AI module for this file only (afterAll removes it again).
+let grantedAi: number[] = [];
+
 test.beforeAll(async ({ browser }) => {
   test.setTimeout(180_000);
   const context = await browser.newContext();
@@ -71,7 +74,10 @@ test.beforeAll(async ({ browser }) => {
       );
     }
     // AI: four people asked Pico Bot today and in the last weeks (answers with tokens, a few failures).
-    await conn.query("UPDATE users SET module_access = CONCAT(module_access, ',AI') WHERE login_id IN ('E2E_REQ', 'E2E_STAFF', 'E2E_MGR', 'E2E_HOD') AND FIND_IN_SET('AI', module_access) = 0");
+    // v1.107.1: remember who had no AI module, so afterAll takes it away again (later files expect the default modules: v1140 tour, v1503 no-access, v190 sidebar).
+    const [missing] = await conn.query<RowDataPacket[]>("SELECT id FROM users WHERE login_id IN ('E2E_REQ', 'E2E_STAFF', 'E2E_MGR', 'E2E_HOD') AND NOT FIND_IN_SET('AI', COALESCE(module_access, ''))");
+    grantedAi = missing.map((row) => Number(row.id));
+    if (grantedAi.length) await conn.query("UPDATE users SET module_access = CONCAT_WS(',', NULLIF(module_access, ''), 'AI') WHERE id IN (?)", [grantedAi]);
     const errors = [null, null, null, "Claude didn't answer in time", null, "Groq: The provider's rate limit or quota was reached"];
     for (const [index, login] of ["E2E_REQ", "E2E_STAFF", "E2E_MGR", "E2E_HOD"].entries()) {
       const [conversation] = await conn.query<ResultSetHeader>("INSERT INTO ai_conversations (owner_user_id, title, mode, created_at) VALUES (?, ?, 'APPROVAL', UTC_TIMESTAMP() - INTERVAL ? DAY)", [id(login), `E2E V1107 chat ${stamp}`, index * 3]);
@@ -101,6 +107,7 @@ test.afterAll(async () => {
     await conn.query("UPDATE approval_requests SET deleted_at = UTC_TIMESTAMP(), delete_reason = 'e2e v1107 clean-up' WHERE deleted_at IS NULL AND title LIKE 'E2E V1107 laptop %'");
     await conn.query("DELETE m FROM ai_messages m JOIN ai_conversations c ON c.id = m.conversation_id WHERE c.title LIKE 'E2E V1107 chat %'");
     await conn.query("DELETE FROM ai_conversations WHERE title LIKE 'E2E V1107 chat %'");
+    if (grantedAi.length) await conn.query("UPDATE users SET module_access = TRIM(BOTH ',' FROM REPLACE(CONCAT(',', module_access, ','), ',AI,', ',')) WHERE id IN (?)", [grantedAi]);
   } finally {
     await conn.end();
   }

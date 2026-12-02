@@ -1,5 +1,10 @@
 # Release notes
 
+## v1.107.1 (3 Dec 2026): test fix for v1.107.0 (no app change)
+CI on v1.107.0 (run 46984304210) failed three end-to-end tests that ran after the new Admin Intelligence test: it gave four test people the AI module and never took it back, so the tour counted one step more, the AI page opened instead of the no-access screen and the sidebar showed AI Assistant. The test now removes the module from exactly the people it gave it to. The application is the same as v1.107.0.
+
+**Owner steps:** as v1.107.0 (GoDaddy → **Update Preview**, no migration → Admin → Insights → **Publish to Live**).
+
 ## v1.107.0 (3 Dec 2026): Admin Intelligence & AI Analytics
 Stage 6 of the owner's Analytics redesign (`docs/specs/analytics-redesign/`, plan section "v1.107.0", audit bug 10; D-610..D-619; spec `docs/specs/ADMIN-INTELLIGENCE-V1107.md`). **No migration, no new setting, no new data collected.**
 
