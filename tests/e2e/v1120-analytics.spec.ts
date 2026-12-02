@@ -21,7 +21,8 @@ const BOARD_CHECKS: [string, RegExp | string][] = [
   ["People & Departments", /Employee performance: \d+ people/],
   ["Department performance", /Department performance: \d+ departments/],
   ["SLA & Compliance", "Overall compliance"],
-  ["Trends & forecasts", "Last 12 months"],
+  // v1.106.0 (D-600, D-609, intended change): Trends & Forecasts is on the shared shell; Historical Performance opens first.
+  ["Trends & forecasts", "History available"],
   ["Data quality", "Where to fix"],
   // v1.104.0 (D-576, intended change): the Executive overview is Executive Intelligence on the shared shell.
   ["Executive Intelligence", "Critical attention"],

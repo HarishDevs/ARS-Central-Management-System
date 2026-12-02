@@ -132,9 +132,10 @@ test("Analytics: departments get comparison bars; data quality gets a card per c
   await expect(page.getByText("Requests raised, by department")).toBeVisible();
   await expect(page.getByTestId("department-table")).toBeVisible();
   await page.goto("/users/analytics?board=quality&scope=ORGANISATION");
-  await expect(page.getByTestId("quality-cards").getByRole("listitem").first()).toBeVisible();
+  // v1.106.0 (D-604, D-609, intended change): Data Quality and Trends are on the shared shell: the 14 checks are a table, Trends opens on its history.
+  await expect(page.getByTestId("quality-table")).toBeVisible();
   await page.goto("/users/analytics?board=trends&scope=ORGANISATION");
-  await expect(page.getByTestId("trend-cards")).toBeVisible();
+  await expect(page.getByTestId("trends-availability")).toBeVisible();
 });
 
 test("project status: Set status in the header selects it in the form; posting changes the header", async ({ page, context }) => {

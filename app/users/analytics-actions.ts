@@ -42,9 +42,10 @@ export async function executiveLayoutAction(input: unknown): Promise<Result> {
 // re-check are all checked on the server (server/analytics/modules/quality/service.ts).
 type QualityResult = { ok: boolean; message: string; version?: number; conflict?: boolean };
 
-async function qualitySession() {
+// The Analytics page access (requireApiArea, in each action) and the analytics switch.
+async function qualitySession(signIn: () => ReturnType<typeof requireApiArea>) {
   try {
-    const session = await requireApiArea("users", { page: "users.analytics" });
+    const session = await signIn();
     if (!(await featureOn("analytics", session.user).catch(() => false))) return null;
     return session;
   } catch {
@@ -58,7 +59,7 @@ function revalidateQuality() {
 }
 
 export async function qualityIssueAction(input: unknown): Promise<QualityResult> {
-  const session = await qualitySession();
+  const session = await qualitySession(() => requireApiArea("users", { page: "users.analytics" }));
   if (!session) return { ok: false, message: "Not found." };
   const value = input && typeof input === "object" ? (input as Record<string, unknown>) : {};
   try {
@@ -73,7 +74,7 @@ export async function qualityIssueAction(input: unknown): Promise<QualityResult>
 }
 
 export async function qualityRunChecksAction(): Promise<QualityResult> {
-  const session = await qualitySession();
+  const session = await qualitySession(() => requireApiArea("users", { page: "users.analytics" }));
   if (!session) return { ok: false, message: "Not found." };
   try {
     const { runChecksNow } = await import("@/server/analytics/modules/quality/service");
