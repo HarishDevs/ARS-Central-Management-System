@@ -11,9 +11,11 @@ export const BOARDS = [
   { key: "meetings", label: "Meeting analytics", what: "Meetings held, on time (the Coordinator's ticks), attendance, approvals and action follow-up, by type, department, Coordinator and action owner." },
   // v1.56.0 (D-334, owner): tickets, by access (scope, plus the forms one coordinates).
   { key: "tickets", label: "Ticket analytics", what: "Tickets raised, completed by IT (the completion date counts, not the closing date), closed and reopened, response and resolution times, ratings, where the open tickets are and who has them, by category, form, department and priority." },
-  { key: "employees", label: "Employee analytics", what: "Each person's approval, task and information workload, kept separate." },
-  { key: "departments", label: "Department analytics", what: "Each department's workload, completion and backlog by module." },
-  { key: "sla", label: "SLA & performance", what: "Approval response times and task due-date performance." },
+  // v1.105.0 (D-578, D-582): the Employee and Department boards are People & Departments (one module, two
+  // entries so each board's access rule stays as it was); the SLA board is SLA & Compliance.
+  { key: "employees", label: "People & Departments", what: "Each person's work, module by module: requests, approval steps, tasks, information, meeting actions and tickets, kept separate." },
+  { key: "departments", label: "Department performance", what: "Each department's work by module (People & Departments)." },
+  { key: "sla", label: "SLA & Compliance", what: "Records against their due times: approval steps (working hours), tasks, tickets and meeting MOMs." },
   { key: "trends", label: "Trends & forecasts", what: "Twelve months by module, and period-on-period change." },
   { key: "quality", label: "Data quality", what: "Records with missing or inconsistent data, to fix at the source." },
 ] as const;

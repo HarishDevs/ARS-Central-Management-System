@@ -95,6 +95,16 @@ export const TIMELINESS_SQL: Record<TimelinessFilter, string> = {
   NOT_DUE: `(${FINISHED_AT} IS NULL AND (NOT ${HAS_DUE} OR ${BY_DUE("?")}))`,
 };
 
+// v1.105.0 (D-583): SLA & Compliance reads Ticket Analytics' own rows: the same
+// scope, the same bin rule (FROM), the same IT-completion moment and the same
+// timeliness twin, so its ticket figures equal the Ticket register's.
+export const ticketScopeCondition = (scope: TicketAnalyticsScope) => scopeSql(scope);
+export const TICKET_FROM = () => FROM;
+export const TICKET_FINISHED_AT = FINISHED_AT;
+export const TICKET_HAS_DUE = HAS_DUE;
+// The due moment (the Target date, else the end of the Required date's India day).
+export const TICKET_DUE_AT = "COALESCE(k.due_at, TIMESTAMP(k.required_on) + INTERVAL 1110 MINUTE)";
+
 function filterSql(filter: TicketBoardFilter | undefined, now: Date): { sql: string; params: unknown[] } {
   if (!filter) return { sql: "", params: [] };
   const parts: string[] = [];

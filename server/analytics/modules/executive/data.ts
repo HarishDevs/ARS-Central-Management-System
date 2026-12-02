@@ -180,7 +180,7 @@ export async function loadDepartmentRows(context: ExecutiveContext, given?: Modu
     .sort((left, right) => (left.id === 0 ? 1 : right.id === 0 ? -1 : left.name.localeCompare(right.name)));
 }
 const emptyRequests = (): ApprovalDepartmentCounts => ({ raised: 0, withdrawn: 0, cohortDecided: 0, decided: 0, open: 0, overdue: 0, completionRate: null });
-const emptyTasks = (): TaskDepartmentCounts => ({ created: 0, cohortDone: 0, cohortCancelled: 0, completed: 0, open: 0, overdue: 0, completionRate: null });
+const emptyTasks = (): TaskDepartmentCounts => ({ created: 0, cohortDone: 0, cohortCancelled: 0, completed: 0, open: 0, overdue: 0, completionRate: null, onTime: 0, late: 0 });
 const hasAny = (row: DepartmentRow) => [row.requests, row.requestsBefore].some((item) => item && (item.raised || item.open || item.decided)) || [row.tasks, row.tasksBefore].some((item) => item && (item.created || item.open || item.completed));
 
 // One department's people (Department Comparison, "expand"): Task Analytics'

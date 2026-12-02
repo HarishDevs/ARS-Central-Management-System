@@ -66,6 +66,8 @@ export const APPROVAL_QUERY_SPEC: QuerySpec = {
     department: { kind: "id", param: "department" },
     status: { kind: "enum", param: "status", values: APPROVAL_STATUSES },
     approver: { kind: "id", param: "approver" },
+    // v1.105.0 (D-580): the raiser (People & Departments opens the register with it).
+    raiser: { kind: "id", param: "raiser" },
     step: { kind: "text", param: "step", max: 200 },
     sla: { kind: "enum", param: "sla", values: APPROVAL_SLAS },
     aging: { kind: "enum", param: "aging", values: AGING_BUCKETS.map((bucket) => bucket.key) },

@@ -17,9 +17,10 @@ const BOARD_CHECKS: [string, RegExp | string][] = [
   ["Task analytics", "Completion rate"],
   // v1.103.0 (D-558, intended change): Information Analytics is on the shared shell; its Overview tab opens first.
   ["Information analytics", "Needing acknowledgement"],
-  ["Employee analytics", /People \(\d+\)/],
-  ["Department analytics", /Departments \(\d+\)/],
-  ["SLA & performance", "Approval response times"],
+  // v1.105.0 (D-578, D-582, intended change): People & Departments and SLA & Compliance are on the shared shell.
+  ["People & Departments", /Employee performance: \d+ people/],
+  ["Department performance", /Department performance: \d+ departments/],
+  ["SLA & Compliance", "Overall compliance"],
   ["Trends & forecasts", "Last 12 months"],
   ["Data quality", "Where to fix"],
   // v1.104.0 (D-576, intended change): the Executive overview is Executive Intelligence on the shared shell.
@@ -72,7 +73,7 @@ test("D-206: a plain user sees only the dashboards they need; others open the ov
   await page.goto("/users/analytics");
   const options = await page.getByLabel("Dashboard", { exact: true }).locator("option").allTextContents();
   expect(options).toContain("Executive Intelligence"); // v1.104.0 (D-576, intended change): renamed
-  for (const hidden of ["Data quality", "Department analytics"]) expect(options).not.toContain(hidden);
+  for (const hidden of ["Data quality", "Department performance"]) expect(options).not.toContain(hidden);
   await page.goto("/users/analytics?board=quality");
   await expect(page.getByLabel("Dashboard", { exact: true })).toHaveValue("overview");
   await expect(page.getByText("Where to fix")).toHaveCount(0);
@@ -80,22 +81,30 @@ test("D-206: a plain user sees only the dashboards they need; others open the ov
 
 test("employees: search, sort and a CSV with the same scope and period", async ({ page, context }) => {
   await as(context, "E2E_ADMIN");
+  // v1.105.0 (D-578, D-581, intended change): the Employee board is People & Departments → Employee Performance
+  // (server search and sort; the download is the shared export route; the old CSV link redirects to it).
   await page.goto("/users/analytics?board=employees&scope=ORGANISATION&period=90d");
+  await expect(page).toHaveURL(/\/users\/analytics\/people\?.*tab=employees/);
   await expect(page.getByTestId("employee-table")).toBeVisible();
-  await page.getByTestId("filter-menu").locator("summary").click();
-  await page.getByLabel("Person").fill("E2E");
-  await page.getByLabel("Sort by").selectOption("tasks_open");
-  await page.getByTestId("filter-menu").getByRole("button", { name: "Apply" }).click();
+  await page.getByTestId("people-search").fill("E2E");
+  await page.getByTestId("people-search").press("Enter");
   await expect(page).toHaveURL(/q=E2E/);
+  await page.getByTestId("employee-table").getByRole("link", { name: /^Tasks open/ }).click();
   await expect(page).toHaveURL(/sort=tasks_open/);
-  const href = await page.getByRole("link", { name: "Download as CSV" }).getAttribute("href");
+  await expect(page).toHaveURL(/period=90d/);
+  await page.getByTestId("people-export-menu").locator("summary").click();
+  const href = await page.getByTestId("export-employees-csv").getAttribute("href");
   expect(href).toContain("kind=employees");
   const csv = await page.request.get(href!);
   expect(csv.status()).toBe(200);
   const text = await csv.text();
   expect(text).toContain("Scope: Whole organisation");
-  expect(text).toContain("Person,Department,Requests raised");
+  expect(text).toContain("Person,User ID,Department (now)");
   expect(csv.headers()["cache-control"]).toContain("no-store");
+  // The old CSV link still answers (redirected to the same file).
+  const old = await page.request.get("/api/analytics/export?kind=employees&scope=ORGANISATION&period=90d");
+  expect(old.status()).toBe(200);
+  expect(await old.text()).toContain("Person,User ID,Department (now)");
 });
 
 test("a requester gets no people or department dashboards, and other scopes are refused", async ({ page, context }) => {

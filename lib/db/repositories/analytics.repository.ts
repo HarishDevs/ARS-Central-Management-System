@@ -21,6 +21,9 @@ export interface AnalyticsFilter {
   step?: string | null;
   sla?: PendingSla | null;
   aging?: AgingKey | null;
+  // v1.105.0 (D-580): requests raised by this person (People & Departments opens the
+  // Request Register with it). Only narrows; the scope still decides what is visible.
+  requesterId?: number | null;
 }
 
 export type RequestStatusFilter = "IN_PROGRESS" | "ON_HOLD" | "CHANGES_REQUIRED" | "APPROVED" | "REJECTED" | "CANCELLED";
@@ -52,6 +55,10 @@ export function where(scope: Scope, viewer: Viewer, filter: AnalyticsFilter, lev
   if (filter.status) {
     parts.push("r.status = ?");
     params.push(filter.status);
+  }
+  if (filter.requesterId) {
+    parts.push("r.requester_id = ?");
+    params.push(filter.requesterId);
   }
   if (filter.approverId) {
     parts.push("EXISTS (SELECT 1 FROM approval_tasks fa WHERE fa.request_id = r.id AND (fa.approver_id = ? OR fa.decided_by = ?))");
@@ -254,21 +261,27 @@ export async function loadAging(scope: Scope, viewer: Viewer, filter: AnalyticsF
 
 // SLA status of pending tasks now, and of tasks decided in the period. The
 // SQL mirrors slaStatus() in server/analytics/semantics.ts.
-export async function loadSla(scope: Scope, viewer: Viewer, filter: AnalyticsFilter, db: Queryable = getDbPool()): Promise<Record<SlaStatus, number>> {
-  const t = where(scope, viewer, filter, "task");
-  const [rows] = await db.query<(RowDataPacket & { status: SlaStatus; n: number })[]>(
-    `SELECT CASE
+// v1.105.0 (D-583): the state CASE (one "?" = APPROACHING_SHARE), the joins and
+// the rows it reads are exported, so SLA & Compliance reads exactly these rows.
+export const APPROVAL_SLA_STATE = `CASE
         WHEN t.due_at IS NULL THEN 'NOT_CONFIGURED'
         WHEN t.status <> 'PENDING' THEN IF(t.decided_at <= t.due_at, 'COMPLETED_WITHIN', 'COMPLETED_AFTER')
         WHEN r.status = 'ON_HOLD' THEN 'PAUSED'
         WHEN t.due_at < CURRENT_TIMESTAMP THEN 'BREACHED'
         WHEN TIMESTAMPDIFF(SECOND, t.created_at, CURRENT_TIMESTAMP) >= ? * TIMESTAMPDIFF(SECOND, t.created_at, t.due_at) THEN 'APPROACHING'
-        ELSE 'WITHIN' END AS status, COUNT(*) AS n
-     FROM approval_tasks t JOIN approval_requests r ON r.id = t.request_id
-     JOIN workflow_versions v ON v.id = r.workflow_version_id JOIN workflow_definitions w ON w.id = v.workflow_id JOIN users rq ON rq.id = r.requester_id
-     WHERE ${t.sql} AND t.task_type = 'APPROVAL'
+        ELSE 'WITHIN' END`;
+export const APPROVAL_SLA_JOINS = `FROM approval_tasks t JOIN approval_requests r ON r.id = t.request_id
+     JOIN workflow_versions v ON v.id = r.workflow_version_id JOIN workflow_definitions w ON w.id = v.workflow_id JOIN users rq ON rq.id = r.requester_id`;
+// Pending now (in progress or on hold), or decided in the period (India dates; the two "?" are from and to).
+export const APPROVAL_SLA_ROWS = `t.task_type = 'APPROVAL'
        AND ((t.status = 'PENDING' AND r.status IN ('IN_PROGRESS', 'ON_HOLD'))
-         OR (t.status IN ('APPROVED', 'REJECTED', 'CHANGES_REQUESTED') AND t.decided_at IS NOT NULL AND ${INDIA_DATE("t.decided_at")} BETWEEN ? AND ?))
+         OR (t.status IN ('APPROVED', 'REJECTED', 'CHANGES_REQUESTED') AND t.decided_at IS NOT NULL AND ${INDIA_DATE("t.decided_at")} BETWEEN ? AND ?))`;
+export async function loadSla(scope: Scope, viewer: Viewer, filter: AnalyticsFilter, db: Queryable = getDbPool()): Promise<Record<SlaStatus, number>> {
+  const t = where(scope, viewer, filter, "task");
+  const [rows] = await db.query<(RowDataPacket & { status: SlaStatus; n: number })[]>(
+    `SELECT ${APPROVAL_SLA_STATE} AS status, COUNT(*) AS n
+     ${APPROVAL_SLA_JOINS}
+     WHERE ${t.sql} AND ${APPROVAL_SLA_ROWS}
      GROUP BY status`,
     [APPROACHING_SHARE, ...t.params, filter.period.from, filter.period.to],
   );

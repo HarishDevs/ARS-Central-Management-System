@@ -30,6 +30,7 @@ import { EXPORT_MAX_ROWS } from "@/server/analytics/core/export";
 import type { AnalyticsView } from "@/lib/db/repositories/analytics-views.repository";
 import type { ApprovalRegisterRow } from "@/lib/db/repositories/analytics-approvals.repository";
 import { DECISION_BANDS } from "@/server/analytics/modules/approvals/rules";
+import { personNameInScope } from "@/lib/db/repositories/analytics-information.repository";
 import { approvalContext, loadApprovers, loadChoices, loadOverview, loadRegister, loadResponse, loadWaiting, type ApprovalContext } from "@/server/analytics/modules/approvals/data";
 import { APPROVAL_REGISTER_SORTS, APPROVAL_TABS, APPROVAL_VIEW_KEYS, APPROVAL_VIEW_LABEL, PERIOD_VIEWS, type ApprovalRegisterSort, type ApprovalTab, type ApprovalView } from "@/server/analytics/modules/approvals/spec";
 import type { InstanceStatus } from "@/server/engine/types";
@@ -58,6 +59,8 @@ export async function ApprovalAnalytics({ base, boards, soon, query, viewer, can
   const context = await approvalContext(viewer, { ...query, scope: query.scope ?? (base === "/admin/insights/analytics" ? "ORGANISATION" : undefined) });
   const { scope, scopes, period, previous, query: aq, carried, choices } = context;
   const filterChoices = await loadChoices(context);
+  // v1.105.0 (D-580): People & Departments opens the register with one raiser; the chip names them (people the viewer may see).
+  const raiserName = context.filter.requesterId ? await personNameInScope(context.scope, viewer, context.filter.requesterId) : null;
   const tab = aq.tab;
   const path = modulePath(base, "approvals");
 
@@ -88,6 +91,7 @@ export async function ApprovalAnalytics({ base, boards, soon, query, viewer, can
     carried.type ? { key: "type", label: `Approval type: ${typeName(carried.type)}`, removeHref: href({ type: undefined, page: undefined }) } : null,
     carried.department ? { key: "department", label: `Raiser's department: ${choices.departments.find((item) => String(item.id) === carried.department)?.name ?? carried.department}`, removeHref: href({ department: undefined, page: undefined }) } : null,
     context.filter.status ? { key: "status", label: `Status now: ${STATUS_FILTER_LABEL[context.filter.status]}`, removeHref: href({ status: undefined, page: undefined }) } : null,
+    context.filter.requesterId ? { key: "raiser", label: `Raised by: ${raiserName ?? "one person"}`, removeHref: href({ raiser: undefined, page: undefined }) } : null,
     context.filter.approverId ? { key: "approver", label: `Approver: ${filterChoices.approvers.find((person) => person.id === context.filter.approverId)?.name ?? "one approver"}`, removeHref: href({ approver: undefined, page: undefined }) } : null,
     context.filter.step ? { key: "step", label: `Step: ${context.filter.step}`, removeHref: href({ step: undefined, page: undefined }) } : null,
     context.filter.sla ? { key: "sla", label: `Response time: ${SLA_FILTER_LABEL[context.filter.sla]}`, removeHref: href({ sla: undefined, page: undefined }) } : null,

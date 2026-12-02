@@ -305,6 +305,8 @@ export const TOUR_STEPS: readonly TourStep[] = [
       "Information and Meetings have four tabs each: acknowledgements and notice delivery, meeting performance, attendance and action items, each with its own register.",
       // v1.104.0 (D-569, D-572, D-574): Executive Intelligence, where the tour starts.
       "Executive Intelligence shows every module side by side, compares departments, lists what needs management attention today (each row opens the record) and twelve-month trends; managers can save their own widget layout.",
+      // v1.105.0 (D-578, D-582): People & Departments and SLA & Compliance.
+      "People & Departments shows each person's and department's work module by module (never one productivity score), grouped by department, head or manager; SLA & Compliance measures approval steps (working hours), tasks, tickets and MOMs against their due times, with a Breach Register.",
     ],
     path: "/users/analytics/executive",
     target: HEADER,

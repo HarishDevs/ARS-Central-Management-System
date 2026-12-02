@@ -7,10 +7,12 @@ import { taskExporter } from "@/server/analytics/modules/tasks/export";
 import { informationExporter } from "@/server/analytics/modules/information/export";
 import { meetingExporter } from "@/server/analytics/modules/meetings/export";
 import { executiveExporter } from "@/server/analytics/modules/executive/export";
+import { peopleExporter } from "@/server/analytics/modules/people/export";
+import { slaExporter } from "@/server/analytics/modules/sla/export";
 
 // v1.101.0 (D-541): the modules that export through the shared route. The
-// Analytics Center boards keep /api/analytics/export (employees, departments,
-// monthly) until they move onto the shared shell (People v1.105, Trends v1.106).
+// Analytics Center's Trends board keeps /api/analytics/export?kind=monthly until
+// v1.106 (employees and departments redirect to People since v1.105, TD-075).
 export const MODULE_EXPORTERS: Partial<Record<ModuleKey, ModuleExporter>> = {
   tickets: ticketExporter,
   // v1.102.0 (D-549)
@@ -21,4 +23,7 @@ export const MODULE_EXPORTERS: Partial<Record<ModuleKey, ModuleExporter>> = {
   meetings: meetingExporter,
   // v1.104.0 (D-569, D-572)
   executive: executiveExporter,
+  // v1.105.0 (D-578, D-582)
+  people: peopleExporter,
+  sla: slaExporter,
 };

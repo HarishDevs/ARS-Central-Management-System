@@ -22,6 +22,9 @@ describe("onboarding tour steps", () => {
     // v1.104.0 (D-569, D-572, D-574): and Executive Intelligence (attention, trends, layout).
     expect(step.points.join(" ")).toMatch(/Executive Intelligence shows every module side by side/);
     expect(step.points.join(" ")).toMatch(/needs management attention/);
+    // v1.105.0 (D-578, D-582): and People & Departments, SLA & Compliance.
+    expect(step.points.join(" ")).toMatch(/never one productivity score/);
+    expect(step.points.join(" ")).toMatch(/SLA & Compliance measures approval steps \(working hours\)/);
     const text = `${step.intro} ${step.points.join(" ")}`;
     for (const words of ["Executive", "Tickets", "People & Departments", "Apply", "Reset", "every level", "own records", "Saved views", "Export"]) expect(text).toContain(words);
     // Hidden with the Analytics page.

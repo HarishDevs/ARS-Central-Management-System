@@ -11,6 +11,8 @@ import { TaskAnalytics } from "@/features/analytics/modules/tasks/TaskAnalytics"
 import { InformationAnalytics } from "@/features/analytics/modules/information/InformationAnalytics";
 import { MeetingAnalytics } from "@/features/analytics/modules/meetings/MeetingAnalytics";
 import { ExecutiveAnalytics } from "@/features/analytics/modules/executive/ExecutiveAnalytics";
+import { PeopleAnalytics } from "@/features/analytics/modules/people/PeopleAnalytics";
+import { SlaAnalytics } from "@/features/analytics/modules/sla/SlaAnalytics";
 import { boardsFor, soonBoards, type BoardKey } from "@/server/analytics/center";
 import { hasModule } from "@/server/modules/modules";
 import { requireArea } from "@/server/authorization/guards";
@@ -87,5 +89,9 @@ export async function AnalyticsScreen({ searchParams, base, module = "approvals"
   if (board === "meetings") return <MeetingAnalytics base={base} boards={boards} soon={soon} query={query} viewer={viewer} canExport={await canExport(user)} views={views} />;
   // v1.104.0 (D-569; TD-071 retired for the Overview): Executive Intelligence.
   if (board === "overview") return <ExecutiveAnalytics base={base} boards={boards} soon={soon} query={query} viewer={viewer} canExport={await canExport(user)} views={views} />;
+  // v1.105.0 (D-578, D-582; TD-071 retired for these three): People & Departments (the
+  // Employee and Department boards, merged) and SLA & Compliance. Board access unchanged.
+  if (board === "employees" || board === "departments") return <PeopleAnalytics base={base} boards={boards} soon={soon} query={query} viewer={viewer} canExport={await canExport(user)} views={views} />;
+  if (board === "sla") return <SlaAnalytics base={base} boards={boards} soon={soon} query={query} viewer={viewer} canExport={await canExport(user)} views={views} />;
   return <CenterScreen base={base} board={board} boards={boards} soon={soon} modules={modules} query={query} scope={scope} scopes={scopes} viewer={viewer} canExport={await canExport(user)} views={views} />;
 }

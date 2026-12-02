@@ -20,7 +20,8 @@ import type { TaskPriorityKey, TaskStatusKey, TaskTimely, TaskView, TaskRegister
 // Admin bin (tasks.deleted_at). Times are UTC in the database; the period's
 // India days arrive as UTC instants [from, to).
 type Row = RowDataPacket & Record<string, unknown>;
-const LIVE_TASKS = "(SELECT * FROM tasks WHERE deleted_at IS NULL)";
+// v1.105.0: exported, so SLA & Compliance reads the same tasks (the Super Admin bin never counts).
+export const LIVE_TASKS = "(SELECT * FROM tasks WHERE deleted_at IS NULL)";
 const OPEN_TASK = "t.status IN ('OPEN', 'IN_PROGRESS', 'BLOCKED')";
 const INDIA_DAY = (column: string) => `DATE(DATE_ADD(${column}, INTERVAL 330 MINUTE))`;
 const num = (value: unknown) => Number(value ?? 0);
@@ -351,29 +352,48 @@ export interface TaskDepartmentCounts {
   open: number;
   overdue: number;
   completionRate: number | null; // taskBoard's rule: cohort completed ÷ (created − cohort cancelled)
+  // v1.105.0 (D-579): the register's timely split of "completed" (view completed + timely on_time / late).
+  onTime: number;
+  late: number;
 }
-export async function taskCountsByDepartment(scope: Scope, viewer: Viewer, from: Date, to: Date, filter: TaskFilter): Promise<Map<number, TaskDepartmentCounts>> {
+// v1.105.0 (D-579, People & Departments): the same counts by the assignee
+// (person) as well as by the assignee's department today, so a person's or a
+// department's figure is exactly the Task Register total with that assignee /
+// department filter. One query per view (the register's viewCondition), the
+// Super Admin bin never counted.
+export type TaskCountGroup = "department" | "assignee";
+export async function taskCountsBy(scope: Scope, viewer: Viewer, from: Date, to: Date, filter: TaskFilter, group: TaskCountGroup): Promise<Map<number, TaskDepartmentCounts>> {
   const s = scoped(scope, viewer, taskFilterCondition(filter));
+  const key = group === "assignee" ? "t.assignee_id" : "COALESCE(ta.department_id, 0)";
   const by = async (view: TaskView, extra = "") => {
     const v = viewCondition(view, from, to);
-    return query(`SELECT COALESCE(ta.department_id, 0) AS dept, COUNT(*) AS n${extra} FROM ${LIVE_TASKS} t ${s.join} WHERE ${s.sql} AND ${v.sql} GROUP BY dept`, [...s.params, ...v.params]);
+    return query(`SELECT ${key} AS k, COUNT(*) AS n${extra} FROM ${LIVE_TASKS} t ${s.join} WHERE ${s.sql} AND ${v.sql} GROUP BY k`, [...s.params, ...v.params]);
   };
-  const [created, completed, open, overdue] = await Promise.all([by("created", ", SUM(t.status = 'COMPLETED') AS done, SUM(t.status = 'CANCELLED') AS cancelled"), by("completed"), by("open"), by("overdue")]);
+  const [created, completed, open, overdue] = await Promise.all([
+    by("created", ", SUM(t.status = 'COMPLETED') AS done, SUM(t.status = 'CANCELLED') AS cancelled"),
+    // The register's timely conditions (registerWhere): completed with a due date, by it or after it.
+    by("completed", ", SUM(t.due_at IS NOT NULL AND t.completed_at <= t.due_at) AS on_time, SUM(t.due_at IS NOT NULL AND t.completed_at > t.due_at) AS late"),
+    by("open"),
+    by("overdue"),
+  ]);
   const out = new Map<number, TaskDepartmentCounts>();
-  const get = (dept: number) => {
-    let row = out.get(dept);
+  const get = (id: number) => {
+    let row = out.get(id);
     if (!row) {
-      row = { created: 0, cohortDone: 0, cohortCancelled: 0, completed: 0, open: 0, overdue: 0, completionRate: null };
-      out.set(dept, row);
+      row = { created: 0, cohortDone: 0, cohortCancelled: 0, completed: 0, open: 0, overdue: 0, completionRate: null, onTime: 0, late: 0 };
+      out.set(id, row);
     }
     return row;
   };
-  for (const row of created) Object.assign(get(num(row.dept)), { created: num(row.n), cohortDone: num(row.done), cohortCancelled: num(row.cancelled) });
-  for (const row of completed) get(num(row.dept)).completed = num(row.n);
-  for (const row of open) get(num(row.dept)).open = num(row.n);
-  for (const row of overdue) get(num(row.dept)).overdue = num(row.n);
+  for (const row of created) Object.assign(get(num(row.k)), { created: num(row.n), cohortDone: num(row.done), cohortCancelled: num(row.cancelled) });
+  for (const row of completed) Object.assign(get(num(row.k)), { completed: num(row.n), onTime: num(row.on_time), late: num(row.late) });
+  for (const row of open) get(num(row.k)).open = num(row.n);
+  for (const row of overdue) get(num(row.k)).overdue = num(row.n);
   for (const row of out.values()) row.completionRate = rate(row.cohortDone, row.created - row.cohortCancelled);
   return out;
+}
+export async function taskCountsByDepartment(scope: Scope, viewer: Viewer, from: Date, to: Date, filter: TaskFilter): Promise<Map<number, TaskDepartmentCounts>> {
+  return taskCountsBy(scope, viewer, from, to, filter, "department");
 }
 
 // ---- Backlog at each month end (v1.104.0, D-573: Executive Trends) ----------------------------

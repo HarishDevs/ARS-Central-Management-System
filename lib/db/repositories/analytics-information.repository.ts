@@ -484,6 +484,17 @@ export async function infoBreakdown(scope: Scope, viewer: Viewer, from: Date, to
   return { byType: map(byType), bySender: map(bySender) };
 }
 
+// v1.105.0 (D-579, People & Departments): records published in the period, by
+// the sender (every sender, not the top 15): the Information Register's own
+// "published" view in the sender's scope, so a person's figure is exactly the
+// register total with the sender filter.
+export async function infoPublishedBySender(scope: Scope, viewer: Viewer, from: Date, to: Date, filter: InfoFilter): Promise<Map<number, number>> {
+  const s = senderScoped(scope, viewer, filter);
+  const v = itemViewCondition("published", from, to);
+  const rows = await query(`SELECT i.created_by AS id, COUNT(*) AS n FROM info_items i JOIN users ic ON ic.id = i.created_by WHERE ${s.sql} AND ${v.sql} GROUP BY i.created_by`, [...s.params, ...v.params]);
+  return new Map(rows.map((row) => [num(row.id), num(row.n)]));
+}
+
 // ---- Acknowledgement Performance (people in the scope, basis "received") -----------------
 export interface AckTimes {
   medianHours: number | null;

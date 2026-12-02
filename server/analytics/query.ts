@@ -40,6 +40,8 @@ export function readFilter(
   const departmentId = context.scope.kind === "ORGANISATION" && context.departmentIds.some((id) => String(id) === query.department) ? Number(query.department) : null;
   const status = STATUSES.includes(query.status as RequestStatusFilter) ? (query.status as RequestStatusFilter) : null;
   const approverId = /^\d{1,10}$/.test(query.approver ?? "") ? Number(query.approver) : null;
+  // v1.105.0 (D-580): requests raised by one person (People & Departments' drill-down).
+  const requesterId = /^\d{1,10}$/.test(query.raiser ?? "") && Number(query.raiser) > 0 ? Number(query.raiser) : null;
   const step = query.step && query.step.length <= 200 ? query.step : null;
   const sla = SLAS.includes(query.sla as PendingSla) ? (query.sla as PendingSla) : null;
   const aging = AGING_BUCKETS.some((bucket) => bucket.key === query.aging) ? (query.aging as AgingKey) : null;
@@ -53,11 +55,12 @@ export function readFilter(
   add("department", departmentId);
   add("status", status);
   add("approver", approverId);
+  add("raiser", requesterId);
   add("step", step);
   add("sla", sla);
   add("aging", aging);
   if (compare === "LAST_YEAR") carried.compare = compare;
-  return { filter: { period: context.period, workflowId, departmentId, status, approverId, step, sla, aging }, compare, carried };
+  return { filter: { period: context.period, workflowId, departmentId, status, approverId, step, sla, aging, requesterId }, compare, carried };
 }
 
 // An address with the carried filters and some changes (null removes one).

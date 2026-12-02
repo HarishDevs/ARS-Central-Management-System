@@ -6,6 +6,8 @@ import { TASK_QUERY_SPEC } from "@/server/analytics/modules/tasks/spec";
 import { INFO_QUERY_SPEC } from "@/server/analytics/modules/information/spec";
 import { MEETING_QUERY_SPEC } from "@/server/analytics/modules/meetings/spec";
 import { EXECUTIVE_QUERY_SPEC } from "@/server/analytics/modules/executive/spec";
+import { PEOPLE_QUERY_SPEC } from "@/server/analytics/modules/people/spec";
+import { SLA_QUERY_SPEC } from "@/server/analytics/modules/sla/spec";
 
 // v1.101.0 (D-533): the address spec of each module on the shared filter
 // engine. Modules still rendered by the Analytics Center boards (their own
@@ -23,8 +25,9 @@ export const MODULE_QUERY_SPECS: Record<ModuleKey, QuerySpec> = {
   information: INFO_QUERY_SPEC,
   meetings: MEETING_QUERY_SPEC,
   tickets: TICKET_QUERY_SPEC,
-  people: CENTER_SPEC({ q: { kind: "text", param: "q", max: 60 }, sort: { kind: "enum", param: "sort", values: ["name", "pending", "overdue", "tasks_open", "tasks_overdue", "acks_pending"] } }),
-  sla: CENTER_SPEC(),
+  // v1.105.0 (D-578, D-582): on the shared filter engine (TD-076 closed for these two).
+  people: PEOPLE_QUERY_SPEC,
+  sla: SLA_QUERY_SPEC,
   trends: CENTER_SPEC(),
   quality: CENTER_SPEC(),
 };

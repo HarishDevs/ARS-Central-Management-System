@@ -5,6 +5,8 @@ import { INFO_METRICS_V1103 } from "@/server/analytics/dictionary/information";
 import { MEETING_METRICS_V1103 } from "@/server/analytics/dictionary/meetings";
 import { TICKET_METRICS_V1103 } from "@/server/analytics/dictionary/tickets";
 import { EXECUTIVE_METRICS_V1104 } from "@/server/analytics/dictionary/executive";
+import { PEOPLE_METRICS_V1105 } from "@/server/analytics/dictionary/people";
+import { SLA_METRICS_V1105 } from "@/server/analytics/dictionary/sla";
 // Metric dictionary (Addendum A, D-122). One entry per number shown on a
 // dashboard, report or alert: what it means, how it is worked out, what is
 // in and out, and who can see it. Rendered as the in-app glossary and as
@@ -76,6 +78,6 @@ export const METRICS: readonly Metric[] = [
 
 // v1.12.0: the Analytics Center's metrics join the same dictionary.
 // v1.102.0 (D-546): the new Approval and Task Analytics metrics follow.
-export const ALL_METRICS: readonly Metric[] = [...METRICS.map((metric) => ({ board: "Approval analytics", reliability: "Reliable" as const, ...metric })), ...CENTER_METRICS, ...APPROVAL_METRICS_V1102, ...TASK_METRICS_V1102, ...INFO_METRICS_V1103, ...MEETING_METRICS_V1103, ...TICKET_METRICS_V1103, ...EXECUTIVE_METRICS_V1104];
+export const ALL_METRICS: readonly Metric[] = [...METRICS.map((metric) => ({ board: "Approval analytics", reliability: "Reliable" as const, ...metric })), ...CENTER_METRICS, ...APPROVAL_METRICS_V1102, ...TASK_METRICS_V1102, ...INFO_METRICS_V1103, ...MEETING_METRICS_V1103, ...TICKET_METRICS_V1103, ...EXECUTIVE_METRICS_V1104, ...PEOPLE_METRICS_V1105, ...SLA_METRICS_V1105];
 
 export const METRIC = Object.fromEntries(ALL_METRICS.map((metric) => [metric.key, metric])) as Record<string, Metric>;

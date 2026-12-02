@@ -333,9 +333,17 @@ export interface ApprovalDepartmentCounts {
   completionRate: number | null; // loadCohort's rule: decided ÷ (raised − withdrawn)
 }
 export async function approvalCountsByDepartment(scope: Scope, viewer: Viewer, filter: AnalyticsFilter, db: Queryable = getDbPool()): Promise<Map<number, ApprovalDepartmentCounts>> {
+  return approvalCountsBy(scope, viewer, filter, "department", db);
+}
+// v1.105.0 (D-579, People & Departments): the same counts by the raiser (person),
+// so a person's "requests raised / open / overdue" is exactly the Request
+// Register total with the raiser filter (`raiser`, analytics.repository where()).
+export type ApprovalCountGroup = "department" | "raiser";
+export async function approvalCountsBy(scope: Scope, viewer: Viewer, filter: AnalyticsFilter, group: ApprovalCountGroup, db: Queryable = getDbPool()): Promise<Map<number, ApprovalDepartmentCounts>> {
+  const key = group === "raiser" ? "r.requester_id" : "COALESCE(rq.department_id, 0)";
   const by = async (view: ApprovalView, extra = "") => {
     const c = viewCondition(view, scope, viewer, filter);
-    return rowsOf(`SELECT COALESCE(rq.department_id, 0) AS dept, COUNT(*) AS n${extra} ${JOINS} WHERE r.deleted_at IS NULL AND ${c.sql} GROUP BY dept`, c.params, db);
+    return rowsOf(`SELECT ${key} AS dept, COUNT(*) AS n${extra} ${JOINS} WHERE r.deleted_at IS NULL AND ${c.sql} GROUP BY dept`, c.params, db);
   };
   const [raised, decided, open, overdue] = await Promise.all([
     by("raised", ", SUM(r.status = 'CANCELLED') AS withdrawn, SUM(r.status IN ('APPROVED', 'REJECTED')) AS cohort_decided"),

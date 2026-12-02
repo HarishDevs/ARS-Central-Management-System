@@ -32,7 +32,7 @@ export const metadata: Metadata = {
 // v1.82.0 (D-409): moves app to app with pairing codes, S3, links and database to database.
 // v1.89.0 (D-421): the sidebar's two small cookies (ars_sidebar, the person's fold choice; ars_vw, the window's width class) are named.
 // v1.97.0 (D-491..D-500): who delegated a task, how and when (shown on the task and in its activity and the audit log).
-const PRIVACY_EFFECTIVE = "2 December 2026"; // v1.103.0: per-person acknowledgement and action-owner figures in Analytics; v1.104.0 (same day): Executive Trends layout, Management Attention owners
+const PRIVACY_EFFECTIVE = "2 December 2026"; // v1.103.0: per-person acknowledgement and action-owner figures in Analytics; v1.104.0 (same day): Executive Trends layout, Management Attention owners; v1.105.0 (same day): People & Departments, SLA & Compliance breach register
 
 export default function PrivacyPage() {
   return (
@@ -200,6 +200,18 @@ export default function PrivacyPage() {
             overdue report already sends them. A manager sees the records of the people below them in the reporting line, a head of department those of their department&apos;s
             people, and IT everyone&apos;s; Management-only meetings stay hidden from people not on them. Nothing new is collected: it is worked out when the page opens. A
             manager&apos;s chosen Executive Trends widgets (which, their order and width) are kept with their account, like their Home layout, and shown only to them;
+          </li>
+          <li>
+            in <strong>People &amp; Departments</strong> (v1.105.0, replacing the Employee and Department boards), within the same scopes (a manager: the people below them in
+            the reporting line; a head of department: their department&apos;s people; IT: everyone): each person&apos;s name, User ID, department, designation and
+            reporting manager today, with their own counts per module (requests raised, approval steps decided and waiting, tasks, information sent and acknowledged,
+            meeting actions and tickets assigned), and the same added up by department, head of department or reporting manager. A person made inactive still appears
+            while they have records in the period, marked inactive, so the totals add up. These are workload and delivery counts, never a productivity score;
+          </li>
+          <li>
+            in <strong>SLA &amp; Compliance</strong> (v1.105.0), within the same scopes and modules: each approval step, task, ticket and meeting MOM against its due time,
+            with the name and department of the person responsible (approver, assignee, ticket assignee, meeting Coordinator), when it was due, when it was done and how
+            late. Nothing new is collected: all of this is worked out from records the app already keeps, when the page opens;
           </li>
           <li>where the law requires it.</li>
         </ul>

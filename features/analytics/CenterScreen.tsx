@@ -11,22 +11,17 @@ import { FitPages } from "@/features/analytics/FitPages";
 import { PageHeader } from "@/features/shell/PageHeader";
 import { Hint } from "@/features/ui/Hint";
 import { AnalyticsPicker } from "@/features/analytics/AnalyticsPicker";
-import { BarList, KpiCard, LineChart, hoursText } from "@/features/analytics/Charts";
+import { LineChart } from "@/features/analytics/Charts";
 import { BOARDS, type BoardAccess, forecastNext, monthLabel, type BoardKey } from "@/server/analytics/center";
 import { comparisonPeriod, indiaToday, PERIOD_LABEL, resolvePeriod, type CompareMode, type PeriodKey } from "@/server/analytics/periods";
 import type { Scope, Viewer } from "@/server/analytics/scope";
 import { formatIndiaTime } from "@/server/notifications/security-messages";
 import {
   approvalSummary,
-  departmentRows,
-  EMPLOYEE_SORTS,
-  employeeRows,
   infoSummary,
   monthlyActivity,
   qualityChecks,
-  slaBoard,
   taskSummary,
-  type EmployeeSort,
 } from "@/lib/db/repositories/analytics-center.repository";
 import { ListPage } from "@/features/ui/ListPage";
 import { analyticsHref } from "@/server/analytics/core/legacy";
@@ -66,25 +61,6 @@ export function BoardPicker({ base, board, boards, soon = [], query, scopes, sco
 
 
 const pct = (value: number | null) => (value === null ? "—" : `${value}%`);
-
-// D-259 (owner's Analytics reference): a number with a small bar showing its
-// share (e.g. tasks completed of tasks assigned). "—" when there is nothing to
-// compare against; the bar never stands in for the number.
-function Ratio({ value, of, text }: { value: number; of: number; text?: string }) {
-  if (of <= 0) return <span>{text ?? value}</span>;
-  const share = Math.max(0, Math.min(100, Math.round((value / of) * 100)));
-  return (
-    <span className="inline-flex min-w-[6.5rem] items-center justify-end gap-2">
-      <span className="tabular-nums">{text ?? value}</span>
-      <span className="h-1.5 w-12 overflow-hidden rounded-full bg-line" aria-hidden="true">
-        <span className="block h-full rounded-full bg-success-solid" style={{ width: `${share}%` }} />
-      </span>
-    </span>
-  );
-}
-function Rate({ value }: { value: number | null }) {
-  return value === null ? <span>—</span> : <Ratio value={value} of={100} text={`${value}%`} />;
-}
 const day = (iso: string) => formatDate(iso);
 
 function Section({ title, children, note }: { title: string; children: React.ReactNode; note?: string }) {
@@ -100,17 +76,6 @@ function Section({ title, children, note }: { title: string; children: React.Rea
   );
 }
 
-function Grid({ children }: { children: React.ReactNode }) {
-  return <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">{children}</div>;
-}
-
-function Unavailable({ title, why }: { title: string; why: string }) {
-  return (
-    <p className="rounded-md border border-line bg-surface-muted px-3 py-2 text-label" role="note">
-      <strong>{title}: not available.</strong> <span className="text-ink-muted">{why}</span>
-    </p>
-  );
-}
 
 
 // v1.58.0 (D-351, owner): every column sorts both ways (ClientSortTable).
@@ -118,7 +83,7 @@ function Table({ caption, head, rows, testid }: { caption: string; head: string[
   return <ClientSortTable caption={caption} head={head} rows={rows} testid={testid} minWidth="min-w-[640px]" />;
 }
 
-export async function CenterScreen({ base, board, boards, soon = [], query, scope, scopes, viewer, canExport, views = [] }: { base: Base; board: Exclude<BoardKey, "approvals" | "tasks" | "overview">; boards: readonly BoardKey[]; soon?: readonly BoardKey[]; modules: BoardAccess["modules"]; query: Query; scope: Scope; scopes: Scope[]; viewer: Viewer; canExport: boolean; views?: AnalyticsView[] }) {
+export async function CenterScreen({ base, board, boards, soon = [], query, scope, scopes, viewer, canExport, views = [] }: { base: Base; board: Exclude<BoardKey, "approvals" | "tasks" | "overview" | "employees" | "departments" | "sla">; boards: readonly BoardKey[]; soon?: readonly BoardKey[]; modules: BoardAccess["modules"]; query: Query; scope: Scope; scopes: Scope[]; viewer: Viewer; canExport: boolean; views?: AnalyticsView[] }) {
   // v1.99.0 (D-506, D-516) → v1.101.0 (D-533): Tickets is the first module on the shared Analytics shell.
   if (board === "tickets") return <TicketBoard base={base} boards={boards} soon={soon} query={query} viewer={viewer} canExport={canExport} views={views} />;
   const now = new Date();
@@ -139,7 +104,7 @@ export async function CenterScreen({ base, board, boards, soon = [], query, scop
               How these are worked out
             </Link>
             {/* v1.101.0 (D-536, audit bug 11): every board keeps saved views. */}
-            <SavedViewMenu target={viewTarget(moduleOfBoard(board) ?? "executive")} views={views} hrefOf={(saved) => withParams(modulePath(base, moduleOfBoard(board) ?? "executive"), saved)} query={cleanViewQuery({ ...carry, tab: board === "employees" || board === "departments" ? board : undefined, mscope: query.mscope, q: board === "employees" ? query.q : undefined, sort: board === "employees" ? query.sort : undefined }, MODULE_QUERY_SPECS[moduleOfBoard(board) ?? "executive"])} />
+            <SavedViewMenu target={viewTarget(moduleOfBoard(board) ?? "executive")} views={views} hrefOf={(saved) => withParams(modulePath(base, moduleOfBoard(board) ?? "executive"), saved)} query={cleanViewQuery({ ...carry, mscope: query.mscope }, MODULE_QUERY_SPECS[moduleOfBoard(board) ?? "executive"])} />
           </PageHeader>
       }
     >
@@ -151,8 +116,8 @@ export async function CenterScreen({ base, board, boards, soon = [], query, scop
         id="center-filters"
         path={modulePath(base, moduleOfBoard(board) ?? "executive")}
         label="Filter analytics"
-        keep={{ tab: board === "employees" || board === "departments" ? board : undefined, scope: scope.kind, mscope: query.mscope === "all" ? "all" : undefined }}
-        filterCount={[period.key !== "30d", compare !== "PREVIOUS", board === "employees" && query.q, board === "employees" && query.sort && query.sort !== "name"].filter(Boolean).length}
+        keep={{ scope: scope.kind, mscope: query.mscope === "all" ? "all" : undefined }}
+        filterCount={[period.key !== "30d", compare !== "PREVIOUS"].filter(Boolean).length}
         clearHref={boardHref(base, { board, scope: scope.kind }, {})}
         filters={
           <>
@@ -179,29 +144,6 @@ export async function CenterScreen({ base, board, boards, soon = [], query, scop
             <option value="LAST_YEAR">Same period last year</option>
           </select>
         </div>
-      {board === "employees" && (
-          <>
-            <div>
-              <label htmlFor="q" className="field-label">
-                Person
-              </label>
-              <input id="q" name="q" type="search" defaultValue={query.q ?? ""} maxLength={60} placeholder="Name or User ID" className="field-input field-compact" />
-            </div>
-            <div>
-              <label htmlFor="sort" className="field-label">
-                Sort by
-              </label>
-              <select id="sort" name="sort" defaultValue={query.sort ?? "name"} className="field-input field-compact">
-                <option value="name">Name</option>
-                <option value="pending">Approvals waiting</option>
-                <option value="overdue">Approvals overdue</option>
-                <option value="tasks_open">Open tasks</option>
-                <option value="tasks_overdue">Overdue tasks</option>
-                <option value="acks_pending">Acknowledgements pending</option>
-              </select>
-            </div>
-          </>
-        )}
           </>
         }
       />
@@ -210,9 +152,6 @@ export async function CenterScreen({ base, board, boards, soon = [], query, scop
       {/* D-258: the board in pages that each fit the window. */}
       <FitPages label="Analytics">
       {/* v1.103.0 (TD-071 retired for these two): Information and Meetings are on the shared shell (features/analytics/modules/{information,meetings}). */}
-      {board === "employees" && <Employees base={base} carry={carry} query={query} scope={scope} viewer={viewer} period={period} exportHref={canExport ? exportHref("employees") : null} />}
-      {board === "departments" && <Departments scope={scope} period={period} exportHref={canExport ? exportHref("departments") : null} />}
-      {board === "sla" && <Sla base={base} carry={carry} scope={scope} viewer={viewer} period={period} />}
       {board === "trends" && <Trends scope={scope} viewer={viewer} period={period} previous={previous} compareLabel={compareLabel} today={today} exportHref={canExport ? exportHref("monthly") : null} />}
       {board === "quality" && <Quality base={base} carry={carry} scope={scope} viewer={viewer} today={today} />}
       </FitPages>
@@ -230,142 +169,8 @@ type Common = { scope: Scope; viewer: Viewer; period: ReturnType<typeof resolveP
 // v1.104.0 (D-569; TD-071 retired for the Overview): the Executive overview moved to
 // Executive Intelligence (features/analytics/modules/executive/ExecutiveAnalytics.tsx).
 
-async function Employees({ base, carry, query, scope, viewer, period, exportHref }: { base: Base; carry: Query; query: Query; scope: Scope; viewer: Viewer; period: ReturnType<typeof resolvePeriod>; exportHref: string | null }) {
-  const page = Math.max(1, Number.parseInt(query.page ?? "1", 10) || 1);
-  const sort = ((EMPLOYEE_SORTS as readonly string[]).includes(query.sort ?? "") ? query.sort : "name") as EmployeeSort;
-  const size = 25;
-  const search = (query.q ?? "").trim().slice(0, 60);
-  const { rows, total } = await employeeRows(scope, viewer, period, { search, sort, page, size });
-  const pages = Math.max(1, Math.ceil(total / size));
-  return (
-    <Section title={`People (${total})`} note="Approvals, tasks and information are kept in separate columns and never combined into one score. These are workload and throughput indicators, not productivity ratings.">
-      {exportHref && (
-        <p className="mb-2">
-          <a href={exportHref} className="link text-label">
-            Download as CSV
-          </a>
-        </p>
-      )}
-      <Table
-        caption="Workload per person"
-        testid="employee-table"
-        head={["Person", "Requests raised", "Decisions", "Avg decision", "Approvals waiting", "Approvals overdue", "Tasks assigned", "Tasks completed", "Tasks open", "Tasks overdue", "On time", "Median task time", "Info published", "Acks pending"]}
-        rows={rows.map((row) => [
-          <span key={row.id}>
-            {row.name}
-            {row.department && <span className="block text-caption text-ink-muted">{row.department}</span>}
-          </span>,
-          row.submitted,
-          row.decisions,
-          hoursText(row.avgDecisionHours),
-          row.pendingApprovals,
-          row.overdueApprovals,
-          row.tasksAssigned,
-          <Ratio key="done" value={row.tasksCompleted} of={row.tasksAssigned} />,
-          row.tasksOpen,
-          row.tasksOverdue,
-          <Rate key="on-time" value={row.onTimeRate} />,
-          hoursText(row.medianTaskHours),
-          row.infoPublished,
-          row.acksPending,
-        ])}
-      />
-      {pages > 1 && (
-        <nav aria-label="Pages" className="mt-3 flex items-center gap-3 text-label">
-          {page > 1 && (
-            <Link href={boardHref(base, { ...carry, q: query.q, sort }, { page: String(page - 1) })} className="link">
-              ← Previous
-            </Link>
-          )}
-          <span>
-            Page {page} of {pages}
-          </span>
-          {page < pages && (
-            <Link href={boardHref(base, { ...carry, q: query.q, sort }, { page: String(page + 1) })} className="link">
-              Next →
-            </Link>
-          )}
-        </nav>
-      )}
-    </Section>
-  );
-}
-
-async function Departments({ scope, period, exportHref }: { scope: Scope; period: ReturnType<typeof resolvePeriod>; exportHref: string | null }) {
-  const rows = await departmentRows(scope, period);
-  if (!rows) return <p className="card px-4 py-6 text-label text-ink-muted">Department analytics are for heads of department (their departments) and the IT team. Choose &ldquo;My department&rdquo; or &ldquo;Whole organisation&rdquo; if you have it.</p>;
-  return (
-    <Section title={`Departments (${rows.length})`} note="Requests by raiser's department; tasks by assignee's department; information by sender's department; acknowledgements by recipient's department. Each uses the person's department now.">
-      {exportHref && (
-        <p className="mb-2">
-          <a href={exportHref} className="link text-label">
-            Download as CSV
-          </a>
-        </p>
-      )}
-      <div className="mb-4 grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <BarList title="Requests raised, by department" rows={rows.map((row) => ({ label: row.name, value: row.requestsRaised, note: `${row.requestsOpen} open` }))} empty="No requests in this period." />
-        <BarList title="Tasks completed, by department" rows={rows.map((row) => ({ label: row.name, value: row.tasksCompleted, note: `${row.tasksOpen} open` }))} empty="No tasks in this period." />
-      </div>
-      <Table
-        caption="Workload per department"
-        testid="department-table"
-        head={["Department", "People", "Requests raised", "Requests open", "Requests overdue", "Avg turnaround", "Tasks created", "Tasks completed", "Tasks open", "Tasks overdue", "Tasks on time", "Info published", "Ack rate", "Acks pending"]}
-        rows={rows.map((row) => [
-          row.name,
-          row.people,
-          row.requestsRaised,
-          row.requestsOpen,
-          row.requestsOverdue,
-          hoursText(row.avgCycleHours),
-          row.tasksCreated,
-          <Ratio key="done" value={row.tasksCompleted} of={row.tasksCreated} />,
-          row.tasksOpen,
-          row.tasksOverdue,
-          <Rate key="on-time" value={row.taskOnTimeRate} />,
-          row.infoPublished,
-          <Rate key="ack" value={row.ackRate} />,
-          row.acksPending,
-        ])}
-      />
-    </Section>
-  );
-}
-
-async function Sla({ base, carry, scope, viewer, period }: { base: Base; carry: Query; scope: Scope; viewer: Viewer; period: ReturnType<typeof resolvePeriod> }) {
-  const data = await slaBoard(scope, viewer, period);
-  return (
-    <>
-      <Section title="Approval response times" note="Steps with a response time only; due times are in working hours and move on while a request is on hold.">
-        <Grid>
-          <KpiCard metric="on_time_rate" value={data.approvals.onTimeRate} note={`${data.approvals.onTime} of ${data.approvals.timed} decisions in time; ${data.approvals.untimed} had no response time`} />
-          <KpiCard metric="sla_breaches" value={data.approvals.breached} lowerIsBetter />
-          <KpiCard metric="overdue_tasks" value={data.approvals.overdueNow} lowerIsBetter note={data.approvals.avgOverdueHours === null ? undefined : `Past due by ${hoursText(data.approvals.avgOverdueHours)} on average`} />
-        </Grid>
-        <p className="mt-2 text-label">
-          <Link href={boardHref(base, carry, { board: "approvals" })} className="link">
-            Response-time status, backlog and steps in detail (Approval analytics)
-          </Link>
-        </p>
-      </Section>
-      <div className="mb-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <BarList title="Decided in time, by raiser's department" unit="percent" rows={data.approvalsByDepartment.map((row) => ({ label: row.label, value: row.onTimeRate, note: `${row.timed} decisions with a response time` }))} empty="No decisions with a response time in this period." />
-        <BarList title="Response times passed, by step" rows={data.approvalsByStep.map((row) => ({ label: row.label, value: row.breaches, note: `of ${row.timed} decisions with a response time` }))} empty="No response times passed in this period." />
-      </div>
-      <Section title="Task due dates">
-        <Grid>
-          <KpiCard metric="t_on_time" value={data.tasks.onTimeRate} note={`${data.tasks.onTime} of ${data.tasks.timed} with a due date; ${data.tasks.untimed} had none`} />
-        </Grid>
-        <div className="mt-4">
-          <BarList title="Completed by the due date, by priority" unit="percent" rows={data.tasksByPriority.map((row) => ({ label: row.label.toLowerCase(), value: row.onTimeRate, note: `${row.timed} with a due date` }))} empty="No tasks with a due date completed in this period." />
-        </div>
-      </Section>
-      <Section title="Information">
-        <Unavailable title="Acknowledgement deadline compliance" why="Information has no acknowledgement deadline field." />
-      </Section>
-    </>
-  );
-}
+// v1.105.0 (D-578, D-582; TD-071): the Employee, Department and SLA boards moved to People & Departments
+// (features/analytics/modules/people) and SLA & Compliance (features/analytics/modules/sla).
 
 async function Trends({ scope, viewer, period, previous, compareLabel, today, exportHref }: Common & { today: string; exportHref: string | null }) {
   const [monthly, approvals, approvalsBefore, tasks, tasksBefore, info, infoBefore] = await Promise.all([
