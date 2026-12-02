@@ -1,6 +1,7 @@
 import "server-only";
 import type { RowDataPacket } from "mysql2/promise";
 import { getDbPool, type Queryable } from "@/lib/db/client";
+import { likeOf } from "@/server/records/filters";
 
 // D-193 (owner): AI Analytics for the IT team. Read-only figures about how
 // Pico Bot is used, from ai_messages and ai_conversations, for one period
@@ -63,25 +64,26 @@ export async function aiTotals(range: Range, db: Queryable = getDbPool()): Promi
   };
 }
 
+// v1.107.0 (D-616): the one rule for "may use AI now" (adoption and department adoption read it).
+export const AI_ENABLED_USER = `u.active = TRUE AND u.is_break_glass = FALSE AND u.is_demo = FALSE
+       AND (FIND_IN_SET('AI', u.module_access) > 0 OR EXISTS (SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = u.id AND r.code = 'SUPER_ADMIN'))`;
+
 // People who may use AI now (the AI module ticked, or the Super Admin), active.
 export async function aiEnabledPeople(db: Queryable = getDbPool()): Promise<number> {
-  const [[row]] = await db.query<RowDataPacket[]>(
-    `SELECT COUNT(*) AS total FROM users u
-     WHERE u.active = TRUE AND u.is_break_glass = FALSE AND u.is_demo = FALSE
-       AND (FIND_IN_SET('AI', u.module_access) > 0 OR EXISTS (SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = u.id AND r.code = 'SUPER_ADMIN'))`,
-  );
+  const [[row]] = await db.query<RowDataPacket[]>(`SELECT COUNT(*) AS total FROM users u WHERE ${AI_ENABLED_USER}`);
   return Number(row?.total ?? 0);
 }
 
-// Per India day: questions, answers, failures.
-export async function aiDaily(range: Range, db: Queryable = getDbPool()): Promise<{ day: string; questions: number; answers: number; failures: number }[]> {
+// Per India day: questions, answers, failures; v1.107.0 (D-617): and the tokens of that day (cost trend).
+export async function aiDaily(range: Range, db: Queryable = getDbPool()): Promise<{ day: string; questions: number; answers: number; failures: number; inputTokens: number; outputTokens: number }[]> {
   const [rows] = await db.query<RowDataPacket[]>(
     `SELECT DATE_FORMAT(${INDIA_DATE}, '%Y-%m-%d') AS day, SUM(m.role = 'user') AS questions,
-            SUM(m.role = 'assistant' AND m.error IS NULL) AS answers, SUM(m.role = 'assistant' AND m.error IS NOT NULL) AS failures
+            SUM(m.role = 'assistant' AND m.error IS NULL) AS answers, SUM(m.role = 'assistant' AND m.error IS NOT NULL) AS failures,
+            COALESCE(SUM(m.input_tokens), 0) AS input_tokens, COALESCE(SUM(m.output_tokens), 0) AS output_tokens
      FROM ai_messages m WHERE m.created_at >= ? AND m.created_at < ? GROUP BY day ORDER BY day`,
     [range.from, range.to],
   );
-  return rows.map((row) => ({ day: String(row.day), questions: Number(row.questions), answers: Number(row.answers), failures: Number(row.failures) }));
+  return rows.map((row) => ({ day: String(row.day), questions: Number(row.questions), answers: Number(row.answers), failures: Number(row.failures), inputTokens: Number(row.input_tokens), outputTokens: Number(row.output_tokens) }));
 }
 
 // Questions by the chat they were asked in.
@@ -129,16 +131,40 @@ export interface PersonRow {
   lastAt: Date | null;
 }
 
-export async function aiByPerson(range: Range, limit = 25, db: Queryable = getDbPool()): Promise<PersonRow[]> {
+// v1.107.0 (D-615): one query for the top users and their server-paged register
+// (search by name or department, sort on a whitelisted column, page); aiByPerson
+// (the first 25 by questions) is the same query's first page.
+const PEOPLE_SORT: Record<string, string> = { name: "u.name", department: "d.name", questions: "questions", conversations: "conversations", failures: "failures", tokens: "tokens", last: "last_at" };
+export interface AiPeopleList {
+  q?: string;
+  sort?: string | null;
+  dir?: "asc" | "desc";
+  offset?: number;
+  limit: number;
+}
+export async function aiPeople(range: Range, list: AiPeopleList, db: Queryable = getDbPool()): Promise<{ rows: PersonRow[]; total: number }> {
+  const like = list.q ? likeOf(list.q) : null;
+  const search = like ? { sql: " AND (u.name LIKE ? OR d.name LIKE ?)", params: [like, like] } : { sql: "", params: [] as unknown[] };
+  const from = `FROM ai_messages m JOIN ai_conversations c ON c.id = m.conversation_id JOIN users u ON u.id = c.owner_user_id LEFT JOIN departments d ON d.id = u.department_id
+     WHERE m.created_at >= ? AND m.created_at < ?${search.sql}`;
+  const column = list.sort ? PEOPLE_SORT[list.sort] : undefined;
+  const order = column ? `${column} ${list.dir === "desc" ? "DESC" : "ASC"}, u.id` : "questions DESC, last_at DESC, u.id";
+  const [[count]] = await db.query<RowDataPacket[]>(`SELECT COUNT(DISTINCT u.id) AS total ${from}`, [range.from, range.to, ...search.params]);
   const [rows] = await db.query<RowDataPacket[]>(
     `SELECT u.id, u.name, d.name AS department, SUM(m.role = 'user') AS questions, COUNT(DISTINCT c.id) AS conversations,
             SUM(m.role = 'assistant' AND m.error IS NOT NULL) AS failures,
             COALESCE(SUM(m.input_tokens), 0) + COALESCE(SUM(m.output_tokens), 0) AS tokens, MAX(m.created_at) AS last_at
-     FROM ai_messages m JOIN ai_conversations c ON c.id = m.conversation_id JOIN users u ON u.id = c.owner_user_id LEFT JOIN departments d ON d.id = u.department_id
-     WHERE m.created_at >= ? AND m.created_at < ? GROUP BY u.id, u.name, d.name ORDER BY questions DESC, last_at DESC LIMIT ?`,
-    [range.from, range.to, limit],
+     ${from} GROUP BY u.id, u.name, d.name ORDER BY ${order} LIMIT ? OFFSET ?`,
+    [range.from, range.to, ...search.params, list.limit, list.offset ?? 0],
   );
-  return rows.map((row) => ({ userId: Number(row.id), name: String(row.name), department: row.department ?? null, questions: Number(row.questions), conversations: Number(row.conversations), failures: Number(row.failures), tokens: Number(row.tokens), lastAt: row.last_at ?? null }));
+  return {
+    total: Number(count?.total ?? 0),
+    rows: rows.map((row) => ({ userId: Number(row.id), name: String(row.name), department: row.department ?? null, questions: Number(row.questions), conversations: Number(row.conversations), failures: Number(row.failures), tokens: Number(row.tokens), lastAt: row.last_at ?? null })),
+  };
+}
+
+export async function aiByPerson(range: Range, limit = 25, db: Queryable = getDbPool()): Promise<PersonRow[]> {
+  return (await aiPeople(range, { limit }, db)).rows;
 }
 
 export async function aiByDepartment(range: Range, db: Queryable = getDbPool()): Promise<{ department: string; questions: number; people: number }[]> {
@@ -193,4 +219,25 @@ export async function aiLimitDays(range: Range, dailyLimit: number, db: Queryabl
     [range.from, range.to, dailyLimit],
   );
   return { personDays: Number(row?.person_days ?? 0), people: Number(row?.people ?? 0) };
+}
+
+// v1.107.0 (D-616): department adoption. Per department (today's): the people
+// who may use AI now (AI_ENABLED_USER), how many of them asked at least one
+// question in the period, and the questions. Adoption % = askers ÷ enabled.
+// Only stored data: a department with nobody allowed AI is left out.
+export async function aiAdoptionByDepartment(range: Range, db: Queryable = getDbPool()): Promise<{ departmentId: number | null; department: string; enabled: number; askers: number; questions: number }[]> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    `SELECT u.department_id, COALESCE(d.name, 'No department') AS department, COUNT(*) AS enabled,
+            SUM(q.questions > 0) AS askers, COALESCE(SUM(q.questions), 0) AS questions
+     FROM users u LEFT JOIN departments d ON d.id = u.department_id
+     LEFT JOIN (
+       SELECT c.owner_user_id AS user_id, COUNT(*) AS questions
+       FROM ai_messages m JOIN ai_conversations c ON c.id = m.conversation_id
+       WHERE m.role = 'user' AND m.created_at >= ? AND m.created_at < ? GROUP BY c.owner_user_id
+     ) q ON q.user_id = u.id
+     WHERE ${AI_ENABLED_USER}
+     GROUP BY u.department_id, d.name ORDER BY askers DESC, enabled DESC, department`,
+    [range.from, range.to],
+  );
+  return rows.map((row) => ({ departmentId: row.department_id === null ? null : Number(row.department_id), department: String(row.department), enabled: Number(row.enabled), askers: Number(row.askers ?? 0), questions: Number(row.questions) }));
 }

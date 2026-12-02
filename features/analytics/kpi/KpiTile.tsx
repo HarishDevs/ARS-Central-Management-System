@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 import { Hint } from "@/features/ui/Hint";
-import { DIRECTION_LABEL, metricOf, type Direction } from "@/server/analytics/dictionary";
+import { DIRECTION_LABEL, anyMetricOf, type Direction } from "@/server/analytics/dictionary";
 
 // v1.101.0 (D-533, D-539; owner's brief §11): the one KPI tile of the shared
 // Analytics foundation (from v1.99.0's Ticket Kpi). Title, value, the
@@ -61,7 +61,7 @@ export function KpiTile({
   children?: React.ReactNode;
   testid?: string;
 }) {
-  const definition = metric ? metricOf(metric) : undefined;
+  const definition = metric ? anyMetricOf(metric) : undefined;
   return (
     <div className="card flex min-w-0 gap-3 px-3 py-3 sm:px-4" data-testid={testid} data-metric={metric}>
       <span className={`hidden h-10 w-10 shrink-0 items-center justify-center rounded-lg sm:inline-flex ${TINT[tint]}`} aria-hidden="true">

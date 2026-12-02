@@ -810,6 +810,25 @@ flowchart TD
   SB & SM --> X[/api/analytics/sla/export: breaches, compliance/]
 ```
 - Each module keeps its own due rule and period basis, so its counts equal the module's figures.
+## F-ADMIN-INTELLIGENCE Admin Intelligence & AI Analytics (v1.107.0, D-610..D-619)
+```mermaid
+flowchart TD
+  A[/admin/insights, /dashboards/utilisation|departments|approvers|raisers, /workload, /ai: same addresses/] --> G{requireArea admin + the page's own access key}
+  G -->|no| N[404 / no-access (as before)]
+  G -->|yes| DV[applyDefaultListView: the person's default saved view list_admin_…]
+  DV --> C[adminContext: normalise old address (from/to → custom, sortBy → sort); shared resolvePeriod / comparisonPeriod; parseAnalyticsQuery; type -1 / id checked against the real types; department checked]
+  C --> T{tab}
+  T -->|summary| S[loadInsights with windows: chosen period, or the old 30 / 90 days / six months; + previous; overdueApprovals register]
+  T -->|dashboards| D[load Utilisation / Departments / Approvers / Raisers with the period and its comparison]
+  T -->|workload| W[listPendingTaskAges + summarizeWorkload (now); department filter]
+  T -->|ai| AI[AI repository: totals, daily + tokens, chats, providers, aiPeople register, adoption by department, heatmap, lookups, failures, limit reached / near]
+  S & D & W & AI --> L[listRows: search, sort, Group by, page on the server]
+  L -->|count| R[/admin/insights/analytics/approvals register: same period, type, department, raiser, status/]
+  L -->|overdue row| REQ[/users/requests/id/]
+  W -->|Waiting / Move pending tasks| RE[/admin/insights/workload/reassign: unchanged bulkReassignAction, audit, invariants/]
+  S & D & W & AI --> X[/api/admin/insights/tab/export: Admin area + page key, Can export, 20/min, 5,000 rows, ANALYTICS_EXPORTED/]
+```
+- Nothing is recalculated: every figure is the old page's own loader on the shared period. AI system figures (ai_) stay on their own tab, apart from business figures (ad_).
 ## F-INFO-MEETING-ANALYTICS Information Analytics (4 tabs), Meeting Analytics (4 tabs), Ticket enhancements (v1.103.0, D-558..D-567)
 ```mermaid
 flowchart TD

@@ -83,6 +83,7 @@ Routes that answer differently are noted below.
 | `/api/analytics/tickets/export` | GET | `requireApiArea("users")` + analytics + Ticketing module + export permission | CSV / Excel of a Ticket Analytics table (v1.99.0, D-515; the shared handler since v1.101.0) |
 | `/api/analytics/[module]/export` | GET | `requireApiArea("users")` + analytics + the module's own check + export permission | CSV / Excel of an Analytics module table (v1.101.0, D-541; tickets; approvals and tasks since v1.102.0, D-549) |
 | `/api/admin/dashboards/[slug]` | GET | `requireApiArea("admin", page admin.dashboards)` | CSV of an admin dashboard |
+| `/api/admin/insights/[tab]/export` | GET | `requireApiArea("admin", page = the tab's key)` + export permission | CSV / Excel of an Admin Intelligence table (v1.107.0, D-619) |
 | `/api/admin/import/[kind]` | GET | `requireApiArea("superadmin")` (v1.84.0) | Import template or current data as an Excel workbook (.xlsx: the sheet and "How to fill") |
 | `/api/admin/records/[kind]` | GET | `requireApiArea("admin", page admin.records)` + export permission | CSV of an Admin register |
 | `/api/admin/workflows/[id]/export` | GET | `requireApiArea("admin", page admin.workflows)` | Approval type configuration as JSON |
@@ -260,6 +261,12 @@ All answer a file with `Content-Disposition: attachment` (or `inline` where note
 - Auth: `requireApiArea("admin", { page: "admin.dashboards" })`. 20 a minute. Audited (`DASHBOARD_EXPORTED`).
 - Query: dashboard filters (date range etc., read by `parseDashboardFilter`).
 - `200` CSV `ars-<slug>-<from>-to-<to>.csv`; `404` (unknown slug or denied); `429`.
+- v1.107.0 (D-619): kept unchanged for old links; the pages now download through `/api/admin/insights/<tab>/export`.
+
+### GET `/api/admin/insights/[tab]/export` (v1.107.0, D-619)
+- `tab`: `summary` (page key `admin.insights`), `utilisation` / `departments` / `approvers` / `raisers` (`admin.dashboards`), `workload` (`admin.workload`), `ai` (`admin.ai_analytics`). Auth: `requireApiArea("admin", { page })` (the API paths are mapped to the same keys in `server/authorization/pages.ts`), then the Can export permission (`403`), 20 downloads a minute per person (`report-export:<id>`, `429`).
+- Query: `kind` (summary: `overdue`, `levels`, `months`; each dashboard: `table`; workload: `people`; ai: `providers`, `people`, `departments`), `format` = `csv` (default) or `xlsx`, plus the page's own address (`period`, `from`, `to`, `compare`, `type` (-1 = custom approvals), `dept`, `q`, `sort`, `dir`, `group`), read by the same spec and loaders as the page.
+- `200` the file (`admin-<tab>-<kind>-…`), at most 5,000 rows (the file says when it was cut), with the heading lines of the Analytics exports; audited as `ANALYTICS_EXPORTED` (entity `admin:<tab>:<kind>`). `404` for an unknown tab or kind, someone outside the Admin area or a hidden page; `500` with a reference if the build fails.
 
 ### GET `/api/admin/import/[kind]`
 - Auth: `requireApiArea("superadmin")` (v1.84.0, D-411: Import data is the Super Admin's alone; the address is unchanged).

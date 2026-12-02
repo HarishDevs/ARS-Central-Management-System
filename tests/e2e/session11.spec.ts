@@ -67,17 +67,27 @@ test("the four dashboards open with filters and download as CSV", async ({ page,
   await expect(page.getByRole("heading", { name: "Approval utilisation" })).toBeVisible();
   await expect(page.getByRole("cell").first()).toBeVisible(); // v1.54.0: one row per request title (custom approvals)
 
+  // v1.107.0 (D-611, D-613, intended change): the four dashboards are tabs of the
+  // Insights tab strip on the shared Analytics shell; the period is the shared
+  // Period field (default this financial year, unchanged) and the download is the
+  // Export menu (CSV or Excel). The old CSV address still answers (checked below).
   for (const [tab, heading] of [
-    ["Department-wise raised", "Requests raised by department"],
+    ["Department-wise", "Requests raised by department"],
     ["Approver-wise", "Approvers"],
-    ["Raiser-wise by department", "Raisers by department"],
+    ["Raiser-wise", "Raisers by department"],
   ] as const) {
-    await page.getByRole("link", { name: tab }).click();
+    await page.getByTestId("hub-tabs").getByRole("link", { name: tab, exact: true }).click();
     await expect(page.getByRole("heading", { name: heading, exact: true })).toBeVisible();
   }
-  await page.getByRole("link", { name: "This financial year" }).click();
-  await expect(page).toHaveURL(/from=\d{4}-04-01/);
+  await expect(page.getByTestId("adf-period")).toHaveValue("this_fy");
+  await page.getByTestId("adf-period").selectOption("last_fy");
+  await page.getByTestId("adf-apply").click();
+  await expect(page).toHaveURL(/period=last_fy/);
 
-  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Download CSV" }).click()]);
-  expect(download.suggestedFilename()).toMatch(/^ars-raisers-\d{4}-04-01-to-\d{4}-\d{2}-\d{2}\.csv$/);
+  await page.getByTestId("admin-export-menu").locator("summary").click();
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByTestId("export-table-csv").click()]);
+  expect(download.suggestedFilename()).toMatch(/admin-raisers-table/);
+  const old = await page.request.get("/api/admin/dashboards/raisers?from=2026-04-01&to=2026-04-30");
+  expect(old.status()).toBe(200);
+  expect(old.headers()["content-disposition"]).toMatch(/ars-raisers-2026-04-01-to-2026-04-30\.csv/);
 });

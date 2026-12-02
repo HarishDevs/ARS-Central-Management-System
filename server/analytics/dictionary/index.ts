@@ -1,5 +1,6 @@
 import { ALL_METRICS, type Metric } from "@/server/analytics/metrics";
 import type { ModuleKey } from "@/server/analytics/core/registry";
+import { ADMIN_INTELLIGENCE_METRICS } from "@/server/analytics/dictionary/admin";
 
 // v1.101.0 (D-539; owner's brief §15 "one central Metric Dictionary"; Stage 1
 // audit §5): the dictionary's v2 schema. Every one of the 91 existing entries
@@ -142,3 +143,20 @@ export const AGE_BUCKET_SCHEMES = [
   { key: "workload", where: "Admin → Workload", buckets: "<1 day, 1–3 days, 3–7 days, >7 days", source: "server/workload/summary.ts AGE_BANDS", kind: "time open" },
   { key: "meeting_actions", where: "Meeting analytics (open action items by age)", buckets: "not due yet, overdue ≤7 days, 8–30 days, >30 days, done awaiting confirmation", source: "server/analytics/modules/meetings/spec.ts actionAgeing; lib/db/repositories/analytics-meetings.repository.ts actionViewCondition (v1.103.0)", kind: "time overdue" },
 ] as const;
+
+// v1.107.0 (D-618): the Admin Intelligence (ad_) and AI (ai_) entries, a separate
+// list (not in DICTIONARY, so the module glossary and its counts are unchanged).
+// Their "module" is the Admin area: "admin" for business figures, "ai" for AI
+// system figures, never mixed. KPI tiles read any entry through anyMetricOf.
+export type AdminArea = "admin" | "ai";
+export interface AdminMetricV2 extends Omit<MetricV2, "module" | "modules"> {
+  module: AdminArea;
+  modules: AdminArea[];
+}
+export const ADMIN_DICTIONARY: readonly AdminMetricV2[] = ADMIN_INTELLIGENCE_METRICS.map((metric) => {
+  const area: AdminArea = metric.key.startsWith("ai_") ? "ai" : "admin";
+  const base = toV2({ ...metric, board: undefined });
+  return { ...base, module: area, modules: [area], since: MODULE_SINCE.approvals };
+});
+const ADMIN_METRIC_V2 = Object.fromEntries(ADMIN_DICTIONARY.map((metric) => [metric.key, metric])) as Record<string, AdminMetricV2>;
+export const anyMetricOf = (key: string): MetricV2 | AdminMetricV2 | undefined => METRIC_V2[key] ?? ADMIN_METRIC_V2[key];

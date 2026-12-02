@@ -508,7 +508,8 @@ export function Heatmap({ title, help, rows, columns, cells, cellHref, empty = "
       {rows.length === 0 || columns.length === 0 ? (
         <p className="mt-2 text-label text-ink-muted">{empty}</p>
       ) : (
-        <div className="mt-3 overflow-x-auto">
+        // v1.107.0 (D-619; axe scrollable-region-focusable): a sideways-scrolling heatmap can be reached and scrolled with the keyboard.
+        <div className="mt-3 overflow-x-auto" tabIndex={0} role="region" aria-label={`${title} (scrolls sideways)`}>
           <table className="w-full border-separate text-caption" style={{ borderSpacing: 2 }}>
             <caption className="sr-only">{title}</caption>
             <thead>

@@ -32,7 +32,8 @@ describe("AI Analytics queries (D-193)", () => {
     expect((await aiTotals({ from: new Date("2030-03-06T00:00:00Z"), to: new Date("2030-03-07T00:00:00Z") })).questions).toBe(0);
   });
   it("break down by day, chat, provider, person, department, hour, lookup, failure and the daily limit", async () => {
-    expect(await aiDaily(range)).toEqual([{ day: "2030-03-04", questions: 2, answers: 1, failures: 1 }]);
+    // v1.107.0 (D-617): each day also carries its tokens (the cost trend).
+    expect(await aiDaily(range)).toEqual([{ day: "2030-03-04", questions: 2, answers: 1, failures: 1, inputTokens: 1000, outputTokens: 200 }]);
     expect(await aiByMode(range)).toEqual([{ mode: "SALESFORCE", questions: 2, people: 1 }]);
     expect((await aiByProvider(range)).map((row) => [row.provider, row.answers, row.failures])).toEqual([["NVIDIA", 1, 0], ["GROQ", 0, 1]]);
     expect((await aiByPerson(range))[0]).toMatchObject({ userId: person, questions: 2, conversations: 1, failures: 1, tokens: 1200 });

@@ -309,6 +309,8 @@ export const TOUR_STEPS: readonly TourStep[] = [
       "People & Departments shows each person's and department's work module by module (never one productivity score), grouped by department, head or manager; SLA & Compliance measures approval steps (working hours), tasks, tickets and MOMs against their due times, with a Breach Register.",
       // v1.106.0 (D-600, D-604): Trends & Forecasts and Data Quality.
       "Trends & Forecasts shows 12, 24 or 36 months where the data exists, compares periods and gives a straight-line estimate for the month in progress; the IT team works the Data Quality issues (assign, fix at the source, verify).",
+      // v1.107.0 (D-610, D-615): Admin Intelligence & AI Analytics (IT team).
+      "For the IT team, Admin → Insights works the same way: Summary, the four dashboards, Workload and AI Analytics share these filters and periods, and AI figures stay on their own tab, apart from business figures.",
     ],
     path: "/users/analytics/executive",
     target: HEADER,

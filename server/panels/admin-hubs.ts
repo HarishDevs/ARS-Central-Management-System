@@ -11,12 +11,18 @@ import type { AuthenticatedUser } from "@/types/auth";
 export async function insightsTabs(user: AuthenticatedUser): Promise<{ href: string; label: string }[]> {
   const [analytics, reports, ai, { hidden }] = await Promise.all([featureOn("analytics", user), canUseReports(user), featureOn("ai", user), navAccess(user)]);
   return [
+    // v1.107.0 (D-611; owner's brief §4 "11 Admin Intelligence & AI Analytics"):
+    // the nine Admin Insights pages in one tab strip (the four dashboards are
+    // tabs of their own now); each keeps its address, switch and page key.
     { href: "/admin/insights", label: "Summary", on: true },
-    { href: "/admin/insights/dashboards", label: "Dashboards", on: true },
+    { href: "/admin/insights/dashboards/utilisation", label: "Utilisation", on: true },
+    { href: "/admin/insights/dashboards/departments", label: "Department-wise", on: true },
+    { href: "/admin/insights/dashboards/approvers", label: "Approver-wise", on: true },
+    { href: "/admin/insights/dashboards/raisers", label: "Raiser-wise", on: true },
     { href: "/admin/insights/analytics", label: "Analytics", on: analytics },
-    { href: "/admin/insights/reports", label: "Reports", on: reports },
     { href: "/admin/insights/workload", label: "Workload", on: true },
-    { href: "/admin/insights/ai", label: "AI analytics", on: ai },
+    { href: "/admin/insights/reports", label: "Reports & Alerts", on: reports },
+    { href: "/admin/insights/ai", label: "AI Analytics", on: ai },
   ]
     .filter((tab) => tab.on && !isHiddenHref(tab.href, hidden))
     .map(({ href, label }) => ({ href, label }));

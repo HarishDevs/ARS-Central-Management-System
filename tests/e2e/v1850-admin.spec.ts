@@ -87,12 +87,13 @@ test("Insights hub: one page with tabs; each tab keeps its address; axe", async 
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/admin/insights");
   const tabs = page.getByTestId("hub-tabs");
-  for (const name of ["Summary", "Dashboards", "Workload"]) await expect(tabs.getByRole("link", { name })).toBeVisible();
+  // v1.107.0 (D-611, intended change): the four dashboards are tabs of their own (Utilisation …).
+  for (const name of ["Summary", "Utilisation", "Workload"]) await expect(tabs.getByRole("link", { name })).toBeVisible();
   await expect(tabs.getByRole("link", { name: "Summary" })).toHaveAttribute("aria-current", "page");
   expect(await axe(page)).toEqual([]);
-  await tabs.getByRole("link", { name: "Dashboards" }).click();
-  await expect(page).toHaveURL(/\/admin\/insights\/dashboards/);
-  await expect(page.getByTestId("hub-tabs").getByRole("link", { name: "Dashboards" })).toHaveAttribute("aria-current", "page");
+  await tabs.getByRole("link", { name: "Utilisation" }).click();
+  await expect(page).toHaveURL(/\/admin\/insights\/dashboards\/utilisation/);
+  await expect(page.getByTestId("hub-tabs").getByRole("link", { name: "Utilisation" })).toHaveAttribute("aria-current", "page");
   await page.goto("/admin/insights/workload");
   expect(await axe(page)).toEqual([]);
 });

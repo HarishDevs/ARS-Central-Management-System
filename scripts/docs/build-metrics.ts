@@ -1,7 +1,7 @@
 // Writes docs/ANALYTICS_METRIC_DICTIONARY.md from server/analytics/metrics.ts.
 // Run: npx tsx scripts/docs/build-metrics.ts
 import fs from "node:fs";
-import { DICTIONARY as METRICS, DIRECTION_LABEL, TIME_BASIS_LABEL, AGE_BUCKET_SCHEMES } from "../../server/analytics/dictionary";
+import { ADMIN_DICTIONARY, DICTIONARY as METRICS, DIRECTION_LABEL, TIME_BASIS_LABEL, AGE_BUCKET_SCHEMES } from "../../server/analytics/dictionary";
 import { AGING_BUCKETS, APPROACHING_SHARE, SLA_LABEL } from "../../server/analytics/semantics";
 
 const cell = (text: string) => text.replace(/\|/g, "\\|").replace(/\n/g, " ");
@@ -50,6 +50,17 @@ const lines = [
   "|---|---|---|---|",
   ...AGE_BUCKET_SCHEMES.map((scheme) => `| ${cell(scheme.where)} | ${cell(scheme.buckets)} | ${scheme.kind} | \`${scheme.source}\` |`),
   "",
+  // v1.107.0 (D-618): the Admin area's own figures, apart from the modules' (and AI apart from business).
+  ...(["admin", "ai"] as const).flatMap((area) => [
+    area === "admin" ? "## Admin Intelligence (Admin → Insights; prefix `ad_`)" : "## AI Analytics (AI system figures; prefix `ai_`)",
+    "",
+    "Shown at Admin → Insights → Analytics → How these are worked out (`/admin/insights/analytics/metrics`). IT team and Super Admin only; whole organisation.",
+    "",
+    "| Key | Metric | Meaning | Formula | Numerator | Denominator | Included | Left out | When | Date basis | Time basis | Direction | Unit | Source | Reliability | Drill-down | Limits |",
+    "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|",
+    ...ADMIN_DICTIONARY.filter((metric) => metric.module === area).map((metric) => `| \`${metric.key}\` | ${cell(metric.name)} | ${cell(metric.meaning)} | ${cell(metric.formula)} | ${cell(metric.numerator ?? "—")} | ${cell(metric.denominator ?? "—")} | ${cell(metric.includes)} | ${cell(metric.excludes)} | ${metric.timing} | ${cell(metric.dateBasis)} | ${TIME_BASIS_LABEL[metric.timeBasis]} | ${DIRECTION_LABEL[metric.direction]} | ${metric.unit} | ${cell(metric.source)} | ${metric.reliability ?? "Reliable"} | ${metric.drill} | ${cell(metric.limits ?? "—")} |`),
+    "",
+  ]),
 ];
 fs.writeFileSync("docs/ANALYTICS_METRIC_DICTIONARY.md", lines.join("\n"));
-console.log(`wrote ${METRICS.length} metrics`);
+console.log(`wrote ${METRICS.length} metrics + ${ADMIN_DICTIONARY.length} admin / AI`);

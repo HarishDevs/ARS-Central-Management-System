@@ -1,5 +1,17 @@
 # Release notes
 
+## v1.107.0 (3 Dec 2026): Admin Intelligence & AI Analytics
+Stage 6 of the owner's Analytics redesign (`docs/specs/analytics-redesign/`, plan section "v1.107.0", audit bug 10; D-610..D-619; spec `docs/specs/ADMIN-INTELLIGENCE-V1107.md`). **No migration, no new setting, no new data collected.**
+
+- **One module, one tab strip:** Admin → Insights lists the nine pages (Summary, Utilisation, Department-wise, Approver-wise, Raiser-wise, Analytics, Workload, Reports & Alerts, AI Analytics), each at its old address; old links (including the dashboards' `from` / `to` and column sorts) and saved views still open.
+- **The common Analytics layout and one period engine:** Summary, the four dashboards, Workload and AI Analytics use the shared filter bar (Period with the comparison, Approval type, Department, Group by; Apply, Reset, chips), KPI cards with definitions and comparisons, charts, server-sorted / searched / paged tables, saved views and Export (CSV or Excel). The separate period rules are gone (audit bug 10); defaults are unchanged (dashboards this financial year; Summary's 30 / 90-day windows when no period is chosen; AI 30 days).
+- **Same numbers, exact drill-down:** every figure is the old page's own calculation. Summary's open and approved figures open Approval Analytics' Request Register with the same filters, and Overdue approvals has its own searchable list (each row opens the request); the dashboards' request counts open the register with exactly those requests (raised in the period, with that status now).
+- **Workload:** the same figures with a department filter, search and Group by; Waiting and Move pending tasks open the reassignment page, which is unchanged.
+- **AI Analytics** keeps every figure and adds department adoption, provider performance, failure categories with their share, the token and cost trend (cost at today's prices) and a usage threshold (within, near at 80 % of the daily limit, reached). AI figures stay on their own tab and in their own dictionary section (`ai_`), apart from business figures (`ad_`).
+- **Kept:** who may open each page (the Admin area and each page's own access rule), the bulk reassignment action and its audit, the old dashboard CSV address.
+- **Not available (never estimated):** a step-level register behind the approver counts (TD-104); past AI prices, limits and AI access (today's are used, TD-106); a monthly AI budget.
+
+**Owner steps:** GoDaddy → **Update Preview** (no migration) → open Admin → Insights: each tab (Summary, the four dashboards, Workload with Move pending tasks, AI Analytics) and one Export → **Publish to Live**.
 ## v1.106.0 (2 Dec 2026): Trends & Forecasts and Data Quality Management
 Stage 5 of the owner's Analytics redesign (`docs/specs/analytics-redesign/`, plan section "v1.106.0"; D-600..D-609; spec `docs/specs/TRENDS-QUALITY-V1106.md`). **One migration (M1, additive, runs on start): the Data Quality issue register.** No new setting or provider.
 

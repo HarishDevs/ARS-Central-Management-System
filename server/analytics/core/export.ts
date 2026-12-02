@@ -73,25 +73,33 @@ export async function handleAnalyticsExport(request: NextRequest, module: string
   try {
     const viewer = { id: session.user.id, roles: session.user.roles };
     const built = await exporter.build(viewer, raw, kind);
-    const now = new Date();
-    const meta = { title: built.title, scopeLabel: built.scopeLabel, periodLabel: built.periodLabel, generatedAt: now, generatedBy: session.user.name };
-    const file = await exportReport(format, { columns: built.columns, rows: built.rows, truncated: built.truncated }, meta);
-    const body =
-      typeof file === "string"
-        ? `${toCsv([exporter.heading], [[built.title], [`Scope: ${built.scopeLabel}`], [`Period: ${built.periodLabel}`], [`Generated: ${now.toISOString()} by ${session.user.name}`], ...(built.truncated ? [[`Only the first ${EXPORT_MAX_ROWS} rows; narrow the filters for the rest.`]] : []), ["Definitions: Analytics → How these are worked out."]])}\r\n${file.replace(/^﻿/, "")}`
-        : file;
-    await recordAudit({ actorUserId: session.user.id, action: "ANALYTICS_EXPORTED", entityType: "REPORT", entityId: built.auditKey, sessionId: session.sessionId, metadata: { scope: built.scopeKind, from: built.period.from, to: built.period.to, rows: built.rows.length, format, ...built.auditExtra } });
-    return new Response(typeof body === "string" ? body : Buffer.from(body), {
-      status: 200,
-      headers: {
-        "Content-Type": CONTENT_TYPE[format],
-        "Content-Disposition": `attachment; filename="${fileName(built.fileBase, format, now)}"`,
-        "Cache-Control": "private, no-store",
-        "X-Content-Type-Options": "nosniff",
-      },
-    });
+    return await exportResponse(built, format, exporter.heading, session);
   } catch (error) {
     logError(`${module} analytics export failed`, error);
     return apiError("SYSTEM_ERROR", "The export failed. Try again, or tell IT the reference below.", 500);
   }
+}
+
+// v1.107.0 (D-619): the file, its audit entry and the download response, shared
+// by the Analytics module exports and the Admin Intelligence exports (the same
+// heading lines, 5,000-row note, ANALYTICS_EXPORTED entry and headers).
+export async function exportResponse(built: ExportFile, format: ExportFormat, heading: string, session: { user: { id: number; name: string }; sessionId: string | number | null }): Promise<Response> {
+  const now = new Date();
+  const meta = { title: built.title, scopeLabel: built.scopeLabel, periodLabel: built.periodLabel, generatedAt: now, generatedBy: session.user.name };
+  const file = await exportReport(format, { columns: built.columns, rows: built.rows, truncated: built.truncated }, meta);
+  const body =
+    typeof file === "string"
+      ? `${toCsv([heading], [[built.title], [`Scope: ${built.scopeLabel}`], [`Period: ${built.periodLabel}`], [`Generated: ${now.toISOString()} by ${session.user.name}`], ...(built.truncated ? [[`Only the first ${EXPORT_MAX_ROWS} rows; narrow the filters for the rest.`]] : []), ["Definitions: Analytics → How these are worked out."]])}
+${file.replace(/^﻿/, "")}`
+      : file;
+  await recordAudit({ actorUserId: session.user.id, action: "ANALYTICS_EXPORTED", entityType: "REPORT", entityId: built.auditKey, sessionId: session.sessionId as never, metadata: { scope: built.scopeKind, from: built.period.from, to: built.period.to, rows: built.rows.length, format, ...built.auditExtra } });
+  return new Response(typeof body === "string" ? body : Buffer.from(body), {
+    status: 200,
+    headers: {
+      "Content-Type": CONTENT_TYPE[format],
+      "Content-Disposition": `attachment; filename="${fileName(built.fileBase, format, now)}"`,
+      "Cache-Control": "private, no-store",
+      "X-Content-Type-Options": "nosniff",
+    },
+  });
 }

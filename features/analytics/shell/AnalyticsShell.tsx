@@ -27,6 +27,7 @@ export function AnalyticsShell({
   refreshedAt,
   refreshHref,
   refreshNote,
+  crumbs,
 }: {
   base: string;
   module: string;
@@ -40,13 +41,15 @@ export function AnalyticsShell({
   refreshedAt: Date;
   refreshHref: string;
   refreshNote: string;
+  // v1.107.0 (D-611): Admin Intelligence's own trail (Admin › Insights › tab); modules keep the default.
+  crumbs?: { href?: string; label: string }[];
 }) {
   const admin = base.startsWith("/admin");
   return (
     <ListPage
       header={
         <>
-          <Breadcrumbs items={[{ href: admin ? "/admin" : "/users", label: admin ? "Admin" : "Home" }, { href: `${base}/executive`, label: "Analytics" }, { label: title }]} />
+          <Breadcrumbs items={crumbs ?? [{ href: admin ? "/admin" : "/users", label: admin ? "Admin" : "Home" }, { href: `${base}/executive`, label: "Analytics" }, { label: title }]} />
           <PageHeader title={title} description={description} meta={meta}>
             {actions}
           </PageHeader>

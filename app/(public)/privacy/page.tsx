@@ -32,7 +32,7 @@ export const metadata: Metadata = {
 // v1.82.0 (D-409): moves app to app with pairing codes, S3, links and database to database.
 // v1.89.0 (D-421): the sidebar's two small cookies (ars_sidebar, the person's fold choice; ars_vw, the window's width class) are named.
 // v1.97.0 (D-491..D-500): who delegated a task, how and when (shown on the task and in its activity and the audit log).
-const PRIVACY_EFFECTIVE = "2 December 2026"; // v1.103.0: per-person acknowledgement and action-owner figures in Analytics; v1.104.0 (same day): Executive Trends layout, Management Attention owners; v1.105.0 (same day): People & Departments, SLA & Compliance breach register; v1.106.0 (same day): the Data Quality issue register
+const PRIVACY_EFFECTIVE = "3 December 2026"; // v1.107.0: AI usage per person and per department downloadable by IT (Admin Intelligence); v1.103.0: per-person acknowledgement and action-owner figures in Analytics; v1.104.0 (same day): Executive Trends layout, Management Attention owners; v1.105.0 (same day): People & Departments, SLA & Compliance breach register; v1.106.0 (same day): the Data Quality issue register
 
 export default function PrivacyPage() {
   return (
@@ -219,6 +219,11 @@ export default function PrivacyPage() {
             when it was found, who it is assigned to, its comments, who marked it fixed or verified it and when. Its history (every assignment, comment and change) is append-only and
             kept as a company record, like the audit log; each action is also in the audit log. Trends &amp; Forecasts (v1.106.0) works out its figures from the records the app
             already keeps; nothing new is collected for it;
+            in <strong>Admin &rarr; Insights</strong> (v1.107.0, Admin Intelligence &amp; AI Analytics), for the IT team and the Super Admin only: the approval figures
+            per approval type, department, approver and raiser, what waits on each person, and how the AI Assistant is used per person and per department (questions,
+            conversations, failed answers, tokens and the last time used; who among the people allowed AI asked at least once). These were already shown there; IT can
+            now also download them as CSV or Excel, and each download is recorded in the audit log. The content of AI conversations is never shown or downloaded there.
+            Nothing new is collected;
           </li>
           <li>where the law requires it.</li>
         </ul>
