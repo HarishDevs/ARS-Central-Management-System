@@ -739,6 +739,43 @@ flowchart TD
 ```
 - Executive works out nothing of its own; modules are never added together; months without history are null, never 0.
 
+
+## F-PEOPLE-DEPARTMENTS People & Departments (5 tabs) (v1.105.0, D-578..D-581)
+```mermaid
+flowchart TD
+  P[/users/analytics/people?tab=… or ?board=employees / departments/] --> B{boardsFor: Employee board? Department board?}
+  B -->|no| EX[/executive (as before)/]
+  B -->|yes| PC[peopleContext: analyticsContext + PEOPLE_QUERY_SPEC; old sort values mapped; the viewer's modules]
+  PC --> PR[loadPeopleRows: people of the scope (peopleScopeSql) + each module's own grouped counts per person: requests by raiser, Approver Performance, tasks by assignee, info by sender, acks by recipient, action owners, ticket assignees]
+  PR --> PT{tab}
+  PT -->|overview| PO[headcount, active, with open work, avg open tasks, overdue per module, completion; charts; on-time ranking ≥ 5 tasks]
+  PT -->|employees| PE[one row per person; server search, sort, pages]
+  PT -->|departments| PD{My department(s) / Whole organisation?}
+  PD -->|yes| PDD[groupPeople department: sums; rates from sums]
+  PD -->|no| NOTE[note: for HODs and IT]
+  PT -->|workload| PW[matrices, open vs completed, overdue per module, ranking by one count, top-5 concentration]
+  PT -->|register| PG[groupPeople employee / department / hod / manager]
+  PE & PDD & PW & PG -->|click a count| REG[the module's register with that person / department, same scope and period]
+  PE & PDD & PG --> X[/api/analytics/people/export: employees, departments, register; old /api/analytics/export?kind=employees|departments → 308/]
+```
+- People works out nothing of its own; modules stay in separate columns (no productivity score); current department (Q3).
+
+## F-SLA-COMPLIANCE SLA & Compliance (4 tabs) (v1.105.0, D-582..D-586)
+```mermaid
+flowchart TD
+  S[/users/analytics/sla?tab=… or ?board=sla/] --> SC[slaContext: analyticsContext + SLA_QUERY_SPEC; modules the viewer has; ticket and meeting scopes]
+  SC --> U[slaUnion: approval steps (loadSla's rows and states, working hours) ∪ tasks (Task Register completed / open, due date) ∪ tickets (Ticket Analytics timeliness, raised in the period) ∪ meeting MOMs (due vs submitted)]
+  U --> Y[+ breach minutes + severity (≤24 h low, ≤7 d medium, else high); filters: module, department, person, priority, severity, search]
+  Y --> ST{tab}
+  ST -->|overview| SO[overall compliance (count-weighted, labelled), within, approaching, breached, average breach, severity; by module; by department]
+  ST -->|modules| SM[per module: met, late, rate vs comparison, open past due, approaching, within, paused, time basis, period basis; Information: Not available]
+  ST -->|trends| SR[twelve months per module (null before first record); compare by department / employee / module / priority]
+  ST -->|register| SB[Breach Register: view, server search / sort / pages]
+  SO & SM & SR -->|click| SB
+  SB -->|reference| REC[/the record: request, task, ticket, meeting/]
+  SB & SM --> X[/api/analytics/sla/export: breaches, compliance/]
+```
+- Each module keeps its own due rule and period basis, so its counts equal the module's figures.
 ## F-INFO-MEETING-ANALYTICS Information Analytics (4 tabs), Meeting Analytics (4 tabs), Ticket enhancements (v1.103.0, D-558..D-567)
 ```mermaid
 flowchart TD
