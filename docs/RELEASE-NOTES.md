@@ -1,5 +1,8 @@
 # Release notes
 
+## v1.103.1 (2 Dec 2026): test fix for v1.103.0
+CI on the v1.103.0 release (run 46789387770) failed one browser test: the Admin Records accessibility check measured colours while the record pane was still fading in (KF-64). The test now waits for the pane to settle (D-568). **No change to the app, no migration.** Publish v1.103.1 (it includes everything in v1.103.0).
+
 ## v1.103.0 (2 Dec 2026): Information and Meeting Analytics in four tabs each; Ticket Analytics reconciles with the Ticket dashboard
 Stage 3 (part 2) of the owner's Analytics redesign (`docs/specs/analytics-redesign/`, plan section "v1.103.0"; D-558..D-567; spec `docs/specs/INFO-MEETING-TICKET-ANALYTICS-V1103.md`). **No migration, no new setting, no new data collected.**
 

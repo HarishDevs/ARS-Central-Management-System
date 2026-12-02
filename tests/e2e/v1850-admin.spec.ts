@@ -60,6 +60,11 @@ test("Records: five tabs, power-search chips in the address, the record pane (si
   const pane = page.getByTestId("record-pane");
   await expect(pane).toHaveAttribute("data-pane-mode", "side");
   await expect(pane.getByTestId("record-details")).toBeVisible();
+  // v1.103.1 (D-568, KF-64): axe measures colours, so it runs once the pane has finished fading
+  // in (every animation and transition inside it done, opacity 1); before, a half-faded pane
+  // read as low contrast on CI.
+  await pane.evaluate((element) => Promise.all(element.getAnimations({ subtree: true }).map((animation) => animation.finished.catch(() => undefined))));
+  await expect.poll(() => pane.evaluate((element) => { let node: Element | null = element; while (node) { if (Number(getComputedStyle(node).opacity) < 1) return false; node = node.parentElement; } return true; })).toBe(true);
   expect(await axe(page)).toEqual([]);
   await pane.getByTestId("record-pane-expand").click();
   await expect(pane).toHaveAttribute("data-pane-mode", "dialog");
