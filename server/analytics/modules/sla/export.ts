@@ -1,6 +1,7 @@
 import "server-only";
 import type { Cell, Column } from "@/server/reports/catalogue";
-import { EXPORT_MAX_ROWS, type ModuleExporter } from "@/server/analytics/core/export";
+import type { ModuleExporter } from "@/server/analytics/core/export";
+import { exportRowLimit } from "@/server/analytics/core/row-limit";
 import { loadBreachRegister, loadSlaCounts, slaContext } from "@/server/analytics/modules/sla/data";
 import { breaches, compliance, durationText, recordPath, SLA_DATE_BASIS, SLA_TIME_BASIS, TIME_BASIS_TEXT } from "@/server/analytics/modules/sla/rules";
 import { priorityLabel, SEVERITY_LABEL, SLA_MODULE_LABEL, SLA_STATE_LABEL, SLA_VIEW_LABEL, type SlaModule } from "@/server/analytics/modules/sla/spec";
@@ -22,7 +23,7 @@ export const slaExporter: ModuleExporter = {
     let total: number;
     let title: string;
     if (kind === "breaches") {
-      const data = await loadBreachRegister(context, EXPORT_MAX_ROWS, 1);
+      const data = await loadBreachRegister(context, exportRowLimit(), 1);
       total = data.page.total;
       title = `Breach register: ${SLA_VIEW_LABEL[context.query.view]}${context.query.module ? ` (${SLA_MODULE_LABEL[context.query.module]})` : ""}`;
       columns = [
@@ -87,7 +88,7 @@ export const slaExporter: ModuleExporter = {
       title,
       columns,
       rows,
-      truncated: total > EXPORT_MAX_ROWS,
+      truncated: total > exportRowLimit(),
       scopeLabel: context.scope.label,
       scopeKind: context.scope.kind,
       periodLabel: `${context.period.from} to ${context.period.to} (India time); open records: now`,

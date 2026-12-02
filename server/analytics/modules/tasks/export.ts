@@ -2,7 +2,8 @@ import "server-only";
 import type { Cell, Column } from "@/server/reports/catalogue";
 import { hasModule } from "@/server/modules/modules";
 import type { ModuleCode } from "@/types/auth";
-import { EXPORT_MAX_ROWS, type ModuleExporter } from "@/server/analytics/core/export";
+import type { ModuleExporter } from "@/server/analytics/core/export";
+import { exportRowLimit } from "@/server/analytics/core/row-limit";
 import { loadRegister, loadWorkloadMatrix, taskBoardContext } from "@/server/analytics/modules/tasks/data";
 import { daysOf, PERIOD_VIEWS, TASK_VIEW_LABEL } from "@/server/analytics/modules/tasks/spec";
 
@@ -26,7 +27,7 @@ export const taskExporter: ModuleExporter = {
     let title: string;
     let periodBound = true;
     if (kind === "workload") {
-      const page = await loadWorkloadMatrix(context, EXPORT_MAX_ROWS, 1);
+      const page = await loadWorkloadMatrix(context, exportRowLimit(), 1);
       total = page.page.total;
       title = "Task workload by assignee";
       columns = [
@@ -44,7 +45,7 @@ export const taskExporter: ModuleExporter = {
     } else {
       const view = context.query.view;
       periodBound = PERIOD_VIEWS.includes(view);
-      const page = await loadRegister(context, view, EXPORT_MAX_ROWS, 1);
+      const page = await loadRegister(context, view, exportRowLimit(), 1);
       total = page.page.total;
       title = `Task register: ${TASK_VIEW_LABEL[view]}`;
       columns = [
@@ -67,7 +68,7 @@ export const taskExporter: ModuleExporter = {
       title,
       columns,
       rows,
-      truncated: total > EXPORT_MAX_ROWS,
+      truncated: total > exportRowLimit(),
       scopeLabel: context.scope.label,
       scopeKind: context.scope.kind,
       periodLabel: periodBound ? `${context.period.from} to ${context.period.to} (India time)` : "Now (the period doesn't apply)",

@@ -14,6 +14,7 @@ export const USERS_ROUTE_PATTERNS: readonly string[] = [
   "^/users/analytics/[^/]+$",
   "^/users/analytics/list$",
   "^/users/analytics/metrics$",
+  "^/users/analytics/reports$",
   "^/users/approvals$",
   "^/users/approved$",
   "^/users/approved-by-me$",

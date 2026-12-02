@@ -2,7 +2,8 @@ import "server-only";
 import type { Cell, Column } from "@/server/reports/catalogue";
 import { hasModule } from "@/server/modules/modules";
 import type { ModuleCode } from "@/types/auth";
-import { EXPORT_MAX_ROWS, type ModuleExporter } from "@/server/analytics/core/export";
+import type { ModuleExporter } from "@/server/analytics/core/export";
+import { exportRowLimit } from "@/server/analytics/core/row-limit";
 import { FOLLOW_UP_LABEL, STATUS_LABEL } from "@/server/meetings/rules";
 import { loadActionRegister, loadMeetingRegister, loadOwners, meetingBoardContext } from "@/server/analytics/modules/meetings/data";
 import { ACTION_PERIOD_VIEWS, ACTION_VIEW_LABEL, MEETING_PERIOD_VIEWS, MEETING_TICK_LABEL, MEETING_VIEW_LABEL } from "@/server/analytics/modules/meetings/spec";
@@ -28,7 +29,7 @@ export const meetingExporter: ModuleExporter = {
     let periodBound = true;
     let view: string;
     if (kind === "owners") {
-      const page = await loadOwners(context, EXPORT_MAX_ROWS, 1);
+      const page = await loadOwners(context, exportRowLimit(), 1);
       total = page.page.total;
       view = "owners";
       periodBound = false;
@@ -42,7 +43,7 @@ export const meetingExporter: ModuleExporter = {
       ];
       rows = page.rows.map((row) => [row.name, row.department ?? "No department", row.open, row.overdue, row.toConfirm]);
     } else if (kind === "actions") {
-      const page = await loadActionRegister(context, query.actionView, EXPORT_MAX_ROWS, 1);
+      const page = await loadActionRegister(context, query.actionView, exportRowLimit(), 1);
       total = page.page.total;
       view = query.actionView;
       periodBound = ACTION_PERIOD_VIEWS.includes(query.actionView);
@@ -58,7 +59,7 @@ export const meetingExporter: ModuleExporter = {
       ];
       rows = page.rows.map((row) => [row.meetingNo, row.title, row.owner, row.department ?? "No department", iso(row.dueAt), FOLLOW_UP_LABEL[row.state], row.overdueDays]);
     } else {
-      const page = await loadMeetingRegister(context, query.view, EXPORT_MAX_ROWS, 1);
+      const page = await loadMeetingRegister(context, query.view, exportRowLimit(), 1);
       total = page.page.total;
       view = query.view;
       periodBound = MEETING_PERIOD_VIEWS.includes(query.view);
@@ -86,7 +87,7 @@ export const meetingExporter: ModuleExporter = {
       title,
       columns,
       rows,
-      truncated: total > EXPORT_MAX_ROWS,
+      truncated: total > exportRowLimit(),
       scopeLabel: context.meetingScope.all ? `${context.scope.label} (every meeting)` : context.scope.label,
       scopeKind: context.scope.kind,
       periodLabel: periodBound ? `${context.period.from} to ${context.period.to} (India time, by scheduled start)` : "Now (the period doesn't apply)",

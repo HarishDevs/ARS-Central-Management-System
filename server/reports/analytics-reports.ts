@@ -19,6 +19,8 @@ export function analyticsReports(cap: () => number): ReportDefinition[] {
   return [
     {
       key: "ticket_register",
+      group: "Tickets", // v1.108.0 (D-620)
+      module: "tickets",
       name: "Ticket register (Analytics)",
       description: "The Ticket Analytics register with its filters, view, search and sort: up to 50,000 rows in the background.",
       scopes: EVERYONE,

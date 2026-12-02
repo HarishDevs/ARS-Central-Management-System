@@ -74,3 +74,63 @@ export async function setDefaultView(userId: number, id: number, isDefault: bool
     return true;
   });
 }
+
+// v1.108.0 (D-628; owner's brief §9 P4 "Saved Reports: save, edit, duplicate,
+// delete with confirm, run again"): a saved report is a saved view whose target
+// is a report key (since v1.6.0), so nothing new is stored. The person's own
+// saved reports, then those others shared, over every report they may run.
+export async function listReportViews(userId: number, targets: readonly string[]): Promise<AnalyticsView[]> {
+  if (!targets.length) return [];
+  const [rows] = await getDbPool().query<Row[]>(
+    `SELECT a.id, a.user_id, a.name, a.target, a.query_json, a.shared, a.is_default, u.name AS owner_name
+     FROM analytics_views a JOIN users u ON u.id = a.user_id
+     WHERE a.target IN (?) AND (a.user_id = ? OR (a.shared = TRUE AND u.active = TRUE))
+     ORDER BY a.user_id = ? DESC, a.name LIMIT 200`,
+    [targets, userId, userId],
+  );
+  return rows.map((row) => toView(row, userId));
+}
+
+export async function ownView(userId: number, id: number): Promise<AnalyticsView | null> {
+  const [rows] = await getDbPool().query<Row[]>(
+    "SELECT a.id, a.user_id, a.name, a.target, a.query_json, a.shared, a.is_default, u.name AS owner_name FROM analytics_views a JOIN users u ON u.id = a.user_id WHERE a.id = ? AND a.user_id = ?",
+    [id, userId],
+  );
+  return rows[0] ? toView(rows[0], userId) : null;
+}
+
+// Owner only: a new name and / or new filters. A name already used for the same
+// report is refused (the table keeps one name per person and target).
+export async function updateView(userId: number, id: number, input: { name: string; query: Record<string, string> }): Promise<"OK" | "NOT_FOUND" | "NAME_TAKEN"> {
+  try {
+    const [result] = await getDbPool().query<ResultSetHeader>("UPDATE analytics_views SET name = ?, query_json = ? WHERE id = ? AND user_id = ?", [input.name, JSON.stringify(input.query), id, userId]);
+    return result.affectedRows === 1 ? "OK" : "NOT_FOUND";
+  } catch (error) {
+    if ((error as { code?: string }).code === "ER_DUP_ENTRY") return "NAME_TAKEN";
+    throw error;
+  }
+}
+
+// A copy of one of the person's views (or a view shared with them), private, named "… (copy)", "… (copy 2)", …
+export async function duplicateView(userId: number, id: number): Promise<{ id: number; name: string } | "NOT_FOUND" | "TOO_MANY"> {
+  const db = getDbPool();
+  const [rows] = await db.query<Row[]>(
+    "SELECT a.id, a.user_id, a.name, a.target, a.query_json, a.shared, a.is_default, u.name AS owner_name FROM analytics_views a JOIN users u ON u.id = a.user_id WHERE a.id = ? AND (a.user_id = ? OR (a.shared = TRUE AND u.active = TRUE))",
+    [id, userId],
+  );
+  const source = rows[0] ? toView(rows[0], userId) : null;
+  if (!source) return "NOT_FOUND";
+  const [[count]] = await db.query<RowDataPacket[]>("SELECT COUNT(*) AS n FROM analytics_views WHERE user_id = ?", [userId]);
+  if (Number(count?.n ?? 0) >= 100) return "TOO_MANY";
+  const base = source.name.replace(/ \(copy( \d+)?\)$/, "").slice(0, 70);
+  for (let n = 1; n <= 20; n += 1) {
+    const name = n === 1 ? `${base} (copy)` : `${base} (copy ${n})`;
+    try {
+      const [result] = await db.query<ResultSetHeader>("INSERT INTO analytics_views (user_id, target, name, query_json, shared) VALUES (?, ?, ?, ?, FALSE)", [userId, source.target, name, JSON.stringify(source.query)]);
+      return { id: result.insertId, name };
+    } catch (error) {
+      if ((error as { code?: string }).code !== "ER_DUP_ENTRY") throw error;
+    }
+  }
+  return "TOO_MANY";
+}

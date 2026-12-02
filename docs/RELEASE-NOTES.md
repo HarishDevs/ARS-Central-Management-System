@@ -1,5 +1,19 @@
 # Release notes
 
+## v1.108.0 (3 Dec 2026): Report Centre
+Stage 7 of the owner's Analytics redesign (`docs/specs/analytics-redesign/`, plan section "v1.108.0"; D-620..D-628; spec `docs/specs/REPORT-CENTRE-V1108.md`). **One migration (M2, additive, runs on start): two schedule frequencies.** No new setting, provider or data about people.
+
+- **One Report Centre** at Analytics → **Report Centre** (`/users/analytics/reports`, the IT team and the Super Admin, as Reports always were), in four tabs:
+  - **Generate:** 1 pick a report (by module) → 2 filters (whose, period, dates, type, department, and a register's own filters: status, priority, view, department, person, search) → 3 **Columns** (tick, move up or down, **Group by**, **Aggregation**: count, sum, average, lowest, highest) → 4 **Preview** (rows, scope, period, columns; the first 200 rows; sort by any column) with **Excel, CSV, PDF**, the **background export** (up to 50,000 rows, unchanged), **Save** and **Email this to me regularly**.
+  - **Saved:** your saved reports (and any shared with you): **Run again**, **Edit** (Generate opens with it; **Update saved report**), **Duplicate**, **Delete** (asks first).
+  - **Scheduled:** your schedules (**Daily, Weekly, Monthly, Quarterly** on a day of April, July, October and January, **Financial year** once a year on a month and day, 1 April by default) and your alerts. "Custom" is not offered.
+  - **History:** one list of your direct downloads, background exports and scheduled deliveries: report, how, by whom, when, status, rows, format, download (exports, 7 days), note.
+- **New reports** for the registers of v1.102–v1.106, each made by its module's own export (the same rows as its Analytics page): Request register (Approval Analytics), Task register (Task Analytics), Information, Recipient and Delivery registers, Meeting register, Meeting action items, Employee register, Breach register, Data quality issues (IT), Management attention.
+- **Sidebar:** Analytics → **Report Centre** (last in the group) for the people who may use reports; the breadcrumb leads back to Analytics. Old addresses (`/users/reports`, `/admin/insights/reports` and their report pages, emails' links) open the Report Centre with their filters.
+- **Kept:** who may use reports (IT and Super Admin), Can export, the 5,000-row direct download and the 50,000-row background export, the 20-a-minute limit, schedules running with the owner's permissions when they run, every existing report key, saved view and schedule, and the audit entries.
+
+**Owner steps:** GoDaddy → **Update Preview** (the migration runs on start; never Database Manager → Import) → as IT, Analytics → **Report Centre**: Generate a report, choose columns, download it; save it; schedule one **Quarterly**; open **History** → **Publish to Live**.
+
 ## v1.107.2 (3 Dec 2026): QA test fix for v1.107.0 (no app change)
 CI on v1.107.1 (run 46997688827) passed the main end-to-end suite; the QA suite's QA-FILE-01 still looked for Raiser-wise's old "Download CSV" button, which v1.107.0 replaced with the shared Export menu (and moved Raised to the third column). The test now downloads the CSV from the Export menu and compares the same column. The application is the same as v1.107.0.
 

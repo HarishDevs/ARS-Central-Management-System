@@ -31,6 +31,8 @@ describe("onboarding tour steps", () => {
     // v1.107.0 (D-610, D-615): and Admin Intelligence & AI Analytics for the IT team.
     expect(step.points.join(" ")).toMatch(/Admin → Insights works the same way/);
     expect(step.points.join(" ")).toMatch(/AI figures stay on their own tab/);
+    // v1.108.0 (D-620): and the Report Centre.
+    expect(step.points.join(" ")).toMatch(/Report Centre \(last in the group\) generates any report with the columns you choose/);
     const text = `${step.intro} ${step.points.join(" ")}`;
     for (const words of ["Executive", "Tickets", "People & Departments", "Apply", "Reset", "every level", "own records", "Saved views", "Export"]) expect(text).toContain(words);
     // Hidden with the Analytics page.

@@ -1,5 +1,4 @@
 import "server-only";
-import { AsyncLocalStorage } from "node:async_hooks";
 import type { RowDataPacket } from "mysql2/promise";
 import { getDbPool } from "@/lib/db/client";
 import { requestScopeSql, taskScopeSql, type Scope, type ScopeKind, type Viewer } from "@/server/analytics/scope";
@@ -9,6 +8,10 @@ import { listBudgets } from "@/lib/db/repositories/budgets.repository";
 import { financialYear, fyLabel } from "@/server/workflows/type-settings";
 import { moduleReports } from "@/server/reports/module-reports";
 import { analyticsReports } from "@/server/reports/analytics-reports";
+import { registerReports } from "@/server/reports/register-reports";
+import { rowCap } from "@/server/reports/row-cap";
+import type { ModuleKey } from "@/server/analytics/core/registry";
+import type { ModuleCode } from "@/types/auth";
 
 // Reports catalogue (Addendum A §10, D-123). Each report: who may run it
 // (scopes), its columns, and a scoped query capped at MAX_ROWS. The same
@@ -25,6 +28,10 @@ export interface ReportResult {
   columns: Column[];
   rows: Cell[][];
   truncated: boolean;
+  // v1.108.0 (D-623): a register report says the scope and period its module
+  // actually used (the file header and the Report Centre preview show them).
+  scopeLabel?: string;
+  periodLabel?: string;
 }
 export interface ReportDefinition {
   key: string;
@@ -32,6 +39,12 @@ export interface ReportDefinition {
   description: string;
   scopes: readonly ScopeKind[];
   usesPeriod: boolean;
+  // v1.108.0 (D-620): the Report Centre's catalogue heading (Approvals when not given).
+  group?: string;
+  // v1.108.0 (D-623): a register report's Analytics module (its filters come from that module's spec)
+  // and the module's own gate (e.g. the person has the module), checked whenever it is offered or run.
+  module?: ModuleKey;
+  allowed?: (person: { roles: readonly string[]; modules: readonly ModuleCode[] }) => boolean;
   // v1.103.0 (D-566): an Analytics register report also reads its module's own
   // filters from the cleaned query (server/reports/run.ts ANALYTICS_QUERY_KEYS).
   run: (scope: Scope, viewer: Viewer, filter: AnalyticsFilter, query?: Readonly<Record<string, string | undefined>>) => Promise<ReportResult>;
@@ -63,7 +76,8 @@ function scoped(scope: Scope, viewer: Viewer, filter: AnalyticsFilter, level: "r
 // v1.7.0 (C02): background exports run with a higher row cap; everything
 // else (screen, downloads, schedules) keeps MAX_ROWS.
 export const BACKGROUND_MAX_ROWS = 50000;
-export const rowCap = new AsyncLocalStorage<number>();
+// v1.108.0 (D-621): the cap lives in its own file so the module exporters share it.
+export { rowCap };
 
 async function query(sql: string, params: unknown[]): Promise<{ rows: RowDataPacket[]; truncated: boolean }> {
   const cap = rowCap.getStore() ?? MAX_ROWS;
@@ -399,6 +413,7 @@ export const REPORTS: readonly ReportDefinition[] = [
   },
   {
     key: "budget_position",
+    group: "Budgets", // v1.108.0 (D-620)
     name: "Budget position",
     description: "Each department's budget for the current financial year: committed, available and used.",
     scopes: ["DEPARTMENT", "ORGANISATION"],
@@ -432,13 +447,19 @@ export const REPORTS: readonly ReportDefinition[] = [
   ...moduleReports(() => rowCap.getStore() ?? MAX_ROWS),
   // v1.103.0 (D-566; audit bug 8, TD-073): Analytics registers in the background (up to 50,000 rows).
   ...analyticsReports(() => rowCap.getStore() ?? MAX_ROWS),
+  // v1.108.0 (D-623): the v1.102–v1.106 registers, through their modules' own exporters.
+  ...registerReports(),
 ];
 
 export const REPORT = Object.fromEntries(REPORTS.map((report) => [report.key, report])) as Record<string, ReportDefinition>;
 
-export function reportsFor(scopeKinds: readonly ScopeKind[]): ReportDefinition[] {
-  return REPORTS.filter((report) => report.scopes.some((kind) => scopeKinds.includes(kind)));
+// v1.108.0 (D-623): with the person, a register report is offered only when its module's own gate passes.
+export function reportsFor(scopeKinds: readonly ScopeKind[], person?: { roles: readonly string[]; modules: readonly ModuleCode[] }): ReportDefinition[] {
+  return REPORTS.filter((report) => report.scopes.some((kind) => scopeKinds.includes(kind)) && (!person || !report.allowed || report.allowed(person)));
 }
+
+// v1.108.0 (D-620): the catalogue heading of a report.
+export const reportGroup = (report: ReportDefinition) => report.group ?? "Approvals";
 
 function iso(value: Date | null | undefined): string | null {
   return value ? new Date(value).toISOString() : null;

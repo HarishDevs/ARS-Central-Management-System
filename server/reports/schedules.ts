@@ -1,7 +1,7 @@
 import "server-only";
 import type { ResultSetHeader, RowDataPacket } from "mysql2/promise";
 import { getDbPool } from "@/lib/db/client";
-import { runReport, cleanQuery } from "@/server/reports/run";
+import { runReport, cleanQuery, reportMeta } from "@/server/reports/run";
 import { exportReport, fileName, type ExportFormat } from "@/server/reports/export";
 import { nextRunAt, describeSchedule, alertDecision, inQuietHours, type Frequency } from "@/server/reports/schedule-time";
 import { resolveScope, taskScopeSql, type ScopeKind } from "@/server/analytics/scope";
@@ -55,6 +55,7 @@ export interface ScheduleRow {
   frequency: Frequency;
   weekday: number | null;
   monthDay: number | null;
+  monthOfYear: number | null; // v1.108.0 (D-625, M2): YEARLY only
   hourIst: number;
   active: boolean;
   nextRunAt: Date;
@@ -64,7 +65,7 @@ export interface ScheduleRow {
   recipients: number[]; // B06: extra recipients (user ids)
 }
 
-type Row = RowDataPacket & { id: number; user_id: number; report_key: string; query_json: unknown; format: ExportFormat; frequency: Frequency; weekday: number | null; month_day: number | null; hour_ist: number; active: number; next_run_at: Date; last_run_at: Date | null; last_status: string | null; failures: number; recipients_json: unknown };
+type Row = RowDataPacket & { id: number; user_id: number; report_key: string; query_json: unknown; format: ExportFormat; frequency: Frequency; weekday: number | null; month_day: number | null; month_of_year?: number | null; hour_ist: number; active: number; next_run_at: Date; last_run_at: Date | null; last_status: string | null; failures: number; recipients_json: unknown };
 const recipientsOf = (value: unknown): number[] => {
   const parsed = typeof value === "string" ? (JSON.parse(value) as unknown) : value;
   return Array.isArray(parsed) ? parsed.filter((item): item is number => Number.isInteger(item) && item > 0).slice(0, 10) : [];
@@ -78,6 +79,7 @@ const toSchedule = (row: Row): ScheduleRow => ({
   frequency: row.frequency,
   weekday: row.weekday,
   monthDay: row.month_day,
+  monthOfYear: row.month_of_year ?? null,
   hourIst: row.hour_ist,
   active: Boolean(row.active),
   nextRunAt: row.next_run_at,
@@ -92,25 +94,25 @@ export async function listSchedules(userId: number): Promise<ScheduleRow[]> {
   return rows.map(toSchedule);
 }
 
-export async function createSchedule(input: { userId: number; reportKey: string; query: Record<string, string>; format: ExportFormat; frequency: Frequency; weekday: number | null; monthDay: number | null; hourIst: number; recipients?: number[] }): Promise<number> {
+export async function createSchedule(input: { userId: number; reportKey: string; query: Record<string, string>; format: ExportFormat; frequency: Frequency; weekday: number | null; monthDay: number | null; monthOfYear?: number | null; hourIst: number; recipients?: number[] }): Promise<number> {
   const db = getDbPool();
   const [[count]] = await db.query<RowDataPacket[]>("SELECT COUNT(*) AS n FROM report_schedules WHERE user_id = ? AND active = TRUE", [input.userId]);
   if (Number(count?.n ?? 0) >= 20) throw new Error("TOO_MANY");
-  const next = nextRunAt({ frequency: input.frequency, weekday: input.weekday, monthDay: input.monthDay, hourIst: input.hourIst }, new Date());
+  const next = nextRunAt({ frequency: input.frequency, weekday: input.weekday, monthDay: input.monthDay, monthOfYear: input.monthOfYear ?? null, hourIst: input.hourIst }, new Date());
   const [result] = await db.query<ResultSetHeader>(
-    "INSERT INTO report_schedules (user_id, report_key, query_json, format, frequency, weekday, month_day, hour_ist, recipients_json, next_run_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-    [input.userId, input.reportKey, JSON.stringify(input.query), input.format, input.frequency, input.weekday, input.monthDay, input.hourIst, JSON.stringify(input.recipients ?? []), next],
+    "INSERT INTO report_schedules (user_id, report_key, query_json, format, frequency, weekday, month_day, month_of_year, hour_ist, recipients_json, next_run_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    [input.userId, input.reportKey, JSON.stringify(input.query), input.format, input.frequency, input.weekday, input.monthDay, input.monthOfYear ?? null, input.hourIst, JSON.stringify(input.recipients ?? []), next],
   );
   return result.insertId;
 }
 
 // B06: change when, how and to whom (owner only). The next run is worked
 // out again from now; the run history stays.
-export async function updateSchedule(userId: number, id: number, input: { format: ExportFormat; frequency: Frequency; weekday: number | null; monthDay: number | null; hourIst: number; recipients: number[] }): Promise<boolean> {
-  const next = nextRunAt({ frequency: input.frequency, weekday: input.weekday, monthDay: input.monthDay, hourIst: input.hourIst }, new Date());
+export async function updateSchedule(userId: number, id: number, input: { format: ExportFormat; frequency: Frequency; weekday: number | null; monthDay: number | null; monthOfYear?: number | null; hourIst: number; recipients: number[] }): Promise<boolean> {
+  const next = nextRunAt({ frequency: input.frequency, weekday: input.weekday, monthDay: input.monthDay, monthOfYear: input.monthOfYear ?? null, hourIst: input.hourIst }, new Date());
   const [result] = await getDbPool().query<ResultSetHeader>(
-    "UPDATE report_schedules SET format = ?, frequency = ?, weekday = ?, month_day = ?, hour_ist = ?, recipients_json = ?, next_run_at = IF(active, ?, next_run_at) WHERE id = ? AND user_id = ?",
-    [input.format, input.frequency, input.weekday, input.monthDay, input.hourIst, JSON.stringify(input.recipients.slice(0, 10)), next, id, userId],
+    "UPDATE report_schedules SET format = ?, frequency = ?, weekday = ?, month_day = ?, month_of_year = ?, hour_ist = ?, recipients_json = ?, next_run_at = IF(active, ?, next_run_at) WHERE id = ? AND user_id = ?",
+    [input.format, input.frequency, input.weekday, input.monthDay, input.monthOfYear ?? null, input.hourIst, JSON.stringify(input.recipients.slice(0, 10)), next, id, userId],
   );
   return result.affectedRows === 1;
 }
@@ -120,7 +122,7 @@ export async function setScheduleActive(userId: number, id: number, active: bool
   const [rows] = await db.query<Row[]>("SELECT * FROM report_schedules WHERE id = ? AND user_id = ?", [id, userId]);
   const row = rows[0];
   if (!row) return false;
-  const next = active ? nextRunAt({ frequency: row.frequency, weekday: row.weekday, monthDay: row.month_day, hourIst: row.hour_ist }, new Date()) : row.next_run_at;
+  const next = active ? nextRunAt({ frequency: row.frequency, weekday: row.weekday, monthDay: row.month_day, monthOfYear: row.month_of_year ?? null, hourIst: row.hour_ist }, new Date()) : row.next_run_at;
   await db.query("UPDATE report_schedules SET active = ?, failures = IF(?, 0, failures), next_run_at = ? WHERE id = ? AND user_id = ?", [active, active, next, id, userId]);
   return true;
 }
@@ -269,12 +271,13 @@ async function deliverRun(row: ScheduleRow, runId: number, attempt: number, now:
     // D-243 (audit DB-013): each recipient on their own; one failure is
     // recorded and the others still get the report.
     const outcome = await sendToEach(audience, async (entry) => {
-      const meta = { title: entry.ran.report.name, scopeLabel: entry.ran.scope.label, periodLabel: entry.ran.report.usesPeriod ? `${entry.ran.filter.period.label} (${entry.ran.filter.period.from} to ${entry.ran.filter.period.to})` : null, generatedAt: now, generatedBy: `${person.name} (scheduled)` };
+      const meta = reportMeta(entry.ran, now, `${person.name} (scheduled)`);
       const file = await exportReport(row.format, entry.ran.result, meta);
       const bytes = typeof file === "string" ? Buffer.byteLength(file) : file.byteLength;
       totalBytes += bytes;
       const params = new URLSearchParams(cleanQuery(row.query) as Record<string, string>).toString();
-      const link = `${base()}/admin/insights/reports/${row.reportKey}${params ? `?${params}` : ""}`;
+      // v1.108.0 (D-626): the Report Centre's Generate tab with this report and its choices.
+      const link = `${base()}/users/analytics/reports?${new URLSearchParams({ report: row.reportKey }).toString()}${params ? `&${params}` : ""}`;
       const attach = bytes <= MAX_ATTACHMENT_BYTES;
       attachedAll &&= attach;
       const why = entry.person.id === person.id ? "You get this because you scheduled it." : `You get this because ${person.name} added you to their scheduled report. It shows what you can see.`;
@@ -283,7 +286,7 @@ async function deliverRun(row: ScheduleRow, runId: number, attempt: number, now:
         {
           to: entry.person.email,
           subject: `ARS CMS: ${entry.ran.report.name} (${describeSchedule(row).toLowerCase()})`,
-          text: `${entry.ran.report.name}\n${meta.scopeLabel}${meta.periodLabel ? ` · ${meta.periodLabel}` : ""}\n${entry.ran.result.rows.length} row${entry.ran.result.rows.length === 1 ? "" : "s"}${entry.ran.result.truncated ? " (first rows only)" : ""}.\n\n${attach ? "The report is attached." : "The report is too large to attach."} Open it in the app:\n${link}\n\n${why} Manage schedules: ${base()}/admin/insights/reports`,
+          text: `${entry.ran.report.name}\n${meta.scopeLabel}${meta.periodLabel ? ` · ${meta.periodLabel}` : ""}\n${entry.ran.result.rows.length} row${entry.ran.result.rows.length === 1 ? "" : "s"}${entry.ran.result.truncated ? " (first rows only)" : ""}.\n\n${attach ? "The report is attached." : "The report is too large to attach."} Open it in the app:\n${link}\n\n${why} Manage schedules: ${base()}/users/analytics/reports?tab=scheduled`,
           attachments: attach ? [{ filename: fileName(row.reportKey, row.format, now), content: file }] : undefined,
           // D-243: one email per run and person, even if the send is repeated.
           idempotencyKey: `ars-report-r${runId}-u${entry.person.id}`,
@@ -468,7 +471,7 @@ export async function evaluateAlerts(limit = 200): Promise<{ alertsChecked: numb
           title: `${level}: a number crossed your line`,
           message,
           deepLink: `${base()}/admin/insights/analytics?scope=${rule.scopeKind}`,
-          email: rule.channels === "INBOX" ? null : { subject: `ARS CMS ${level.toLowerCase()}: ${label}`, text: `${message}\n\nOpen Analytics: ${base()}/admin/insights/analytics?scope=${rule.scopeKind}\n\nYou get this at most once every ${rule.cooldownHours} hours while it stays over the line. Manage your alerts: ${base()}/admin/insights/reports#alerts` },
+          email: rule.channels === "INBOX" ? null : { subject: `ARS CMS ${level.toLowerCase()}: ${label}`, text: `${message}\n\nOpen Analytics: ${base()}/admin/insights/analytics?scope=${rule.scopeKind}\n\nYou get this at most once every ${rule.cooldownHours} hours while it stays over the line. Manage your alerts: ${base()}/users/analytics/reports?tab=scheduled#alerts` },
           whatsappVariables: null,
         }).catch((error) => logError("alert notify failed", error, { ruleId: rule.id }));
         out.alertsFired += 1;

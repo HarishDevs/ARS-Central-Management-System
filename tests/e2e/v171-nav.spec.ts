@@ -31,11 +31,12 @@ test("Analytics from the Admin space keeps the Admin space; Reports are there to
   await expect(page).toHaveURL(/\/admin\/insights\/analytics\/approvals\?.*tab=register&view=open/);
   await expect(page.getByRole("button", { name: /Account menu/ })).toContainText("Admin");
   await page.getByTestId("hub-tabs").getByRole("link", { name: "Reports" }).click();
-  await expect(page).toHaveURL(/\/admin\/insights\/reports$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Reports" })).toBeVisible();
+  // v1.108.0 (D-626, D-629): the Insights Reports tab opens the one Report Centre.
+  await expect(page).toHaveURL(/\/users\/analytics\/reports$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Report Centre" })).toBeVisible();
   // Old links still work for IT.
   await page.goto("/users/reports/request_register?period=30d");
-  await expect(page).toHaveURL(/\/admin\/insights\/reports\/request_register\?period=30d/);
+  await expect(page).toHaveURL(/\/users\/analytics\/reports\?period=30d&report=request_register&tab=generate$/);
 });
 
 test("the sidebar has Home, and no Help, Profile or Reports; the account menu has them", async ({ page, context }) => {

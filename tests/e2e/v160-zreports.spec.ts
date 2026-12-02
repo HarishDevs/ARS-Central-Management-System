@@ -10,15 +10,15 @@ async function as(context: BrowserContext, loginId: string) {
 
 test("IT opens a report, downloads Excel, CSV and PDF, saves the view, schedules it and adds an alert", async ({ page, context }) => {
   await as(context, "E2E_ADMIN");
+  // v1.108.0 (D-620, D-629): the old Reports page opens the Report Centre (Generate); the
+  // catalogue card opens the report; the filters are step 2 of Generate.
   await page.goto("/admin/insights/reports");
-  await expect(page.getByRole("heading", { name: "Reports", exact: true })).toBeVisible();
-  await page.getByRole("link", { name: /Request register/ }).click();
-  await expect(page.getByRole("heading", { name: "Request register" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Report Centre", exact: true })).toBeVisible();
+  await page.getByTestId("pick-request_register").click();
+  await expect(page.getByTestId("report-name")).toHaveText("Request register");
   await expect(page.getByRole("table", { name: "Request register" })).toBeVisible();
-  // v1.51.1: the filters are in the toolbar's Filter dropdown.
-  await page.getByTestId("filter-menu").locator("summary").click();
-  await page.getByTestId("filter-menu").getByLabel("Period", { exact: true }).selectOption("90d");
-  await page.getByTestId("filter-menu").getByRole("button", { name: "Apply" }).click();
+  await page.getByTestId("report-filters").getByLabel("Period", { exact: true }).selectOption("90d");
+  await page.getByTestId("apply-filters").click();
   await expect(page).toHaveURL(/period=90d/);
 
   for (const [format, type, magic] of [
@@ -37,7 +37,7 @@ test("IT opens a report, downloads Excel, CSV and PDF, saves the view, schedules
   await page.getByText("Save this view").click();
   await page.getByLabel("View name").fill("Last quarter register");
   await page.getByRole("button", { name: "Save view" }).click();
-  await expect(page.getByRole("link", { name: "Last quarter register" })).toBeVisible();
+  await expect(page.getByText('Saved "Last quarter register".')).toBeVisible();
 
   await page.getByText("Email this to me regularly").click();
   await page.getByLabel("How often").selectOption("WEEKLY");
@@ -45,8 +45,10 @@ test("IT opens a report, downloads Excel, CSV and PDF, saves the view, schedules
   await page.getByRole("button", { name: "Schedule" }).click();
   await expect(page.getByText(/Scheduled\. It is emailed to you/)).toBeVisible();
 
-  await page.goto("/admin/insights/reports");
-  await expect(page.getByText(/Every Monday at 08:00/)).toBeVisible();
+  await page.goto("/users/analytics/reports?tab=saved");
+  await expect(page.getByTestId("saved-report").filter({ hasText: "Last quarter register" })).toBeVisible();
+  await page.goto("/users/analytics/reports?tab=scheduled");
+  await expect(page.getByText(/Every Monday at 08:00/).first()).toBeVisible();
   const alerts = page.getByRole("region", { name: "My alerts" });
   await alerts.getByLabel("Tell me when").selectOption("OVERDUE_TASKS");
   await alerts.getByLabel("For").selectOption("ORGANISATION");

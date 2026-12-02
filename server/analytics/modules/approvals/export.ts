@@ -2,7 +2,8 @@ import "server-only";
 import type { Cell, Column } from "@/server/reports/catalogue";
 import { hasModule } from "@/server/modules/modules";
 import type { ModuleCode } from "@/types/auth";
-import { EXPORT_MAX_ROWS, type ModuleExporter } from "@/server/analytics/core/export";
+import type { ModuleExporter } from "@/server/analytics/core/export";
+import { exportRowLimit } from "@/server/analytics/core/row-limit";
 import { approvalContext, loadApprovers, loadRegister } from "@/server/analytics/modules/approvals/data";
 import { loadSteps } from "@/lib/db/repositories/analytics.repository";
 import { APPROVAL_VIEW_LABEL, PERIOD_VIEWS } from "@/server/analytics/modules/approvals/spec";
@@ -28,8 +29,8 @@ export const approvalExporter: ModuleExporter = {
     let periodBound = true;
     if (kind === "register") {
       const view = context.query.view;
-      const page = await loadRegister(context, view, EXPORT_MAX_ROWS, 1);
-      truncated = page.page.total > EXPORT_MAX_ROWS;
+      const page = await loadRegister(context, view, exportRowLimit(), 1);
+      truncated = page.page.total > exportRowLimit();
       periodBound = PERIOD_VIEWS.includes(view);
       title = `Request register: ${APPROVAL_VIEW_LABEL[view]}`;
       columns = [

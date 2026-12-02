@@ -941,7 +941,7 @@ Migration names are shortened to their date-time prefix; the full file is `datab
 | `workflow_migrations` | Approvals | A run moving open requests to another version | 202610121200 |
 | `workflow_migration_items` | Approvals | Each request's outcome in that run | 202610121200 |
 | `analytics_views` | Reports | Saved Analytics and report filters. `target`: `DASHBOARD` (Approvals), `analytics_<module>` (v1.101.0, D-536: the other Analytics modules), report keys, `list_…` (lists) | 202610121300 |
-| `report_schedules` | Reports | Reports emailed on a schedule | 202610121300 |
+| `report_schedules` | Reports | Reports emailed on a schedule (v1.108.0: `frequency` + QUARTERLY, YEARLY; `month_of_year`) | 202610121300, 202612031000 |
 | `report_runs` | Reports | Each scheduled run (`attempts` since v1.57.6: an interrupted run is retried once) | 202610121300, 202611191200 |
 | `alert_rules` | Reports | A person's metric alerts | 202610121300 |
 | `alert_events` | Reports | Each time an alert fired | 202610121300 |
@@ -1264,3 +1264,11 @@ Read only, no schema change: `approval_tasks` / `approval_requests` / `delegatio
 | `dq_detection_runs`: `run_day` (India date), `trigger_kind` ENUM('CRON','MANUAL'), `actor_id` → users, `started_at`, `finished_at`, `found`, `created_issues`, `reopened`, `auto_fixed`, `counts_json` | idx (`run_day`, `trigger_kind`) | The job step runs once per India day; "Run checks now" adds MANUAL rows. One run at a time (MySQL named lock `ars_dq_detect:<database>`) |
 
 Read only, no schema change: the 14 checks read `approval_requests`, `approval_tasks`, `tasks`, `info_items`, `info_recipients`, `users` with their v1.12.0 SQL (`qualityCheckSql`). Audit: `DQ_ISSUE_ASSIGNED`, `DQ_ISSUE_COMMENTED`, `DQ_ISSUE_FIXED`, `DQ_ISSUE_VERIFIED`, `DQ_ISSUE_REOPENED` (entity `DQ_ISSUE`), `DQ_CHECKS_RUN`. Trends & Forecasts (v1.106.0) reads only (the module loaders); forecasts are not stored (back-test recomputed, Stage 1 audit §7).
+
+## Report schedule frequencies (v1.108.0, D-625; migration 202612031000_report_schedule_frequencies.sql, the Stage 1 plan's M2)
+- `report_schedules.frequency` ENUM('DAILY', 'WEEKLY', 'MONTHLY', **'QUARTERLY', 'YEARLY'**): the two new values are added at the end, so stored values keep their meaning.
+  - QUARTERLY: day `month_day` (1–28) of April, July, October and January (India financial quarters), at `hour_ist`.
+  - YEARLY ("Financial year"): day `month_day` of month `month_of_year`, once a year (default 1 April).
+- `report_schedules.month_of_year` TINYINT UNSIGNED NULL (1–12; YEARLY only).
+- No table added (118 stay). Saved reports remain `analytics_views` rows (target = report key) whose `query_json` may now carry `cols`, `group`, `agg` (D-622); `export_jobs.query_json` and `report_schedules.query_json` likewise. The Report Centre's History reads `audit_logs`, `export_jobs` and `report_runs` (nothing new stored).
+- Recovery: in the migration file's header.

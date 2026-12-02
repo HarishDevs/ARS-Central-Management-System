@@ -25,6 +25,7 @@ export function moduleReports(cap: () => number): ReportDefinition[] {
   return [
     {
       key: "task_register",
+      group: "Tasks", // v1.108.0 (D-620)
       name: "Task register",
       description: "Every task created in the period: type, assignee, priority, status, due and completion time.",
       scopes: ORG,
@@ -78,6 +79,7 @@ export function moduleReports(cap: () => number): ReportDefinition[] {
     },
     {
       key: "task_workload",
+      group: "Tasks", // v1.108.0 (D-620)
       name: "Task workload by assignee",
       description: "Open, overdue and blocked tasks per person now; tasks they completed in the period and the average hours to complete.",
       scopes: ORG,
@@ -115,6 +117,7 @@ export function moduleReports(cap: () => number): ReportDefinition[] {
     },
     {
       key: "information_register",
+      group: "Information", // v1.108.0 (D-620)
       name: "Information register",
       description: "Information published in the period: type, sender, recipients, how many read it and acknowledged it, and its state.",
       scopes: ORG,
@@ -171,6 +174,7 @@ export function moduleReports(cap: () => number): ReportDefinition[] {
     },
     {
       key: "outstanding_acknowledgements",
+      group: "Information", // v1.108.0 (D-620)
       name: "Outstanding acknowledgements",
       description: "People who haven't yet acknowledged published, unexpired information that asks for it (now; the period isn't used).",
       scopes: ORG,

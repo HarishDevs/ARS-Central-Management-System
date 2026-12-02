@@ -1,6 +1,7 @@
 import "server-only";
 import type { Cell, Column } from "@/server/reports/catalogue";
-import { EXPORT_MAX_ROWS, type ModuleExporter } from "@/server/analytics/core/export";
+import type { ModuleExporter } from "@/server/analytics/core/export";
+import { exportRowLimit } from "@/server/analytics/core/row-limit";
 import { loadEvents, loadIssueRegister, qualityContext } from "@/server/analytics/modules/quality/data";
 import { EVENT_LABEL, SEVERITY_LABEL, STATUS_FILTER_LABEL, STATUS_LABEL } from "@/server/analytics/modules/quality/spec";
 import { QUALITY_CHECK_LABEL } from "@/server/analytics/modules/quality/labels";
@@ -23,7 +24,7 @@ export const qualityExporter: ModuleExporter = {
     let total: number;
     let title: string;
     if (kind === "history") {
-      const data = await loadEvents(context, EXPORT_MAX_ROWS, 1);
+      const data = await loadEvents(context, exportRowLimit(), 1);
       total = data.page.total;
       title = `Data quality history${context.query.event ? `: ${EVENT_LABEL[context.query.event]}` : ""}`;
       columns = [
@@ -40,7 +41,7 @@ export const qualityExporter: ModuleExporter = {
       ];
       rows = data.rows.map((row) => [iso(row.at), `DQ-${row.issueId}`, row.check ? (QUALITY_CHECK_LABEL[row.check] ?? row.check) : "", row.ref ?? "", EVENT_LABEL[row.type] ?? row.type, row.actor ?? "Check run", row.fromStatus ?? "", row.toStatus ?? "", row.assignee ?? "", row.note ?? ""]);
     } else {
-      const data = await loadIssueRegister(context, EXPORT_MAX_ROWS, 1);
+      const data = await loadIssueRegister(context, exportRowLimit(), 1);
       total = data.page.total;
       title = `Data quality issues: ${STATUS_FILTER_LABEL[context.query.status]}`;
       columns = [
@@ -66,7 +67,7 @@ export const qualityExporter: ModuleExporter = {
       title,
       columns,
       rows,
-      truncated: total > EXPORT_MAX_ROWS,
+      truncated: total > exportRowLimit(),
       scopeLabel: "Whole organisation",
       scopeKind: context.scope.kind,
       periodLabel: datesApply ? `${context.period.from} to ${context.period.to} (India time)` : "Now (the period doesn't apply)",

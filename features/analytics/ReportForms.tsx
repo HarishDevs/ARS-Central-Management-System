@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { createAlertAction, createScheduleAction, defaultViewAction, deleteViewAction, requestExportAction, saveViewAction, shareViewAction, toggleAlertAction, toggleScheduleAction, updateScheduleAction } from "@/app/users/report-actions";
+import { useRouter } from "next/navigation";
+import { createAlertAction, createScheduleAction, defaultViewAction, deleteViewAction, duplicateReportViewAction, requestExportAction, saveViewAction, shareViewAction, toggleAlertAction, toggleScheduleAction, updateReportViewAction, updateScheduleAction } from "@/app/users/report-actions";
+import { ConfirmButton } from "@/features/ui/ConfirmButton";
 import { PeoplePicker, type PersonOption } from "@/features/ui/PeoplePicker";
 import { FieldError, ResultMessage, SubmitButton, useActionForm } from "@/features/ui/form";
 import { Hint } from "@/features/ui/Hint";
@@ -38,15 +40,34 @@ export function SaveViewForm({ target, query, path }: { target: string; query: R
   );
 }
 
-export function DeleteViewButton({ viewId, name }: { viewId: number; name: string }) {
-  const { pending, onSubmit } = useActionForm(deleteViewAction);
+// v1.108.0 (D-628; owner's brief §9 P4 "delete with confirm"): deleting a saved
+// view or saved report asks first, in the app's own dialog.
+export function DeleteViewButton({ viewId, name, label = "×", className = "ml-1 inline-flex h-6 min-w-6 items-center justify-center rounded text-caption text-ink-muted hover:text-danger-600" }: { viewId: number; name: string; label?: string; className?: string }) {
+  const router = useRouter();
+  const [message, setMessage] = useState<string | null>(null);
   return (
-    <form onSubmit={onSubmit} className="inline">
-      <input type="hidden" name="viewId" value={viewId} />
-      <button type="submit" disabled={pending} aria-label={`Delete view ${name}`} className="ml-1 inline-flex h-6 min-w-6 items-center justify-center rounded text-caption text-ink-muted hover:text-danger-600">
-        ×
-      </button>
-    </form>
+    <>
+      <ConfirmButton
+        ariaLabel={`Delete view ${name}`}
+        className={className}
+        title={`Delete "${name}"?`}
+        body="It is removed for you (and for anyone you shared it with). Schedules and exports already made are not affected. This can't be undone."
+        onConfirm={async () => {
+          const formData = new FormData();
+          formData.set("viewId", String(viewId));
+          const result = await deleteViewAction(null, formData);
+          if (!result.ok) setMessage(result.message);
+          router.refresh();
+        }}
+      >
+        {label}
+      </ConfirmButton>
+      {message && (
+        <span role="alert" className="ml-1 text-caption text-danger-600">
+          {message}
+        </span>
+      )}
+    </>
   );
 }
 
@@ -107,10 +128,13 @@ export interface ScheduleValues {
   frequency: string;
   weekday: number | null;
   monthDay: number | null;
+  monthOfYear?: number | null;
   hourIst: number;
   format: string;
   recipients: number[];
 }
+
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 // B06: create a schedule, or edit one (when `existing` is given). Extra
 // recipients each get the report run with their own permissions.
@@ -132,6 +156,9 @@ export function ScheduleForm({ reportKey, query, people = [], existing }: { repo
             <option value="DAILY">Every day</option>
             <option value="WEEKLY">Every week</option>
             <option value="MONTHLY">Every month</option>
+            {/* v1.108.0 (D-625): financial quarters and the financial year (April–March); no "custom". */}
+            <option value="QUARTERLY">Every quarter (April, July, October, January)</option>
+            <option value="YEARLY">Every financial year</option>
           </select>
         </div>
         {frequency === "WEEKLY" && (
@@ -148,7 +175,21 @@ export function ScheduleForm({ reportKey, query, people = [], existing }: { repo
             </select>
           </div>
         )}
-        {frequency === "MONTHLY" && (
+        {frequency === "YEARLY" && (
+          <div>
+            <label htmlFor={`${prefix}monthOfYear`} className="field-label">
+              Month
+            </label>
+            <select id={`${prefix}monthOfYear`} name="monthOfYear" defaultValue={String(existing?.monthOfYear ?? 4)} className="field-input field-compact w-36">
+              {MONTHS.map((month, index) => (
+                <option key={month} value={index + 1}>
+                  {month}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+        {(frequency === "MONTHLY" || frequency === "QUARTERLY" || frequency === "YEARLY") && (
           <div>
             <label htmlFor={`${prefix}monthDay`} className="field-label">
               Day of month
@@ -316,7 +357,7 @@ export function BackgroundExportForm({ reportKey, query, truncated }: { reportKe
   return (
     <details className="text-label" open={truncated}>
       <summary className="cursor-pointer font-semibold text-primary-600">
-        Large export in the background <Hint text="Up to 50,000 rows for Excel and CSV. You're told in the app when it's ready; download it from Reports within 7 days." align="start" />
+        Large export in the background <Hint text="Up to 50,000 rows for Excel and CSV. You're told in the app when it's ready; download it from the Report Centre (History) within 7 days." align="start" />
       </summary>
       <form onSubmit={onSubmit} className="mt-2 flex flex-wrap items-end gap-3">
         <input type="hidden" name="reportKey" value={reportKey} />
@@ -338,5 +379,43 @@ export function BackgroundExportForm({ reportKey, query, truncated }: { reportKe
         <ResultMessage result={result} />
       </form>
     </details>
+  );
+}
+
+// v1.108.0 (D-628): a saved report's own buttons in the Report Centre (Saved
+// tab): Run again and Edit are links; Duplicate makes a private copy; Delete
+// asks first.
+export function DuplicateViewButton({ viewId, name }: { viewId: number; name: string }) {
+  const { result, pending, onSubmit } = useActionForm(duplicateReportViewAction);
+  return (
+    <form onSubmit={onSubmit} className="inline-flex items-center gap-2">
+      <input type="hidden" name="viewId" value={viewId} />
+      <SubmitButton pending={pending} variant="secondary" className="btn-compact">
+        Duplicate<span className="sr-only"> {name}</span>
+      </SubmitButton>
+      {result && <ResultMessage result={result} />}
+    </form>
+  );
+}
+
+// Edit mode of Generate: keep the name or change it, and save the filters and columns now on screen.
+export function UpdateReportViewForm({ viewId, name, query }: { viewId: number; name: string; query: Record<string, string> }) {
+  const { result, pending, onSubmit } = useActionForm(updateReportViewAction);
+  return (
+    <form onSubmit={onSubmit} className="flex flex-wrap items-start gap-2 text-label" data-testid="update-saved-report">
+      <input type="hidden" name="viewId" value={viewId} />
+      {hidden(query)}
+      <div>
+        <label htmlFor="update-view-name" className="field-label">
+          Saved report name
+        </label>
+        <input id="update-view-name" name="viewName" maxLength={80} defaultValue={name} className="field-input field-compact w-56" />
+        <FieldError result={result} name="viewName" />
+      </div>
+      <SubmitButton pending={pending} variant="primary" className="btn-compact mt-6">
+        Update saved report
+      </SubmitButton>
+      {result && (result.ok || !result.fieldErrors) && <ResultMessage result={result} />}
+    </form>
   );
 }

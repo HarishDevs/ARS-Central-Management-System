@@ -231,6 +231,7 @@ All answer a file with `Content-Disposition: attachment` (or `inline` where note
 - Auth: `requireApiArea("users")`, then `canUseReports` and `canExport`. 20 exports a minute (`429 RATE_LIMITED`, no `Retry-After` here). Scoped to the person on the server. Audited (`REPORT_EXPORTED`: key, format, rows; never the data).
 - Query: `format` = `csv` (default), `xlsx` or `pdf`; the report's own filters are passed through `cleanQuery`.
 - `200` file; `403`; `404` (unknown report); `500 SYSTEM_ERROR`.
+- v1.108.0 (D-622..D-624): the query may also carry the column choice (`cols` = column keys in order, dot-separated, ≤ 600 chars; `group` = a column key; `agg` = `count` | `sum` | `avg` | `min` | `max`) and the module filters of a register report (every parameter its module's `QuerySpec` knows, codes ≤ 40 plain characters, text ≤ 100 without control characters or angle brackets); `sortBy` / `dir` now order the file as on screen. New keys (each built by its module's exporter, module gate `exporter.allowed` checked first, `404` otherwise): `approval_register`, `task_analytics_register`, `information_item_register`, `information_recipients`, `information_deliveries`, `meeting_register`, `meeting_actions`, `people_register`, `sla_breaches`, `dq_issues` (IT), `attention_register`. A register report's file header names the scope and period its module used. Auth, limits, caps and audit unchanged.
 
 ### GET `/api/analytics/export`
 - Auth: `requireApiArea("users", page users.analytics)`, or with `base=admin` `requireApiArea("admin", page admin.analytics)`; then `featureOn("analytics")` and `canExport`. 20 a minute. Audited (`ANALYTICS_EXPORTED`).
@@ -500,3 +501,13 @@ No new route handler: the task pane's Delegate dialog calls the Server Action `d
 - `GET /api/superadmin/overdue-report/preview?userId=<id>&format=html|pdf`: any person's report, as HTML (the email itself, scripts not allowed) or its PDF. Super Admin only (others 404); audited `OVERDUE_REPORT_PREVIEW`; sends nothing. A person with nothing overdue gets a plain-text "would not be sent" answer.
 - Server Action `sendOverduePreviewAction` (`app/superadmin/security/general/actions.ts`, form field `userId`): emails the preview only to the Super Admin's own address. Super Admin only; 20 an hour; audited.
 - The page `/users/overdue[?for=<id>]` uses the same access rule as the PDF route.
+
+## Report Centre (v1.108.0, D-620..D-628)
+- Page `GET /users/analytics/reports?tab=generate|saved|scheduled|history` (page key `admin.reports`; `requireArea("users")` then `canUseReports`, `404` otherwise). Generate: `report=<key>` plus the report's filters and `cols`, `group`, `agg`, `sortBy`, `dir`; `edit=<saved report id>` (own only). History: `page`.
+- Old addresses answer `308` to it with every parameter kept: `/users/reports`, `/admin/insights/reports` → `?…`; `/users/reports/<key>`, `/admin/insights/reports/<key>` → `?…&report=<key>&tab=generate` (same `canUseReports` check first, `404` otherwise).
+- Server actions (`app/users/report-actions.ts`, all re-checked on the server):
+  - `createScheduleAction` / `updateScheduleAction`: `frequency` = `DAILY` | `WEEKLY` | `MONTHLY` | `QUARTERLY` | `YEARLY`; `monthDay` 1–28 for monthly, quarterly and yearly; `monthOfYear` 1–12 for yearly (D-625). Audit `REPORT_SCHEDULED` / `REPORT_SCHEDULE_CHANGED` (+ `monthOfYear`).
+  - `updateReportViewAction` `{ viewId, viewName, q_* }` (owner, a report target, the report runnable now; `NAME_TAKEN` → field error). Audit `REPORT_VIEW_CHANGED`.
+  - `duplicateReportViewAction` `{ viewId }` (own or shared with you; a private copy "… (copy)"; 100-view limit).
+  - `deleteViewAction` unchanged (owner only); the page asks first.
+- History (`server/reports/history.ts`, `listHistory(userId, page, size)`): one `UNION ALL` over `audit_logs` (`REPORT_EXPORTED`, not background), `export_jobs` and `report_runs` of the person's own schedules; newest first; nothing new stored.

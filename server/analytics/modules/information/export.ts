@@ -2,7 +2,8 @@ import "server-only";
 import type { Cell, Column } from "@/server/reports/catalogue";
 import { hasModule } from "@/server/modules/modules";
 import type { ModuleCode } from "@/types/auth";
-import { EXPORT_MAX_ROWS, type ModuleExporter } from "@/server/analytics/core/export";
+import type { ModuleExporter } from "@/server/analytics/core/export";
+import { exportRowLimit } from "@/server/analytics/core/row-limit";
 import { infoBoardContext, loadDeliveryRegister, loadEmployeeRanking, loadItemRegister, loadRecipientRegister } from "@/server/analytics/modules/information/data";
 import { INFO_DVIEW_LABEL, INFO_PERIOD_VIEWS, INFO_RECIPIENT_PERIOD_VIEWS, INFO_RVIEW_LABEL, INFO_STATE_TEXT, INFO_VIEW_LABEL } from "@/server/analytics/modules/information/spec";
 
@@ -30,7 +31,7 @@ export const informationExporter: ModuleExporter = {
     let periodBound = true;
     let view: string;
     if (kind === "recipients") {
-      const page = await loadRecipientRegister(context, query.rview, EXPORT_MAX_ROWS, 1);
+      const page = await loadRecipientRegister(context, query.rview, exportRowLimit(), 1);
       total = page.page.total;
       view = query.rview;
       periodBound = INFO_RECIPIENT_PERIOD_VIEWS.includes(query.rview);
@@ -47,7 +48,7 @@ export const informationExporter: ModuleExporter = {
       ];
       rows = page.rows.map((row) => [row.infoNo, row.title ?? "", row.person ?? HIDDEN, row.departmentMasked ? HIDDEN : (row.department ?? "No department"), iso(row.publishedAt), iso(row.readAt), iso(row.acknowledgedAt), row.ageHours === null ? null : Math.floor(row.ageHours / 24)]);
     } else if (kind === "deliveries") {
-      const page = await loadDeliveryRegister(context, query.dview, EXPORT_MAX_ROWS, 1);
+      const page = await loadDeliveryRegister(context, query.dview, exportRowLimit(), 1);
       total = page.page.total;
       view = query.dview;
       title = `Information notices: ${INFO_DVIEW_LABEL[query.dview]}${query.channel ? ` (${query.channel === "EMAIL" ? "email" : "WhatsApp"})` : ""}`;
@@ -62,7 +63,7 @@ export const informationExporter: ModuleExporter = {
       ];
       rows = page.rows.map((row) => [row.infoNo, row.person ?? HIDDEN, row.channel === "EMAIL" ? "Email" : "WhatsApp", row.channel === "EMAIL" && row.status === "SENT" ? "Sent (delivery confirmation not available for email)" : row.status, row.failureCode ?? "", iso(row.createdAt), iso(row.sentAt)]);
     } else if (kind === "employees") {
-      const page = await loadEmployeeRanking(context, EXPORT_MAX_ROWS, 1);
+      const page = await loadEmployeeRanking(context, exportRowLimit(), 1);
       total = page.page.total;
       view = "employees";
       title = "Acknowledgement by employee";
@@ -77,7 +78,7 @@ export const informationExporter: ModuleExporter = {
       ];
       rows = page.rows.map((row) => [row.name, row.department ?? "No department", row.eligible, row.acknowledged, row.pending, row.ackRate, row.avgHours]);
     } else {
-      const page = await loadItemRegister(context, query.view, EXPORT_MAX_ROWS, 1);
+      const page = await loadItemRegister(context, query.view, exportRowLimit(), 1);
       total = page.page.total;
       view = query.view;
       periodBound = INFO_PERIOD_VIEWS.includes(query.view);
@@ -101,7 +102,7 @@ export const informationExporter: ModuleExporter = {
       title,
       columns,
       rows,
-      truncated: total > EXPORT_MAX_ROWS,
+      truncated: total > exportRowLimit(),
       scopeLabel: context.scope.label,
       scopeKind: context.scope.kind,
       periodLabel: periodBound ? `${context.period.from} to ${context.period.to} (India time)` : "Now (the period doesn't apply)",

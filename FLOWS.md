@@ -720,6 +720,29 @@ flowchart TD
 - KPI = register total by construction: each register view is the same condition the KPI counts (D-545); deleted requests and tasks in the Super Admin bin never count.
 - Unsupported history is never estimated: time on hold counts only holds with a recorded start (Partial); on time uses the current due date (Partial); blocked time only status changes recorded as task events (Partial); unassigned work is Not applicable.
 
+## F-REPORT-CENTRE Report Centre: Generate, Saved, Scheduled, History (v1.108.0, D-620..D-629; supersedes the page part of F-102, F-113, F-115)
+Who: the IT team and the Super Admin (`canUseReports`, unchanged since v1.7.1); downloads need Can export (unchanged).
+```mermaid
+flowchart TD
+  NAV[Sidebar → Analytics → Report Centre, or Classic: Analytics menu → Report Centre] --> RC[/users/analytics/reports?tab=…/]
+  OLD[/users/reports, /users/reports/key, /admin/insights/reports, /admin/insights/reports/key/] -->|redirect, query kept| RC
+  RC --> T{tab}
+  T -->|generate| G1[1 Pick a report: catalogue by module, only reports the person may run]
+  G1 --> G2[2 Filters: whose, period, dates, type, department, the module's own filters]
+  G2 --> G3[3 Columns: tick, move up / down, group by, aggregate count / sum / average / min / max]
+  G3 --> G4[4 Preview: total, filters, columns, first 200 rows]
+  G4 --> D[Download CSV / Excel / PDF ≤ 5,000 rows, audited REPORT_EXPORTED]
+  G4 --> BG[Background export ≤ 50,000 rows CSV / Excel, 5,000 PDF: export_jobs, job runner, told in the app]
+  G4 --> SV[Save as a saved report: analytics_views target = report key, cols / group / agg kept]
+  G4 --> SC[Schedule: Daily / Weekly / Monthly / Quarterly / Financial year, India time, Also send to]
+  T -->|saved| S1[My saved reports: Run again · Edit in Generate → Update · Duplicate · Delete → confirm dialog]
+  T -->|scheduled| S2[My schedules: Change · Switch off / on; My alerts]
+  T -->|history| H[one query: direct downloads audit + background exports + scheduled runs, newest first, paged; Download while kept]
+  SC --> RUN[job runner, due slot claimed once] --> P[owner active, scheduled reports on, Reports, Can export, report still allowed: the owner's permissions now; module registers re-resolve scope, My team = the whole reporting line]
+```
+- Quarterly = day 1–28 of April, July, October and January (India financial quarters). Financial year = once a year on a chosen month and day (default 1 April). "Custom" is not offered.
+- Every report run (screen, download, background, schedule, saved report) goes through `prepareReport` / `runReport`: the scope is re-resolved for the person at that moment; column choices only pick, order, group or total the report's own rows (no figure is recalculated).
+
 ## F-TRENDS-FORECASTS Trends & Forecasts (3 pages) (v1.106.0, D-600..D-603)
 ```mermaid
 flowchart TD

@@ -32,7 +32,7 @@ export const metadata: Metadata = {
 // v1.82.0 (D-409): moves app to app with pairing codes, S3, links and database to database.
 // v1.89.0 (D-421): the sidebar's two small cookies (ars_sidebar, the person's fold choice; ars_vw, the window's width class) are named.
 // v1.97.0 (D-491..D-500): who delegated a task, how and when (shown on the task and in its activity and the audit log).
-const PRIVACY_EFFECTIVE = "3 December 2026"; // v1.107.0: AI usage per person and per department downloadable by IT (Admin Intelligence); v1.103.0: per-person acknowledgement and action-owner figures in Analytics; v1.104.0 (same day): Executive Trends layout, Management Attention owners; v1.105.0 (same day): People & Departments, SLA & Compliance breach register; v1.106.0 (same day): the Data Quality issue register
+const PRIVACY_EFFECTIVE = "3 December 2026"; // v1.108.0: the Report Centre (saved column choices; History from records already kept); v1.107.0: AI usage per person and per department downloadable by IT (Admin Intelligence); v1.103.0: per-person acknowledgement and action-owner figures in Analytics; v1.104.0 (same day): Executive Trends layout, Management Attention owners; v1.105.0 (same day): People & Departments, SLA & Compliance breach register; v1.106.0 (same day): the Data Quality issue register
 
 export default function PrivacyPage() {
   return (
@@ -224,6 +224,13 @@ export default function PrivacyPage() {
             conversations, failed answers, tokens and the last time used; who among the people allowed AI asked at least once). These were already shown there; IT can
             now also download them as CSV or Excel, and each download is recorded in the audit log. The content of AI conversations is never shown or downloaded there.
             Nothing new is collected;
+          </li>
+          <li>
+            in the <strong>Report Centre</strong> (v1.108.0), used only by the IT team and the Super Admin (the people who could already use Reports): each report shows only what
+            the person running it may see, worked out when it runs (a scheduled report: with the permissions of its owner, and of each person added to it, at that moment). A saved
+            report keeps its filters and the columns chosen, with the saved filters it always kept; a schedule may now run every financial quarter or once a financial year. The
+            History tab shows each person their own downloads, background exports and scheduled deliveries, read from records the app already keeps (the audit log and the export
+            and delivery records); nothing new is collected. Background exports are kept as private files for 7 days, as before;
           </li>
           <li>where the law requires it.</li>
         </ul>

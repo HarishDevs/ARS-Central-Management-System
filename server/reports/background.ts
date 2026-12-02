@@ -5,7 +5,7 @@ import path from "node:path";
 import type { ResultSetHeader, RowDataPacket } from "mysql2/promise";
 import { getDbPool } from "@/lib/db/client";
 import { getEnv } from "@/config/environment";
-import { cleanQuery, prepareReport, runReport, type ReportQuery } from "@/server/reports/run";
+import { cleanQuery, prepareReport, reportMeta, runReport, type ReportQuery } from "@/server/reports/run";
 import { exportReport, fileName, type ExportFormat } from "@/server/reports/export";
 import { BACKGROUND_MAX_ROWS, MAX_ROWS, REPORT, rowCap } from "@/server/reports/catalogue";
 import { canExport, canUseReports } from "@/server/settings/features";
@@ -88,8 +88,8 @@ async function tellExportFailed(job: { id: number; userId: number; reportKey: st
     eventType: "EXPORT_READY",
     userId: job.userId,
     title: "Your export couldn't be made",
-    message: `${REPORT[job.reportKey]?.name ?? job.reportKey}: ${message.slice(0, 200)} Ask for it again from Reports.`,
-    deepLink: `${appBaseUrl()}/admin/insights/reports#exports`,
+    message: `${REPORT[job.reportKey]?.name ?? job.reportKey}: ${message.slice(0, 200)} Ask for it again from the Report Centre.`,
+    deepLink: `${appBaseUrl()}/users/analytics/reports?tab=history`, // v1.108.0 (D-626)
     email: null,
     whatsappVariables: null,
   }).catch((error) => logError("export failure notify failed", error, { exportId: job.id }));
@@ -130,13 +130,7 @@ export async function runExportJob(id: number): Promise<"DONE" | "FAILED" | "RET
     const ran = await rowCap.run(cap, () => runReport(job.report_key, query, viewer, now));
     if (!ran) return await fail("You can no longer run this report.");
     const [names] = await db.query<(RowDataPacket & { name: string })[]>("SELECT name FROM users WHERE id = ?", [job.user_id]);
-    const body = await exportReport(job.format, ran.result, {
-      title: ran.report.name,
-      scopeLabel: ran.scope.label,
-      periodLabel: ran.report.usesPeriod ? `${ran.filter.period.label} (${ran.filter.period.from} to ${ran.filter.period.to})` : null,
-      generatedAt: now,
-      generatedBy: names[0]?.name ?? "",
-    });
+    const body = await exportReport(job.format, ran.result, reportMeta(ran, now, names[0]?.name ?? ""));
     const bytes = typeof body === "string" ? Buffer.from(body) : Buffer.from(body);
     const dir = exportDir();
     await fs.mkdir(dir, { recursive: true });
@@ -159,7 +153,7 @@ export async function runExportJob(id: number): Promise<"DONE" | "FAILED" | "RET
       userId: job.user_id,
       title: "Your export is ready",
       message: `${ran.report.name}: ${ran.result.rows.length.toLocaleString("en-IN")} rows. Download it within ${EXPORT_KEEP_DAYS} days.`,
-      deepLink: `${base}/admin/insights/reports#exports`,
+      deepLink: `${base}/users/analytics/reports?tab=history`, // v1.108.0 (D-626)
       email: null,
       whatsappVariables: null,
     }).catch((error) => logError("export notify failed", error, { exportId: id }));

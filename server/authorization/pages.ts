@@ -84,7 +84,7 @@ export const PAGES: readonly PageDef[] = [
   { key: "admin.overview", area: "admin", label: "Admin overview", what: "The Admin space's first page.", paths: [exact("/admin")], neverHidden: true },
   { key: "admin.attention", area: "admin", label: "Needs attention", what: "Stuck requests and their fixes.", paths: [under("/admin/attention")] },
   { key: "admin.analytics", area: "admin", label: "Analytics (Admin)", what: "Organisation analytics.", paths: [under("/admin/insights/analytics")] },
-  { key: "admin.reports", area: "admin", label: "Reports", what: "Reports, downloads, schedules, alerts and exports.", paths: [under("/admin/insights/reports"), under("/users/reports")], apis: [/^\/api\/reports\//, /^\/api\/exports\//] },
+  { key: "admin.reports", area: "admin", label: "Reports", what: "Reports, downloads, schedules, alerts and exports.", paths: [under("/admin/insights/reports"), under("/users/reports"), under("/users/analytics/reports")], apis: [/^\/api\/reports\//, /^\/api\/exports\//] },
   { key: "admin.insights", area: "admin", label: "Insights", what: "Insight tiles.", paths: [under("/admin/insights")], apis: [/^\/api\/admin\/insights\/summary\//] },
   { key: "admin.dashboards", area: "admin", label: "Dashboards", what: "Utilisation, approvers, departments and raisers dashboards.", paths: [under("/admin/insights/dashboards")], apis: [/^\/api\/admin\/dashboards\//, /^\/api\/admin\/insights\/(utilisation|departments|approvers|raisers)\//] },
   { key: "admin.workload", area: "admin", label: "Workload", what: "Who has what waiting; moving pending tasks.", paths: [under("/admin/insights/workload")], apis: [/^\/api\/admin\/insights\/workload\//] },

@@ -62,7 +62,8 @@ test("B analytics: new KPIs, comparison, more filters, charts and drill-down", a
 
 test("B08 alerts offer severity, channels and quiet hours", async ({ page, context }) => {
   await as(context, "E2E_ADMIN");
-  await page.goto("/admin/insights/reports");
+  // v1.108.0 (D-620, D-629): alerts are on the Report Centre's Scheduled tab.
+  await page.goto("/users/analytics/reports?tab=scheduled");
   await expect(page.getByLabel("Severity")).toBeVisible();
   await expect(page.getByLabel("Tell me by")).toBeVisible();
   await expect(page.getByLabel("Quiet from")).toBeVisible();
@@ -70,15 +71,16 @@ test("B08 alerts offer severity, channels and quiet hours", async ({ page, conte
 
 test("C02 a large export is made in the background and listed for download", async ({ page, context }) => {
   await as(context, "E2E_ADMIN");
-  await page.goto("/admin/insights/reports/request_register?scope=ORGANISATION&period=90d");
+  await page.goto("/users/analytics/reports?tab=generate&report=request_register&scope=ORGANISATION&period=90d");
   await page.getByText("Large export in the background").click();
   await page.getByRole("button", { name: "Make the export" }).click();
   await expect(page.getByText(/Being made/)).toBeVisible();
   await expect(async () => {
-    await page.goto("/admin/insights/reports");
-    await expect(page.getByTestId("exports").getByRole("link", { name: "Download" }).first()).toBeVisible({ timeout: 2000 });
+    // v1.108.0 (D-627, D-629): background exports are listed in the Report Centre's History.
+    await page.goto("/users/analytics/reports?tab=history");
+    await expect(page.getByTestId("history").getByRole("link", { name: "Download" }).first()).toBeVisible({ timeout: 2000 });
   }).toPass({ timeout: 30000 });
-  const download = await page.request.get((await page.getByTestId("exports").getByRole("link", { name: "Download" }).first().getAttribute("href"))!);
+  const download = await page.request.get((await page.getByTestId("history").getByRole("link", { name: "Download" }).first().getAttribute("href"))!);
   expect(download.status()).toBe(200);
   expect(download.headers()["content-disposition"]).toMatch(/attachment; filename="ars-request-register-/);
 });

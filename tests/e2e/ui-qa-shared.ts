@@ -296,8 +296,8 @@ export async function setUpRecords(page: Page, context: BrowserContext, fixedSta
   if (template) ids.templatePath = template;
   const pageRule = await firstLink("/superadmin/security/pages", /^\/superadmin\/security\/pages\/[^/]+$/);
   if (pageRule) ids.pageRulePath = pageRule;
-  const report = await firstLink("/admin/insights/reports", /^\/admin\/insights\/reports\/[a-z_]+$/);
-  if (report) ids.reportPath = report;
+  // v1.108.0 (D-620, D-629): a report opens in the Report Centre's Generate tab (the old page redirects there).
+  ids.reportPath = "/users/analytics/reports?tab=generate&report=request_register";
   await signIn(context, "approver", vp);
   const dashboard = await firstLink("/users/tickets/dashboards", /^\/users\/tickets\/dashboards\/\d+$/);
   if (dashboard) ids.ticketDashboard = dashboard.split("/").pop()!;

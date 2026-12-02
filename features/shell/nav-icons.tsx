@@ -89,6 +89,7 @@ const ICONS: Record<string, LucideIcon> = {
   "/users/analytics/people": UsersRound,
   "/users/analytics/sla": Gauge,
   "/users/analytics/trends": ChartLine,
+  "/users/analytics/reports": FileBarChart, // v1.108.0 (D-620)
   "/users/analytics/quality": ShieldCheck,
   "/users/reports": FileBarChart,
   "/users/analytics?scope=ORGANISATION": ChartLine,

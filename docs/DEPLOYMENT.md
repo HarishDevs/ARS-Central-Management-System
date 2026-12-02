@@ -993,3 +993,17 @@ To stop it at once: switch it Off (nothing else changes; the run table stays).
 3. As IT: Analytics → **Data Quality** → **Run checks now**: the message gives the records found; the 14 checks' *Records now* equal their *Open issues*. Open one issue in **Assignment & Tracking** and assign it.
 4. **Publish to Live**. The next day, Super Admin → Monitoring → Automation shows **Data quality checks** with its counts.
 To roll back the code: publish the previous version; leave the three tables (harmless).
+
+## Part AC: v1.108.0 (Report Centre)
+
+### AC1. Migration (runs by itself on start; additive)
+- `202612031000_report_schedule_frequencies.sql` (D-625, the Stage 1 plan's M2): `report_schedules.frequency` gains QUARTERLY and YEARLY at the end of its ENUM, and `month_of_year` (NULL) is added. No trigger, no data change; the v1.107 code never writes the new values. Recovery in the file header (pause the new schedules first).
+- No new environment variable, cron job, setting or provider. Scheduled reports keep running in the existing job runner.
+
+### AC2. After deploying v1.108.0 (owner)
+1. GoDaddy → **Update Preview** (the migration runs on start; never Database Manager → Import).
+2. As IT: Analytics → **Report Centre** (last in the Analytics group). Generate → pick **Task register (Task Analytics)** → Apply → Columns: untick one, Group by Assignee → Apply columns → download **Excel**.
+3. **Save this view**, then Saved → Duplicate, Edit, Delete (it asks first).
+4. **Email this to me regularly** → Every quarter → Schedule; Scheduled shows the next run. History lists the download.
+5. Old links: `/admin/insights/reports` opens the Report Centre.
+6. **Publish to Live**. To roll back the code: pause any Quarterly / Financial-year schedules first (file header), then publish the previous version.

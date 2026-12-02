@@ -1,6 +1,7 @@
 import "server-only";
 import type { Cell, Column } from "@/server/reports/catalogue";
-import { EXPORT_MAX_ROWS, type ModuleExporter } from "@/server/analytics/core/export";
+import type { ModuleExporter } from "@/server/analytics/core/export";
+import { exportRowLimit } from "@/server/analytics/core/row-limit";
 import { loadPeopleRows, peopleContext, registerOf } from "@/server/analytics/modules/people/data";
 import { ackRate, avgDecisionHours, completionRate, onTimeRate, type GroupRow } from "@/server/analytics/modules/people/rules";
 import { PEOPLE_GROUP_LABEL, type PeopleGroup } from "@/server/analytics/modules/people/spec";
@@ -50,7 +51,7 @@ export const peopleExporter: ModuleExporter = {
     const group: PeopleGroup = kind === "departments" ? "department" : kind === "employees" ? "employee" : context.query.group;
     // Department figures follow the old Department board's rule: My department(s) and Whole organisation only.
     const shown = kind === "departments" && !context.departmentsAllowed ? [] : rows;
-    const register = registerOf(shown, group, { ...context.query, page: 1, size: EXPORT_MAX_ROWS });
+    const register = registerOf(shown, group, { ...context.query, page: 1, size: exportRowLimit() });
     const lead: Column[] =
       group === "employee"
         ? [
@@ -69,7 +70,7 @@ export const peopleExporter: ModuleExporter = {
       title: kind === "departments" ? "Department performance" : kind === "employees" ? "Employee performance" : `Employee register, grouped by ${PEOPLE_GROUP_LABEL[group].toLowerCase()}`,
       columns: [...lead, ...PEOPLE_COLUMNS],
       rows: register.rows.map((row) => [...(group === "employee" ? [row.active ? row.label : `${row.label} (inactive)`, loginOf.get(row.id ?? 0) ?? "", row.department ?? "No department", row.designation ?? "", row.manager ?? ""] : [row.label, row.people]), ...figureCells(row)]),
-      truncated: register.page.total > EXPORT_MAX_ROWS,
+      truncated: register.page.total > exportRowLimit(),
       scopeLabel: context.scope.label,
       scopeKind: context.scope.kind,
       periodLabel: `${context.period.from} to ${context.period.to} (India time); "now" columns: today`,

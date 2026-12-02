@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { requireApiArea } from "@/server/authorization/guards";
-import { cleanQuery, runReport } from "@/server/reports/run";
+import { cleanQuery, reportMeta, runReport } from "@/server/reports/run";
 import { CONTENT_TYPE, exportReport, fileName, type ExportFormat } from "@/server/reports/export";
 import { hitRateLimit } from "@/lib/db/repositories/jobs.repository";
 import { recordAudit } from "@/lib/db/repositories/audit.repository";
@@ -32,13 +32,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const now = new Date();
     const ran = await runReport(key, cleanQuery(search), viewer, now);
     if (!ran) return apiError("NOT_FOUND", "Not found.", 404);
-    const body = await exportReport(format, ran.result, {
-      title: ran.report.name,
-      scopeLabel: ran.scope.label,
-      periodLabel: ran.report.usesPeriod ? `${ran.filter.period.label} (${ran.filter.period.from} to ${ran.filter.period.to})` : null,
-      generatedAt: now,
-      generatedBy: session.user.name,
-    });
+    const body = await exportReport(format, ran.result, reportMeta(ran, now, session.user.name));
     await recordAudit({ actorUserId: session.user.id, action: "REPORT_EXPORTED", entityType: "REPORT", entityId: key, sessionId: session.sessionId, metadata: { format, scope: ran.scope.kind, rows: ran.result.rows.length, truncated: ran.result.truncated } });
     return new Response(typeof body === "string" ? body : Buffer.from(body), {
       status: 200,

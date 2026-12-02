@@ -1,6 +1,7 @@
 import "server-only";
 import type { Cell, Column } from "@/server/reports/catalogue";
-import { EXPORT_MAX_ROWS, type ModuleExporter } from "@/server/analytics/core/export";
+import type { ModuleExporter } from "@/server/analytics/core/export";
+import { exportRowLimit } from "@/server/analytics/core/row-limit";
 import { executiveContext, loadAttention, loadDepartmentRows } from "@/server/analytics/modules/executive/data";
 import { ATTENTION_MODULE_LABEL, DELAY_BAND_LABEL } from "@/server/analytics/modules/executive/spec";
 
@@ -24,7 +25,7 @@ export const executiveExporter: ModuleExporter = {
     let title: string;
     let periodBound = true;
     if (kind === "attention") {
-      const data = await loadAttention(context, EXPORT_MAX_ROWS, 1);
+      const data = await loadAttention(context, exportRowLimit(), 1);
       total = data.shown;
       periodBound = false;
       const { module, delay } = context.query;
@@ -60,7 +61,7 @@ export const executiveExporter: ModuleExporter = {
         { key: "t_overdue", label: "Tasks overdue now", kind: "number" },
         { key: "t_rate", label: "Task completion rate", kind: "percent" },
       ];
-      rows = departments.slice(0, EXPORT_MAX_ROWS).map((row) => [
+      rows = departments.slice(0, exportRowLimit()).map((row) => [
         row.name,
         row.requests?.raised ?? null,
         row.requests?.decided ?? null,
@@ -78,7 +79,7 @@ export const executiveExporter: ModuleExporter = {
       title,
       columns,
       rows,
-      truncated: total > EXPORT_MAX_ROWS,
+      truncated: total > exportRowLimit(),
       scopeLabel: context.scope.label,
       scopeKind: context.scope.kind,
       periodLabel: periodBound ? `${context.period.from} to ${context.period.to} (India time); open and overdue: now` : "Now (overdue today; the period doesn't apply)",

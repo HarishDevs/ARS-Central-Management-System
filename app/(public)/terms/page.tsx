@@ -19,7 +19,7 @@ export default function TermsPage() {
     <PublicPage>
       <Prose>
         <h1>Terms of use</h1>
-        <p className="text-label text-ink-muted">Effective 2 December 2026 · approved by the head of IT, 2 November 2026</p>
+        <p className="text-label text-ink-muted">Effective 3 December 2026 · approved by the head of IT, 2 November 2026</p>
         <p>
           ARS CMS (approval.arssteels.net) is provided by {COMPANY} (&ldquo;ARS&rdquo;) for its employees to carry out company work. By signing in you agree to these terms and to ARS&apos;s
           policies that apply to company systems.
@@ -99,6 +99,11 @@ export default function TermsPage() {
           <li>
             Templates, copies, import and export: a template or copy can give tasks to other people, who are told; give work only to people who should do it. An organisation template is chosen by IT. Import only files you are allowed to put in the app, and keep exported files as carefully as the app keeps the data.
             Calendar addresses are personal: anyone who has yours can read the task names and dates in it, so don&apos;t share or post it; stop it (or make a new one) if it may have been seen by someone else.
+          </li>
+          <li>
+            Reports (IT team and Super Admin, v1.108.0 Report Centre): make, save, schedule and download a report only for work that needs it. Add people to a scheduled report only
+            when they should receive it (each gets what they may see); keep the files on ARS-controlled storage, share them only with people entitled to the data, and delete copies
+            you no longer need. Grouped totals are worked out from the report&apos;s own rows: check a figure against its Analytics page before relying on it outside the app.
           </li>
           <li>
             Sharing your Task Summary: share it only with people who need to follow your work, and remove them when they no longer do. They see it read-only and only the tasks they may already

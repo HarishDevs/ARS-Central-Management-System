@@ -195,7 +195,8 @@ test("set up: one of each record the detail screens need", async ({ page, contex
   };
   ids.templatePath = (await firstLink("/superadmin/connections/whatsapp/templates", /^\/superadmin\/connections\/whatsapp\/templates\/[^/]+$/)) ?? "/superadmin/connections/whatsapp/templates/none";
   ids.pageRulePath = (await firstLink("/superadmin/security/pages", /^\/superadmin\/security\/pages\/[^/]+$/)) ?? "/superadmin/security/pages/none";
-  ids.reportPath = (await firstLink("/admin/insights/reports", /^\/admin\/insights\/reports\/[a-z_]+$/)) ?? "/admin/insights/reports/none";
+  // v1.108.0 (D-620, D-629): a report opens in the Report Centre's Generate tab (the old page redirects there).
+  ids.reportPath = "/users/analytics/reports?tab=generate&report=request_register";
   writeFileSync(`${mkdir(DIR)}/ids.json`, JSON.stringify(ids, null, 2));
 });
 

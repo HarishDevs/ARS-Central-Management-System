@@ -2,7 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { requireApiArea } from "@/server/authorization/guards";
-import { deleteView, saveView, setDefaultView, setViewShared } from "@/lib/db/repositories/analytics-views.repository";
+import { deleteView, duplicateView, ownView, saveView, setDefaultView, setViewShared, updateView } from "@/lib/db/repositories/analytics-views.repository";
+import { REPORT } from "@/server/reports/catalogue";
+import { FREQUENCIES, type Frequency } from "@/server/reports/schedule-time";
 import { cleanQuery, prepareReport } from "@/server/reports/run";
 import { ALERT_METRICS, alertValue, createAlertRule, createSchedule, setAlertActive, setScheduleActive, updateSchedule } from "@/server/reports/schedules";
 import { availableScopes, type ScopeKind } from "@/server/analytics/scope";
@@ -44,17 +46,22 @@ const text = (value: FormDataEntryValue | null, max: number) => String(value ?? 
 const recipientsFrom = (formData: FormData, ownerId: number) =>
   [...new Set(formData.getAll("recipient").map((value) => (typeof value === "string" && /^\d{1,10}$/.test(value) ? Number(value) : 0)))].filter((value) => value > 0 && value !== ownerId).slice(0, 10);
 
-// When and how, shared by create and edit.
-function timing(formData: FormData): { ok: true; value: { frequency: "DAILY" | "WEEKLY" | "MONTHLY"; format: "csv" | "xlsx" | "pdf"; hourIst: number; weekday: number | null; monthDay: number | null } } | { ok: false; message: string } {
-  const frequency = String(formData.get("frequency"));
+// When and how, shared by create and edit. v1.108.0 (D-625): Quarterly and
+// Financial year (month and day); no "custom".
+const REPORT_CENTRE = "/users/analytics/reports";
+function timing(formData: FormData): { ok: true; value: { frequency: Frequency; format: "csv" | "xlsx" | "pdf"; hourIst: number; weekday: number | null; monthDay: number | null; monthOfYear: number | null } } | { ok: false; message: string } {
+  const frequency = String(formData.get("frequency")) as Frequency;
   const format = String(formData.get("format"));
   const hour = Number(formData.get("hour"));
   const weekday = Number(formData.get("weekday"));
   const monthDay = Number(formData.get("monthDay"));
-  if (!["DAILY", "WEEKLY", "MONTHLY"].includes(frequency) || !["csv", "xlsx", "pdf"].includes(format) || !Number.isInteger(hour) || hour < 0 || hour > 23) return { ok: false, message: "Choose when and in what format." };
+  const monthOfYear = Number(formData.get("monthOfYear"));
+  if (!FREQUENCIES.includes(frequency) || !["csv", "xlsx", "pdf"].includes(format) || !Number.isInteger(hour) || hour < 0 || hour > 23) return { ok: false, message: "Choose when and in what format." };
   if (frequency === "WEEKLY" && !(weekday >= 1 && weekday <= 7)) return { ok: false, message: "Choose a day of the week." };
-  if (frequency === "MONTHLY" && !(monthDay >= 1 && monthDay <= 28)) return { ok: false, message: "Choose a day from 1 to 28." };
-  return { ok: true, value: { frequency: frequency as "DAILY", format: format as "csv", hourIst: hour, weekday: frequency === "WEEKLY" ? weekday : null, monthDay: frequency === "MONTHLY" ? monthDay : null } };
+  const usesDay = frequency === "MONTHLY" || frequency === "QUARTERLY" || frequency === "YEARLY";
+  if (usesDay && !(Number.isInteger(monthDay) && monthDay >= 1 && monthDay <= 28)) return { ok: false, message: "Choose a day from 1 to 28." };
+  if (frequency === "YEARLY" && !(Number.isInteger(monthOfYear) && monthOfYear >= 1 && monthOfYear <= 12)) return { ok: false, message: "Choose a month." };
+  return { ok: true, value: { frequency, format: format as "csv", hourIst: hour, weekday: frequency === "WEEKLY" ? weekday : null, monthDay: usesDay ? monthDay : null, monthOfYear: frequency === "YEARLY" ? monthOfYear : null } };
 }
 
 const queryFrom = (formData: FormData) => cleanQuery(Object.fromEntries([...formData.entries()].filter(([key]) => key.startsWith("q_")).map(([key, value]) => [key.slice(2), value])));
@@ -99,7 +106,7 @@ export async function saveViewAction(_previous: ActionResult | null, formData: F
   const query = target === "DASHBOARD" ? { ...cleanViewQuery(raw, MODULE_QUERY_SPECS.approvals), ...step } : (queryFrom(formData) as Record<string, string>);
   if ((await saveView({ userId: user.id, target, name, query, shared: false })) === "TOO_MANY") return { ok: false, message: "You have 100 saved views. Delete one first." };
   if (target === "DASHBOARD") revalidatePath("/users/analytics/approvals");
-  revalidatePath(target === "DASHBOARD" ? "/users/analytics" : target === "my_requests" ? "/users/requests" : target === "collaborating" ? "/users/collaborating" : target === "my_approved" ? "/users/approved" : target === "approved_by_me" ? "/users/approved-by-me" : `/admin/insights/reports/${target}`);
+  revalidatePath(target === "DASHBOARD" ? "/users/analytics" : target === "my_requests" ? "/users/requests" : target === "collaborating" ? "/users/collaborating" : target === "my_approved" ? "/users/approved" : target === "approved_by_me" ? "/users/approved-by-me" : REPORT_CENTRE);
   return { ok: true, message: `Saved "${name}".` };
 }
 
@@ -114,7 +121,7 @@ export async function deleteViewAction(_previous: ActionResult | null, formData:
   revalidatePath("/users/queue");
   revalidatePath("/users/approved");
   revalidatePath("/users/approved-by-me");
-  revalidatePath("/admin/insights/reports", "layout");
+  revalidatePath(REPORT_CENTRE);
   revalidatePath("/", "layout"); // v1.58.0 (D-353): list views live on many pages
   return { ok: true, message: "View deleted." };
 }
@@ -132,13 +139,13 @@ export async function createScheduleAction(_previous: ActionResult | null, formD
   const recipients = recipientsFrom(formData, user.id);
   try {
     const scheduleId = await createSchedule({ userId: user.id, reportKey, query: query as Record<string, string>, ...when.value, recipients });
-    await recordAudit({ actorUserId: user.id, action: "REPORT_SCHEDULED", entityType: "REPORT", entityId: reportKey, sessionId: user.sessionId, metadata: { scheduleId, frequency: when.value.frequency, format: when.value.format, hour: when.value.hourIst, recipients: recipients.length } });
+    await recordAudit({ actorUserId: user.id, action: "REPORT_SCHEDULED", entityType: "REPORT", entityId: reportKey, sessionId: user.sessionId, metadata: { scheduleId, frequency: when.value.frequency, monthOfYear: when.value.monthOfYear, format: when.value.format, hour: when.value.hourIst, recipients: recipients.length } });
   } catch (error) {
     if ((error as Error).message === "TOO_MANY") return { ok: false, message: "You have 20 active schedules. Switch one off first." };
     logError("createScheduleAction failed", error);
     return { ok: false, message: "Couldn't save. Please try again." };
   }
-  revalidatePath("/admin/insights/reports", "layout");
+  revalidatePath(REPORT_CENTRE);
   return { ok: true, message: "Scheduled. It is emailed to you (and anyone you added), each with their own permissions at the time it runs." };
 }
 
@@ -153,7 +160,7 @@ export async function updateScheduleAction(_previous: ActionResult | null, formD
   const recipients = recipientsFrom(formData, user.id);
   if (!(await updateSchedule(user.id, scheduleId, { ...when.value, recipients }))) return { ok: false, message: "Not found." };
   await recordAudit({ actorUserId: user.id, action: "REPORT_SCHEDULE_CHANGED", entityType: "REPORT", entityId: scheduleId, sessionId: user.sessionId, metadata: { ...when.value, recipients: recipients.length } });
-  revalidatePath("/admin/insights/reports", "layout");
+  revalidatePath(REPORT_CENTRE);
   return { ok: true, message: "Saved. The next run uses the new settings." };
 }
 
@@ -164,7 +171,7 @@ export async function toggleScheduleAction(_previous: ActionResult | null, formD
   if (!user || scheduleId === null || !(await setScheduleActive(user.id, scheduleId, active))) return { ok: false, message: "Not found." };
   // SEC-12 (v1.10.0, audit S-07): pausing and resuming are audited too.
   await recordAudit({ actorUserId: user.id, action: active ? "REPORT_SCHEDULE_RESUMED" : "REPORT_SCHEDULE_PAUSED", entityType: "REPORT", entityId: scheduleId, sessionId: user.sessionId });
-  revalidatePath("/admin/insights/reports", "layout");
+  revalidatePath(REPORT_CENTRE);
   return { ok: true, message: active ? "Switched on." : "Switched off." };
 }
 
@@ -192,7 +199,7 @@ export async function createAlertAction(_previous: ActionResult | null, formData
     const ruleId = await createAlertRule({ userId: user.id, metric, scopeKind, threshold, param: definition.needsDays ? days : null, cooldownHours: 24, severity, channels, quietStart, quietEnd });
     const now = await alertValue({ metric, scopeKind, param: definition.needsDays ? days : null }, user);
     await recordAudit({ actorUserId: user.id, action: "ALERT_RULE_CREATED", entityType: "ALERT", entityId: ruleId, sessionId: user.sessionId, metadata: { metric, scopeKind, threshold } });
-    revalidatePath("/admin/insights/reports", "layout");
+    revalidatePath(REPORT_CENTRE);
     return { ok: true, message: `Alert saved. Right now the value is ${now ?? "unknown"}; it is checked every few minutes.` };
   } catch (error) {
     if ((error as Error).message === "TOO_MANY") return { ok: false, message: "You have 20 active alerts. Switch one off first." };
@@ -207,7 +214,7 @@ export async function toggleAlertAction(_previous: ActionResult | null, formData
   const active = formData.get("active") === "on";
   if (!user || ruleId === null || !(await setAlertActive(user.id, ruleId, active))) return { ok: false, message: "Not found." };
   await recordAudit({ actorUserId: user.id, action: active ? "ALERT_RULE_RESUMED" : "ALERT_RULE_PAUSED", entityType: "ALERT", entityId: ruleId, sessionId: user.sessionId });
-  revalidatePath("/admin/insights/reports", "layout");
+  revalidatePath(REPORT_CENTRE);
   return { ok: true, message: active ? "Switched on." : "Switched off." };
 }
 
@@ -225,7 +232,7 @@ export async function shareViewAction(_previous: ActionResult | null, formData: 
   revalidatePath("/users/queue");
   revalidatePath("/users/approved");
   revalidatePath("/users/approved-by-me");
-  revalidatePath("/admin/insights/reports", "layout");
+  revalidatePath(REPORT_CENTRE);
   revalidatePath("/", "layout"); // v1.58.0 (D-353): list views live on many pages
   return { ok: true, message: shared ? "Shared: everyone can open it and sees their own numbers." : "No longer shared." };
 }
@@ -242,7 +249,7 @@ export async function defaultViewAction(_previous: ActionResult | null, formData
   revalidatePath("/users/queue");
   revalidatePath("/users/approved");
   revalidatePath("/users/approved-by-me");
-  revalidatePath("/admin/insights/reports", "layout");
+  revalidatePath(REPORT_CENTRE);
   revalidatePath("/", "layout"); // v1.58.0 (D-353): list views live on many pages
   return { ok: true, message: isDefault ? "Opens with this view from now on." : "Default cleared." };
 }
@@ -258,6 +265,39 @@ export async function requestExportAction(_previous: ActionResult | null, formDa
   const result = await requestExport(user, reportKey, queryFrom(formData), format as "csv");
   if (!result.ok) return result;
   after(() => runExportJob(result.id).then(() => undefined));
-  revalidatePath("/admin/insights/reports", "layout");
-  return { ok: true, message: "Being made. You'll be told in the app when it's ready; it's listed under Admin → Insights → Reports → My exports." };
+  revalidatePath(REPORT_CENTRE);
+  return { ok: true, message: "Being made. You'll be told in the app when it's ready; it's listed in the Report Centre under History." };
+}
+
+// v1.108.0 (D-628; owner's brief §9 P4): saved reports. Edit = a new name and
+// the filters and columns now on the Generate tab; Duplicate = a private copy.
+// Delete (deleteViewAction) asks first in the page. Reports are IT only, so is this.
+export async function updateReportViewAction(_previous: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  const user = await reportUser();
+  const viewId = id(formData.get("viewId"));
+  if (!user || viewId === null) return NOT_FOUND;
+  const view = await ownView(user.id, viewId);
+  if (!view || !REPORT[view.target]) return NOT_FOUND;
+  const name = text(formData.get("viewName"), 80);
+  if (name.length < 2) return { ok: false, message: "Give the saved report a name.", fieldErrors: { viewName: "Use 2 to 80 characters." } };
+  const query = queryFrom(formData);
+  // Only a report the person can run now can be saved.
+  if (!(await prepareReport(view.target, query, user))) return NOT_FOUND;
+  const outcome = await updateView(user.id, viewId, { name, query: query as Record<string, string> });
+  if (outcome === "NAME_TAKEN") return { ok: false, message: "You already have a saved report with that name.", fieldErrors: { viewName: "Choose another name." } };
+  if (outcome !== "OK") return NOT_FOUND;
+  await recordAudit({ actorUserId: user.id, action: "REPORT_VIEW_CHANGED", entityType: "VIEW", entityId: viewId, sessionId: user.sessionId, metadata: { report: view.target } });
+  revalidatePath(REPORT_CENTRE);
+  return { ok: true, message: `Saved "${name}".` };
+}
+
+export async function duplicateReportViewAction(_previous: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  const user = await reportUser();
+  const viewId = id(formData.get("viewId"));
+  if (!user || viewId === null) return NOT_FOUND;
+  const outcome = await duplicateView(user.id, viewId);
+  if (outcome === "NOT_FOUND") return NOT_FOUND;
+  if (outcome === "TOO_MANY") return { ok: false, message: "You have 100 saved views. Delete one first." };
+  revalidatePath(REPORT_CENTRE);
+  return { ok: true, message: `Copied as "${outcome.name}".` };
 }
