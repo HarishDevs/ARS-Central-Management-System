@@ -91,7 +91,8 @@ test("CON-08: the converted pages have no native date inputs; their pickers send
   await settle(page);
   await expect(page.locator('main input[type="hidden"][name="from"]')).toHaveValue("2026-11-01");
   await expect(page.locator('main input[type="hidden"][name="to"]')).toHaveValue("2026-11-10");
-  await expect(page.getByTestId("period-dates-button")).toContainText(/1 – 10 Nov( 2026)?/);
+  // v1.104.1 (D-577, intended change): Analytics opens on Executive Intelligence; its period picker is the shared filter bar's (ef-dates).
+  await expect(page.getByTestId("ef-dates-button")).toContainText(/1 – 10 Nov( 2026)?/);
 });
 
 test("Date picker: a Task filter picked with the keyboard reaches the address", async ({ page, context }) => {

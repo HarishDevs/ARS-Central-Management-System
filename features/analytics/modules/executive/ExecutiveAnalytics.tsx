@@ -317,9 +317,10 @@ async function Overview({ context, links, soon }: { context: ExecutiveContext; l
                 empty="Nothing in this period."
                 head="Module"
               />
-              <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-caption">
+              {/* v1.104.1 (D-577): 24 px targets with room between them (axe target-size, WCAG 2.2). */}
+              <p className="mt-2 flex flex-wrap gap-x-4 gap-y-2 text-label">
                 {modules.map((row) => (
-                  <Link key={row.key} href={links.module(row.key as ModuleKey, {})} className="link">
+                  <Link key={row.key} href={links.module(row.key as ModuleKey, {})} className="link inline-flex min-h-6 items-center">
                     Open {row.label} analytics
                   </Link>
                 ))}

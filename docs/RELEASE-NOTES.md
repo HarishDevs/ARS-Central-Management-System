@@ -1,5 +1,8 @@
 # Release notes
 
+## v1.104.1 (2 Dec 2026): fixes for v1.104.0
+CI on the v1.104.0 release (run 46818738840) found that the small "Open … analytics" links under Module-wise performance on Executive Intelligence were too small and too close together to tap reliably (accessibility, WCAG 2.2 target size); they are now full-size links with room between them. One browser test looked for the old overview's date picker and now uses the new one (D-577). **No other change, no migration.** Publish v1.104.1 (it includes everything in v1.104.0).
+
 ## v1.104.0 (2 Dec 2026): Executive Intelligence in four pages
 Stage 3 (part 3) of the owner's Analytics redesign (`docs/specs/analytics-redesign/`, plan section "v1.104.0"; D-569..D-575; spec `docs/specs/EXECUTIVE-INTELLIGENCE-V1104.md`). **No migration, no new setting, no new data collected** (a manager's chosen widget layout is kept in the table Home layouts already use).
 

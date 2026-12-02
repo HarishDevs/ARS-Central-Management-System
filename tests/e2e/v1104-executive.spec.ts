@@ -258,7 +258,7 @@ test("accessibility (axe, once motion has settled) and no sideways page scroll a
       await noSidewaysScroll(page);
       await motionSettled(page);
       if (width === 1440) {
-        const result = await new AxeBuilder({ page }).include("[data-testid='analytics-shell']").withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+        const result = await new AxeBuilder({ page }).include("[data-testid='analytics-shell']").withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
         expect(result.violations.map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(" ")).join(", ")}`), tab).toEqual([]);
       }
       if (SHOTS) await page.screenshot({ path: `${SHOTS}/executive-${tab}-${width === 390 ? "phone-390" : "desktop-1440"}.png`, fullPage: true });
