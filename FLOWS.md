@@ -720,6 +720,40 @@ flowchart TD
 - KPI = register total by construction: each register view is the same condition the KPI counts (D-545); deleted requests and tasks in the Super Admin bin never count.
 - Unsupported history is never estimated: time on hold counts only holds with a recorded start (Partial); on time uses the current due date (Partial); blocked time only status changes recorded as task events (Partial); unassigned work is Not applicable.
 
+## F-TRENDS-FORECASTS Trends & Forecasts (3 pages) (v1.106.0, D-600..D-603)
+```mermaid
+flowchart TD
+  T[/users/analytics/trends?tab=…/ or ?board=trends] --> TC[trendsContext: analyticsContext + TRENDS_QUERY_SPEC; the viewer's modules]
+  TC --> TT{tab}
+  TT -->|historical| TH[loadMonthly per 12-month window: 12 / 24 / 36 months; null before a module's first record; department trend = register counts per month]
+  TT -->|comparative| TP[comparisonWindows: period / month / quarter / FY → each module's loadOverview for both periods; changeOf; loadDepartmentRows for both]
+  TT -->|forecast| TF[36 months ending this month → forecastNext over the last 12 complete months; confidence; back-test recomputed]
+  TH & TP -->|click a count| REG[the module's register for that month / period, same scope]
+  TF -->|no 12 complete months| NE[Not enough historical data available]
+  TH & TP & TF --> X[/api/analytics/trends/export: monthly, comparative, forecast/]
+```
+
+## F-DATA-QUALITY Data Quality issues: detect, assign, fix, verify, reopen (v1.106.0, D-604..D-609)
+```mermaid
+flowchart TD
+  J[job step dataQuality, once per India day] --> D
+  R[Run checks now, IT] --> D[detection: named lock; the 14 checks = qualityCheckSql records, whole organisation]
+  D --> M{per check and record}
+  M -->|new| O[OPEN + DETECTED event]
+  M -->|found, open| S[last seen moves on]
+  M -->|found, Fixed / Verified| RO[REOPENED, same issue, reopen count + 1]
+  M -->|not found, Open / Reopened| AF[FIXED by the run, AUTO_FIXED event]
+  O & RO --> A[Assignment & Tracking: IT only, server checks]
+  A -->|assign / reassign to IT| A
+  A -->|comment with note| A
+  A -->|Mark fixed: live re-check passes| F[FIXED]
+  AF --> F
+  F -->|Verify: another person, live re-check passes| V[VERIFIED]
+  F & V -->|Reopen with note| RO
+  A & F & V --> E[(dq_issue_events append-only + audit DQ_ISSUE_*)]
+```
+- Right after a run, open issues per check = the check's count; re-running never duplicates an issue.
+
 ## F-EXECUTIVE-INTELLIGENCE Executive Intelligence (4 pages) and the saveable widget layout (v1.104.0, D-569..D-576)
 ```mermaid
 flowchart TD

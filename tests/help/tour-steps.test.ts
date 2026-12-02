@@ -25,6 +25,9 @@ describe("onboarding tour steps", () => {
     // v1.105.0 (D-578, D-582): and People & Departments, SLA & Compliance.
     expect(step.points.join(" ")).toMatch(/never one productivity score/);
     expect(step.points.join(" ")).toMatch(/SLA & Compliance measures approval steps \(working hours\)/);
+    // v1.106.0 (D-600, D-604): and Trends & Forecasts and Data Quality.
+    expect(step.points.join(" ")).toMatch(/Trends & Forecasts shows 12, 24 or 36 months/);
+    expect(step.points.join(" ")).toMatch(/Data Quality issues/);
     const text = `${step.intro} ${step.points.join(" ")}`;
     for (const words of ["Executive", "Tickets", "People & Departments", "Apply", "Reset", "every level", "own records", "Saved views", "Export"]) expect(text).toContain(words);
     // Hidden with the Analytics page.

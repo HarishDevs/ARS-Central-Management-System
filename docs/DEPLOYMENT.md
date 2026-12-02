@@ -980,3 +980,16 @@ Every change is in the settings history and the audit log. **Send me a preview**
 4. The next working day after the send hour, check Super Admin → Monitoring → Automation: **Daily overdue report** shows the counts (people, sent, copied, skipped, failed).
 5. **Publish to Live**.
 To stop it at once: switch it Off (nothing else changes; the run table stays).
+
+## Part AB: v1.106.0 (Trends & Forecasts, Data Quality Management)
+
+### AB1. Migration (runs by itself on start; additive)
+- `202612021000_data_quality_issues.sql` (D-604..D-609, the Stage 1 plan's M1): three new tables, `dq_issues`, `dq_issue_events` (append-only) and `dq_detection_runs`. Nothing existing changes and no data is inserted; the v1.105 code never reads them. Its two trigger blocks (refusing UPDATE / DELETE on the events) are marked `-- @optional`, so a host that refuses triggers skips them and the start still succeeds. The recovery SQL is at the top of the file. **Never use GoDaddy's Database Manager → Import for it**: the app's start command applies it (`npm start` runs `migrate.js`).
+- No new environment variable, cron job, setting or provider. The checks run in the existing job runner (step `dataQuality`, once per India day) and from **Run checks now** on the page.
+
+### AB2. After deploying v1.106.0 (owner)
+1. GoDaddy → **Update Preview** (the migration runs on start).
+2. Analytics → **Trends & Forecasts**: the three pages open; Historical shows the months since each module began (earlier months: *Not enough historical data available*); Forecasting says not enough history (12 complete months are needed).
+3. As IT: Analytics → **Data Quality** → **Run checks now**: the message gives the records found; the 14 checks' *Records now* equal their *Open issues*. Open one issue in **Assignment & Tracking** and assign it.
+4. **Publish to Live**. The next day, Super Admin → Monitoring → Automation shows **Data quality checks** with its counts.
+To roll back the code: publish the previous version; leave the three tables (harmless).

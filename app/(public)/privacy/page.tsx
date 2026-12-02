@@ -32,7 +32,7 @@ export const metadata: Metadata = {
 // v1.82.0 (D-409): moves app to app with pairing codes, S3, links and database to database.
 // v1.89.0 (D-421): the sidebar's two small cookies (ars_sidebar, the person's fold choice; ars_vw, the window's width class) are named.
 // v1.97.0 (D-491..D-500): who delegated a task, how and when (shown on the task and in its activity and the audit log).
-const PRIVACY_EFFECTIVE = "2 December 2026"; // v1.103.0: per-person acknowledgement and action-owner figures in Analytics; v1.104.0 (same day): Executive Trends layout, Management Attention owners; v1.105.0 (same day): People & Departments, SLA & Compliance breach register
+const PRIVACY_EFFECTIVE = "2 December 2026"; // v1.103.0: per-person acknowledgement and action-owner figures in Analytics; v1.104.0 (same day): Executive Trends layout, Management Attention owners; v1.105.0 (same day): People & Departments, SLA & Compliance breach register; v1.106.0 (same day): the Data Quality issue register
 
 export default function PrivacyPage() {
   return (
@@ -212,6 +212,13 @@ export default function PrivacyPage() {
             in <strong>SLA &amp; Compliance</strong> (v1.105.0), within the same scopes and modules: each approval step, task, ticket and meeting MOM against its due time,
             with the name and department of the person responsible (approver, assignee, ticket assignee, meeting Coordinator), when it was due, when it was done and how
             late. Nothing new is collected: all of this is worked out from records the app already keeps, when the page opens;
+          </li>
+          <li>
+            in <strong>Data Quality</strong> (v1.106.0), seen and used only by the IT team (the people who could already see the data-quality checks): each record the checks find
+            (a request, task, information item, acknowledgement or person with missing or inconsistent data) is kept as an issue with the record&apos;s number and title, its department,
+            when it was found, who it is assigned to, its comments, who marked it fixed or verified it and when. Its history (every assignment, comment and change) is append-only and
+            kept as a company record, like the audit log; each action is also in the audit log. Trends &amp; Forecasts (v1.106.0) works out its figures from the records the app
+            already keeps; nothing new is collected for it;
           </li>
           <li>where the law requires it.</li>
         </ul>

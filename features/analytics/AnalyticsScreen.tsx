@@ -13,6 +13,8 @@ import { MeetingAnalytics } from "@/features/analytics/modules/meetings/MeetingA
 import { ExecutiveAnalytics } from "@/features/analytics/modules/executive/ExecutiveAnalytics";
 import { PeopleAnalytics } from "@/features/analytics/modules/people/PeopleAnalytics";
 import { SlaAnalytics } from "@/features/analytics/modules/sla/SlaAnalytics";
+import { TrendsAnalytics } from "@/features/analytics/modules/trends/TrendsAnalytics";
+import { QualityAnalytics } from "@/features/analytics/modules/quality/QualityAnalytics";
 import { boardsFor, soonBoards, type BoardKey } from "@/server/analytics/center";
 import { hasModule } from "@/server/modules/modules";
 import { requireArea } from "@/server/authorization/guards";
@@ -93,5 +95,9 @@ export async function AnalyticsScreen({ searchParams, base, module = "approvals"
   // Employee and Department boards, merged) and SLA & Compliance. Board access unchanged.
   if (board === "employees" || board === "departments") return <PeopleAnalytics base={base} boards={boards} soon={soon} query={query} viewer={viewer} canExport={await canExport(user)} views={views} />;
   if (board === "sla") return <SlaAnalytics base={base} boards={boards} soon={soon} query={query} viewer={viewer} canExport={await canExport(user)} views={views} />;
+  // v1.106.0 (D-600, D-604; TD-071 retired for these two): Trends & Forecasts and
+  // Data Quality. Board access unchanged (trends: everyone; quality: Whole organisation).
+  if (board === "trends") return <TrendsAnalytics base={base} boards={boards} soon={soon} query={query} viewer={viewer} canExport={await canExport(user)} views={views} />;
+  if (board === "quality") return <QualityAnalytics base={base} boards={boards} soon={soon} query={query} viewer={viewer} canExport={await canExport(user)} views={views} />;
   return <CenterScreen base={base} board={board} boards={boards} soon={soon} modules={modules} query={query} scope={scope} scopes={scopes} viewer={viewer} canExport={await canExport(user)} views={views} />;
 }

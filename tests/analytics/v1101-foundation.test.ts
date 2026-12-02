@@ -148,8 +148,9 @@ describe("metric dictionary v2 (D-539)", () => {
     // and Tickets (+1, Closed by closing date) add theirs after those: 150 in all.
     // v1.104.0 (D-570, intended change): Executive Intelligence adds 7 (e_*): 157 in all.
     // v1.105.0 (D-581, D-586, intended change): People & Departments adds 10 (p_*), SLA & Compliance 9 (s_*): 176 in all.
+    // v1.106.0 (D-600, D-604, intended change): Trends (+11) and Data Quality (+22: one per check, 8 issue figures): 209 in all.
     expect(DICTIONARY.slice(0, 91).map((metric) => metric.key)).toContain("k_rating");
-    expect(DICTIONARY).toHaveLength(176);
+    expect(DICTIONARY).toHaveLength(209);
     expect(DICTIONARY).toHaveLength(ALL_METRICS.length);
     for (const [index, metric] of ALL_METRICS.entries()) {
       const v2 = DICTIONARY[index]!;

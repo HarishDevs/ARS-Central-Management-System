@@ -19,7 +19,7 @@ export default function TermsPage() {
     <PublicPage>
       <Prose>
         <h1>Terms of use</h1>
-        <p className="text-label text-ink-muted">Effective 1 December 2026 · approved by the head of IT, 2 November 2026</p>
+        <p className="text-label text-ink-muted">Effective 2 December 2026 · approved by the head of IT, 2 November 2026</p>
         <p>
           ARS CMS (approval.arssteels.net) is provided by {COMPANY} (&ldquo;ARS&rdquo;) for its employees to carry out company work. By signing in you agree to these terms and to ARS&apos;s
           policies that apply to company systems.
@@ -138,6 +138,11 @@ export default function TermsPage() {
         </p>
         <h2>Records and monitoring</h2>
         <p>Work records and an audit log of actions are kept as company records and may be reviewed by authorised ARS staff, as described in the privacy policy.</p>
+        <p>
+          Data Quality (IT team): fix a record where it belongs (its own page, or Admin → Users), not by marking its issue fixed; mark an issue fixed only once the check no longer finds
+          the record, and leave verifying to someone else in the IT team. Comments on issues are company records: keep them factual. Assignments, comments and every change to an issue
+          are kept and can&apos;t be removed.
+        </p>
         <p>
           The emergency (break-glass) account may sign in with its password alone, without the WhatsApp code, only while IT has opened its emergency window from the server. Every such sign-in is
           recorded and the Super Admins are told at once.

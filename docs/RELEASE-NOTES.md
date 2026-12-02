@@ -1,5 +1,14 @@
 # Release notes
 
+## v1.106.0 (2 Dec 2026): Trends & Forecasts and Data Quality Management
+Stage 5 of the owner's Analytics redesign (`docs/specs/analytics-redesign/`, plan section "v1.106.0"; D-600..D-609; spec `docs/specs/TRENDS-QUALITY-V1106.md`). **One migration (M1, additive, runs on start): the Data Quality issue register.** No new setting or provider.
+
+- **Trends & Forecasts** (`/users/analytics/trends`) on the common Analytics layout replaces the old Trends board, in three pages: **Historical Performance** (12, 24 or 36 months where the data exists: monthly activity, created against completed, backlog, module performance, a month-by-month table, department trends), **Comparative Analysis** (the chosen period, last month, last quarter or this financial year against its comparison; changes as a number and a percentage) and **Forecasting** (the existing straight-line estimate for the month in progress, with its range, confidence, history used, assumptions and actual against forecast). Every figure is the module's own and opens its register. Months before a module's first record say *Not enough historical data available*; forecasts need 12 complete months (late 2027). Not machine learning.
+- **Data Quality Management** (`/users/analytics/quality`, IT team, as the old Data quality board): the 14 checks are unchanged; each record they find is now an issue with a severity, module, department and a link to the record, in four pages: **Quality Overview**, **Issue Register**, **Assignment & Tracking** (assign, reassign, comment, mark fixed, verify, reopen) and **Quality History**. The checks run daily and on **Run checks now**; re-running never duplicates an issue; a fixed issue found again is reopened. Every change is kept (append-only) and audited.
+- **Kept:** who may open each module, the old `?board=trends` and `?board=quality` addresses, saved views, the rate limits, Can export and its audit entries; the old monthly CSV address still answers.
+
+**Owner steps:** GoDaddy → **Update Preview** (the migration runs on start; never Database Manager → Import) → Analytics → Trends & Forecasts (three pages) → as IT, Data Quality → **Run checks now** (records found = open issues per check) → **Publish to Live**.
+
 ## v1.105.0 (2 Dec 2026): People & Departments (5 tabs) and SLA & Compliance (4 tabs)
 Stage 4 of the owner's Analytics redesign (`docs/specs/analytics-redesign/`, plan section "v1.105.0"; D-578..D-587; spec `docs/specs/PEOPLE-SLA-ANALYTICS-V1105.md`). **No migration, no new setting, no new data collected.**
 
@@ -12,7 +21,6 @@ Stage 4 of the owner's Analytics redesign (`docs/specs/analytics-redesign/`, pla
 - **Not available (never estimated):** Information SLA (no deadline); months before a module's first record; capacity or utilisation (working hours aren't recorded).
 
 **Owner steps:** GoDaddy → **Update Preview** (no migration) → open Analytics → People & Departments (each tab; Group by in the Employee Register) and SLA & Compliance (each tab; open a row of the Breach Register) → **Publish to Live**.
-
 ## v1.104.1 (2 Dec 2026): fixes for v1.104.0
 CI on the v1.104.0 release (run 46818738840) found that the small "Open … analytics" links under Module-wise performance on Executive Intelligence were too small and too close together to tap reliably (accessibility, WCAG 2.2 target size); they are now full-size links with room between them. One browser test looked for the old overview's date picker and now uses the new one (D-577). **No other change, no migration.** Publish v1.104.1 (it includes everything in v1.104.0).
 

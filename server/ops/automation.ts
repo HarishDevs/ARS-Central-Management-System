@@ -309,6 +309,19 @@ export const AUTOMATIONS: readonly Automation[] = [
     recovery: "Fix the email settings or the person's address; the next runs that day try again, otherwise the next working day's report goes out as normal.",
     owner: "Super Admin (email settings and the switch)",
   },
+  // v1.106.0 (D-604, D-606): the Data Quality checks, recorded as issues.
+  {
+    key: "dataQuality",
+    name: "Data quality checks",
+    what: "Once each India day, runs the 14 data-quality checks over the whole organisation and brings the Data Quality issue register in line: a new record found becomes an open issue, a fixed or verified issue found again is reopened, and an open issue no longer found is set fixed (waiting for IT to verify it). IT can also run the checks from Analytics → Data Quality.",
+    trigger: "Every job run; once per India day (the first run of the day).",
+    everyMinutes: 24 * 60,
+    retry: "A failed run is recorded and the next job run tries again the same day.",
+    idempotency: "One issue per check and record (unique check + record key), so running the checks again never duplicates an issue; one run at a time (a database lock); each check is brought in line in one transaction.",
+    onFailure: "Recorded here; the issue register keeps its last state and the live counts on the page still work.",
+    recovery: "None needed: the next run brings the register in line. IT can run the checks from the page.",
+    owner: "IT team (Data Quality)",
+  },
   {
     key: "workTasks",
     name: "Work-step tasks",
@@ -449,6 +462,10 @@ const STEPS: Record<string, () => Promise<StepResult>> = {
   overdueDigest: async () => {
     const { runOverdueReport } = await import("@/server/reports/overdue/service");
     return { ...(await runOverdueReport()) };
+  },
+  dataQuality: async () => {
+    const { runDailyQualityDetection } = await import("@/server/analytics/modules/quality/detect");
+    return { ...(await runDailyQualityDetection()) };
   },
   workTasks: async () => ({ ...(await backfillWorkMirrors()) }),
   workPurge: async () => {

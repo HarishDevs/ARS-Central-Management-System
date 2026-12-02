@@ -740,30 +740,81 @@ export interface QualityCheck {
   fix: string;
 }
 
-// Counts of records with missing or inconsistent data, within scope. Each
-// says where to fix it. Review indicators, not proof of anything.
-export async function qualityChecks(scope: Scope, viewer: Viewer, today: string): Promise<QualityCheck[]> {
+// v1.106.0 (D-604; owner's brief §7 "10 Data Quality": "preserve all 14
+// checks; don't silently change definitions"): each check is ONE FROM / WHERE
+// (the v1.12.0 SQL, unchanged) used twice: COUNT for the figure, and SELECT for
+// the records behind it (the Data Quality issue register and its detection run),
+// so a count always equals its records. What a check counts: the row (COUNT(*))
+// or, for info_expired_pending, the information item (COUNT(DISTINCT i.id)).
+// Record columns: what an issue stores and links to.
+export type QualityEntity = "request" | "approval_task" | "task" | "info" | "info_recipient" | "user";
+export interface QualityCheckSql {
+  key: string;
+  module: QualityCheck["module"];
+  label: string;
+  fix: string;
+  from: string;
+  where: string;
+  params: unknown[];
+  distinct?: string; // COUNT(DISTINCT <this>) instead of COUNT(*)
+  record: { entity: QualityEntity; key: string; id: string; ref: string; title: string; department: string };
+}
+
+const REQUEST_RECORD = { entity: "request" as const, key: "r.id", id: "r.id", ref: "r.request_no", title: "r.title", department: "rq.department_id" };
+const TASK_RECORD = { entity: "task" as const, key: "t.id", id: "t.id", ref: "t.task_no", title: "t.title", department: "ta.department_id" };
+const INFO_RECORD = { entity: "info" as const, key: "i.id", id: "i.id", ref: "i.info_no", title: "i.title", department: "ic.department_id" };
+const USER_RECORD = { entity: "user" as const, key: "u.id", id: "u.id", ref: "u.login_id", title: "u.name", department: "u.department_id" };
+
+export function qualityCheckSql(scope: Scope, viewer: Viewer, today: string): QualityCheckSql[] {
   const r = requestScopeSql(scope, viewer);
   const t = taskScope(scope, viewer);
   const i = infoScope(scope, viewer);
   const people = peopleScopeSql(scope, viewer, "u");
-  const one = async (sql: string, params: unknown[]) => num((await query(sql, params))[0]?.n);
-  const checks: [QualityCheck["key"], QualityCheck["module"], string, string, Promise<number>][] = [
-    ["req_no_pending", "Approvals", "Requests in progress with no outstanding task and no blocked step", "Admin → Needs attention", one(`SELECT COUNT(*) AS n ${REQUEST_JOINS} WHERE r.deleted_at IS NULL AND r.status = 'IN_PROGRESS' AND ${r.sql} AND NOT EXISTS (SELECT 1 FROM approval_tasks t WHERE t.request_id = r.id AND t.status = 'PENDING') AND JSON_SEARCH(r.state_json, 'one', 'BLOCKED') IS NULL`, r.params)],
-    ["req_closed_no_time", "Approvals", "Finished requests without a closing time", "IT: check the request history", one(`SELECT COUNT(*) AS n ${REQUEST_JOINS} WHERE r.deleted_at IS NULL AND r.status IN ('APPROVED', 'REJECTED', 'CANCELLED') AND r.closed_at IS NULL AND ${r.sql}`, r.params)],
-    ["req_inactive_approver", "Approvals", "Outstanding approvals held by inactive people", "Admin → Needs attention (hand over)", one(`SELECT COUNT(*) AS n FROM approval_tasks t JOIN approval_requests r ON r.id = t.request_id JOIN users rq ON rq.id = r.requester_id JOIN users ap ON ap.id = t.approver_id WHERE t.status = 'PENDING' AND r.status = 'IN_PROGRESS' AND r.deleted_at IS NULL AND ap.active = FALSE AND ${r.sql}`, r.params)],
-    ["task_no_due", "Tasks", "Open tasks without a due date", "The task's page → Edit (or require due dates in the task type)", one(`SELECT COUNT(*) AS n FROM ${LIVE_TASKS} t ${t.join} WHERE ${OPEN_TASK} AND t.due_at IS NULL AND ${t.sql}`, t.params)],
-    ["task_done_no_time", "Tasks", "Completed tasks without a completion time", "IT: check the task history", one(`SELECT COUNT(*) AS n FROM ${LIVE_TASKS} t ${t.join} WHERE t.status = 'COMPLETED' AND t.completed_at IS NULL AND ${t.sql}`, t.params)],
-    ["task_inactive_assignee", "Tasks", "Open tasks assigned to inactive people", "The task's page → Reassign", one(`SELECT COUNT(*) AS n FROM ${LIVE_TASKS} t ${t.join} WHERE ${OPEN_TASK} AND ta.active = FALSE AND ${t.sql}`, t.params)],
-    ["task_no_department", "Tasks", "Open tasks whose assignee has no department (left out of department figures)", "Admin → Users: set the department", one(`SELECT COUNT(*) AS n FROM ${LIVE_TASKS} t ${t.join} WHERE ${OPEN_TASK} AND ta.department_id IS NULL AND ${t.sql}`, t.params)],
-    ["info_no_recipients", "Information", "Published information with no recipients", "Withdraw it, or publish again to the right people", one(`SELECT COUNT(*) AS n FROM info_items i ${i.join} WHERE i.status = 'PUBLISHED' AND NOT EXISTS (SELECT 1 FROM info_recipients rc WHERE rc.info_id = i.id) AND ${i.sql}`, i.params)],
-    ["info_no_publish_time", "Information", "Published information without a publishing time", "IT: check the information history", one(`SELECT COUNT(*) AS n FROM info_items i ${i.join} WHERE i.status IN ('PUBLISHED', 'WITHDRAWN', 'ARCHIVED') AND i.published_at IS NULL AND ${i.sql}`, i.params)],
-    ["info_bad_dates", "Information", "Information that expires before it takes effect", "The information's page → Edit", one(`SELECT COUNT(*) AS n FROM info_items i ${i.join} WHERE i.expires_on IS NOT NULL AND i.effective_on IS NOT NULL AND i.expires_on < i.effective_on AND ${i.sql}`, i.params)],
-    ["info_ack_before_publish", "Information", "Acknowledgements dated before publishing", "IT: check the information history", one(`SELECT COUNT(*) AS n FROM info_recipients rc JOIN info_items i ON i.id = rc.info_id ${i.join} WHERE rc.acknowledged_at < i.published_at AND ${i.sql}`, i.params)],
-    ["info_expired_pending", "Information", "Expired information still waiting for acknowledgements", "Expired is not acknowledged: follow up, or withdraw it", one(`SELECT COUNT(DISTINCT i.id) AS n FROM info_items i ${i.join} JOIN info_recipients rc ON rc.info_id = i.id WHERE i.status = 'PUBLISHED' AND i.ack_required AND i.expires_on < ? AND rc.acknowledged_at IS NULL AND ${i.sql}`, [today, ...i.params])],
-    ["people_no_department", "People", "Active people without a department", "Admin → Users", one(`SELECT COUNT(*) AS n FROM users u WHERE u.active = TRUE AND u.is_break_glass = FALSE AND u.department_id IS NULL AND ${people.sql}`, people.params)],
-    ["people_no_manager", "People", "Active people without a reporting manager", "Admin → Users", one(`SELECT COUNT(*) AS n FROM users u WHERE u.active = TRUE AND u.is_break_glass = FALSE AND u.reporting_manager_id IS NULL AND ${people.sql}`, people.params)],
+  return [
+    { key: "req_no_pending", module: "Approvals", label: "Requests in progress with no outstanding task and no blocked step", fix: "Admin → Needs attention", from: REQUEST_JOINS, where: `r.deleted_at IS NULL AND r.status = 'IN_PROGRESS' AND ${r.sql} AND NOT EXISTS (SELECT 1 FROM approval_tasks t WHERE t.request_id = r.id AND t.status = 'PENDING') AND JSON_SEARCH(r.state_json, 'one', 'BLOCKED') IS NULL`, params: r.params, record: REQUEST_RECORD },
+    { key: "req_closed_no_time", module: "Approvals", label: "Finished requests without a closing time", fix: "IT: check the request history", from: REQUEST_JOINS, where: `r.deleted_at IS NULL AND r.status IN ('APPROVED', 'REJECTED', 'CANCELLED') AND r.closed_at IS NULL AND ${r.sql}`, params: r.params, record: REQUEST_RECORD },
+    { key: "req_inactive_approver", module: "Approvals", label: "Outstanding approvals held by inactive people", fix: "Admin → Needs attention (hand over)", from: "FROM approval_tasks t JOIN approval_requests r ON r.id = t.request_id JOIN users rq ON rq.id = r.requester_id JOIN users ap ON ap.id = t.approver_id", where: `t.status = 'PENDING' AND r.status = 'IN_PROGRESS' AND r.deleted_at IS NULL AND ap.active = FALSE AND ${r.sql}`, params: r.params, record: { entity: "approval_task", key: "t.id", id: "r.id", ref: "r.request_no", title: "CONCAT(r.title, ' (', ap.name, ')')", department: "rq.department_id" } },
+    { key: "task_no_due", module: "Tasks", label: "Open tasks without a due date", fix: "The task's page → Edit (or require due dates in the task type)", from: `FROM ${LIVE_TASKS} t ${t.join}`, where: `${OPEN_TASK} AND t.due_at IS NULL AND ${t.sql}`, params: t.params, record: TASK_RECORD },
+    { key: "task_done_no_time", module: "Tasks", label: "Completed tasks without a completion time", fix: "IT: check the task history", from: `FROM ${LIVE_TASKS} t ${t.join}`, where: `t.status = 'COMPLETED' AND t.completed_at IS NULL AND ${t.sql}`, params: t.params, record: TASK_RECORD },
+    { key: "task_inactive_assignee", module: "Tasks", label: "Open tasks assigned to inactive people", fix: "The task's page → Reassign", from: `FROM ${LIVE_TASKS} t ${t.join}`, where: `${OPEN_TASK} AND ta.active = FALSE AND ${t.sql}`, params: t.params, record: TASK_RECORD },
+    { key: "task_no_department", module: "Tasks", label: "Open tasks whose assignee has no department (left out of department figures)", fix: "Admin → Users: set the department", from: `FROM ${LIVE_TASKS} t ${t.join}`, where: `${OPEN_TASK} AND ta.department_id IS NULL AND ${t.sql}`, params: t.params, record: TASK_RECORD },
+    { key: "info_no_recipients", module: "Information", label: "Published information with no recipients", fix: "Withdraw it, or publish again to the right people", from: `FROM info_items i ${i.join}`, where: `i.status = 'PUBLISHED' AND NOT EXISTS (SELECT 1 FROM info_recipients rc WHERE rc.info_id = i.id) AND ${i.sql}`, params: i.params, record: INFO_RECORD },
+    { key: "info_no_publish_time", module: "Information", label: "Published information without a publishing time", fix: "IT: check the information history", from: `FROM info_items i ${i.join}`, where: `i.status IN ('PUBLISHED', 'WITHDRAWN', 'ARCHIVED') AND i.published_at IS NULL AND ${i.sql}`, params: i.params, record: INFO_RECORD },
+    { key: "info_bad_dates", module: "Information", label: "Information that expires before it takes effect", fix: "The information's page → Edit", from: `FROM info_items i ${i.join}`, where: `i.expires_on IS NOT NULL AND i.effective_on IS NOT NULL AND i.expires_on < i.effective_on AND ${i.sql}`, params: i.params, record: INFO_RECORD },
+    { key: "info_ack_before_publish", module: "Information", label: "Acknowledgements dated before publishing", fix: "IT: check the information history", from: `FROM info_recipients rc JOIN info_items i ON i.id = rc.info_id ${i.join}`, where: `rc.acknowledged_at < i.published_at AND ${i.sql}`, params: i.params, record: { entity: "info_recipient", key: "CONCAT(rc.info_id, ':', rc.user_id)", id: "i.id", ref: "i.info_no", title: "CONCAT(i.title, ' (', (SELECT rcu.name FROM users rcu WHERE rcu.id = rc.user_id), ')')", department: "ic.department_id" } },
+    { key: "info_expired_pending", module: "Information", label: "Expired information still waiting for acknowledgements", fix: "Expired is not acknowledged: follow up, or withdraw it", from: `FROM info_items i ${i.join} JOIN info_recipients rc ON rc.info_id = i.id`, where: `i.status = 'PUBLISHED' AND i.ack_required AND i.expires_on < ? AND rc.acknowledged_at IS NULL AND ${i.sql}`, params: [today, ...i.params], distinct: "i.id", record: INFO_RECORD },
+    { key: "people_no_department", module: "People", label: "Active people without a department", fix: "Admin → Users", from: "FROM users u", where: `u.active = TRUE AND u.is_break_glass = FALSE AND u.department_id IS NULL AND ${people.sql}`, params: people.params, record: USER_RECORD },
+    { key: "people_no_manager", module: "People", label: "Active people without a reporting manager", fix: "Admin → Users", from: "FROM users u", where: `u.active = TRUE AND u.is_break_glass = FALSE AND u.reporting_manager_id IS NULL AND ${people.sql}`, params: people.params, record: USER_RECORD },
   ];
-  const counts = await Promise.all(checks.map((check) => check[4]));
-  return checks.map(([key, module, label, fix], index) => ({ key, module, label, fix, count: counts[index]! }));
+}
+
+// Counts of records with missing or inconsistent data, within scope. Each
+// says where to fix it. Review indicators, not proof of anything.
+export async function qualityChecks(scope: Scope, viewer: Viewer, today: string): Promise<QualityCheck[]> {
+  const checks = qualityCheckSql(scope, viewer, today);
+  const counts = await Promise.all(checks.map(async (check) => num((await query(`SELECT COUNT(${check.distinct ? `DISTINCT ${check.distinct}` : "*"}) AS n ${check.from} WHERE ${check.where}`, check.params))[0]?.n)));
+  return checks.map(({ key, module, label, fix }, index) => ({ key, module, label, fix, count: counts[index]! }));
+}
+
+// v1.106.0 (D-604): the records behind one check (the same FROM / WHERE as its
+// count), optionally narrowed to one record key (the live re-check before an
+// issue is marked fixed or verified). One row per counted thing.
+export interface QualityRecord {
+  key: string;
+  entity: QualityEntity;
+  entityId: number;
+  ref: string;
+  title: string | null;
+  departmentId: number | null;
+}
+export async function qualityCheckRecords(check: QualityCheckSql, onlyKey?: string): Promise<QualityRecord[]> {
+  const { record } = check;
+  const only = onlyKey === undefined ? "" : ` AND ${record.key} = ?`;
+  const group = check.distinct ? ` GROUP BY ${check.distinct}` : "";
+  const any = (expr: string) => (check.distinct ? `ANY_VALUE(${expr})` : expr);
+  const rows = await query(
+    `SELECT ${any(record.key)} AS k, ${any(record.id)} AS eid, ${any(record.ref)} AS ref, ${any(record.title)} AS title, ${any(record.department)} AS dept ${check.from} WHERE ${check.where}${only}${group}`,
+    onlyKey === undefined ? check.params : [...check.params, onlyKey],
+  );
+  return rows.map((row) => ({ key: String(row.k), entity: record.entity, entityId: num(row.eid), ref: String(row.ref ?? ""), title: row.title === null || row.title === undefined ? null : String(row.title), departmentId: row.dept === null || row.dept === undefined ? null : num(row.dept) }));
 }

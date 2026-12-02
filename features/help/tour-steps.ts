@@ -307,6 +307,8 @@ export const TOUR_STEPS: readonly TourStep[] = [
       "Executive Intelligence shows every module side by side, compares departments, lists what needs management attention today (each row opens the record) and twelve-month trends; managers can save their own widget layout.",
       // v1.105.0 (D-578, D-582): People & Departments and SLA & Compliance.
       "People & Departments shows each person's and department's work module by module (never one productivity score), grouped by department, head or manager; SLA & Compliance measures approval steps (working hours), tasks, tickets and MOMs against their due times, with a Breach Register.",
+      // v1.106.0 (D-600, D-604): Trends & Forecasts and Data Quality.
+      "Trends & Forecasts shows 12, 24 or 36 months where the data exists, compares periods and gives a straight-line estimate for the month in progress; the IT team works the Data Quality issues (assign, fix at the source, verify).",
     ],
     path: "/users/analytics/executive",
     target: HEADER,
