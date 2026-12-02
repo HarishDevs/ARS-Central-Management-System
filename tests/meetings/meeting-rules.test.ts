@@ -185,6 +185,30 @@ describe("timing questions (v1.51.2)", () => {
     expect(timingProblem({ ...base, extended: true }, start, end, toUtc, "2026-11-12")).toMatchObject({ error: expect.stringMatching(/ended/) });
     expect(timingProblem({ ...base, extended: true, endTime: "10:50" }, start, end, toUtc, "2026-11-12")).toMatchObject({ error: expect.stringMatching(/after its scheduled end/) });
   });
+  // v1.103.0 (D-561, TD-017): an end before the start on the meeting day means the next India day (at most 12 hours).
+  it("a meeting running past India midnight: 23:30–00:15 is 45 minutes", () => {
+    const lateStart = new Date("2026-11-12T18:00:00Z"); // 23:30 India
+    const lateEnd = new Date("2026-11-12T18:29:00Z"); // 23:59 India
+    const times = timingProblem({ ...base, extended: true, endTime: "00:15" }, lateStart, lateEnd, toUtc, "2026-11-12");
+    expect("error" in times).toBe(false);
+    if (!("error" in times)) {
+      expect(times.actualStart).toEqual(lateStart);
+      expect(times.actualEnd.toISOString()).toBe("2026-11-12T18:45:00.000Z"); // 00:15 India on 13 Nov
+      expect(minutesBetween(times.actualStart, times.actualEnd)).toBe(45);
+      expect(extendedBy(lateEnd, times.actualEnd)).toBe(16);
+    }
+  });
+  it("past midnight is capped at 12 hours; an end equal to the start on a daytime meeting is still refused", () => {
+    const lateStart = new Date("2026-11-12T17:30:00Z"); // 23:00 India
+    const lateEnd = new Date("2026-11-12T18:00:00Z"); // 23:30 India
+    // 23:00 → 11:30 next day = 12.5 h: refused.
+    expect(timingProblem({ ...base, extended: true, endTime: "11:30" }, lateStart, lateEnd, toUtc, "2026-11-12")).toMatchObject({ error: expect.stringMatching(/after the start/) });
+    // 23:00 → 10:30 next day = 11.5 h: accepted.
+    const ok = timingProblem({ ...base, extended: true, endTime: "10:30" }, lateStart, lateEnd, toUtc, "2026-11-12");
+    expect("error" in ok ? null : minutesBetween(ok.actualStart, ok.actualEnd)).toBe(690);
+    // A daytime meeting: 10:00–11:00 with "09:50" as the end rolls to 09:50 next day (23 h 50 min): refused as before.
+    expect(timingProblem({ ...base, extended: true, endTime: "09:50" }, start, end, toUtc, "2026-11-12")).toMatchObject({ error: expect.stringMatching(/after the start/) });
+  });
   it("the on-time figures are the ticks, never worked out", () => {
     expect(onTime({ pointsOnTime: true, startedOnTime: false, endedOnTime: null, momOnTime: true })).toEqual({ agendaOnTime: true, startedOnTime: false, endedOnTime: null, momOnTime: true });
   });

@@ -140,7 +140,9 @@ describe("ticket register (server-side pages, D-512)", () => {
     expect(await view("raised")).toEqual(sorted(t.t1, t.t2, t.t3, t.t4, t.t5, t.t6));
     expect(await view("completed")).toEqual(sorted(t.t1, t.t3, t.t6));
     expect(await view("open")).toEqual(sorted(t.t2, t.t4, t.t5));
-    expect(await view("overdue")).toEqual([t.t2]); // isOverdue: Target date only (T5 has a Required date only)
+    // v1.103.0 (D-565, TD-058 closed; intended change): overdue now = the Target date, else the
+    // end of the Required date, so T5 (Required date passed, no Target date) is overdue too.
+    expect(await view("overdue")).toEqual(sorted(t.t2, t.t5));
     expect(await view("awaiting")).toEqual(sorted(t.t1, t.t3));
   });
 

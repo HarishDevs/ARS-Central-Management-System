@@ -168,11 +168,22 @@ export interface TimingAnswer {
   pointsOnTime: boolean;
   momOnTime: boolean;
 }
+// TD-017 (D-561): the longest a meeting may run when its end rolls into the next India day.
+export const MAX_PAST_MIDNIGHT_MS = 12 * 3_600_000;
 export function timingProblem(answer: TimingAnswer, scheduledStart: Date, scheduledEnd: Date, toUtc: (local: string) => Date | null, day: string): { error: string } | { actualStart: Date; actualEnd: Date } {
   const actualStart = answer.startedOnTime ? scheduledStart : /^\d{2}:\d{2}$/.test(answer.startTime) ? toUtc(`${day}T${answer.startTime}`) : null;
   if (!actualStart) return { error: "The meeting didn't start on time: enter when it started." };
-  const actualEnd = !answer.extended ? (scheduledEnd > actualStart ? scheduledEnd : new Date(actualStart.getTime() + (scheduledEnd.getTime() - scheduledStart.getTime()))) : /^\d{2}:\d{2}$/.test(answer.endTime) ? toUtc(`${day}T${answer.endTime}`) : null;
+  let actualEnd = !answer.extended ? (scheduledEnd > actualStart ? scheduledEnd : new Date(actualStart.getTime() + (scheduledEnd.getTime() - scheduledStart.getTime()))) : /^\d{2}:\d{2}$/.test(answer.endTime) ? toUtc(`${day}T${answer.endTime}`) : null;
   if (!actualEnd) return { error: "The meeting was extended: enter when it ended." };
+  // v1.103.0 (D-561, TD-017 closed): an end time entered as HH:MM that is not
+  // after the start on the meeting day means the next India day (a meeting
+  // running past midnight, e.g. 23:30–00:15 = 45 minutes), as long as the
+  // meeting then lasts at most 12 hours; otherwise it is refused as before.
+  // Only what is saved from now on is affected; stored times are never rewritten.
+  if (answer.extended && actualEnd <= actualStart) {
+    const nextDay = new Date(actualEnd.getTime() + 86_400_000);
+    if (nextDay.getTime() - actualStart.getTime() <= MAX_PAST_MIDNIGHT_MS) actualEnd = nextDay;
+  }
   if (actualEnd <= actualStart) return { error: "The end time must be after the start time." };
   if (answer.extended && actualEnd <= scheduledEnd) return { error: "An extended meeting ends after its scheduled end. Untick Extended, or enter a later end time." };
   return { actualStart, actualEnd };

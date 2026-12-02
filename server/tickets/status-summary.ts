@@ -97,6 +97,19 @@ export function ticketFinishedAt(ticket: Pick<TimelinessFacts, "resolvedAt" | "c
   return ticket.resolvedAt ?? ticket.closedAt ?? null;
 }
 
+// v1.103.0 (D-565, TD-058 closed): "Overdue now" in Ticket Analytics uses the
+// same due as Status by group and v1.100.0's overdue report: the Target date,
+// else the end of the Required date's India day (ticketDue). A ticket is
+// overdue now when it is not completed by IT (NEW, ASSIGNED, IN_PROGRESS or
+// REOPENED) and that due has passed. The Ticketing module's own pages keep
+// isOverdue (server/tickets/rules.ts, Target date only): unchanged on purpose.
+export const OPEN_TICKET_STATUSES = ["NEW", "ASSIGNED", "IN_PROGRESS", "REOPENED"] as const;
+export function ticketOverdueNow(ticket: { status: string; dueAt: Date | null; requiredOn: string | null }, now: Date = new Date()): boolean {
+  if (!(OPEN_TICKET_STATUSES as readonly string[]).includes(ticket.status)) return false;
+  const due = ticketDue(ticket);
+  return due !== null && due.getTime() < now.getTime();
+}
+
 export function classifyTicket(ticket: TimelinessFacts, now: Date = new Date()): TicketTimeliness {
   const due = ticketDue(ticket);
   const finishedAt = ticketFinishedAt(ticket);

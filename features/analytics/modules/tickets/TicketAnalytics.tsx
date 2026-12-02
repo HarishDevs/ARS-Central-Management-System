@@ -1,6 +1,6 @@
 import { formatDate, formatMonth } from "@/lib/format/date";
 import Link from "next/link";
-import { Activity, BarChart3, CheckCircle2, ClipboardList, Gauge, Hourglass, LayoutDashboard, RefreshCcw, Star, Ticket, Timer, Zap } from "lucide-react";
+import { Activity, Archive, BarChart3, CheckCircle2, ClipboardList, Gauge, Hourglass, LayoutDashboard, RefreshCcw, Star, Ticket, Timer, Zap } from "lucide-react";
 import { AnalyticsPicker } from "@/features/analytics/AnalyticsPicker";
 import { TicketPriorityBadge, TicketStatusBadge } from "@/features/tickets/TicketParts";
 import { DataGrid, type GridRow } from "@/features/analytics/grid/DataGrid";
@@ -9,6 +9,8 @@ import { TicketFilterBar } from "@/features/analytics/tickets/TicketFilterBar";
 import { Donut, GroupedBars, StackedRows, type Slice } from "@/features/analytics/charts/Composition";
 import { ChartFrame } from "@/features/analytics/charts/ChartFrame";
 import { KpiTile } from "@/features/analytics/kpi/KpiTile";
+import { BackgroundExportForm } from "@/features/analytics/ReportForms";
+import { canUseReports } from "@/server/settings/features";
 import { AnalyticsShell } from "@/features/analytics/shell/AnalyticsShell";
 import { ModuleTabs } from "@/features/analytics/shell/ModuleTabs";
 import { FilterChips, type FilterChip } from "@/features/analytics/shell/FilterChips";
@@ -208,7 +210,7 @@ export async function TicketAnalytics({ base, boards, soon, query, viewer, canEx
         {tab === "status" && <StatusTab context={context} drill={drill} exportLinks={canExport ? (format) => exportHref("status", format) : null} />}
         {tab === "performance" && <PerformanceTab context={context} drill={drill} exportLinks={canExport ? (format) => exportHref("performance", format) : null} />}
         {tab === "live" && <LiveTab context={context} href={href} drill={drill} />}
-        {tab === "register" && <RegisterTab context={context} href={href} carry={carry} path={path} />}
+        {tab === "register" && <RegisterTab context={context} href={href} carry={carry} path={path} viewer={viewer} />}
       </div>
     </AnalyticsShell>
   );
@@ -325,9 +327,11 @@ async function Overview({ context, drill, tabHref }: { context: TicketBoardConte
   const pctOf = now.raised ? `${Math.round((now.completed / now.raised) * 100)}%` : NA;
   return (
     <div className="space-y-5">
-      <section aria-label="Volume" className="grid grid-cols-2 gap-3 lg:grid-cols-4" data-testid="ticket-kpis">
+      <section aria-label="Volume" className="grid grid-cols-2 gap-3 lg:grid-cols-5" data-testid="ticket-kpis">
         <KpiTile metric="k_raised" icon={Ticket} tint="blue" label="Tickets raised" value={count(now.raised)} href={drill("raised")} testid="kpi-raised" note="Raised during the selected period" compare={{ now: now.raised, before: then.raised }} />
-        <KpiTile metric="k_completed" icon={CheckCircle2} tint="green" label="Completed by IT" value={count(now.completed)} href={drill("completed")} testid="kpi-completed" note={`${pctOf} of those raised · ${now.closed} closed (${now.autoClosed} auto closed)`} compare={{ now: now.completed, before: then.completed }} />
+        <KpiTile metric="k_completed" icon={CheckCircle2} tint="green" label="Completed by IT" value={count(now.completed)} href={drill("completed")} testid="kpi-completed" note={`By the IT completion date · ${pctOf} of those raised · ${now.closed} closed (${now.autoClosed} auto closed)`} compare={{ now: now.completed, before: then.completed }} />
+        {/* v1.103.0 (D-564, TD-057): the Ticketing module's closing-date basis, beside Completed by IT (IT completion date), so the two reconcile. */}
+        <KpiTile metric="k2_closed_by_date" icon={Archive} tint="blue" label="Closed (by closing date)" value={count(data.closedByDate)} href={drill("closed")} testid="kpi-closed-by-date" note="Closed in the period, whenever raised: the date the Ticket dashboard uses" compare={{ now: data.closedByDate, before: data.closedByDateBefore }} />
         <KpiTile
           metric="k_open_now"
           icon={Hourglass}
@@ -361,7 +365,7 @@ async function Overview({ context, drill, tabHref }: { context: TicketBoardConte
         </Card>
         <Card
           title="Assignees (now) – top 5"
-          note="Open tickets now by assignee, sorted by overdue then open. Overdue: past the Target date."
+          note="Open tickets now by assignee, sorted by overdue then open. Overdue: past the Target date, or the Required date when there is no Target date."
           testid="ticket-assignees"
           action={
             <Link href={tabHref("live")} className="link text-label">
@@ -374,7 +378,7 @@ async function Overview({ context, drill, tabHref }: { context: TicketBoardConte
       </div>
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-        <Card title="Twelve months trend" note="Raised: by the month raised. Completed by IT: by the month IT completed it (not closed). Auto closed: of those, closed automatically. India time." testid="ticket-months">
+        <Card title="Twelve months trend" note="Raised: by the month raised. Completed by IT: by the IT completion month (not the closing date; the Ticket dashboard counts by the closing date). Auto closed: of those, closed automatically. India time." testid="ticket-months">
           <GroupedBars
             title="Tickets by month"
             labels={data.months.map((row) => formatMonth(row.month, { year: "2-digit", empty: row.month }))}
@@ -402,7 +406,7 @@ async function Overview({ context, drill, tabHref }: { context: TicketBoardConte
 
       <Card
         title={`Overdue now (top 20 of ${data.overdueCount})`}
-        note="Open tickets past their Target date now (awaiting confirmation is not overdue), the oldest Target date first. Ageing: calendar days since raised."
+        note="Open tickets past their due now: the Target date, or the end of the Required date when there is no Target date (awaiting confirmation is not overdue). The oldest due first. Ageing: calendar days since raised."
         testid="ticket-overdue-now"
         action={
           <Link href={drill("overdue")} className="link text-label">
@@ -412,7 +416,7 @@ async function Overview({ context, drill, tabHref }: { context: TicketBoardConte
       >
         <DataGrid
           caption="Overdue tickets, top 20"
-          columns={[{ label: "Ticket number" }, { label: "Title" }, { label: "Category" }, { label: "Priority" }, { label: "Assignee" }, { label: "Target date" }, { label: "Ageing (days)", numeric: true }]}
+          columns={[{ label: "Ticket number" }, { label: "Title" }, { label: "Category" }, { label: "Priority" }, { label: "Assignee" }, { label: "Due (Target, else Required date)" }, { label: "Ageing (days)", numeric: true }]}
           rows={data.overdueTop.map((row) => ({
             key: String(row.id),
             cells: [
@@ -425,10 +429,10 @@ async function Overview({ context, drill, tabHref }: { context: TicketBoardConte
               row.categoryName,
               <TicketPriorityBadge key="p" priority={row.priority} />,
               row.assigneeName ?? "Not assigned",
-              day(row.dueAt),
+              day(row.dueAt ?? row.requiredOn),
               ageingDays(row.submittedAt, context.now),
             ],
-            sort: [row.ticketNo, row.title, row.categoryName, TICKET_PRIORITIES.indexOf(row.priority), row.assigneeName, row.dueAt?.getTime() ?? null, ageingDays(row.submittedAt, context.now)],
+            sort: [row.ticketNo, row.title, row.categoryName, TICKET_PRIORITIES.indexOf(row.priority), row.assigneeName, row.dueAt?.getTime() ?? (row.requiredOn ? Date.parse(`${row.requiredOn}T23:59:59+05:30`) : null), ageingDays(row.submittedAt, context.now)],
             search: `${row.ticketNo} ${row.title} ${row.categoryName} ${row.assigneeName ?? ""}`,
           }))}
           noun="tickets"
@@ -523,7 +527,7 @@ async function LiveTab({ context, href, drill }: { context: TicketBoardContext; 
           <DataGrid caption="Open tickets by assignee" columns={ASSIGNEE_COLUMNS} rows={assigneeRows(data.assignees, drill)} defaultSize={25} noun="assignees" minWidth="min-w-[480px]" testid="ticket-assignees-table" />
         </Card>
       </div>
-      <Card title={`Overdue tickets (now): ${count(data.overdue.page.total)}`} testid="ticket-overdue-register" note="Every open ticket past its Target date (awaiting confirmation is not overdue). Ageing: calendar days since raised.">
+      <Card title={`Overdue tickets (now): ${count(data.overdue.page.total)}`} testid="ticket-overdue-register" note="Every open ticket past its due: the Target date, or the end of the Required date when there is no Target date (awaiting confirmation is not overdue). Ageing: calendar days since raised.">
         <TicketRegister page={data.overdue} href={href} context={context} columns={["number", "title", "category", "form", "priority", "requester", "department", "assignee", "target", "ageing"]} noun="overdue tickets" />
       </Card>
     </div>
@@ -531,9 +535,11 @@ async function LiveTab({ context, href, drill }: { context: TicketBoardContext; 
 }
 
 // --- Ticket Register -----------------------------------------------------------------------
-async function RegisterTab({ context, href, carry, path }: { context: TicketBoardContext; href: (changes: Query) => string; carry: Query; path: string }) {
+async function RegisterTab({ context, href, carry, path, viewer }: { context: TicketBoardContext; href: (changes: Query) => string; carry: Query; path: string; viewer: Viewer }) {
   const { query } = context;
   const data = await loadRegister(context);
+  // v1.103.0 (D-566): over 5,000 rows, IT (Reports) can have the same list made in the background.
+  const background = data.page.total > 5000 && (await canUseReports(viewer)) ? Object.fromEntries(Object.entries(carry).filter((entry): entry is [string, string] => typeof entry[1] === "string" && entry[1] !== "" && !["tab", "page", "size"].includes(entry[0]))) : null;
   const searchKeep = Object.entries(carry as Query).filter(([name]) => name !== "q" && name !== "page").filter((entry): entry is [string, string] => Boolean(entry[1]));
   return (
     <Card title={`Ticket register: ${REGISTER_VIEW_LABEL[query.view]}`} testid="ticket-register" note="Server-side pages. Period lists use the date raised; “now” lists ignore the period. Each row opens the ticket.">
@@ -566,6 +572,12 @@ async function RegisterTab({ context, href, carry, path }: { context: TicketBoar
             Show all
           </Link>
         </p>
+      )}
+      {data.page.total > 5000 && (
+        <div role="note" className="mb-2 space-y-2 text-caption text-ink-muted" data-testid="ticket-register-cap">
+          <p>A direct download of this list stops at 5,000 rows ({count(data.page.total)} here).{background ? " Make the whole list (up to 50,000 rows) in the background:" : " Narrow the filters, or ask IT for a background export (Reports → Ticket register (Analytics))."}</p>
+          {background && <BackgroundExportForm reportKey="ticket_register" query={background} truncated />}
+        </div>
       )}
       <TicketRegister page={data} href={href} context={context} columns={["number", "title", "category", "form", "priority", "requester", "department", "assignee", "status", "raised", "target", "completed", "closed", "ageing"]} noun="tickets" />
     </Card>

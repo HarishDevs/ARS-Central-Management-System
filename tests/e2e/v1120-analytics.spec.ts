@@ -15,7 +15,8 @@ const BOARD_CHECKS: [string, RegExp | string][] = [
   // shared shell; their Overview tabs open first (delivery moved to its own tab).
   ["Approval analytics", "Waiting for approvers"],
   ["Task analytics", "Completion rate"],
-  ["Information analytics", "Volume and lifecycle"],
+  // v1.103.0 (D-558, intended change): Information Analytics is on the shared shell; its Overview tab opens first.
+  ["Information analytics", "Needing acknowledgement"],
   ["Employee analytics", /People \(\d+\)/],
   ["Department analytics", /Departments \(\d+\)/],
   ["SLA & performance", "Approval response times"],

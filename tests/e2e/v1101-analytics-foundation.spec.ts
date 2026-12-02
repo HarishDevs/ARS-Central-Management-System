@@ -174,7 +174,8 @@ test("My team is offered to someone with nobody below them (their own records)",
 test("Meeting analytics: the action-age table keeps its count column at 1440 px (audit bug 1)", async ({ page, context }) => {
   await as(context, "E2E_HOD");
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.goto("/users/analytics/meetings?scope=ORGANISATION");
+  // v1.103.0 (D-562, intended change): the table is on Meeting Analytics' Attendance & Actions tab.
+  await page.goto("/users/analytics/meetings?scope=ORGANISATION&tab=actions");
   const section = page.getByRole("region", { name: "Open action items by age (now)" });
   await section.scrollIntoViewIfNeeded().catch(() => undefined);
   const header = section.getByRole("columnheader", { name: /Actions/ });

@@ -11,7 +11,8 @@ import { TICKET_STATUSES } from "@/server/tickets/rules";
 export const TICKET_TAB_KEYS = ["overview", "status", "performance", "live", "register"] as const;
 export const TICKET_GROUP_KEYS = ["department", "category", "form", "requester", "priority", "assignee"] as const;
 export const TICKET_TIMELINESS = ["ON_TIME", "DELAY", "OVERDUE", "NOT_DUE"] as const;
-export const TICKET_VIEW_KEYS = ["raised", "completed", "reopened", "open", "overdue", "awaiting", "all"] as const;
+// v1.103.0 (D-564): + "closed" (closed in the period, by the closing date; TD-057).
+export const TICKET_VIEW_KEYS = ["raised", "completed", "reopened", "open", "overdue", "awaiting", "closed", "all"] as const;
 export const TICKET_SORT_KEYS = ["number", "title", "category", "form", "priority", "requester", "department", "assignee", "status", "raised", "target", "completed", "closed", "ageing"] as const;
 
 export const TICKET_QUERY_SPEC: QuerySpec = {

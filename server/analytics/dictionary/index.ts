@@ -137,5 +137,5 @@ export const AGE_BUCKET_SCHEMES = [
   { key: "approvals", where: "Approval analytics (age since raised, time at the current step)", buckets: "<24 h, 1–2 days, 3–7 days, 8–14 days, 15–30 days, >30 days", source: "server/analytics/semantics.ts AGING_BUCKETS", kind: "time open" },
   { key: "setting", where: "Task and Information analytics (open tasks, pending acknowledgements)", buckets: "the setting analytics.aging_days (default 1, 3, 7, 14 days)", source: "server/analytics/center.ts agingBuckets", kind: "time open" },
   { key: "workload", where: "Admin → Workload", buckets: "<1 day, 1–3 days, 3–7 days, >7 days", source: "server/workload/summary.ts AGE_BANDS", kind: "time open" },
-  { key: "meeting_actions", where: "Meeting analytics (open action items by age)", buckets: "not due yet, overdue ≤7 days, 8–30 days, >30 days, done awaiting confirmation", source: "features/analytics/MeetingBoard.tsx", kind: "time overdue" },
+  { key: "meeting_actions", where: "Meeting analytics (open action items by age)", buckets: "not due yet, overdue ≤7 days, 8–30 days, >30 days, done awaiting confirmation", source: "server/analytics/modules/meetings/spec.ts actionAgeing; lib/db/repositories/analytics-meetings.repository.ts actionViewCondition (v1.103.0)", kind: "time overdue" },
 ] as const;

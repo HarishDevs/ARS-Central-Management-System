@@ -137,6 +137,8 @@ test("someone not on the meeting gets not found; the dashboard and phone view re
   await page.goto(`/users/analytics?board=meetings&scope=ORGANISATION&period=custom&from=${day(-7)}&to=${day(14)}`);
   await expect(page.getByTestId("meeting-analytics")).toBeVisible();
   await expect(page.getByTestId("meeting-analytics")).toContainText("Every meeting in the organisation.");
+  // v1.103.0 (D-562, intended change): the type comparison is on Meeting Analytics' Meeting Performance tab.
+  await page.getByTestId("meeting-tab-performance").click();
   await expect(page.getByTestId("meeting-by-type")).toContainText("IDM");
   await page.screenshot({ path: "test-results/v1520-meeting-analytics.png", fullPage: true });
   await page.goto("/admin/setup/meetings");

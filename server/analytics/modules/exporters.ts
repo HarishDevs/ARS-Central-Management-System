@@ -4,6 +4,8 @@ import type { ModuleKey } from "@/server/analytics/core/registry";
 import { ticketExporter } from "@/server/analytics/modules/tickets/export";
 import { approvalExporter } from "@/server/analytics/modules/approvals/export";
 import { taskExporter } from "@/server/analytics/modules/tasks/export";
+import { informationExporter } from "@/server/analytics/modules/information/export";
+import { meetingExporter } from "@/server/analytics/modules/meetings/export";
 
 // v1.101.0 (D-541): the modules that export through the shared route. The
 // Analytics Center boards keep /api/analytics/export (employees, departments,
@@ -13,4 +15,7 @@ export const MODULE_EXPORTERS: Partial<Record<ModuleKey, ModuleExporter>> = {
   // v1.102.0 (D-549)
   approvals: approvalExporter,
   tasks: taskExporter,
+  // v1.103.0 (D-558, D-562)
+  information: informationExporter,
+  meetings: meetingExporter,
 };

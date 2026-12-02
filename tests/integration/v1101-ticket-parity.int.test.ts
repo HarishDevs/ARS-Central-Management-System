@@ -18,6 +18,14 @@ import { createDepartment, createUser, setDepartment } from "./helpers";
 // and eleven addresses, against it. Timestamps are fixed (a fixed "now"), and
 // ids, ticket numbers and department / form names are replaced by tokens, so
 // the comparison is exact and independent of what other test files created.
+//
+// v1.103.0 (D-564, D-565, D-567; intended changes only): the golden was re-recorded once
+// (UPDATE_PARITY_GOLDEN=1) and every difference from the v1.99.0 recording was checked by
+// a JSON diff: (1) Overview gains closedByDate / closedByDateBefore (TD-057, the closing-date
+// companion count; nothing else in the Overview moved); (2) T5 (a past Required date, no
+// Target date) is now Overdue now in the Overview, Live Operations, the Assignees (now) rows
+// and the overdue register (TD-058: the Target date, else the Required date). No other
+// number, row, page or choice changed.
 vi.mock("next/headers", () => ({ headers: async () => new Headers(), cookies: async () => ({ get: () => undefined }) }));
 
 const GOLDEN = path.join(__dirname, "fixtures", "v1101-ticket-parity.json");

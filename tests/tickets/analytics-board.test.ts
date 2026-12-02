@@ -178,12 +178,12 @@ describe("current position (D-512)", () => {
   it("assignee load: Not assigned included, awaiting apart, sorted by overdue then open", () => {
     const rows = assigneeLoad(
       [
-        { assigneeId: 1, assigneeName: "Ravi", status: "ASSIGNED", dueAt: hoursBefore(1) },
-        { assigneeId: 1, assigneeName: "Ravi", status: "AWAITING_CONFIRMATION", dueAt: hoursBefore(1) },
-        { assigneeId: 2, assigneeName: "Sita", status: "IN_PROGRESS", dueAt: null },
-        { assigneeId: 2, assigneeName: "Sita", status: "NEW", dueAt: null },
-        { assigneeId: null, assigneeName: null, status: "NEW", dueAt: hoursBefore(3) },
-        { assigneeId: null, assigneeName: null, status: "NEW", dueAt: hoursBefore(3) },
+        { assigneeId: 1, assigneeName: "Ravi", status: "ASSIGNED", dueAt: hoursBefore(1), requiredOn: null },
+        { assigneeId: 1, assigneeName: "Ravi", status: "AWAITING_CONFIRMATION", dueAt: hoursBefore(1), requiredOn: null },
+        { assigneeId: 2, assigneeName: "Sita", status: "IN_PROGRESS", dueAt: null, requiredOn: null },
+        { assigneeId: 2, assigneeName: "Sita", status: "NEW", dueAt: null, requiredOn: null },
+        { assigneeId: null, assigneeName: null, status: "NEW", dueAt: hoursBefore(3), requiredOn: null },
+        { assigneeId: null, assigneeName: null, status: "NEW", dueAt: hoursBefore(3), requiredOn: null },
       ],
       NOW,
     );
@@ -192,6 +192,20 @@ describe("current position (D-512)", () => {
       { id: 1, name: "Ravi", open: 1, overdue: 1, awaiting: 1 },
       { id: 2, name: "Sita", open: 2, overdue: 0, awaiting: 0 },
     ]);
+  });
+  // v1.103.0 (D-565, TD-058 closed; intended change): overdue now uses the Target date, else the
+  // end of the Required date's India day, the same due as Status by group.
+  it("assignee load: a ticket with only a past Required date is overdue (TD-058)", () => {
+    const now = new Date("2026-11-20T06:30:00Z");
+    const rows = assigneeLoad(
+      [
+        { assigneeId: 3, assigneeName: "Mani", status: "NEW", dueAt: null, requiredOn: "2026-11-17" },
+        { assigneeId: 3, assigneeName: "Mani", status: "NEW", dueAt: null, requiredOn: "2026-11-20" },
+        { assigneeId: 3, assigneeName: "Mani", status: "AWAITING_CONFIRMATION", dueAt: null, requiredOn: "2026-11-17" },
+      ],
+      now,
+    );
+    expect(rows).toEqual([{ id: 3, name: "Mani", open: 2, overdue: 1, awaiting: 1 }]);
   });
   it("comparison: difference and percent; no percent from zero", () => {
     expect(change(89, 21)).toEqual({ diff: 68, percent: 324 });

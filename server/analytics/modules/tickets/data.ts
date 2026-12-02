@@ -1,12 +1,11 @@
 import "server-only";
-import { analyticsTickets, openTicketsInScope, ticketFilterChoices, ticketMonths, ticketRegister, type AnalyticsTicket, type RegisterRow, type TicketAnalyticsScope, type TicketBoardFilter, type TicketFilterChoices } from "@/lib/db/repositories/ticket-analytics.repository";
+import { analyticsTickets, openTicketsInScope, ticketFilterChoices, ticketMonths, ticketRegister, ticketsClosedBetween, type AnalyticsTicket, type RegisterRow, type TicketAnalyticsScope, type TicketBoardFilter, type TicketFilterChoices } from "@/lib/db/repositories/ticket-analytics.repository";
 import type { Viewer } from "@/server/analytics/scope";
 import { indiaToday } from "@/server/analytics/periods";
 import { analyticsContext, istEnd, istStart, type AnalyticsContext } from "@/server/analytics/core/context";
 import { loadPagedRegister } from "@/server/analytics/core/register";
 import { TICKET_QUERY_SPEC } from "@/server/analytics/modules/tickets/spec";
-import { isOverdue } from "@/server/tickets/rules";
-import { ticketFinishedAt } from "@/server/tickets/status-summary";
+import { endOfIndiaDay, ticketFinishedAt, ticketOverdueNow } from "@/server/tickets/status-summary";
 import { ticketScopeFor } from "@/server/tickets/analytics-scope";
 import {
   assigneeLoad,
@@ -62,8 +61,11 @@ export interface OverviewData {
   assignees: AssigneeLoad[];
   months: { month: string; raised: number; completed: number; autoClosed: number }[];
   departments: { rows: StatusGroupRow[]; total: StatusGroupRow };
-  overdueTop: AnalyticsTicket[]; // the first 20 overdue now (Target date order)
+  overdueTop: AnalyticsTicket[]; // the first 20 overdue now (due order: the Target date, else the Required date)
   overdueCount: number;
+  // v1.103.0 (D-564, TD-057): closed in the period and in the comparison period, by the closing date.
+  closedByDate: number;
+  closedByDateBefore: number;
 }
 
 export async function loadOverview(context: TicketBoardContext): Promise<OverviewData> {
@@ -71,14 +73,18 @@ export async function loadOverview(context: TicketBoardContext): Promise<Overvie
   // The twelve months end with the period's last month, or this month when the period runs into the future.
   const today = indiaToday(now);
   const months = twelveMonths(period.to > today ? today : period.to);
-  const [rows, before, open, monthRows] = await Promise.all([
+  const [rows, before, open, monthRows, closedByDate, closedByDateBefore] = await Promise.all([
     analyticsTickets(ticketScope, istStart(period.from), istEnd(period.to), undefined, filter),
     analyticsTickets(ticketScope, istStart(previous.from), istEnd(previous.to), undefined, filter),
     openTicketsInScope(ticketScope, undefined, filter),
     ticketMonths(ticketScope, istStart(`${months[0]}-01`), undefined, filter),
+    ticketsClosedBetween(ticketScope, istStart(period.from), istEnd(period.to), undefined, filter),
+    ticketsClosedBetween(ticketScope, istStart(previous.from), istEnd(previous.to), undefined, filter),
   ]);
   const byMonth = new Map(monthRows.map((row) => [row.month, row]));
-  const overdue = open.filter((row) => isOverdue(row, now)).sort((a, b) => (a.dueAt?.getTime() ?? 0) - (b.dueAt?.getTime() ?? 0) || a.id - b.id);
+  // v1.103.0 (D-565, TD-058): overdue = ticketOverdueNow (the Target date, else the Required date), in due order.
+  const dueOf = (row: AnalyticsTicket) => (row.dueAt ?? (row.requiredOn ? endOfIndiaDay(row.requiredOn) : null))?.getTime() ?? 0;
+  const overdue = open.filter((row) => ticketOverdueNow(row, now)).sort((a, b) => dueOf(a) - dueOf(b) || a.id - b.id);
   return {
     now: figuresOf(rows),
     then: figuresOf(before),
@@ -91,6 +97,8 @@ export async function loadOverview(context: TicketBoardContext): Promise<Overvie
     departments: statusByGroup(rows, "department", now),
     overdueTop: overdue.slice(0, 20),
     overdueCount: overdue.length,
+    closedByDate,
+    closedByDateBefore,
   };
 }
 

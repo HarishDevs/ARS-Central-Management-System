@@ -8,6 +8,7 @@ import type { AnalyticsFilter } from "@/lib/db/repositories/analytics.repository
 import { listBudgets } from "@/lib/db/repositories/budgets.repository";
 import { financialYear, fyLabel } from "@/server/workflows/type-settings";
 import { moduleReports } from "@/server/reports/module-reports";
+import { analyticsReports } from "@/server/reports/analytics-reports";
 
 // Reports catalogue (Addendum A §10, D-123). Each report: who may run it
 // (scopes), its columns, and a scoped query capped at MAX_ROWS. The same
@@ -31,7 +32,9 @@ export interface ReportDefinition {
   description: string;
   scopes: readonly ScopeKind[];
   usesPeriod: boolean;
-  run: (scope: Scope, viewer: Viewer, filter: AnalyticsFilter) => Promise<ReportResult>;
+  // v1.103.0 (D-566): an Analytics register report also reads its module's own
+  // filters from the cleaned query (server/reports/run.ts ANALYTICS_QUERY_KEYS).
+  run: (scope: Scope, viewer: Viewer, filter: AnalyticsFilter, query?: Readonly<Record<string, string | undefined>>) => Promise<ReportResult>;
 }
 
 const INDIA_DATE = (column: string) => `DATE(DATE_ADD(${column}, INTERVAL 330 MINUTE))`;
@@ -427,6 +430,8 @@ export const REPORTS: readonly ReportDefinition[] = [
   },
   // v1.9.0: Task and Information reports.
   ...moduleReports(() => rowCap.getStore() ?? MAX_ROWS),
+  // v1.103.0 (D-566; audit bug 8, TD-073): Analytics registers in the background (up to 50,000 rows).
+  ...analyticsReports(() => rowCap.getStore() ?? MAX_ROWS),
 ];
 
 export const REPORT = Object.fromEntries(REPORTS.map((report) => [report.key, report])) as Record<string, ReportDefinition>;

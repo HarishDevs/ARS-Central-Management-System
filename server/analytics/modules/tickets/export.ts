@@ -4,6 +4,7 @@ import { hasModule } from "@/server/modules/modules";
 import { TICKET_PRIORITY_LABEL } from "@/server/modules/settings";
 import { statusText } from "@/server/tickets/rules";
 import type { ModuleCode } from "@/types/auth";
+import type { RegisterRow } from "@/lib/db/repositories/ticket-analytics.repository";
 import { EXPORT_MAX_ROWS, type ModuleExporter } from "@/server/analytics/core/export";
 import { effectiveGroup, loadLive, loadPerformance, loadRegister, loadStatus, ticketBoardContext } from "@/server/analytics/modules/tickets/data";
 import { ANALYSE_LABEL, GROUP_LABEL, REGISTER_VIEW_LABEL, ageingDays, durationText, ratingText } from "@/server/tickets/analytics-board";
@@ -13,6 +14,26 @@ import { ANALYSE_LABEL, GROUP_LABEL, REGISTER_VIEW_LABEL, ageingDays, durationTe
 // as the page, through the shared export handler (server/analytics/core/export.ts).
 // The kinds, columns, rows, titles and audit entry are v1.99.0's, unchanged.
 const iso = (value: Date | null) => (value ? value.toISOString() : null);
+
+// The Ticket register's file columns and rows: the synchronous download and
+// the background report (server/reports/analytics-reports.ts, D-566) share them.
+export const TICKET_REGISTER_COLUMNS: Column[] = [
+  { key: "number", label: "Ticket number", kind: "text" },
+  { key: "title", label: "Title", kind: "text" },
+  { key: "category", label: "Category", kind: "text" },
+  { key: "form", label: "Ticket form", kind: "text" },
+  { key: "priority", label: "Priority", kind: "text" },
+  { key: "requester", label: "Requester", kind: "text" },
+  { key: "department", label: "Requester's department", kind: "text" },
+  { key: "assignee", label: "Assignee", kind: "text" },
+  { key: "status", label: "Status", kind: "text" },
+  { key: "raised", label: "Raised", kind: "datetime" },
+  { key: "target", label: "Target date", kind: "datetime" },
+  { key: "completed", label: "Completed by IT", kind: "datetime" },
+  { key: "closed", label: "Closed", kind: "datetime" },
+  { key: "ageing", label: "Ageing (days)", kind: "number" },
+];
+export const ticketRegisterCells = (row: RegisterRow, now: Date): Cell[] => [row.ticketNo, row.title, row.categoryName, row.typeName, TICKET_PRIORITY_LABEL[row.priority], row.requesterName, row.departmentName ?? "No department", row.assigneeName ?? "Not assigned", statusText(row.status, row.closeKind), iso(row.submittedAt), iso(row.dueAt), iso(row.finishedAt), iso(row.closedAt), ageingDays(row.submittedAt, now)];
 
 export const ticketExporter: ModuleExporter = {
   kinds: ["register", "overdue", "performance", "status", "assignees"],
@@ -29,23 +50,8 @@ export const ticketExporter: ModuleExporter = {
       const page = await loadRegister({ ...context, query: { ...context.query, page: 1 } }, view, EXPORT_MAX_ROWS);
       truncated = page.page.total > EXPORT_MAX_ROWS;
       title = `Ticket register: ${REGISTER_VIEW_LABEL[view]}`;
-      columns = [
-        { key: "number", label: "Ticket number", kind: "text" },
-        { key: "title", label: "Title", kind: "text" },
-        { key: "category", label: "Category", kind: "text" },
-        { key: "form", label: "Ticket form", kind: "text" },
-        { key: "priority", label: "Priority", kind: "text" },
-        { key: "requester", label: "Requester", kind: "text" },
-        { key: "department", label: "Requester's department", kind: "text" },
-        { key: "assignee", label: "Assignee", kind: "text" },
-        { key: "status", label: "Status", kind: "text" },
-        { key: "raised", label: "Raised", kind: "datetime" },
-        { key: "target", label: "Target date", kind: "datetime" },
-        { key: "completed", label: "Completed by IT", kind: "datetime" },
-        { key: "closed", label: "Closed", kind: "datetime" },
-        { key: "ageing", label: "Ageing (days)", kind: "number" },
-      ];
-      rows = page.rows.map((row) => [row.ticketNo, row.title, row.categoryName, row.typeName, TICKET_PRIORITY_LABEL[row.priority], row.requesterName, row.departmentName ?? "No department", row.assigneeName ?? "Not assigned", statusText(row.status, row.closeKind), iso(row.submittedAt), iso(row.dueAt), iso(row.finishedAt), iso(row.closedAt), ageingDays(row.submittedAt, context.now)]);
+      columns = TICKET_REGISTER_COLUMNS;
+      rows = page.rows.map((row) => ticketRegisterCells(row, context.now));
     } else if (kind === "performance") {
       const data = await loadPerformance(context);
       title = `Performance analysis by ${ANALYSE_LABEL[data.group].toLowerCase()}`;

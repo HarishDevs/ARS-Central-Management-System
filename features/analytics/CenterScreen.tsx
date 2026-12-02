@@ -13,19 +13,16 @@ import { PageHeader } from "@/features/shell/PageHeader";
 import { Hint } from "@/features/ui/Hint";
 import { AnalyticsPicker } from "@/features/analytics/AnalyticsPicker";
 import { BarList, KpiCard, LineChart, hoursText } from "@/features/analytics/Charts";
-import { BOARDS, departmentAlerts, type BoardAccess, forecastNext, moduleAlerts, monthLabel, agingBuckets, type Alert, type BoardKey } from "@/server/analytics/center";
+import { BOARDS, departmentAlerts, type BoardAccess, forecastNext, moduleAlerts, monthLabel, type Alert, type BoardKey } from "@/server/analytics/center";
 import { comparisonPeriod, indiaToday, PERIOD_LABEL, resolvePeriod, type CompareMode, type PeriodKey } from "@/server/analytics/periods";
 import type { Scope, Viewer } from "@/server/analytics/scope";
-import { MeetingBoard } from "@/features/analytics/MeetingBoard";
 import { formatIndiaTime } from "@/server/notifications/security-messages";
-import { getSettingValue } from "@/server/settings/values";
 import {
   activeContributors,
   approvalSummary,
   departmentRows,
   EMPLOYEE_SORTS,
   employeeRows,
-  infoBoard,
   infoSummary,
   monthlyActivity,
   qualityChecks,
@@ -146,7 +143,6 @@ export async function CenterScreen({ base, board, boards, soon = [], modules, qu
   const compare: CompareMode = query.compare === "LAST_YEAR" ? "LAST_YEAR" : "PREVIOUS";
   const previous = comparisonPeriod(period, compare);
   const compareLabel = compare === "LAST_YEAR" ? "same period last year" : "previous period";
-  const buckets = agingBuckets(await getSettingValue("analytics.aging_days").catch(() => null));
   const carry: Query = { board, scope: scope.kind, period: period.key, from: query.from, to: query.to, compare: query.compare };
   const meta = BOARDS.find((item) => item.key === board)!;
   const exportHref = (kind: string) => `/api/analytics/export?${new URLSearchParams(Object.entries({ ...carry, kind, base: base === "/admin/insights/analytics" ? "admin" : "users", q: query.q, sort: query.sort }).filter((entry): entry is [string, string] => Boolean(entry[1]))).toString()}`;
@@ -230,17 +226,7 @@ export async function CenterScreen({ base, board, boards, soon = [], modules, qu
       {/* D-258: the board in pages that each fit the window. */}
       <FitPages label="Analytics">
       {board === "overview" && <Overview scope={scope} viewer={viewer} period={period} previous={previous} compareLabel={compareLabel} today={today} modules={modules} soon={soon} />}
-      {board === "information" && <Information scope={scope} viewer={viewer} period={period} previous={previous} compareLabel={compareLabel} buckets={buckets} today={today} />}
-      {board === "meetings" && (
-        <MeetingBoard
-          scope={scope}
-          viewer={viewer}
-          period={period}
-          previous={previous}
-          everything={query.mscope === "all"}
-          everythingHref={boardHref(base, carry, query.mscope === "all" ? {} : { mscope: "all" })}
-        />
-      )}
+      {/* v1.103.0 (TD-071 retired for these two): Information and Meetings are on the shared shell (features/analytics/modules/{information,meetings}). */}
       {board === "employees" && <Employees base={base} carry={carry} query={query} scope={scope} viewer={viewer} period={period} exportHref={canExport ? exportHref("employees") : null} />}
       {board === "departments" && <Departments scope={scope} period={period} exportHref={canExport ? exportHref("departments") : null} />}
       {board === "sla" && <Sla base={base} carry={carry} scope={scope} viewer={viewer} period={period} />}
@@ -363,64 +349,6 @@ async function Overview({ scope, viewer, period, previous, compareLabel, today, 
           />
         </Section>
       )}
-    </>
-  );
-}
-
-async function Information({ scope, viewer, period, previous, compareLabel, buckets, today }: Common & { buckets: ReturnType<typeof agingBuckets>; today: string }) {
-  const [data, before] = await Promise.all([infoBoard(scope, viewer, period, buckets, today), infoBoard(scope, viewer, previous, buckets, today)]);
-  return (
-    <>
-      <Section title="Volume and lifecycle">
-        <Grid>
-          <KpiCard metric="x_info_published" value={data.publishedInPeriod} previous={before.publishedInPeriod} compareLabel={compareLabel} note={`${data.createdInPeriod} created · ${data.ackRequiredInPeriod} need acknowledgement · ${data.withdrawnInPeriod} withdrawn`} />
-          <KpiCard metric="x_ack_rate" value={data.ack.rate} previous={before.ack.rate} compareLabel={compareLabel} note={`${data.ack.acknowledged} of ${data.ack.recipients} eligible recipients`} />
-          <KpiCard metric="i_ack_time" value={data.ack.medianHours} lowerIsBetter note={`Median; average ${hoursText(data.ack.avgHours)}`} />
-          <KpiCard metric="i_read_rate" value={data.reads.rate} previous={before.reads.rate} compareLabel={compareLabel} note={`${data.reads.read} of ${data.reads.recipients} opened it in ARS`} />
-        </Grid>
-        <div className="mt-4">
-          <BarList
-            title="Lifecycle now"
-            rows={[
-              { label: "Drafts", value: data.drafts },
-              { label: "Scheduled (effective date ahead)", value: data.scheduled },
-              { label: "Active", value: data.active },
-              { label: "Expired", value: data.expired },
-              { label: "Archived", value: data.archived },
-            ]}
-          />
-        </div>
-      </Section>
-      <div className="mb-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <BarList title="Pending acknowledgements by time since publishing" rows={buckets.map((bucket) => ({ label: bucket.label, value: data.pendingAging[bucket.key] ?? 0 }))} empty="Nothing waiting for acknowledgement." />
-        <BarList title="Acknowledgement rate by recipient's department" unit="percent" rows={data.byRecipientDepartment.map((row) => ({ label: row.label, value: row.ackRate, note: `${row.recipients} recipients · ${row.pending} still pending` }))} empty="No information needing acknowledgement in this period." />
-        <BarList title="Published by type" rows={data.byType.map((row) => ({ label: row.label, value: row.published, note: `${pct(row.ackRate)} acknowledged (where required)` }))} empty="Nothing published." />
-        <BarList title="Published by sender" rows={data.byPublisher.map((row) => ({ label: row.label, value: row.published, note: `${pct(row.ackRate)} acknowledged (where required)` }))} empty="Nothing published." />
-      </div>
-      <Section title="Lowest acknowledgement (published 7+ days ago)" note="Titles are shown to the sender and IT only.">
-        <Table
-          caption="Information with the lowest acknowledgement"
-          head={["Information", "Recipients", "Acknowledged", "Published"]}
-          rows={data.lowest.map((row) => [
-            <Link key={row.id} href={`/users/information/${row.id}`} className="link">
-              {row.infoNo}
-              {row.title ? ` · ${row.title}` : ""}
-            </Link>,
-            row.recipients,
-            pct(row.ackRate),
-            `${row.ageDays} days ago`,
-          ])}
-        />
-      </Section>
-      <Section title="Notification delivery" note="Delivery is not reading, and reading is not acknowledgement: the three are kept apart.">
-        <Table caption="Notification delivery of information" head={["Channel", "Sent", "Delivered", "Failed"]} rows={data.delivery.map((row) => [row.channel === "EMAIL" ? "Email" : "WhatsApp", row.sent, row.channel === "EMAIL" ? "not reported" : row.delivered, row.failed])} />
-      </Section>
-      <Section title="Not tracked">
-        <div className="space-y-2">
-          <Unavailable title="Acknowledgement deadlines and overdue acknowledgements" why="Information has no acknowledgement deadline field. Pending acknowledgements are shown by age instead." />
-          <Unavailable title="Total and repeat views" why="Only the first time each person opens a record is recorded." />
-        </div>
-      </Section>
     </>
   );
 }

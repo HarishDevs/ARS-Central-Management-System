@@ -1,9 +1,9 @@
 import { TICKET_PRIORITIES, TICKET_PRIORITY_LABEL, type TicketPriority } from "@/server/modules/settings";
-import { TICKET_STATUSES, TICKET_STATUS_LABEL, isOverdue, type TicketStatus } from "@/server/tickets/rules";
+import { TICKET_STATUSES, TICKET_STATUS_LABEL, type TicketStatus } from "@/server/tickets/rules";
 import { PAGE_SIZES } from "@/server/analytics/core/paging";
 import { moduleHref, parseAnalyticsQuery, periodInput } from "@/server/analytics/core/query";
 import { TICKET_QUERY_SPEC } from "@/server/analytics/modules/tickets/spec";
-import { classifyTicket, ticketFinishedAt, type StatusCounts, type TicketTimeliness } from "@/server/tickets/status-summary";
+import { classifyTicket, ticketFinishedAt, ticketOverdueNow, type StatusCounts, type TicketTimeliness } from "@/server/tickets/status-summary";
 
 // v1.99.0 (D-506..D-513, owner's Ticket Analytics brief, 1 Dec 2026): the pure
 // rules of the redesigned Ticket board. No database, no React. The figures use
@@ -43,6 +43,8 @@ export const REGISTER_VIEW_LABEL = {
   open: "Open now",
   overdue: "Overdue now",
   awaiting: "Awaiting confirmation now",
+  // v1.103.0 (D-564, TD-057): the closing-date companion of "Completed by IT".
+  closed: "Closed in the period (by closing date)",
   all: "Every ticket",
 } as const;
 export type RegisterViewKey = keyof typeof REGISTER_VIEW_LABEL;
@@ -258,9 +260,10 @@ export interface AssigneeLoad {
   overdue: number;
   awaiting: number;
 }
-// The v1.98.0 Assignees (now) rule, unchanged: open = not awaiting confirmation;
-// overdue = isOverdue (Target date); sorted by overdue, then open.
-export function assigneeLoad(open: readonly Pick<BoardTicket, "assigneeId" | "assigneeName" | "status" | "dueAt">[], now: Date): AssigneeLoad[] {
+// The v1.98.0 Assignees (now) rule: open = not awaiting confirmation; sorted by
+// overdue, then open. v1.103.0 (D-565, TD-058): overdue = ticketOverdueNow (the
+// Target date, else the end of the Required date's India day), as Status by group.
+export function assigneeLoad(open: readonly Pick<BoardTicket, "assigneeId" | "assigneeName" | "status" | "dueAt" | "requiredOn">[], now: Date): AssigneeLoad[] {
   const map = new Map<string, AssigneeLoad>();
   for (const row of open) {
     if (row.status === "CLOSED") continue;
@@ -268,7 +271,7 @@ export function assigneeLoad(open: readonly Pick<BoardTicket, "assigneeId" | "as
     const entry = map.get(key) ?? { id: row.assigneeId, name: row.assigneeId === null ? "Not assigned" : (row.assigneeName ?? "—"), open: 0, overdue: 0, awaiting: 0 };
     if (row.status === "AWAITING_CONFIRMATION") entry.awaiting += 1;
     else entry.open += 1;
-    if (isOverdue(row, now)) entry.overdue += 1;
+    if (ticketOverdueNow(row, now)) entry.overdue += 1;
     map.set(key, entry);
   }
   return [...map.values()].sort((a, b) => b.overdue - a.overdue || b.open - a.open || b.awaiting - a.awaiting || a.name.localeCompare(b.name, "en-IN"));

@@ -181,6 +181,15 @@ export async function analyticsTickets(scope: TicketAnalyticsScope, from: Date, 
   return rows.map(toTicket);
 }
 
+// v1.103.0 (D-564, TD-057): tickets closed in [from, to) by the closing date, whenever raised:
+// the Ticketing module's own basis, shown beside "Completed by IT" (the IT completion date).
+export async function ticketsClosedBetween(scope: TicketAnalyticsScope, from: Date, to: Date, db: Queryable = getDbPool(), filter?: TicketBoardFilter): Promise<number> {
+  const visible = scopeSql(scope);
+  const narrow = filterSql(filter, new Date());
+  const [rows] = await db.query<Row[]>(`SELECT COUNT(*) AS n ${FROM} WHERE k.status = 'CLOSED' AND k.closed_at >= ? AND k.closed_at < ? AND ${visible.sql}${narrow.sql}`, [from, to, ...visible.params, ...narrow.params]);
+  return Number(rows[0]?.n ?? 0);
+}
+
 // Every ticket still open now (whenever it was raised).
 export async function openTicketsInScope(scope: TicketAnalyticsScope, db: Queryable = getDbPool(), filter?: TicketBoardFilter): Promise<AnalyticsTicket[]> {
   const visible = scopeSql(scope);
@@ -217,7 +226,7 @@ export async function ticketMonths(scope: TicketAnalyticsScope, since: Date, db:
 // v1.99.0 (D-512): the Ticket Register and the overdue register of Live
 // Operations. Server-side pages: a COUNT for the total and one page of rows;
 // never every ticket. Same scope SQL as the board.
-export const REGISTER_VIEWS = ["raised", "completed", "reopened", "open", "overdue", "awaiting", "all"] as const;
+export const REGISTER_VIEWS = ["raised", "completed", "reopened", "open", "overdue", "awaiting", "closed", "all"] as const;
 export type RegisterView = (typeof REGISTER_VIEWS)[number];
 // Period views count tickets raised in the period (the board's period rule); "now" views ignore it.
 export const PERIOD_VIEWS: readonly RegisterView[] = ["raised", "completed", "reopened"];
@@ -274,10 +283,16 @@ function registerWhere(scope: TicketAnalyticsScope, query: RegisterQuery): { sql
   // D-504: open now = not completed by IT (Awaiting confirmation is completed).
   if (query.view === "open") parts.push("k.status IN ('NEW', 'ASSIGNED', 'IN_PROGRESS', 'REOPENED')");
   if (query.view === "awaiting") parts.push("k.status = 'AWAITING_CONFIRMATION'");
-  // isOverdue (server/tickets/rules.ts): not closed, not awaiting confirmation, Target date passed.
+  // v1.103.0 (D-565, TD-058): ticketOverdueNow (server/tickets/status-summary.ts): not completed by
+  // IT, and the due (the Target date, else the end of the Required date's India day) has passed.
   if (query.view === "overdue") {
-    parts.push("k.status IN ('NEW', 'ASSIGNED', 'IN_PROGRESS', 'REOPENED') AND k.due_at IS NOT NULL AND k.due_at < ?");
-    params.push(now);
+    parts.push(`k.status IN ('NEW', 'ASSIGNED', 'IN_PROGRESS', 'REOPENED') AND ${HAS_DUE} AND NOT ${BY_DUE("?")}`);
+    params.push(now, now); // BY_DUE names the moment twice
+  }
+  // v1.103.0 (D-564, TD-057): closed in the period by the closing date (the Ticketing module's basis).
+  if (query.view === "closed") {
+    parts.push("k.status = 'CLOSED' AND k.closed_at >= ? AND k.closed_at < ?");
+    params.push(query.from, query.to);
   }
   const q = (query.q ?? "").trim().slice(0, 100);
   if (q) {
@@ -296,12 +311,13 @@ export async function ticketRegister(scope: TicketAnalyticsScope, query: Registe
   const [[count]] = await db.query<Row[]>(`SELECT COUNT(*) AS total ${FROM} WHERE ${where.sql}`, where.params);
   const total = Number(count?.total ?? 0);
   if (!total) return { rows: [], total: 0 };
-  const defaultSort = query.view === "overdue" ? "k.due_at ASC" : "k.submitted_at DESC";
+  const defaultSort = query.view === "overdue" ? "COALESCE(k.due_at, TIMESTAMP(k.required_on) + INTERVAL 1110 MINUTE) ASC" : query.view === "closed" ? "k.closed_at DESC" : "k.submitted_at DESC";
   const column = query.sort ? REGISTER_SORTS[query.sort] : null;
   // Ageing sorts the other way round from the raised date (older = more days).
   const dir = query.sort === "ageing" ? (query.dir === "asc" ? "DESC" : "ASC") : query.dir === "desc" ? "DESC" : "ASC";
   const order = column ? `${column} IS NULL, ${column} ${dir}, k.id DESC` : `${defaultSort}, k.id DESC`;
-  const limit = Math.max(1, Math.min(5000, Math.floor(query.limit)));
+  // v1.103.0 (D-566): up to the background export's 50,000 rows (+1 to know it was cut).
+  const limit = Math.max(1, Math.min(50001, Math.floor(query.limit)));
   const offset = Math.max(0, Math.floor(query.offset));
   const [rows] = await db.query<Row[]>(`${SELECT}, ${FINISHED_AT} AS finished_at ${FROM} WHERE ${where.sql} ORDER BY ${order} LIMIT ${limit} OFFSET ${offset}`, where.params);
   return {

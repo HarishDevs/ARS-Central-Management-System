@@ -237,7 +237,9 @@
      "rating": null
     }
    ],
-   "overdueCount": 1
+   "overdueCount": 1,
+   "closedByDate": 0,
+   "closedByDateBefore": 0
   },
   "status": {
    "group": "department",
@@ -1095,7 +1097,9 @@
      "rating": null
     }
    ],
-   "overdueCount": 1
+   "overdueCount": 1,
+   "closedByDate": 0,
+   "closedByDateBefore": 0
   },
   "status": {
    "group": "department",
@@ -1773,7 +1777,9 @@
      "rating": null
     }
    ],
-   "overdueCount": 1
+   "overdueCount": 1,
+   "closedByDate": 0,
+   "closedByDateBefore": 0
   },
   "status": {
    "group": "priority",
@@ -2688,7 +2694,9 @@
      "rating": null
     }
    ],
-   "overdueCount": 1
+   "overdueCount": 1,
+   "closedByDate": 0,
+   "closedByDateBefore": 0
   },
   "status": {
    "group": "assignee",
@@ -3571,7 +3579,9 @@
      "rating": null
     }
    ],
-   "overdueCount": 1
+   "overdueCount": 1,
+   "closedByDate": 0,
+   "closedByDateBefore": 0
   },
   "status": {
    "group": "department",
@@ -4437,7 +4447,9 @@
     }
    },
    "overdueTop": [],
-   "overdueCount": 0
+   "overdueCount": 0,
+   "closedByDate": 0,
+   "closedByDateBefore": 0
   },
   "status": {
    "group": "department",
@@ -5111,7 +5123,7 @@
    },
    "openNow": 2,
    "awaiting": 2,
-   "overdueNow": 1,
+   "overdueNow": 2,
    "byStatus": [
     {
      "status": "NEW",
@@ -5151,7 +5163,7 @@
      "id": null,
      "name": "Not assigned",
      "open": 1,
-     "overdue": 0,
+     "overdue": 1,
      "awaiting": 0
     }
    ],
@@ -5316,9 +5328,38 @@
      "requiredOn": "2026-11-30",
      "reopenCount": 0,
      "rating": null
+    },
+    {
+     "id": "T5",
+     "ticketNo": "T5_NO",
+     "title": "P1101 Printer jam",
+     "categoryId": "C_hardware",
+     "categoryPosition": 2,
+     "categoryName": "IT Hardware",
+     "typeId": "F2",
+     "typeName": "P1101 Laptop issue",
+     "priority": "NORMAL",
+     "status": "NEW",
+     "closeKind": null,
+     "departmentId": null,
+     "departmentName": null,
+     "requesterId": "U_stranger",
+     "requesterName": "P1101 Stranger",
+     "assigneeId": null,
+     "assigneeName": null,
+     "submittedAt": "2026-11-16T07:00:00.000Z",
+     "firstResponseAt": null,
+     "resolvedAt": null,
+     "closedAt": null,
+     "dueAt": null,
+     "requiredOn": "2026-11-17",
+     "reopenCount": 0,
+     "rating": null
     }
    ],
-   "overdueCount": 1
+   "overdueCount": 2,
+   "closedByDate": 1,
+   "closedByDateBefore": 0
   },
   "status": {
    "group": "form",
@@ -5434,7 +5475,7 @@
      "id": null,
      "name": "Not assigned",
      "open": 1,
-     "overdue": 0,
+     "overdue": 1,
      "awaiting": 0
     }
    ],
@@ -5467,6 +5508,34 @@
       "reopenCount": 0,
       "rating": null,
       "finishedAt": null
+     },
+     {
+      "id": "T5",
+      "ticketNo": "T5_NO",
+      "title": "P1101 Printer jam",
+      "categoryId": "C_hardware",
+      "categoryPosition": 2,
+      "categoryName": "IT Hardware",
+      "typeId": "F2",
+      "typeName": "P1101 Laptop issue",
+      "priority": "NORMAL",
+      "status": "NEW",
+      "closeKind": null,
+      "departmentId": null,
+      "departmentName": null,
+      "requesterId": "U_stranger",
+      "requesterName": "P1101 Stranger",
+      "assigneeId": null,
+      "assigneeName": null,
+      "submittedAt": "2026-11-16T07:00:00.000Z",
+      "firstResponseAt": null,
+      "resolvedAt": null,
+      "closedAt": null,
+      "dueAt": null,
+      "requiredOn": "2026-11-17",
+      "reopenCount": 0,
+      "rating": null,
+      "finishedAt": null
      }
     ],
     "page": {
@@ -5474,8 +5543,8 @@
      "pages": 1,
      "offset": 0,
      "first": 1,
-     "last": 1,
-     "total": 1
+     "last": 2,
+     "total": 2
     }
    }
   },
@@ -5836,6 +5905,34 @@
       "reopenCount": 0,
       "rating": null,
       "finishedAt": null
+     },
+     {
+      "id": "T5",
+      "ticketNo": "T5_NO",
+      "title": "P1101 Printer jam",
+      "categoryId": "C_hardware",
+      "categoryPosition": 2,
+      "categoryName": "IT Hardware",
+      "typeId": "F2",
+      "typeName": "P1101 Laptop issue",
+      "priority": "NORMAL",
+      "status": "NEW",
+      "closeKind": null,
+      "departmentId": null,
+      "departmentName": null,
+      "requesterId": "U_stranger",
+      "requesterName": "P1101 Stranger",
+      "assigneeId": null,
+      "assigneeName": null,
+      "submittedAt": "2026-11-16T07:00:00.000Z",
+      "firstResponseAt": null,
+      "resolvedAt": null,
+      "closedAt": null,
+      "dueAt": null,
+      "requiredOn": "2026-11-17",
+      "reopenCount": 0,
+      "rating": null,
+      "finishedAt": null
      }
     ],
     "page": {
@@ -5843,8 +5940,8 @@
      "pages": 1,
      "offset": 0,
      "first": 1,
-     "last": 1,
-     "total": 1
+     "last": 2,
+     "total": 2
     }
    },
    "awaiting": {
@@ -6319,7 +6416,9 @@
     }
    },
    "overdueTop": [],
-   "overdueCount": 0
+   "overdueCount": 0,
+   "closedByDate": 0,
+   "closedByDateBefore": 0
   },
   "status": {
    "group": "department",
@@ -6911,7 +7010,9 @@
     }
    },
    "overdueTop": [],
-   "overdueCount": 0
+   "overdueCount": 0,
+   "closedByDate": 0,
+   "closedByDateBefore": 0
   },
   "status": {
    "group": "department",
@@ -7243,7 +7344,7 @@
    },
    "openNow": 1,
    "awaiting": 0,
-   "overdueNow": 0,
+   "overdueNow": 1,
    "byStatus": [
     {
      "status": "NEW",
@@ -7276,7 +7377,7 @@
      "id": null,
      "name": "Not assigned",
      "open": 1,
-     "overdue": 0,
+     "overdue": 1,
      "awaiting": 0
     }
    ],
@@ -7386,8 +7487,38 @@
      "onTimeRate": 0
     }
    },
-   "overdueTop": [],
-   "overdueCount": 0
+   "overdueTop": [
+    {
+     "id": "T5",
+     "ticketNo": "T5_NO",
+     "title": "P1101 Printer jam",
+     "categoryId": "C_hardware",
+     "categoryPosition": 2,
+     "categoryName": "IT Hardware",
+     "typeId": "F2",
+     "typeName": "P1101 Laptop issue",
+     "priority": "NORMAL",
+     "status": "NEW",
+     "closeKind": null,
+     "departmentId": null,
+     "departmentName": null,
+     "requesterId": "U_stranger",
+     "requesterName": "P1101 Stranger",
+     "assigneeId": null,
+     "assigneeName": null,
+     "submittedAt": "2026-11-16T07:00:00.000Z",
+     "firstResponseAt": null,
+     "resolvedAt": null,
+     "closedAt": null,
+     "dueAt": null,
+     "requiredOn": "2026-11-17",
+     "reopenCount": 0,
+     "rating": null
+    }
+   ],
+   "overdueCount": 1,
+   "closedByDate": 0,
+   "closedByDateBefore": 0
   },
   "status": {
    "group": "department",
@@ -7496,19 +7627,48 @@
      "id": null,
      "name": "Not assigned",
      "open": 1,
-     "overdue": 0,
+     "overdue": 1,
      "awaiting": 0
     }
    ],
    "overdue": {
-    "rows": [],
+    "rows": [
+     {
+      "id": "T5",
+      "ticketNo": "T5_NO",
+      "title": "P1101 Printer jam",
+      "categoryId": "C_hardware",
+      "categoryPosition": 2,
+      "categoryName": "IT Hardware",
+      "typeId": "F2",
+      "typeName": "P1101 Laptop issue",
+      "priority": "NORMAL",
+      "status": "NEW",
+      "closeKind": null,
+      "departmentId": null,
+      "departmentName": null,
+      "requesterId": "U_stranger",
+      "requesterName": "P1101 Stranger",
+      "assigneeId": null,
+      "assigneeName": null,
+      "submittedAt": "2026-11-16T07:00:00.000Z",
+      "firstResponseAt": null,
+      "resolvedAt": null,
+      "closedAt": null,
+      "dueAt": null,
+      "requiredOn": "2026-11-17",
+      "reopenCount": 0,
+      "rating": null,
+      "finishedAt": null
+     }
+    ],
     "page": {
      "page": 1,
      "pages": 1,
      "offset": 0,
-     "first": 0,
-     "last": 0,
-     "total": 0
+     "first": 1,
+     "last": 1,
+     "total": 1
     }
    }
   },
@@ -7616,14 +7776,43 @@
     }
    },
    "overdue": {
-    "rows": [],
+    "rows": [
+     {
+      "id": "T5",
+      "ticketNo": "T5_NO",
+      "title": "P1101 Printer jam",
+      "categoryId": "C_hardware",
+      "categoryPosition": 2,
+      "categoryName": "IT Hardware",
+      "typeId": "F2",
+      "typeName": "P1101 Laptop issue",
+      "priority": "NORMAL",
+      "status": "NEW",
+      "closeKind": null,
+      "departmentId": null,
+      "departmentName": null,
+      "requesterId": "U_stranger",
+      "requesterName": "P1101 Stranger",
+      "assigneeId": null,
+      "assigneeName": null,
+      "submittedAt": "2026-11-16T07:00:00.000Z",
+      "firstResponseAt": null,
+      "resolvedAt": null,
+      "closedAt": null,
+      "dueAt": null,
+      "requiredOn": "2026-11-17",
+      "reopenCount": 0,
+      "rating": null,
+      "finishedAt": null
+     }
+    ],
     "page": {
      "page": 1,
      "pages": 1,
      "offset": 0,
-     "first": 0,
-     "last": 0,
-     "total": 0
+     "first": 1,
+     "last": 1,
+     "total": 1
     }
    },
    "awaiting": {
@@ -7906,7 +8095,9 @@
     }
    },
    "overdueTop": [],
-   "overdueCount": 0
+   "overdueCount": 0,
+   "closedByDate": 0,
+   "closedByDateBefore": 0
   },
   "status": {
    "group": "department",
