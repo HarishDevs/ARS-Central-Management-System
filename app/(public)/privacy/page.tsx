@@ -32,7 +32,7 @@ export const metadata: Metadata = {
 // v1.82.0 (D-409): moves app to app with pairing codes, S3, links and database to database.
 // v1.89.0 (D-421): the sidebar's two small cookies (ars_sidebar, the person's fold choice; ars_vw, the window's width class) are named.
 // v1.97.0 (D-491..D-500): who delegated a task, how and when (shown on the task and in its activity and the audit log).
-const PRIVACY_EFFECTIVE = "2 December 2026"; // v1.103.0: per-person acknowledgement and action-owner figures in Analytics
+const PRIVACY_EFFECTIVE = "2 December 2026"; // v1.103.0: per-person acknowledgement and action-owner figures in Analytics; v1.104.0 (same day): Executive Trends layout, Management Attention owners
 
 export default function PrivacyPage() {
   return (
@@ -193,6 +193,13 @@ export default function PrivacyPage() {
             IT, and to people whose scope covers that recipient (their managers up the reporting line and the HOD of their department); otherwise the row is counted but the
             name is hidden. Email has no delivery receipt, so an email is shown as sent (or as failed when sending failed), never as delivered. All of this is worked out from records the app already
             keeps; nothing new is collected. A large Ticket register download made in the background by IT is kept as a private file for 7 days, like every background export;
+          </li>
+          <li>
+            in <strong>Executive Intelligence</strong> (v1.104.0), within the same scopes: <em>Management Attention</em> lists each overdue approval step, task, project
+            task, ticket, MOM action, meeting not conducted and missed follow-up point with the name and department of the person who must act, the same records the daily
+            overdue report already sends them. A manager sees the records of the people below them in the reporting line, a head of department those of their department&apos;s
+            people, and IT everyone&apos;s; Management-only meetings stay hidden from people not on them. Nothing new is collected: it is worked out when the page opens. A
+            manager&apos;s chosen Executive Trends widgets (which, their order and width) are kept with their account, like their Home layout, and shown only to them;
           </li>
           <li>where the law requires it.</li>
         </ul>

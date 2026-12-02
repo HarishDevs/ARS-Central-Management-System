@@ -1,5 +1,18 @@
 # Release notes
 
+## v1.104.0 (2 Dec 2026): Executive Intelligence in four pages
+Stage 3 (part 3) of the owner's Analytics redesign (`docs/specs/analytics-redesign/`, plan section "v1.104.0"; D-569..D-575; spec `docs/specs/EXECUTIVE-INTELLIGENCE-V1104.md`). **No migration, no new setting, no new data collected** (a manager's chosen widget layout is kept in the table Home layouts already use).
+
+- **Executive Intelligence** (`/users/analytics/executive`) on the common Analytics layout replaces the old Executive overview, in four pages: **Executive Overview** (the KPIs of requests, tasks and information, request and task completion rates, a Critical attention panel, module-wise performance, monthly activity, created against completed, department completion and overdue rankings, the Department performance table), **Department Comparison** (ranking, workload, completion against the comparison period, backlog, overdue share, a department's people), **Management Attention** (every overdue record today with its owner, department, priority, ageing, due date, delay and status; each row opens the record) and **Executive Trends** (twelve months per module).
+- **The same numbers as the modules:** Executive works out nothing of its own. Each figure is the module's own (Approval, Task, Information, Meeting and Ticket Analytics) for the same scope and period, and opens that module's register; department figures are the registers' own counts by department. Modules are never added into one total.
+- **Management Attention** uses the daily overdue report's records (v1.100), for the people in your scope; Management-only meetings stay hidden from people not on them.
+- **Saveable widget layout:** managers, heads of department, IT and the Management group choose which Executive Trends widgets they see, in which order and width; kept for them only.
+- **Charts:** the last two dates on a line chart's axis no longer overlap or get cut off at the right edge (1440 and 390 px checked). A month before a module's first record breaks the line instead of drawing zero.
+- **Kept:** who may open Executive (everyone with Analytics, as the old overview), the old `?board=overview` addresses, saved views, the rate limits, Can export and its audit entries.
+- **Not available (never estimated):** months before a module's first record; growth from a month with no data. The task backlog at month end is marked Partial (reopened tasks).
+
+**Owner steps:** GoDaddy → **Update Preview** (no migration) → open Analytics → Executive (each of the four pages; Customise widgets on Executive Trends as a manager) → **Publish to Live**.
+
 ## v1.103.1 (2 Dec 2026): test fix for v1.103.0
 CI on the v1.103.0 release (run 46789387770) failed one browser test: the Admin Records accessibility check measured colours while the record pane was still fading in (KF-64). The test now waits for the pane to settle (D-568). **No change to the app, no migration.** Publish v1.103.1 (it includes everything in v1.103.0).
 

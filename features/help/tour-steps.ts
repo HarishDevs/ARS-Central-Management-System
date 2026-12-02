@@ -303,6 +303,8 @@ export const TOUR_STEPS: readonly TourStep[] = [
       "Approvals has five tabs and Tasks four, each ending with a register of every matching request or task: searchable, sortable and paged, with no row limit.",
       // v1.103.0 (D-558, D-562): Information and Meetings in four tabs each.
       "Information and Meetings have four tabs each: acknowledgements and notice delivery, meeting performance, attendance and action items, each with its own register.",
+      // v1.104.0 (D-569, D-572, D-574): Executive Intelligence, where the tour starts.
+      "Executive Intelligence shows every module side by side, compares departments, lists what needs management attention today (each row opens the record) and twelve-month trends; managers can save their own widget layout.",
     ],
     path: "/users/analytics/executive",
     target: HEADER,

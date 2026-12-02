@@ -720,6 +720,25 @@ flowchart TD
 - KPI = register total by construction: each register view is the same condition the KPI counts (D-545); deleted requests and tasks in the Super Admin bin never count.
 - Unsupported history is never estimated: time on hold counts only holds with a recorded start (Partial); on time uses the current due date (Partial); blocked time only status changes recorded as task events (Partial); unassigned work is Not applicable.
 
+## F-EXECUTIVE-INTELLIGENCE Executive Intelligence (4 pages) and the saveable widget layout (v1.104.0, D-569..D-576)
+```mermaid
+flowchart TD
+  E[/users/analytics/executive?tab=…/ or ?board=overview or /users/analytics] --> EC[executiveContext: analyticsContext + EXECUTIVE_QUERY_SPEC; the viewer's modules; Management group]
+  EC --> MC[moduleContexts: approvalContext, taskBoardContext, infoBoardContext, meetingBoardContext, ticketBoardContext with the SAME scope, period, comparison]
+  EC --> ET{tab}
+  ET -->|overview| EO[each module's own loadOverview + loadSla + actionAgeingCounts: KPIs, Critical attention, module-wise, created vs completed]
+  ET -->|departments| ED[ORG / DEPARTMENT only: register viewCondition GROUP BY department; ranking, workload, period comparison; expand → taskWorkload with dept]
+  ET -->|attention| EA[collectOverdue for the owners in scope → modules the viewer has → delegate copies once → Management-only meetings hidden → owner, dept, ageing, delay → filter, search, stable sort, page]
+  ET -->|trends| ER[module trend loaders over twelve months; null before a module's first record; layout from home_layouts scope executive]
+  EO & ED -->|click a number| REG[the module's register with the same scope / period / filter]
+  EA -->|row| REC[/the record itself: request, task pane, ticket, meeting/]
+  ER --> LE{management view?}
+  LE -->|yes| SAVE[Customise widgets → executiveLayoutAction → saveExecutiveLayout: valid kinds, version check → home_layouts]
+  LE -->|no| STD[standard layout]
+  ED & EA --> X[/api/analytics/executive/export: departments, attention; the shared gate/]
+```
+- Executive works out nothing of its own; modules are never added together; months without history are null, never 0.
+
 ## F-INFO-MEETING-ANALYTICS Information Analytics (4 tabs), Meeting Analytics (4 tabs), Ticket enhancements (v1.103.0, D-558..D-567)
 ```mermaid
 flowchart TD

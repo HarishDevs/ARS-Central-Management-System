@@ -19,6 +19,9 @@ describe("onboarding tour steps", () => {
     expect(step.points.join(" ")).toMatch(/Approvals has five tabs and Tasks four/);
     // v1.103.0 (D-558, D-562): and the Information and Meetings tabs.
     expect(step.points.join(" ")).toMatch(/Information and Meetings have four tabs each/);
+    // v1.104.0 (D-569, D-572, D-574): and Executive Intelligence (attention, trends, layout).
+    expect(step.points.join(" ")).toMatch(/Executive Intelligence shows every module side by side/);
+    expect(step.points.join(" ")).toMatch(/needs management attention/);
     const text = `${step.intro} ${step.points.join(" ")}`;
     for (const words of ["Executive", "Tickets", "People & Departments", "Apply", "Reset", "every level", "own records", "Saved views", "Export"]) expect(text).toContain(words);
     // Hidden with the Analytics page.
