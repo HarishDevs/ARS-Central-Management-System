@@ -979,6 +979,9 @@
 
 ## 5. Work log (newest first)
 
+### 2 Dec 2026 (v1.103.1 released; CI green)
+- Release commit **1e556b0cc143fc2d5070551847d79bd4c41e3034** (`1e556b0c`, on 5d8e7923), annotated tag v1.103.1; chained checks passed (tag = HEAD, package 1.103.1 and the start script, origin/main an ancestor, no CI run in progress); `git ls-remote` confirmed `refs/heads/main` and `refs/tags/v1.103.1^{}` = 1e556b0c. CI run **46799087706: success** (all three jobs). v1.103.0 (5d8e7923, CI 46789387770 failed: v1850-admin axe, KF-64; tag left in place). Owner publishes v1.103.1 (no migration). Test DBs `ars_approvals_test_v1103` / `_v1103i` dropped and the worktree removed after this commit.
+
 ### 2 Dec 2026 (v1.103.0 released; CI failed on KF-64; v1.103.1 fix)
 - Release commit **5d8e7923c23d8ce218dc05a87e6550298694817e** (`5d8e7923`, on 7bdd16a0), annotated tag v1.103.0; chained checks passed (tag = HEAD, package 1.103.0 and the start script, origin/main an ancestor, no CI run in progress); `git ls-remote` confirmed `refs/heads/main` and `refs/tags/v1.103.0^{}` = 5d8e7923. CI run **46789387770: failure**: lint / typecheck / unit / build and integration green; e2e: one hard failure, `v1850-admin` Records axe (KF-64, both attempts), plus `v135-profile-search` flaky (passed on retry). Fixed forward in v1.103.1 (D-568, test only); the v1.103.0 tag stays where it is.
 
