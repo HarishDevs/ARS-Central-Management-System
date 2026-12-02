@@ -20,6 +20,8 @@ Stage 4 of the owner's Analytics redesign (`docs/specs/analytics-redesign/`, pla
 - **Kept:** who may open each (People: managers with people below them, heads of department, IT; Department Performance: My department(s) and Whole organisation; SLA: Approvals or Tasks), the old `?board=employees|departments|sla` addresses, the old employee and department CSV links (they now give the new file), saved views, rate limits, Can export and its audit entries.
 - **Not available (never estimated):** Information SLA (no deadline); months before a module's first record; capacity or utilisation (working hours aren't recorded).
 
+Released as 440865f2 (tag v1.105.0); CI 46935539211 green.
+
 **Owner steps:** GoDaddy → **Update Preview** (no migration) → open Analytics → People & Departments (each tab; Group by in the Employee Register) and SLA & Compliance (each tab; open a row of the Breach Register) → **Publish to Live**.
 ## v1.104.1 (2 Dec 2026): fixes for v1.104.0
 CI on the v1.104.0 release (run 46818738840) found that the small "Open … analytics" links under Module-wise performance on Executive Intelligence were too small and too close together to tap reliably (accessibility, WCAG 2.2 target size); they are now full-size links with room between them. One browser test looked for the old overview's date picker and now uses the new one (D-577). **No other change, no migration.** Publish v1.104.1 (it includes everything in v1.104.0).
