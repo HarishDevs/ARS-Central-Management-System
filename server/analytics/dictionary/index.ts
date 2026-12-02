@@ -76,6 +76,9 @@ const DRILL: Record<string, string> = {
   open_requests: "approvals:register:open", pending_requests: "approvals:register:pending", overdue_requests: "approvals:register:overdue", awaiting_requester: "approvals:register:awaiting",
   paused: "approvals:register:paused", due_today: "approvals:register:due_today", due_week: "approvals:register:due_week", sent_back: "approvals:register:sent_back", withdrawal_rate: "approvals:register:withdrawn",
   k_raised: "tickets:register:raised", k_completed: "tickets:register:completed", k_reopened: "tickets:register:reopened", k_open_now: "tickets:register:open",
+  // v1.104.0 (D-570): the Executive figures open the module registers (the old Overview's entries had no drill).
+  x_approvals_completed: "approvals:register:decided", x_approval_completion: "approvals:register:raised", x_tasks_created: "tasks:register:created", x_tasks_completed: "tasks:register:completed",
+  x_tasks_open: "tasks:register:open", x_tasks_overdue: "tasks:register:overdue", x_task_completion: "tasks:register:created", x_info_published: "information:register:published",
   k_overdue_now: "tickets:register:overdue", k_awaiting: "tickets:register:awaiting", k_timeliness: "tickets:register:raised+timely", k_closed: "tickets:register:raised+status", k_auto_closed: "tickets:register:raised+status",
 };
 

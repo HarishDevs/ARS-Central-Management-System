@@ -8,7 +8,8 @@ import { getDbPool, type Queryable } from "@/lib/db/client";
 // v1.79.0 (D-406): one layout per person per overview (scope approvals, tasks
 // or meetings); the scope is checked by the caller (server/home/widgets.ts).
 type Row = RowDataPacket & Record<string, unknown>;
-export type LayoutScope = "approvals" | "tasks" | "meetings";
+// v1.104.0 (D-574): "executive" holds the Executive Trends widget layout (server/analytics/modules/executive/layout.ts).
+export type LayoutScope = "approvals" | "tasks" | "meetings" | "executive";
 
 export async function getHomeLayout(userId: number, scope: LayoutScope = "tasks", db: Queryable = getDbPool()): Promise<{ widgets: unknown; version: number } | null> {
   const [rows] = await db.query<Row[]>("SELECT widgets_json, version FROM home_layouts WHERE user_id = ? AND scope = ?", [userId, scope]);

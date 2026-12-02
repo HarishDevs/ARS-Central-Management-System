@@ -22,7 +22,8 @@ const BOARD_CHECKS: [string, RegExp | string][] = [
   ["SLA & performance", "Approval response times"],
   ["Trends & forecasts", "Last 12 months"],
   ["Data quality", "Where to fix"],
-  ["Executive overview", "Activity by month"],
+  // v1.104.0 (D-576, intended change): the Executive overview is Executive Intelligence on the shared shell.
+  ["Executive Intelligence", "Critical attention"],
 ];
 
 // D-258: a board comes in pages that fit the window; look through them.
@@ -49,12 +50,11 @@ test("IT opens every dashboard from the one Analytics page; the period carries o
   await expect(boards.locator("option")).toHaveCount(11); // v1.56.0 added Ticket analytics
   await expect(boards).toHaveValue("overview");
   await seeOnSomePage(page, "Tasks created");
-  await seeOnSomePage(page, /Overdue acknowledgements: not available/);
+  // v1.104.0 (D-576, intended change): Analytics opens on Executive Intelligence (the shared filter bar, Apply).
+  await seeOnSomePage(page, "Critical attention");
   await expect(page.getByTestId("center-refreshed")).toContainText("As of");
-  // v1.51.1: the filters are in the toolbar's Filter dropdown.
-  await page.getByTestId("filter-menu").locator("summary").click();
-  await page.getByLabel("Period").selectOption("last_quarter");
-  await page.getByTestId("filter-menu").getByRole("button", { name: "Apply" }).click();
+  await page.getByTestId("ef-period").selectOption("last_quarter");
+  await page.getByTestId("ef-apply").click();
   await expect(page).toHaveURL(/period=last_quarter/);
   await seeOnSomePage(page, /Previous quarter/);
   for (const [tab, check] of BOARD_CHECKS) {
@@ -71,7 +71,7 @@ test("D-206: a plain user sees only the dashboards they need; others open the ov
   await as(context, "E2E_REQ");
   await page.goto("/users/analytics");
   const options = await page.getByLabel("Dashboard", { exact: true }).locator("option").allTextContents();
-  expect(options).toContain("Executive overview");
+  expect(options).toContain("Executive Intelligence"); // v1.104.0 (D-576, intended change): renamed
   for (const hidden of ["Data quality", "Department analytics"]) expect(options).not.toContain(hidden);
   await page.goto("/users/analytics?board=quality");
   await expect(page.getByLabel("Dashboard", { exact: true })).toHaveValue("overview");

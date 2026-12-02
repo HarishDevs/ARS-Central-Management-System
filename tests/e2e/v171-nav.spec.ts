@@ -20,7 +20,8 @@ test("Analytics from the Admin space keeps the Admin space; Reports are there to
   await page.getByTestId("hub-tabs").getByRole("link", { name: "Analytics", exact: true }).click();
   await expect(page).toHaveURL(/\/admin\/insights\/analytics/);
   await expect(page.getByRole("button", { name: /Account menu/ })).toContainText("Admin");
-  await expect(page.getByLabel("Whose numbers")).toHaveValue("ORGANISATION");
+  // v1.104.0 (D-576, intended change): Analytics opens on Executive Intelligence; its Scope is in the shared filter bar.
+  await expect(page.locator("#ef-scope")).toHaveValue("ORGANISATION");
   // v1.12.0: the Executive overview opens first; the drill-down lists are on Approval analytics.
   await page.getByLabel("Dashboard", { exact: true }).selectOption({ label: "Approval analytics" });
   // v1.101.0 (D-534): the module address of Approval analytics, still in the Admin space.

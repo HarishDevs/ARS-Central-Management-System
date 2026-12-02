@@ -82,7 +82,8 @@ export interface BarSeries {
 }
 
 // Twelve months: grouped bars (one group per month), a legend, and the table.
-export function GroupedBars({ title, labels, series, values, testid }: { title: string; labels: string[]; series: BarSeries[]; values: Record<string, number[]>; testid?: string }) {
+// v1.104.0 (D-569): `empty` and `head` (the table's first column) are optional; Tickets keeps its defaults.
+export function GroupedBars({ title, labels, series, values, testid, empty: emptyText = "No tickets in these twelve months.", head = "Month" }: { title: string; labels: string[]; series: BarSeries[]; values: Record<string, number[]>; testid?: string; empty?: string; head?: string }) {
   const width = 720;
   const height = 240;
   const pad = { top: 18, right: 8, bottom: 30, left: 34 };
@@ -106,7 +107,7 @@ export function GroupedBars({ title, labels, series, values, testid }: { title: 
         ))}
       </figcaption>
       {empty ? (
-        <p className="py-8 text-center text-label text-ink-muted">No tickets in these twelve months.</p>
+        <p className="py-8 text-center text-label text-ink-muted">{emptyText}</p>
       ) : (
         <svg viewBox={`0 0 ${width} ${height}`} className="h-auto w-full" role="img" aria-label={`${title}. Table below.`}>
           {ticks.map((tick) => (
@@ -138,7 +139,7 @@ export function GroupedBars({ title, labels, series, values, testid }: { title: 
           })}
         </svg>
       )}
-      <ChartTable title={title} head="Month" labels={labels} series={series} values={values} />
+      <ChartTable title={title} head={head} labels={labels} series={series} values={values} />
     </figure>
   );
 }

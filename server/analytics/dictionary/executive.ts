@@ -1,0 +1,128 @@
+import type { Metric } from "@/server/analytics/metrics";
+
+// v1.104.0 (D-569..D-574; owner's brief §7 "01 Executive Intelligence"):
+// Executive Intelligence shows the modules' own figures (raised, completed,
+// open, overdue, completion rates, published, acknowledgement pending …) under
+// their existing dictionary entries; it adds only what it works out itself
+// from them. Modules stay apart: nothing here adds requests and tasks together
+// into one figure (Stage 1 audit Q4).
+const SCOPES = "Everyone with Analytics, for the records in the scope they may see (My team: the whole reporting line below them); each module only for people who have it";
+const B = "Executive overview";
+type M = Omit<Metric, "board" | "scopes"> & Partial<Pick<Metric, "scopes" | "board">>;
+const m = (metric: M): Metric => ({ board: B, scopes: SCOPES, ...metric });
+
+export const EXECUTIVE_METRICS_V1104: readonly Metric[] = [
+  m({
+    key: "e_attention_items",
+    reliability: "Reliable",
+    name: "Needs management attention",
+    meaning:
+      "Overdue records today whose responsible person is in the scope: approval steps past their due time, open tasks and project tasks past due, open tickets past their Target date (else the Required date), pending MOM actions past due, meetings not conducted after their scheduled end, and open meeting points past their review date. The same records as the daily overdue report (v1.100).",
+    formula: "COUNT(overdue records of the daily overdue report's collector) whose owner is in the scope",
+    includes: "An approval held by a delegate (once: the approver's own copy when both are in the scope)",
+    excludes: "Anything in the Super Admin bin or archived; withdrawn or cancelled records; Management-only meetings for people not on them (unless IT or the Management group); modules the viewer doesn't have",
+    timing: "Now",
+    unit: "count",
+    source: "server/reports/overdue/collect.ts (approval_tasks.due_at, tasks.due_at, tickets.due_at / required_on, meetings.scheduled_end, meeting_open_points.review_on)",
+    direction: "down_good",
+    timeBasis: "calendar",
+    drill: "executive:attention",
+  }),
+  m({
+    key: "e_delay_days",
+    reliability: "Reliable",
+    name: "Delay (days overdue)",
+    meaning: "How many India calendar days a record is past its due date: today minus the India day it fell due (0 = it fell due earlier today). Banded as up to 7 days, 8–30 days and over 30 days.",
+    formula: "India date today − India date of the due time",
+    includes: "Every attention record",
+    excludes: "Records not overdue",
+    timing: "Now",
+    unit: "count",
+    source: "the record's due time (see Needs management attention)",
+    direction: "down_good",
+    timeBasis: "calendar",
+    drill: "executive:attention+delay",
+  }),
+  m({
+    key: "e_overdue_share",
+    reliability: "Reliable",
+    board: "Executive overview, Department analytics",
+    name: "Overdue share of open work",
+    meaning: "Of a department's open requests (or open tasks) now, the share overdue now. Worked out per module, never across modules.",
+    formula: "overdue now ÷ open now × 100 (requests: with an overdue approval step; tasks: past their due time)",
+    includes: "Requests by the raiser's department; tasks by the assignee's department (today)",
+    excludes: "Departments with nothing open (shown as —)",
+    timing: "Now",
+    unit: "percent",
+    source: "approval_requests / approval_tasks.due_at; tasks.due_at, status",
+    direction: "down_good",
+    timeBasis: "calendar",
+    drill: "none",
+  }),
+  m({
+    key: "e_completion_ratio",
+    reliability: "Reliable",
+    board: "Trends & forecasts, Executive overview",
+    name: "Completed per 100 created (month)",
+    meaning:
+      "For each month and module, how many records were completed for every 100 created in that month: above 100 the backlog shrank, below 100 it grew. Requests: decided ÷ raised; tasks: completed ÷ created; meetings: held ÷ scheduled; tickets: completed by IT ÷ raised.",
+    formula: "completed in the month ÷ created in the month × 100",
+    includes: "Each module's own monthly figures (the module's trend loader)",
+    excludes: "Information (no completion); months before the module's first record (Not enough historical data available)",
+    timing: "Period",
+    unit: "percent",
+    source: "the module's own dates (submitted_at / closed_at, created_at / completed_at, scheduled_start / actual_start, submitted_at / completion)",
+    direction: "up_good",
+    timeBasis: "n/a",
+    drill: "none",
+  }),
+  m({
+    key: "e_module_growth",
+    reliability: "Reliable",
+    board: "Trends & forecasts, Executive overview",
+    name: "Module growth (month on month)",
+    meaning: "The change in records created in the latest month of the window against the month before, per module. Shown as — when the month before has no data (no estimate).",
+    formula: "(created this month − created last month) ÷ created last month × 100",
+    includes: "Each module's own monthly figures",
+    excludes: "Months before the module's first record",
+    timing: "Period",
+    unit: "percent",
+    source: "the module's own creation dates",
+    direction: "neutral",
+    timeBasis: "n/a",
+    drill: "none",
+  }),
+  m({
+    key: "e_task_backlog",
+    reliability: "Partial",
+    board: "Trends & forecasts, Executive overview",
+    limits: "Only the latest completion and cancellation times are stored: a task reopened after a month end counts as closed from its last completion, so earlier month ends can be off by the reopened tasks (TD-092)",
+    name: "Open tasks at month end",
+    meaning: "Tasks created before the end of each month and not completed or cancelled by then (the task backlog trend; the request backlog is the existing Open at the end of each month).",
+    formula: "COUNT(tasks) with created_at < month end and not (COMPLETED and completed_at < month end) and not (CANCELLED and cancelled_at < month end)",
+    includes: "Every task status at the time",
+    excludes: "Tasks in the Super Admin bin; months before the first task; a task completed or cancelled without its time recorded (counted as closed)",
+    timing: "Period",
+    unit: "count",
+    source: "tasks.created_at, completed_at, cancelled_at, status",
+    direction: "down_good",
+    timeBasis: "calendar",
+    drill: "none",
+  }),
+  m({
+    key: "e_departments_attention",
+    reliability: "Reliable",
+    name: "Departments requiring attention",
+    meaning:
+      "Departments whose open work now (open requests by the raiser's department plus open tasks by the assignee's department) is at least twice the median of the departments shown, and 10 or more: the Analytics Center's existing department alert rule.",
+    formula: "departments with open ≥ 2 × median(open of all departments shown) and open ≥ 10",
+    includes: "Whole organisation and My department(s) views",
+    excludes: "Other views (no department table)",
+    timing: "Now",
+    unit: "count",
+    source: "the Department performance table",
+    direction: "down_good",
+    timeBasis: "n/a",
+    drill: "executive:departments",
+  }),
+];

@@ -336,3 +336,58 @@ export async function taskFilterChoices(scope: Scope, viewer: Viewer): Promise<T
   const pick = (rows: Row[]) => rows.map((row) => ({ id: num(row.id), name: String(row.name) }));
   return { types: pick(types), departments: pick(departments), assignees: pick(assignees) };
 }
+
+// ---- By department (v1.104.0, D-571: Executive Intelligence) ---------------------------------
+// The Task Register's own view conditions (viewCondition) in the viewer's scope
+// with the board filters, counted by the assignee's department (0 = none), so
+// a department's figure on the Executive pages is exactly the register total
+// of that view with the department filter. `created` carries taskBoard's
+// completion cohort (completed and cancelled among the tasks created).
+export interface TaskDepartmentCounts {
+  created: number;
+  cohortDone: number;
+  cohortCancelled: number;
+  completed: number;
+  open: number;
+  overdue: number;
+  completionRate: number | null; // taskBoard's rule: cohort completed ÷ (created − cohort cancelled)
+}
+export async function taskCountsByDepartment(scope: Scope, viewer: Viewer, from: Date, to: Date, filter: TaskFilter): Promise<Map<number, TaskDepartmentCounts>> {
+  const s = scoped(scope, viewer, taskFilterCondition(filter));
+  const by = async (view: TaskView, extra = "") => {
+    const v = viewCondition(view, from, to);
+    return query(`SELECT COALESCE(ta.department_id, 0) AS dept, COUNT(*) AS n${extra} FROM ${LIVE_TASKS} t ${s.join} WHERE ${s.sql} AND ${v.sql} GROUP BY dept`, [...s.params, ...v.params]);
+  };
+  const [created, completed, open, overdue] = await Promise.all([by("created", ", SUM(t.status = 'COMPLETED') AS done, SUM(t.status = 'CANCELLED') AS cancelled"), by("completed"), by("open"), by("overdue")]);
+  const out = new Map<number, TaskDepartmentCounts>();
+  const get = (dept: number) => {
+    let row = out.get(dept);
+    if (!row) {
+      row = { created: 0, cohortDone: 0, cohortCancelled: 0, completed: 0, open: 0, overdue: 0, completionRate: null };
+      out.set(dept, row);
+    }
+    return row;
+  };
+  for (const row of created) Object.assign(get(num(row.dept)), { created: num(row.n), cohortDone: num(row.done), cohortCancelled: num(row.cancelled) });
+  for (const row of completed) get(num(row.dept)).completed = num(row.n);
+  for (const row of open) get(num(row.dept)).open = num(row.n);
+  for (const row of overdue) get(num(row.dept)).overdue = num(row.n);
+  for (const row of out.values()) row.completionRate = rate(row.cohortDone, row.created - row.cohortCancelled);
+  return out;
+}
+
+// ---- Backlog at each month end (v1.104.0, D-573: Executive Trends) ----------------------------
+// Open at the end of month M = created before the end, and neither completed
+// nor cancelled by then. Partial (TD-092): a reopened task counts as closed
+// from its first completion (only the latest completed_at is stored), and a
+// task's status history before v1.90 isn't stored. Same scope and filters as
+// the Task Register; the Super Admin bin is never counted. A task completed or
+// cancelled without its time recorded counts as closed (its closing time is unknown).
+export async function taskBacklogAt(scope: Scope, viewer: Viewer, ends: readonly Date[], filter: TaskFilter): Promise<number[]> {
+  if (!ends.length) return [];
+  const s = scoped(scope, viewer, taskFilterCondition(filter));
+  const columns = ends.map((_, index) => `SUM(t.created_at < ? AND NOT (t.status = 'COMPLETED' AND (t.completed_at IS NULL OR t.completed_at < ?)) AND NOT (t.status = 'CANCELLED' AND (t.cancelled_at IS NULL OR t.cancelled_at < ?))) AS m${index}`);
+  const params = ends.flatMap((end) => [end, end, end]);
+  const [row] = await query(`SELECT ${columns.join(", ")} FROM ${LIVE_TASKS} t ${s.join} WHERE ${s.sql}`, [...params, ...s.params]);
+  return ends.map((_, index) => num(row?.[`m${index}`]));
+}

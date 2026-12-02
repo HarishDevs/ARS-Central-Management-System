@@ -3,7 +3,7 @@ import { formatMonth } from "@/lib/format/date";
 // views (tabs), not separate navigation items. Pure rules: the boards, the
 // configurable age buckets, safe rates, and the explainable alert rules.
 export const BOARDS = [
-  { key: "overview", label: "Executive overview", what: "Approvals, tasks and information side by side, with the previous period." },
+  { key: "overview", label: "Executive Intelligence", what: "Approvals, tasks and information side by side, with the previous period." },
   { key: "approvals", label: "Approval analytics", what: "Volume, outcomes, turnaround, response times, steps, approvers and aging." },
   { key: "tasks", label: "Task analytics", what: "Task volume, delivery against due dates, backlog and aging, priorities." },
   { key: "information", label: "Information analytics", what: "Publishing, reading and acknowledgement of information." },

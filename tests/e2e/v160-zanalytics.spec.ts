@@ -37,7 +37,8 @@ test("IT sees the organisation; filters and periods apply; every chart has a tab
 test("a requester sees only their own numbers; the organisation scope is refused", async ({ page, context }) => {
   await as(context, "E2E_REQ");
   await page.goto("/users/analytics?scope=ORGANISATION");
-  const scopes = page.getByLabel("Whose numbers");
+  // v1.104.0 (D-576, intended change): Analytics opens on Executive Intelligence; Scope is in the shared filter bar.
+  const scopes = page.locator("#ef-scope");
   await expect(scopes.locator("option", { hasText: "Whole organisation" })).toHaveCount(0);
   // Falls back to one of their own scopes.
   await expect(scopes).toHaveValue(/^(MINE|APPROVALS)$/);

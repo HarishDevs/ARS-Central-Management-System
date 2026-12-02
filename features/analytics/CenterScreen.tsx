@@ -2,7 +2,6 @@ import { formatDate } from "@/lib/format/date";
 import { ClientSortTable } from "@/features/ui/ClientSortTable";
 import { DateRangeField } from "@/features/ui/DateRangeField";
 import { TicketBoard } from "@/features/analytics/TicketBoard";
-import { ComingSoonCard } from "@/features/ui/ComingSoon";
 import Link from "next/link";
 import { ListToolbar } from "@/features/ui/ListToolbar";
 import { PhoneFold } from "@/features/analytics/PhoneFold";
@@ -13,12 +12,11 @@ import { PageHeader } from "@/features/shell/PageHeader";
 import { Hint } from "@/features/ui/Hint";
 import { AnalyticsPicker } from "@/features/analytics/AnalyticsPicker";
 import { BarList, KpiCard, LineChart, hoursText } from "@/features/analytics/Charts";
-import { BOARDS, departmentAlerts, type BoardAccess, forecastNext, moduleAlerts, monthLabel, type Alert, type BoardKey } from "@/server/analytics/center";
+import { BOARDS, type BoardAccess, forecastNext, monthLabel, type BoardKey } from "@/server/analytics/center";
 import { comparisonPeriod, indiaToday, PERIOD_LABEL, resolvePeriod, type CompareMode, type PeriodKey } from "@/server/analytics/periods";
 import type { Scope, Viewer } from "@/server/analytics/scope";
 import { formatIndiaTime } from "@/server/notifications/security-messages";
 import {
-  activeContributors,
   approvalSummary,
   departmentRows,
   EMPLOYEE_SORTS,
@@ -66,7 +64,6 @@ export function BoardPicker({ base, board, boards, soon = [], query, scopes, sco
   );
 }
 
-const SOON_TITLE: Partial<Record<BoardKey, string>> = { approvals: "Approvals", tasks: "Tasks", information: "Information", meetings: "Meeting Management" };
 
 const pct = (value: number | null) => (value === null ? "—" : `${value}%`);
 
@@ -115,26 +112,13 @@ function Unavailable({ title, why }: { title: string; why: string }) {
   );
 }
 
-function Alerts({ alerts }: { alerts: Alert[] }) {
-  if (!alerts.length) return <p className="text-label text-ink-muted">No alerts for this period.</p>;
-  return (
-    <ul className="space-y-2" data-testid="center-alerts">
-      {alerts.map((alert) => (
-        <li key={alert.key} className={`rounded-md border px-3 py-2 text-label ${alert.tone === "danger" ? "border-danger-200 bg-danger-50 text-danger-600" : "border-warning-600/40 bg-warning-50 text-warning-600"}`}>
-          {alert.text}
-          <span className="block text-caption text-ink-muted">Rule: {alert.rule}</span>
-        </li>
-      ))}
-    </ul>
-  );
-}
 
 // v1.58.0 (D-351, owner): every column sorts both ways (ClientSortTable).
 function Table({ caption, head, rows, testid }: { caption: string; head: string[]; rows: React.ReactNode[][]; testid?: string }) {
   return <ClientSortTable caption={caption} head={head} rows={rows} testid={testid} minWidth="min-w-[640px]" />;
 }
 
-export async function CenterScreen({ base, board, boards, soon = [], modules, query, scope, scopes, viewer, canExport, views = [] }: { base: Base; board: Exclude<BoardKey, "approvals" | "tasks">; boards: readonly BoardKey[]; soon?: readonly BoardKey[]; modules: BoardAccess["modules"]; query: Query; scope: Scope; scopes: Scope[]; viewer: Viewer; canExport: boolean; views?: AnalyticsView[] }) {
+export async function CenterScreen({ base, board, boards, soon = [], query, scope, scopes, viewer, canExport, views = [] }: { base: Base; board: Exclude<BoardKey, "approvals" | "tasks" | "overview">; boards: readonly BoardKey[]; soon?: readonly BoardKey[]; modules: BoardAccess["modules"]; query: Query; scope: Scope; scopes: Scope[]; viewer: Viewer; canExport: boolean; views?: AnalyticsView[] }) {
   // v1.99.0 (D-506, D-516) → v1.101.0 (D-533): Tickets is the first module on the shared Analytics shell.
   if (board === "tickets") return <TicketBoard base={base} boards={boards} soon={soon} query={query} viewer={viewer} canExport={canExport} views={views} />;
   const now = new Date();
@@ -225,7 +209,6 @@ export async function CenterScreen({ base, board, boards, soon = [], modules, qu
 
       {/* D-258: the board in pages that each fit the window. */}
       <FitPages label="Analytics">
-      {board === "overview" && <Overview scope={scope} viewer={viewer} period={period} previous={previous} compareLabel={compareLabel} today={today} modules={modules} soon={soon} />}
       {/* v1.103.0 (TD-071 retired for these two): Information and Meetings are on the shared shell (features/analytics/modules/{information,meetings}). */}
       {board === "employees" && <Employees base={base} carry={carry} query={query} scope={scope} viewer={viewer} period={period} exportHref={canExport ? exportHref("employees") : null} />}
       {board === "departments" && <Departments scope={scope} period={period} exportHref={canExport ? exportHref("departments") : null} />}
@@ -244,114 +227,8 @@ export async function CenterScreen({ base, board, boards, soon = [], modules, qu
 
 type Common = { scope: Scope; viewer: Viewer; period: ReturnType<typeof resolvePeriod>; previous: ReturnType<typeof resolvePeriod>; compareLabel: string };
 
-// D-206: only the modules this person has are shown.
-async function Overview({ scope, viewer, period, previous, compareLabel, today, modules, soon }: Common & { today: string; modules: BoardAccess["modules"]; soon: readonly BoardKey[] }) {
-  const [approvals, approvalsBefore, tasks, tasksBefore, info, infoBefore, active, activeBefore, monthly, departments] = await Promise.all([
-    approvalSummary(scope, viewer, period),
-    approvalSummary(scope, viewer, previous),
-    taskSummary(scope, viewer, period),
-    taskSummary(scope, viewer, previous),
-    infoSummary(scope, viewer, period),
-    infoSummary(scope, viewer, previous),
-    activeContributors(scope, viewer, period),
-    activeContributors(scope, viewer, previous),
-    monthlyActivity(scope, viewer, today, 12),
-    departmentRows(scope, period),
-  ]);
-  const alerts = [
-    ...(!modules.approval ? [] : moduleAlerts({ module: "Approvals", completionRate: approvals.completionRate, previousCompletionRate: approvalsBefore.completionRate, lateCount: approvals.late, previousLateCount: approvalsBefore.late })),
-    ...(!modules.task ? [] : moduleAlerts({ module: "Tasks", completionRate: tasks.completionRate, previousCompletionRate: tasksBefore.completionRate, lateCount: tasks.late, previousLateCount: tasksBefore.late })),
-    ...(departments ? departmentAlerts(departments.map((row) => ({ name: row.name, open: row.requestsOpen + row.tasksOpen }))) : []),
-    ...(modules.information && info.ackRate !== null && info.ackRate < 50 && info.recipients >= 10 ? [{ key: "ack-low", tone: "warning" as const, text: `Information: only ${info.ackRate}% of recipients acknowledged what was published in this period.`, rule: "Under 50%, with 10 or more recipients." }] : []),
-  ];
-  return (
-    <>
-      {modules.approval && (
-        <Section title="Approvals">
-        <Grid>
-          <KpiCard metric="raised" value={approvals.created} previous={approvalsBefore.created} compareLabel={compareLabel} />
-          <KpiCard metric="open_requests" value={approvals.open} />
-          <KpiCard metric="x_approvals_completed" value={approvals.completed} previous={approvalsBefore.completed} compareLabel={compareLabel} />
-          <KpiCard metric="x_approval_completion" value={approvals.completionRate} previous={approvalsBefore.completionRate} compareLabel={compareLabel} />
-          <KpiCard metric="x_approval_turnaround" value={approvals.avgHours} previous={approvalsBefore.avgHours} lowerIsBetter compareLabel={compareLabel} />
-          <KpiCard metric="overdue_requests" value={approvals.overdue} lowerIsBetter />
-        </Grid>
-        </Section>
-      )}
-      {modules.task && (
-        <Section title="Tasks">
-        <Grid>
-          <KpiCard metric="x_tasks_created" value={tasks.created} previous={tasksBefore.created} compareLabel={compareLabel} />
-          <KpiCard metric="x_tasks_open" value={tasks.open} />
-          <KpiCard metric="x_tasks_completed" value={tasks.completed} previous={tasksBefore.completed} compareLabel={compareLabel} />
-          <KpiCard metric="x_task_completion" value={tasks.completionRate} previous={tasksBefore.completionRate} compareLabel={compareLabel} />
-          <KpiCard metric="x_tasks_overdue" value={tasks.overdue} lowerIsBetter />
-        </Grid>
-        </Section>
-      )}
-      {modules.information && (
-        <Section title="Information">
-        <Grid>
-          <KpiCard metric="x_info_published" value={info.published} previous={infoBefore.published} compareLabel={compareLabel} />
-          <KpiCard metric="x_info_awaiting" value={info.awaitingAck} lowerIsBetter />
-          <KpiCard metric="x_ack_rate" value={info.ackRate} previous={infoBefore.ackRate} compareLabel={compareLabel} note={`${info.acknowledged} of ${info.recipients} recipients`} />
-          <KpiCard metric="i_read_rate" value={info.readRate} previous={infoBefore.readRate} compareLabel={compareLabel} />
-        </Grid>
-        <div className="mt-3">
-          <Unavailable title="Overdue acknowledgements" why="Information has no acknowledgement deadline field (only reminder days). Pending acknowledgements by age are on the Information board." />
-        </div>
-        </Section>
-      )}
-      {/* D-307 (owner): modules not given yet: blurred, locked, "coming soon". */}
-      {soon.length > 0 && (
-        <Section title="Coming soon" note="Modules not switched on for you yet. They open here once IT switches them on.">
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-testid="analytics-coming-soon">
-            {soon.map((key) => (
-              <ComingSoonCard key={key} title={SOON_TITLE[key] ?? key} lines={3} />
-            ))}
-          </div>
-        </Section>
-      )}
-      <Section title="People">
-        <Grid>
-          <KpiCard metric="x_active_users" value={active} previous={activeBefore} compareLabel={compareLabel} />
-        </Grid>
-      </Section>
-      <Section title="Alerts" note="Fixed, explainable rules on the numbers above; no predictions.">
-        <Alerts alerts={alerts} />
-      </Section>
-      <Section title="Activity by month">
-        <LineChart
-          title="Monthly activity by module"
-          labels={monthly.map((row) => monthLabel(row.month))}
-          series={[
-            ...(modules.approval ? [{ key: "raised", label: "Requests raised", colorVar: "--color-primary-600", marker: "circle" as const }] : []),
-            ...(modules.task ? [{ key: "tasks", label: "Tasks created", colorVar: "--color-warning-600", marker: "square" as const, dash: "6 3" }] : []),
-            ...(modules.information ? [{ key: "info", label: "Information published", colorVar: "--color-success-600", marker: "diamond" as const, dash: "2 3" }] : []),
-          ]}
-          values={{ raised: monthly.map((row) => row.requestsRaised), tasks: monthly.map((row) => row.tasksCreated), info: monthly.map((row) => row.infoPublished) }}
-          empty="No activity in the last 12 months."
-        />
-      </Section>
-      <div className="mb-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <BarList title="Open work now, by module" rows={[...(modules.approval ? [{ label: "Requests open", value: approvals.open }] : []), ...(modules.task ? [{ label: "Tasks open", value: tasks.open }] : []), ...(modules.information ? [{ label: "Information awaiting acknowledgement", value: info.awaitingAck }] : [])]} />
-        <BarList title="Overdue now, by module" rows={[...(modules.approval ? [{ label: "Requests with an overdue approval", value: approvals.overdue }] : []), ...(modules.task ? [{ label: "Overdue tasks", value: tasks.overdue }] : [])]} empty="Nothing overdue." />
-      </div>
-      {departments && (
-        <Section title="Departments: open work" note="Requests by raiser's department; tasks by assignee's department. Kept in separate columns, never added together.">
-          <Table
-            caption="Open work by department"
-            head={["Department", "Requests open", "Requests overdue", "Tasks open", "Tasks overdue", "Acknowledgements pending"]}
-            rows={[...departments]
-              .sort((a, b) => b.requestsOpen + b.tasksOpen - (a.requestsOpen + a.tasksOpen))
-              .slice(0, 12)
-              .map((row) => [row.name, row.requestsOpen, row.requestsOverdue, row.tasksOpen, row.tasksOverdue, row.acksPending])}
-          />
-        </Section>
-      )}
-    </>
-  );
-}
+// v1.104.0 (D-569; TD-071 retired for the Overview): the Executive overview moved to
+// Executive Intelligence (features/analytics/modules/executive/ExecutiveAnalytics.tsx).
 
 async function Employees({ base, carry, query, scope, viewer, period, exportHref }: { base: Base; carry: Query; query: Query; scope: Scope; viewer: Viewer; period: ReturnType<typeof resolvePeriod>; exportHref: string | null }) {
   const page = Math.max(1, Number.parseInt(query.page ?? "1", 10) || 1);

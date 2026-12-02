@@ -4,6 +4,7 @@ import { percentChange } from "@/server/analytics/semantics";
 import { METRIC } from "@/server/analytics/metrics";
 import { heatStep } from "@/server/analytics/derived";
 import { Hint } from "@/features/ui/Hint";
+import { axisLabels } from "@/features/analytics/charts/axis";
 
 // Analytics building blocks (Addendum A, D-122). Server components, plain
 // SVG/HTML, theme tokens only. Identity is never colour alone: lines differ
@@ -171,14 +172,16 @@ export function LineChart({
   title: string;
   labels: string[];
   series: Series[];
-  values: Record<string, number[]>;
+  // v1.104.0 (D-573): null = no data for that point (before the module's first
+  // record): the line breaks there and the table says "—", never 0.
+  values: Record<string, (number | null)[]>;
   help?: string;
   empty?: string;
 }) {
   const width = 720;
   const height = 240;
   const pad = { top: 16, right: 16, bottom: 32, left: 40 };
-  const max = Math.max(1, ...series.flatMap((item) => values[item.key] ?? []));
+  const max = Math.max(1, ...series.flatMap((item) => (values[item.key] ?? []).filter((value): value is number => value !== null)));
   const niceMax = max <= 5 ? max : Math.ceil(max / 5) * 5;
   const x = (index: number) =>
     pad.left +
@@ -190,7 +193,8 @@ export function LineChart({
   const ticks = [0, 0.25, 0.5, 0.75, 1].map((share) =>
     Math.round(niceMax * share),
   );
-  const every = Math.max(1, Math.ceil(labels.length / 8));
+  // v1.104.0 (D-575): the last labels no longer overlap or leave the chart.
+  const axis = axisLabels(labels.length);
   return (
     <figure className="card px-4 py-3">
       <figcaption className="mb-2 flex flex-wrap items-center justify-between gap-2">
@@ -221,7 +225,7 @@ export function LineChart({
         </span>
       </figcaption>
       {series.every((item) =>
-        (values[item.key] ?? []).every((value) => value === 0),
+        (values[item.key] ?? []).every((value) => !value),
       ) ? (
         <p className="py-6 text-center text-label text-ink-muted">
           {empty}
@@ -254,39 +258,35 @@ export function LineChart({
               </text>
             </g>
           ))}
-          {labels.map((label, index) =>
-            index % every === 0 || index === labels.length - 1 ? (
-              <text
-                key={label + index}
-                x={x(index)}
-                y={height - 10}
-                textAnchor="middle"
-                fontSize="11"
-                fill="var(--color-text-secondary)"
-              >
-                {label}
-              </text>
-            ) : null,
-          )}
-          {series.map((item) => {
-            const points = (values[item.key] ?? [])
-              .map((value, index) => `${x(index)},${y(value)}`)
-              .join(" ");
-            return (
+          {axis.map(({ index, anchor }) => (
+            <text
+              key={`${labels[index]}-${index}`}
+              x={x(index)}
+              y={height - 10}
+              textAnchor={anchor}
+              fontSize="11"
+              fill="var(--color-text-secondary)"
+              data-testid="line-axis-label"
+            >
+              {labels[index]}
+            </text>
+          ))}
+          {series.flatMap((item) =>
+            lineSegments(values[item.key] ?? []).map((segment) => (
               <polyline
-                key={item.key}
-                points={points}
+                key={`${item.key}-${segment[0]!.index}`}
+                points={segment.map((point) => `${x(point.index)},${y(point.value)}`).join(" ")}
                 fill="none"
                 stroke={`var(${item.colorVar})`}
                 strokeWidth="2"
                 strokeDasharray={item.dash}
                 strokeLinejoin="round"
               />
-            );
-          })}
+            )),
+          )}
           {series.map((item) =>
             (values[item.key] ?? []).map((value, index) =>
-              labels.length <= 31 || value > 0 ? (
+              value !== null && (labels.length <= 31 || value > 0) ? (
                 <Marker
                   key={`${item.key}-${index}`}
                   x={x(index)}
@@ -325,7 +325,7 @@ export function LineChart({
                   </th>
                   {series.map((item) => (
                     <td key={item.key} className="text-right tabular-nums">
-                      {values[item.key]?.[index] ?? 0}
+                      {values[item.key]?.[index] === null ? "—" : (values[item.key]?.[index] ?? 0)}
                     </td>
                   ))}
                 </tr>
@@ -336,6 +336,20 @@ export function LineChart({
       </details>
     </figure>
   );
+}
+
+// v1.104.0 (D-573): the runs of points with data (a null breaks the line).
+export function lineSegments(values: readonly (number | null)[]): { index: number; value: number }[][] {
+  const out: { index: number; value: number }[][] = [];
+  let run: { index: number; value: number }[] = [];
+  values.forEach((value, index) => {
+    if (value === null) {
+      if (run.length) out.push(run);
+      run = [];
+    } else run.push({ index, value });
+  });
+  if (run.length) out.push(run);
+  return out;
 }
 
 // Labelled horizontal bars (magnitude). Numbers are always printed.

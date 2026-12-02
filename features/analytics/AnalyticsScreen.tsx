@@ -10,6 +10,7 @@ import { ApprovalAnalytics } from "@/features/analytics/modules/approvals/Approv
 import { TaskAnalytics } from "@/features/analytics/modules/tasks/TaskAnalytics";
 import { InformationAnalytics } from "@/features/analytics/modules/information/InformationAnalytics";
 import { MeetingAnalytics } from "@/features/analytics/modules/meetings/MeetingAnalytics";
+import { ExecutiveAnalytics } from "@/features/analytics/modules/executive/ExecutiveAnalytics";
 import { boardsFor, soonBoards, type BoardKey } from "@/server/analytics/center";
 import { hasModule } from "@/server/modules/modules";
 import { requireArea } from "@/server/authorization/guards";
@@ -84,5 +85,7 @@ export async function AnalyticsScreen({ searchParams, base, module = "approvals"
   // v1.103.0 (D-558, D-562; TD-071 retired for these two): Information and Meeting Analytics.
   if (board === "information") return <InformationAnalytics base={base} boards={boards} soon={soon} query={query} viewer={viewer} canExport={await canExport(user)} views={views} />;
   if (board === "meetings") return <MeetingAnalytics base={base} boards={boards} soon={soon} query={query} viewer={viewer} canExport={await canExport(user)} views={views} />;
+  // v1.104.0 (D-569; TD-071 retired for the Overview): Executive Intelligence.
+  if (board === "overview") return <ExecutiveAnalytics base={base} boards={boards} soon={soon} query={query} viewer={viewer} canExport={await canExport(user)} views={views} />;
   return <CenterScreen base={base} board={board} boards={boards} soon={soon} modules={modules} query={query} scope={scope} scopes={scopes} viewer={viewer} canExport={await canExport(user)} views={views} />;
 }

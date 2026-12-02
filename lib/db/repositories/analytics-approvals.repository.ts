@@ -315,3 +315,47 @@ export async function loadApproverPerformance(scope: Scope, viewer: Viewer, filt
     }),
   };
 }
+
+// ---- By department (v1.104.0, D-571: Executive Intelligence) ---------------------------------
+// The Request Register's own view conditions (viewCondition), counted by the
+// raiser's department in one query per view, so a department's figure on the
+// Executive pages is exactly the register total of that view with the
+// department filter (requests count by the raiser's department, as on the
+// Approval Analytics pages). `raised` also carries the cohort of loadCohort
+// (withdrawn, decided) for the completion rate. 0 = the raiser has no department.
+export interface ApprovalDepartmentCounts {
+  raised: number;
+  withdrawn: number; // of those raised in the period
+  cohortDecided: number; // of those raised in the period, approved or rejected now
+  decided: number; // approved or rejected in the period (view decided)
+  open: number;
+  overdue: number;
+  completionRate: number | null; // loadCohort's rule: decided ÷ (raised − withdrawn)
+}
+export async function approvalCountsByDepartment(scope: Scope, viewer: Viewer, filter: AnalyticsFilter, db: Queryable = getDbPool()): Promise<Map<number, ApprovalDepartmentCounts>> {
+  const by = async (view: ApprovalView, extra = "") => {
+    const c = viewCondition(view, scope, viewer, filter);
+    return rowsOf(`SELECT COALESCE(rq.department_id, 0) AS dept, COUNT(*) AS n${extra} ${JOINS} WHERE r.deleted_at IS NULL AND ${c.sql} GROUP BY dept`, c.params, db);
+  };
+  const [raised, decided, open, overdue] = await Promise.all([
+    by("raised", ", SUM(r.status = 'CANCELLED') AS withdrawn, SUM(r.status IN ('APPROVED', 'REJECTED')) AS cohort_decided"),
+    by("decided"),
+    by("open"),
+    by("overdue"),
+  ]);
+  const out = new Map<number, ApprovalDepartmentCounts>();
+  const get = (dept: number) => {
+    let row = out.get(dept);
+    if (!row) {
+      row = { raised: 0, withdrawn: 0, cohortDecided: 0, decided: 0, open: 0, overdue: 0, completionRate: null };
+      out.set(dept, row);
+    }
+    return row;
+  };
+  for (const row of raised) Object.assign(get(n(row.dept)), { raised: n(row.n), withdrawn: n(row.withdrawn), cohortDecided: n(row.cohort_decided) });
+  for (const row of decided) get(n(row.dept)).decided = n(row.n);
+  for (const row of open) get(n(row.dept)).open = n(row.n);
+  for (const row of overdue) get(n(row.dept)).overdue = n(row.n);
+  for (const row of out.values()) row.completionRate = row.raised - row.withdrawn > 0 ? Math.round((row.cohortDecided / (row.raised - row.withdrawn)) * 1000) / 10 : null;
+  return out;
+}

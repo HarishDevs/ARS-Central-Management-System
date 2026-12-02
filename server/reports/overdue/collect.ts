@@ -62,7 +62,7 @@ export async function collectOverdue(now: Date, userIds: readonly number[] | nul
   const approverScope = userIds ? [...new Set([...userIds, ...delegations.filter((row) => userIds.includes(num(row.delegate_id))).map((row) => num(row.user_id))])] : null;
   const a = scope("at.approver_id", approverScope);
   const [approvals] = await db.query<Row[]>(
-    `SELECT at.id, at.node_label, at.approver_id, at.due_at, r.id AS request_id, r.request_no, r.title, ru.name AS raised_by, d.name AS department, au.name AS approver_name
+    `SELECT at.id, at.node_label, at.approver_id, at.due_at, at.created_at, r.id AS request_id, r.request_no, r.title, ru.name AS raised_by, d.name AS department, au.name AS approver_name
      FROM approval_tasks at
      JOIN approval_requests r ON r.id = at.request_id
      JOIN users ru ON ru.id = r.requester_id
@@ -86,6 +86,7 @@ export async function collectOverdue(now: Date, userIds: readonly number[] | nul
       department: row.department ? str(row.department) : null,
       approver: str(row.approver_name),
       level: str(row.node_label),
+      createdAt: date(row.created_at),
     };
     items.push({ ...base, key: `APPROVAL:${num(row.id)}`, ownerIds: [approverId] });
     // A delegate's copy is its own record in their report (key per delegate), never the approver's.
@@ -98,7 +99,7 @@ export async function collectOverdue(now: Date, userIds: readonly number[] | nul
   // ---- Tasks and project tasks -----------------------------------------------
   const t = scope("t.assignee_id", userIds);
   const [tasks] = await db.query<Row[]>(
-    `SELECT t.id, t.task_no, t.title, t.priority, t.status, t.assignee_id, t.due_at, au.name AS assignee_name, cd.name AS department,
+    `SELECT t.id, t.task_no, t.title, t.priority, t.status, t.assignee_id, t.due_at, t.created_at, au.name AS assignee_name, cd.name AS department,
             (SELECT p.id FROM task_projects tp JOIN projects p ON p.id = tp.project_id AND p.deleted_at IS NULL AND p.archived_at IS NULL
               WHERE tp.task_id IN (t.id, COALESCE(t.root_task_id, t.id)) ORDER BY tp.task_id = t.id DESC, p.name, p.id LIMIT 1) AS project_id,
             (SELECT p.name FROM task_projects tp JOIN projects p ON p.id = tp.project_id AND p.deleted_at IS NULL AND p.archived_at IS NULL
@@ -131,6 +132,7 @@ export async function collectOverdue(now: Date, userIds: readonly number[] | nul
       department: row.department ? str(row.department) : null,
       assignee: str(row.assignee_name),
       project: projectId === null ? null : { id: projectId, name: str(row.project_name) },
+      createdAt: date(row.created_at),
     });
   }
 
@@ -138,7 +140,7 @@ export async function collectOverdue(now: Date, userIds: readonly number[] | nul
   const k = scope("tk.assignee_id", userIds);
   // ticketDue: the Target date (due_at) wins; else the end of the Required date's India day (18:29:59 UTC).
   const [tickets] = await db.query<Row[]>(
-    `SELECT tk.id, tk.ticket_no, tk.title, tk.priority, tk.status, tk.assignee_id, tk.due_at, DATE_FORMAT(tk.required_on, '%Y-%m-%d') AS required_on,
+    `SELECT tk.id, tk.ticket_no, tk.title, tk.priority, tk.status, tk.assignee_id, tk.due_at, tk.submitted_at, DATE_FORMAT(tk.required_on, '%Y-%m-%d') AS required_on,
             au.name AS assignee_name, c.name AS category
      FROM tickets tk
      JOIN users au ON au.id = tk.assignee_id
@@ -163,12 +165,13 @@ export async function collectOverdue(now: Date, userIds: readonly number[] | nul
       status: TICKET_STATUS_LABEL[str(row.status) as keyof typeof TICKET_STATUS_LABEL] ?? str(row.status),
       assignee: str(row.assignee_name),
       category: str(row.category),
+      createdAt: date(row.submitted_at),
     });
   }
 
   // ---- Meetings A: pending MOM actions -------------------------------------------
   const [actions] = await db.query<Row[]>(
-    `SELECT t.id, t.task_no, t.title, t.status, t.assignee_id, t.due_at, au.name AS assignee_name, m.id AS meeting_id, m.meeting_no, m.title AS meeting_title
+    `SELECT t.id, t.task_no, t.title, t.status, t.assignee_id, t.due_at, t.created_at, au.name AS assignee_name, m.id AS meeting_id, m.meeting_no, m.title AS meeting_title
      FROM tasks t
      JOIN users au ON au.id = t.assignee_id
      JOIN meetings m ON m.id = COALESCE((SELECT ma.meeting_id FROM meeting_actions ma WHERE ma.task_id = t.id ORDER BY ma.id DESC LIMIT 1), t.meeting_id)
@@ -190,13 +193,15 @@ export async function collectOverdue(now: Date, userIds: readonly number[] | nul
       status: TASK_STATUS_LABEL[str(row.status) as keyof typeof TASK_STATUS_LABEL] ?? str(row.status),
       assignee: str(row.assignee_name),
       meeting: { no: str(row.meeting_no), title: str(row.meeting_title) },
+      createdAt: date(row.created_at),
+      meetingId: num(row.meeting_id),
     });
   }
 
   // ---- Meetings B: overdue meeting schedule ------------------------------------------
   const b = userIds ? (userIds.length ? { sql: " AND (m.coordinator_id IN (?) OR m.owner_id IN (?))", params: [[...userIds], [...userIds]] } : { sql: " AND FALSE", params: [] }) : { sql: "", params: [] };
   const [schedules] = await db.query<Row[]>(
-    `SELECT m.id, m.meeting_no, m.title, m.status, m.scheduled_start, m.scheduled_end, m.owner_id, m.coordinator_id, ou.name AS owner_name
+    `SELECT m.id, m.meeting_no, m.title, m.status, m.scheduled_start, m.scheduled_end, m.created_at, m.owner_id, m.coordinator_id, ou.name AS owner_name
      FROM meetings m JOIN users ou ON ou.id = m.owner_id
      WHERE m.status = 'SCHEDULED' AND m.deleted_at IS NULL AND m.scheduled_end < ?${b.sql}
      ORDER BY m.scheduled_end, m.id`,
@@ -217,13 +222,15 @@ export async function collectOverdue(now: Date, userIds: readonly number[] | nul
       status: MEETING_STATUS_LABEL[str(row.status) as keyof typeof MEETING_STATUS_LABEL] ?? str(row.status),
       meetingOwner: str(row.owner_name),
       meeting: { no: str(row.meeting_no), title: str(row.title) },
+      createdAt: date(row.created_at),
+      meetingId: num(row.id),
     });
   }
 
   // ---- Meetings C: missed follow-ups (open points) ---------------------------------------
   const c = scope("op.owner_id", userIds);
   const [points] = await db.query<Row[]>(
-    `SELECT op.id, op.text, DATE_FORMAT(op.review_on, '%Y-%m-%d') AS review_on, op.owner_id, u.name AS owner_name, m.id AS meeting_id, m.meeting_no, m.title AS meeting_title
+    `SELECT op.id, op.text, m.scheduled_start AS created_at, DATE_FORMAT(op.review_on, '%Y-%m-%d') AS review_on, op.owner_id, u.name AS owner_name, m.id AS meeting_id, m.meeting_no, m.title AS meeting_title
      FROM meeting_open_points op
      JOIN meetings m ON m.id = op.meeting_id
      JOIN users u ON u.id = op.owner_id
@@ -247,6 +254,8 @@ export async function collectOverdue(now: Date, userIds: readonly number[] | nul
       status: "Open",
       assignee: str(row.owner_name),
       meeting: { no: str(row.meeting_no), title: str(row.meeting_title) },
+      createdAt: date(row.created_at),
+      meetingId: num(row.meeting_id),
     });
   }
   return items;

@@ -46,6 +46,13 @@ export interface OverdueItem {
   meetingOwner?: string;
   start?: Date;
   end?: Date;
+  // v1.104.0 (D-572; Executive Intelligence, Management Attention): additive,
+  // never shown in the report. When the record began (the approval step
+  // reached the approver, the task / ticket / point was created, the meeting
+  // was set up) for its ageing, and the meeting a meeting item belongs to (so
+  // Management-only meetings stay hidden from people not on them).
+  createdAt?: Date;
+  meetingId?: number;
 }
 
 export type CellKind = "id" | "priority" | "overdue" | "status" | "text";

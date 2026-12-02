@@ -183,7 +183,8 @@ test("dark theme: a dropdown's options are readable (theme colours, not the brow
 test("Analytics: My tasks offers the Overview and the Tasks dashboard only", async ({ page, context }) => {
   await as(context, "E2E_REQ");
   await page.goto("/users/analytics?scope=TASKS");
-  await expect(page.getByLabel("Whose numbers")).toHaveValue("TASKS");
+  // v1.104.0 (D-576, intended change): Analytics opens on Executive Intelligence; Scope is in the shared filter bar.
+  await expect(page.locator("#ef-scope")).toHaveValue("TASKS");
   const options = await page.getByLabel("Dashboard", { exact: true }).locator("option").allTextContents();
   expect(options.length).toBeLessThanOrEqual(2);
   expect(options.join(" ")).toMatch(/Task/);
