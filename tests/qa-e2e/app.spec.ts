@@ -392,8 +392,10 @@ test("QA-FILE-01 dashboard CSV matches the page; attachment downloads keep name 
   expect(preview.headers()["content-disposition"]).toContain("inline");
   await as(context, "E2E_ADMIN");
   await page.goto("/admin/insights/dashboards/raisers");
-  const raisedOnScreen = await page.getByRole("row", { name: /Ravi Requester/ }).getByRole("cell").nth(1).innerText();
-  const csvHref = await page.getByRole("link", { name: "Download CSV" }).getAttribute("href");
+  // v1.107.1: Raiser-wise is on the shared Analytics layout (D-610): columns Raised by, Department, Raised…; the CSV comes from the Export menu (Department, Raiser, Raised…).
+  const raisedOnScreen = await page.getByRole("row", { name: /Ravi Requester/ }).getByRole("cell").nth(2).innerText();
+  await page.getByTestId("admin-export-menu").locator("summary").click();
+  const csvHref = await page.getByTestId("export-table-csv").getAttribute("href");
   const csv = await (await page.request.get(csvHref!)).text();
   const ravi = csv.split(/\r?\n/).find((line) => line.includes("Ravi Requester")) ?? "";
   note("QA-FILE-01", { downloadStatus: file.status(), contentType: file.headers()["content-type"], disposition: file.headers()["content-disposition"], raisedOnScreen, csvRow: ravi });

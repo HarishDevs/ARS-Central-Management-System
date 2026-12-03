@@ -1,5 +1,10 @@
 # Release notes
 
+## v1.107.2 (3 Dec 2026): QA test fix for v1.107.0 (no app change)
+CI on v1.107.1 (run 46997688827) passed the main end-to-end suite; the QA suite's QA-FILE-01 still looked for Raiser-wise's old "Download CSV" button, which v1.107.0 replaced with the shared Export menu (and moved Raised to the third column). The test now downloads the CSV from the Export menu and compares the same column. The application is the same as v1.107.0.
+
+**Owner steps:** as v1.107.0 (GoDaddy → **Update Preview**, no migration → Admin → Insights → **Publish to Live**).
+
 ## v1.107.1 (3 Dec 2026): test fix for v1.107.0 (no app change)
 CI on v1.107.0 (run 46984304210) failed three end-to-end tests that ran after the new Admin Intelligence test: it gave four test people the AI module and never took it back, so the tour counted one step more, the AI page opened instead of the no-access screen and the sidebar showed AI Assistant. The test now removes the module from exactly the people it gave it to. The application is the same as v1.107.0.
 

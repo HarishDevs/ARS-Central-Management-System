@@ -1018,6 +1018,9 @@
 
 ## 5. Work log (newest first)
 
+### 3 Dec 2026 (v1.107.2: second fix forward)
+- v1.107.1 = ff450b6e (tag v1.107.1 = HEAD; push confirmed by `git ls-remote`). CI run 46997688827: lint, typecheck, unit, build, integration and the main e2e suite passed; the QA suite (playwright.qa.config.ts, which CI runs only after the main suite passes, so v1.107.0's run never reached it) failed QA-FILE-01: it waited for Raiser-wise's old "Download CSV" button, replaced by the shared Export menu in v1.107.0 (D-610, D-619), and read Raised from the second cell (now the third, after Department). **Fix (v1.107.2, test only):** take the CSV from the Export menu (`export-table-csv`) and read cell 3; the export's Raised column is still the third. Locally: QA suite 31 / 31, origin 1 / 1. **Lesson:** the pre-release regression set must include `tests/qa-e2e` and `tests/origin` whenever a change replaces a control those suites click. Tags v1.107.0 and v1.107.1 not moved.
+
 ### 3 Dec 2026 (v1.107.1: fix forward after v1.107.0's CI)
 - v1.107.0 release commit 5185dbc0 (tag v1.107.0 = HEAD; start script and version verified; origin/main 30649645 was its ancestor; push confirmed by `git ls-remote`: main and the tag at 5185dbc0). CI run 46984304210: lint, typecheck, unit, build and integration passed; e2e failed 3 (+1 flaky = KF-10, #418 on /superadmin): v1140-tour, v1503 no-access, v190 sidebar. **Cause:** the v1107 e2e spec gave four test people the AI module in beforeAll and never took it back; CI runs every spec on one database, so later files saw AI (one more tour step, the AI page instead of no-access, AI Assistant in the sidebar). The local regression set ran none of those three after v1107. **Fix (v1.107.1, test only, no app change):** remember who was given AI and remove it in afterAll (the v1101 pattern). v1107 + v1140 + v1503 + v190 locally 20 / 20; lint, typecheck clean. Tag v1.107.0 not moved.
 
