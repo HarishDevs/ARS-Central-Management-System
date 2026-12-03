@@ -1,5 +1,10 @@
 # Release notes
 
+## v1.108.1 (3 Dec 2026): test fix for v1.108.0 (no app change)
+CI on v1.108.0 (run 47047066820) passed lint, typecheck, unit, build and every end-to-end suite (606 passed, QA 31 / 31, origin 1 / 1); one integration test failed: `engine-v160` EN-07 counted `TASK_DELEGATED` audit rows by id only, so a task delegation (entity type TASK) whose task id matched the request's id was counted too (KF-68). The test now counts rows written against the request only. No app, data or permission change.
+
+**Owner steps:** as v1.108.0 (GoDaddy → **Update Preview**; migration M2 runs on start; never Database Manager → Import).
+
 ## v1.108.0 (3 Dec 2026): Report Centre
 Stage 7 of the owner's Analytics redesign (`docs/specs/analytics-redesign/`, plan section "v1.108.0"; D-620..D-628; spec `docs/specs/REPORT-CENTRE-V1108.md`). **One migration (M2, additive, runs on start): two schedule frequencies.** No new setting, provider or data about people.
 

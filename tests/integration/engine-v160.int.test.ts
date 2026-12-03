@@ -46,8 +46,11 @@ const status = async (id: number) => {
   const [[row]] = await getDbPool().query<RowDataPacket[]>("SELECT status FROM approval_requests WHERE id = ?", [id]);
   return String(row!.status);
 };
+// v1.108.1 (KF-68): every action counted here is written against the request (entity_type REQUEST).
+// Task delegations (v1.97.0) also write TASK_DELEGATED, with entity_type TASK and a task id, so a
+// task whose id equals this request's id must not be counted.
 const audit = async (id: number, action: string) => {
-  const [[row]] = await getDbPool().query<RowDataPacket[]>("SELECT COUNT(*) AS n FROM audit_logs WHERE action = ? AND entity_id = ?", [action, String(id)]);
+  const [[row]] = await getDbPool().query<RowDataPacket[]>("SELECT COUNT(*) AS n FROM audit_logs WHERE action = ? AND entity_type = 'REQUEST' AND entity_id = ?", [action, String(id)]);
   return Number(row!.n);
 };
 const notified = async (userId: number, eventType: string) => {
