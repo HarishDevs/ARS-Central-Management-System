@@ -1028,6 +1028,9 @@
 
 ## 5. Work log (newest first)
 
+### 3 Dec 2026 (v1.108.1 released; CI green)
+- Release commit 419f47e1 (tag v1.108.1 = HEAD; start script and version 1.108.1 verified; origin/main 63e5dfca was its ancestor; push confirmed by `git ls-remote`; no other run in progress, none cancelled). CI run 47057175272 green: unit 2368 / 2368 (253 files), integration 932 / 932 (124 files), e2e 605 passed + 1 flaky (`v1800-motion` dialog focus, passed on retry; KF-02 class) + 59 skipped, QA 31 / 31, origin 1 / 1. Owner: GoDaddy → Update Preview (migration M2 `202612031000_report_schedule_frequencies` runs on start, additive), then Analytics → Report Centre checks per the release notes; never Database Manager → Import.
+
 ### 3 Dec 2026 (v1.108.1: fix forward after v1.108.0's CI)
 - Gate: v1.107.0 (CI 46984304210) and v1.107.1 (CI 46997688827) failed e2e and were fixed forward by the v1.107 build; v1.107.2 (c79bcff5, CI 47010606116) and its docs commit d2cc1b79 (CI 47036820515) green. v1.108 rebased on d2cc1b79 (living files re-saved with CRLF upstream; merged with line endings normalised). After the rebase: typecheck and lint clean; e2e v1107, v1108, v1140-tour, v190, v1503 26 / 26; origin suite 1 / 1; QA suite 29 / 31 locally (QA-SEC-01 page timeout, QA-PERF-01 3.95 s median, both on untouched pages while the machine had 3 GB free and a build took 5.5 min; CI passed them 31 / 31).
 - v1.108.0 release commit 63e5dfca (tag v1.108.0 = HEAD; start script and version verified; origin/main d2cc1b79 was its ancestor; push confirmed by `git ls-remote`; no other run was in progress, none cancelled). CI run 47047066820: lint, typecheck, unit, build green; e2e 606 passed (59 skipped), QA 31 / 31, origin 1 / 1; integration 931 / 932: `engine-v160` EN-07 `TASK_DELEGATED` expected 1, got 3 = KF-68 (the helper counted task-delegation rows whose task id equalled the request id).
