@@ -1018,6 +1018,9 @@
 
 ## 5. Work log (newest first)
 
+### 3 Dec 2026 (v1.107.2 released; CI green)
+- Release commit c79bcff5 (tag v1.107.2 = HEAD; start script and version verified; origin/main ff450b6e was its ancestor; push confirmed by `git ls-remote`: main and the tag at c79bcff5). CI run 47010606116 on c79bcff5 passed: lint, typecheck, unit, build, integration (MySQL 8), e2e (main suite, QA suite, origin). Screenshots (14, 1440 / 390): `D:\Omnirouteeference-imagesnalytics-v1107`. Test databases `ars_approvals_test_v1107` / `_v1107i` dropped and the worktree removed after this commit. **Owner:** GoDaddy → Update Preview (no migration) → Admin → Insights (each tab, Workload → Move pending tasks, one Export) → Publish to Live.
+
 ### 3 Dec 2026 (v1.107.2: second fix forward)
 - v1.107.1 = ff450b6e (tag v1.107.1 = HEAD; push confirmed by `git ls-remote`). CI run 46997688827: lint, typecheck, unit, build, integration and the main e2e suite passed; the QA suite (playwright.qa.config.ts, which CI runs only after the main suite passes, so v1.107.0's run never reached it) failed QA-FILE-01: it waited for Raiser-wise's old "Download CSV" button, replaced by the shared Export menu in v1.107.0 (D-610, D-619), and read Raised from the second cell (now the third, after Department). **Fix (v1.107.2, test only):** take the CSV from the Export menu (`export-table-csv`) and read cell 3; the export's Raised column is still the third. Locally: QA suite 31 / 31, origin 1 / 1. **Lesson:** the pre-release regression set must include `tests/qa-e2e` and `tests/origin` whenever a change replaces a control those suites click. Tags v1.107.0 and v1.107.1 not moved.
 
