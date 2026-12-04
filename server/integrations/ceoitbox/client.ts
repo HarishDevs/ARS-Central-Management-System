@@ -44,20 +44,21 @@ export interface SendTemplateInput {
   // fetch, and the file name shown) and the value of its dynamic URL button.
   headerDocument?: { link: string; filename: string } | null;
   buttonVariables?: string[] | null;
-  // How the header and button go in the request (D-643; field names not yet
-  // confirmed by CEOITBox: see templateMessagePayload). Default FLAT.
+  // How the header and button go in the request (D-643, D-647: see
+  // templateMessagePayload). Default CEOITBOX.
   mediaShape?: MediaShape;
 }
 
-// v1.110.0 (D-643, TD-120): CEOITBox's documents name only the body fields
-// (templateVariables). The header-document and button fields are NOT confirmed
-// yet, so they are built in this one place:
-//   FLAT (default)  headerDocument: {link, filename}, buttonVariables: [..]
-//   META            components: Meta's Cloud API shape (header document
-//                   parameter, url button index 0 with a text parameter)
-// Switch with the setting whatsapp.ceoitbox_media_shape; change the field
-// names here (and its unit test) once CEOITBox confirms them.
-export const MEDIA_SHAPES = ["FLAT", "META"] as const;
+// v1.110.2 (D-647, TD-120 closed): CEOITBox's TemplateMessage schema (shown by
+// the owner, 4 Dec 2026) has `fileUrl` ("URL of media file for templates with
+// media", one string) and `templateVariables` (a list of strings); it has no
+// button or file-name field. So the default shape, CEOITBOX, sends:
+//   fileUrl          the header document's link (its address ends with the
+//                    file name, which is the name WhatsApp shows)
+//   templateVariables the body values, then the dynamic URL button's value
+// FLAT and META (v1.110.0's guesses) stay as fallbacks behind the setting
+// whatsapp.ceoitbox_media_shape.
+export const MEDIA_SHAPES = ["CEOITBOX", "FLAT", "META"] as const;
 export type MediaShape = (typeof MEDIA_SHAPES)[number];
 
 export function templateMessagePayload(input: SendTemplateInput): Record<string, unknown> {
@@ -71,7 +72,13 @@ export function templateMessagePayload(input: SendTemplateInput): Record<string,
   const document = input.headerDocument ?? null;
   const buttons = input.buttonVariables?.length ? input.buttonVariables : null;
   if (!document && !buttons) return payload;
-  if ((input.mediaShape ?? "FLAT") === "META") {
+  const shape = input.mediaShape ?? "CEOITBOX";
+  if (shape === "CEOITBOX") {
+    if (document) payload.fileUrl = document.link;
+    if (buttons) payload.templateVariables = [...input.templateVariables, ...buttons];
+    return payload;
+  }
+  if (shape === "META") {
     payload.components = [
       ...(document ? [{ type: "header", parameters: [{ type: "document", document: { link: document.link, filename: document.filename } }] }] : []),
       ...(buttons ? buttons.map((text, index) => ({ type: "button", sub_type: "url", index: String(index), parameters: [{ type: "text", text }] })) : []),

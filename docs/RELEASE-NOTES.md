@@ -1,5 +1,12 @@
 # Release notes
 
+## v1.110.2 (4 Dec 2026): WhatsApp overdue report sent the way CEOITBox documents it
+CEOITBox's API schema (shared by the owner) says a template's file goes in `fileUrl` and its values in `templateVariables`; there is no separate button field (D-647). No migration, no new setting.
+
+- **The PDF and the button:** the overdue messages now send the PDF as `fileUrl` and the **View overdue items** button's value after the message values, as CEOITBox expects. This is the new default of Connections → WhatsApp → "How a PDF header and a link button are sent" (**CEOITBOX**); FLAT and META stay only as fallbacks.
+- **The PDF's name:** the PDF link now ends with the file name, so WhatsApp shows `Overdue_Escalation_Report_<date>.pdf` / `Team_Overdue_Report_<date>.pdf` rather than a code.
+- **Owner:** publish v1.110.2 instead of v1.110.1; the v1.110.0 steps stay the same, except step 3 is needed only if the button or PDF is missing in the **WhatsApp it to me** test.
+
 ## v1.110.1 (4 Dec 2026): test fix forward
 v1.110.0's CI (run 47310556488) failed one end-to-end test: v190 "the user sidebar" pins the exact order of the sidebar, and v1.110.0 added **Overdue items** after Inbox on purpose (D-646). The test now expects it. No app change; nothing for the owner to do beyond v1.110.0's steps (publish v1.110.1 instead).
 

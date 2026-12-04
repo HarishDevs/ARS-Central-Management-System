@@ -45,6 +45,7 @@ vi.mock("next/headers", () => ({ headers: async () => new Headers(), cookies: as
 const { runOverdueReport, buildTeamReport, loadTeamMembers } = await import("@/server/reports/overdue/service");
 const { readReportLink } = await import("@/server/reports/overdue/links");
 const fileRoute = await import("@/app/api/overdue-file/[token]/route");
+const namedFileRoute = await import("@/app/api/overdue-file/[token]/[name]/route"); // v1.110.2 (D-647)
 const pdfRoute = await import("@/app/api/overdue-report/pdf/route");
 
 const db = () => getDbPool();
@@ -84,7 +85,7 @@ async function ticket(assignee: number, due: Date): Promise<number> {
 const setting = (key: string, value: string, group = "GENERAL") => upsertSetting({ key, group, valueType: "STRING", encrypted: false, storedValue: value, updatedBy: u.superAdmin });
 const sentTo = (who: keyof typeof u) => wa.sent.filter((input) => input.to === `91990${String(u[who]).padStart(7, "0")}`);
 const ours = () => new Set(Object.values(u).map((id) => `91990${String(id).padStart(7, "0")}`));
-const tokenOf = (link: string) => link.split("/").pop()!;
+const tokenOf = (link: string) => link.split("/").at(-2)!; // v1.110.2: …/<token>/<file name>
 const fetchFile = (token: string) => fileRoute.GET(new Request(`http://localhost/api/overdue-file/${token}`), { params: Promise.resolve({ token }) });
 const asUser = (id: number) => {
   state.user = { id, roles: ["USER"], modules: ["APPROVAL", "TASK", "PROJECT", "TICKET", "MEETING"], name: "x", email: "x@example.test" };
@@ -160,7 +161,7 @@ describe("channel WhatsApp", () => {
     const [mine] = sentTo("c");
     expect(mine).toMatchObject({ templateName: "ars_overdue_report_pdf_v1", language: "en", templateVariables: ["Chitra", "8 Dec 2026", "3", "10"], buttonVariables: ["users/overdue"] });
     expect(mine!.headerDocument!.filename).toBe("Overdue_Escalation_Report_2026-12-08.pdf");
-    expect(mine!.headerDocument!.link).toMatch(/\/api\/overdue-file\/[A-Za-z0-9_-]{43}$/);
+    expect(mine!.headerDocument!.link).toMatch(/\/api\/overdue-file\/[A-Za-z0-9_-]{43}\/Overdue_Escalation_Report_2026-12-08\.pdf$/);
     expect(mine!.userMessageId).toMatch(/^ars-n\d+$/);
     for (const who of ["a", "b", "loner"] as const) expect(sentTo(who).filter((input) => input.templateName === "ars_overdue_report_pdf_v1")).toHaveLength(1);
     // the delivery is a normal WhatsApp delivery (log, receipts by waMessageId)
@@ -227,6 +228,13 @@ describe("channel WhatsApp", () => {
     expect(texts).toContain("Team Overdue Report");
     expect(texts.join(" ")).toContain("Chitra Sample V1110");
     expect(texts.join(" ")).not.toContain("Clean Sample V1110");
+
+    // v1.110.2 (D-647): the link as sent (…/<token>/<file name>) serves the same PDF
+    const name = link.split("/").pop()!;
+    expect(name).toBe("Team_Overdue_Report_2026-12-08.pdf");
+    const named = await namedFileRoute.GET(new Request(link), { params: Promise.resolve({ token: tokenOf(link), name }) });
+    expect(named.status).toBe(200);
+    expect(named.headers.get("content-type")).toBe("application/pdf");
 
     const forged = tokenOf(link).slice(0, -1) + (tokenOf(link).endsWith("A") ? "B" : "A");
     expect((await fetchFile(forged)).status).toBe(404);

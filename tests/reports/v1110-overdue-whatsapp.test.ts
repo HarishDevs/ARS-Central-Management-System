@@ -30,8 +30,21 @@ describe("CEOITBox payload mapping (D-643, TD-120)", () => {
     expect(templateMessagePayload(base)).toEqual({ templateName: "ars_overdue_report_pdf_v1", language: "en", to: "919876543210", templateVariables: ["Asha", "4 Dec 2026", "3", "5"], userMessageId: "ars-n9" });
   });
 
-  it("FLAT (default): headerDocument {link, filename} and buttonVariables", () => {
+  it("CEOITBOX (default, D-647): fileUrl, and the button value after the body values", () => {
     expect(templateMessagePayload({ ...base, headerDocument: doc, buttonVariables: [SELF_BUTTON] })).toEqual({
+      templateName: "ars_overdue_report_pdf_v1",
+      language: "en",
+      to: "919876543210",
+      templateVariables: ["Asha", "4 Dec 2026", "3", "5", "users/overdue"],
+      userMessageId: "ars-n9",
+      fileUrl: doc.link,
+    });
+    // the input list is not changed in place (the retry runner reuses it)
+    expect(base.templateVariables).toEqual(["Asha", "4 Dec 2026", "3", "5"]);
+  });
+
+  it("FLAT (fallback): headerDocument {link, filename} and buttonVariables", () => {
+    expect(templateMessagePayload({ ...base, headerDocument: doc, buttonVariables: [SELF_BUTTON], mediaShape: "FLAT" })).toEqual({
       templateName: "ars_overdue_report_pdf_v1",
       language: "en",
       to: "919876543210",
@@ -49,6 +62,16 @@ describe("CEOITBox payload mapping (D-643, TD-120)", () => {
       { type: "header", parameters: [{ type: "document", document: doc }] },
       { type: "button", sub_type: "url", index: "0", parameters: [{ type: "text", text: "users/overdue?scope=team" }] },
     ]);
+  });
+
+  it("sendTemplateMessage uses CEOITBOX when no shape is configured", async () => {
+    const fetcher = vi.fn(async () => new Response(JSON.stringify({ id: "1", waMessageId: "wamid.Y" }), { status: 200 }));
+    const config: WhatsAppConfig = { baseUrl: "https://ceoitbox.example", phoneId: null, apiKey: "test-key", timeoutMs: 5000, rateLimitPerMinute: 60, retryLimit: 3 };
+    await sendTemplateMessage(config, { ...base, headerDocument: doc, buttonVariables: [TEAM_BUTTON] }, { fetch: fetcher as unknown as typeof fetch, tryConsumeRateLimit: async () => true });
+    const sent = JSON.parse(String((fetcher.mock.calls[0] as unknown as [string, RequestInit])[1].body));
+    expect(sent).toMatchObject({ fileUrl: doc.link, templateVariables: ["Asha", "4 Dec 2026", "3", "5", "users/overdue?scope=team"] });
+    expect(sent).not.toHaveProperty("components");
+    expect(sent).not.toHaveProperty("headerDocument");
   });
 
   it("sendTemplateMessage posts the mapped body with the configured shape", async () => {

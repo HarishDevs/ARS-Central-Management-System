@@ -15,6 +15,7 @@ import { appBaseUrl } from "@/lib/http/app-url";
 export const LINK_HOURS = 48;
 export const TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 export const OVERDUE_FILE_PATH = "/api/overdue-file";
+export const safeFileName = (name: string) => (name.replace(/[^A-Za-z0-9._-]/g, "_").slice(0, 120) || "report.pdf");
 const hashOf = (token: string) => createHash("sha256").update(token).digest("hex");
 
 export interface NewReportLink {
@@ -35,7 +36,9 @@ export async function createReportLink(input: NewReportLink, db: Queryable = get
     "INSERT INTO overdue_report_links (token_hash, user_id, kind, run_day, file_name, pdf, snapshot_hash, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
     [hashOf(token), input.userId, input.kind, input.day, input.fileName.slice(0, 120), Buffer.from(input.pdf), input.snapshotHash, expiresAt],
   );
-  return { token, url: `${appBaseUrl().replace(/\/$/, "")}${OVERDUE_FILE_PATH}/${token}`, expiresAt };
+  // v1.110.2 (D-647): the address ends with the file name (WhatsApp shows the
+  // name from the link; CEOITBox's fileUrl has no file-name field).
+  return { token, url: `${appBaseUrl().replace(/\/$/, "")}${OVERDUE_FILE_PATH}/${token}/${safeFileName(input.fileName)}`, expiresAt };
 }
 
 // The PDF for a live link, or null (unknown, malformed or expired: the same answer).

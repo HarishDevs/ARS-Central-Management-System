@@ -23,15 +23,16 @@ Use a **separate API key for this app**, named for example "ARS Approvals – pr
 | Pull the latest status from Meta | `GET /api/v1/whatsapp/syncTemplatesFromMeta` (empty 200) | /superadmin/connections/whatsapp/templates → Sync status |
 | List templates and their status | `POST /api/v1/messageTemplate/getTemplates` with `{pagination{current,pageSize}, order[], search[]}`. Each result's `template` holds Meta's `name, language, category, status, rejected_reason` | Sync status |
 
-### A template with a PDF header and a link button (v1.110.0, D-643): field names NOT confirmed
-The daily overdue report on WhatsApp uses two approved templates with a **DOCUMENT header** (the PDF) and a **dynamic URL button** (base `https://approval.arssteels.net/{{1}}`). The owner's CEOITBox documents on hand name only the body (`templateVariables`), so the request is built in one function, `templateMessagePayload` in `server/integrations/ceoitbox/client.ts`, in one of two shapes chosen by the setting `whatsapp.ceoitbox_media_shape` (Connections → WhatsApp):
+### A template with a PDF header and a link button (v1.110.0, D-643; confirmed v1.110.2, D-647)
+The daily overdue report on WhatsApp uses two approved templates with a **DOCUMENT header** (the PDF) and a **dynamic URL button** (base `https://approval.arssteels.net/{{1}}`). CEOITBox's `TemplateMessage` schema (shown by the owner on 4 Dec 2026): `templateName`*, `language`*, `to`*, `templateVariables` (a list of strings, "Variables to replace in template"), `metaMediaId`, `fileUrl` (one string, "URL of media file for templates with media"), `base64File`, `ftpFilePath`, `location`, `flow`, `files` (carousel templates only), `orderDetail`. There is no button or file-name field. The request is built in one function, `templateMessagePayload` in `server/integrations/ceoitbox/client.ts`, in one of three shapes chosen by the setting `whatsapp.ceoitbox_media_shape` (Connections → WhatsApp):
 
 | Shape | Extra fields sent with `{templateName, language, to, templateVariables, userMessageId}` |
 |---|---|
-| `FLAT` (default) | `headerDocument: {link, filename}`, `buttonVariables: ["users/overdue"]` |
-| `META` | `components: [{type: "header", parameters: [{type: "document", document: {link, filename}}]}, {type: "button", sub_type: "url", index: "0", parameters: [{type: "text", text: "users/overdue"}]}]` (Meta Cloud API) |
+| `CEOITBOX` (default, v1.110.2) | `fileUrl: "<link>"`; the button's value appended to `templateVariables` after the body values, e.g. `["Asha", "4 Dec 2026", "3", "5", "users/overdue"]` |
+| `FLAT` (fallback) | `headerDocument: {link, filename}`, `buttonVariables: ["users/overdue"]` |
+| `META` (fallback) | `components: [{type: "header", parameters: [{type: "document", document: {link, filename}}]}, {type: "button", sub_type: "url", index: "0", parameters: [{type: "text", text: "users/overdue"}]}]` (Meta Cloud API) |
 
-`link` is `https://approval.arssteels.net/api/overdue-file/<43-character token>` (public for 48 hours). Check with Super Admin → Security → General → **WhatsApp it to me**; when CEOITBox confirms the real names, change that one function and its unit test (TD-120).
+`link` is `https://approval.arssteels.net/api/overdue-file/<43-character token>/<file name>.pdf` (public for 48 hours; the name at the end is what WhatsApp shows, since `fileUrl` has no file-name field). Check with Super Admin → Security → General → **WhatsApp it to me**. Not yet confirmed by a live send: that CEOITBox fills a dynamic URL button from the value after the body values; if the button is missing, try FLAT or META and tell IT what CEOITBox answered.
 
 ## How replies are handled
 | Reply | Meaning | App behaviour |

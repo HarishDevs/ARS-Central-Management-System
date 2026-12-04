@@ -690,7 +690,7 @@ flowchart TD
   L --> NT[notify OVERDUE_REPORT_WHATSAPP, row read: template whatsapp.overdue_template; values first name · date · items · days oldest; header document link + file name; button users/overdue]
   NT --> PR{preferences · Do not disturb · WhatsApp number}
   PR -->|held| SK[delivery SKIPPED; run row SKIPPED with the reason]
-  PR -->|ok| SEND[CEOITBox sendMessage via templateMessagePayload FLAT or META] -->|ok| SENT[delivery SENT, receipts by waMessageId; run row SENT]
+  PR -->|ok| SEND[CEOITBox sendMessage via templateMessagePayload CEOITBOX: fileUrl + button value after the body values; FLAT or META fallback] -->|ok| SENT[delivery SENT, receipts by waMessageId; run row SENT]
   SEND -->|error| FL[delivery FAILED with the whole message; retry runner resends, same userMessageId]
   P --> MG[managersAbove: every active manager above someone with items]
   MG --> TS{buildTeamSnapshot: everyone below, all levels, active, only people with items}
