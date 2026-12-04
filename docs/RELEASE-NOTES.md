@@ -1,5 +1,8 @@
 # Release notes
 
+## v1.110.1 (4 Dec 2026): test fix forward
+v1.110.0's CI (run 47310556488) failed one end-to-end test: v190 "the user sidebar" pins the exact order of the sidebar, and v1.110.0 added **Overdue items** after Inbox on purpose (D-646). The test now expects it. No app change; nothing for the owner to do beyond v1.110.0's steps (publish v1.110.1 instead).
+
 ## v1.110.0 (4 Dec 2026): the daily overdue report on WhatsApp
 The owner-approved WhatsApp version of the daily overdue escalation email (D-640..D-646). **One migration (additive, runs on start): two tables.** One new setting group of three values; the channel stays **Email** until the Super Admin switches it, so nothing changes on publish.
 

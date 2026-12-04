@@ -195,7 +195,7 @@ test("the sidebar stays put and scrolls only when its entries don't fit", async 
   await expect(entry).toBeInViewport();
 });
 
-test("the user sidebar: Home, Inbox, collapsible My Approvals, Tasks & projects, Information, Meetings, then Calendar, Analytics", async ({ page, context }) => {
+test("the user sidebar: Home, Inbox, Overdue items, collapsible My Approvals, Tasks & projects, Information, Meetings, then Calendar, Analytics", async ({ page, context }) => {
   await as(context, "E2E_REQ");
   await page.goto("/users");
   // v1.89.0 (D-424): since D-421 the folded rail (`sidebar-rail`, shown 768-1279) is in the page
@@ -207,7 +207,7 @@ test("the user sidebar: Home, Inbox, collapsible My Approvals, Tasks & projects,
     // The current-page bar (D-420, aria-hidden) is decoration, not an entry.
     Array.from(element.children).filter((child) => child.getAttribute("aria-hidden") !== "true").map((child) => (child.querySelector(":scope > button") ?? child).textContent?.trim().replace(/\s+/g, " ") ?? ""),
   );
-  expect(top.map((text) => text.replace(/\s*\d+( waiting)?$/, ""))).toEqual(["Home", "Inbox", "My Approvals", "Tasks", "Projects", "Information", "Meetings", "Collaborating", "Calendar", "Analytics"]); // v1.92.1 (TD-016): Collaborating is top-level beside Calendar since v1.91.0 (D-433)
+  expect(top.map((text) => text.replace(/\s*\d+( waiting)?$/, ""))).toEqual(["Home", "Inbox", "Overdue items", "My Approvals", "Tasks", "Projects", "Information", "Meetings", "Collaborating", "Calendar", "Analytics"]); // v1.92.1 (TD-016): Collaborating is top-level beside Calendar since v1.91.0 (D-433). v1.110.1: Overdue items after Inbox since v1.110.0 (D-646)
   // A group opens like a dropdown, with its pages in the owner's order.
   const approvals = nav.getByRole("button", { name: "My Approvals" });
   await expect(approvals).toHaveAttribute("aria-expanded", "false");
