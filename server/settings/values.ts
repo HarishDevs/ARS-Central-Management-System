@@ -57,18 +57,21 @@ export interface WhatsAppConfig {
   timeoutMs: number;
   rateLimitPerMinute: number;
   retryLimit: number;
+  // v1.110.0 (D-643): how a header document and button values are sent (unconfirmed field names).
+  mediaShape?: "FLAT" | "META";
 }
 
 export async function getWhatsAppConfig(): Promise<WhatsAppConfig> {
-  const [baseUrl, phoneId, apiKey, timeoutMs, rateLimitPerMinute, retryLimit] = await Promise.all([
+  const [baseUrl, phoneId, apiKey, timeoutMs, rateLimitPerMinute, retryLimit, mediaShape] = await Promise.all([
     getSettingValue("whatsapp.ceoitbox_base_url"),
     getSettingValue("whatsapp.ceoitbox_phone_id"),
     getSettingValue("whatsapp.ceoitbox_api_key"),
     getNumberSetting("whatsapp.ceoitbox_timeout_ms"),
     getNumberSetting("whatsapp.ceoitbox_rate_limit_per_minute"),
     getNumberSetting("whatsapp.retry_limit"),
+    getSettingValue("whatsapp.ceoitbox_media_shape").catch(() => null),
   ]);
-  return { baseUrl: baseUrl ?? "https://official.ceoitbox.com", phoneId, apiKey, timeoutMs, rateLimitPerMinute, retryLimit };
+  return { baseUrl: baseUrl ?? "https://official.ceoitbox.com", phoneId, apiKey, timeoutMs, rateLimitPerMinute, retryLimit, mediaShape: mediaShape === "META" ? "META" : "FLAT" };
 }
 
 export interface EmailConfig {

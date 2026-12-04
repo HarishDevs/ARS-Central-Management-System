@@ -8,6 +8,7 @@ import { logError } from "@/lib/logging/logger";
 import { retryDelayMinutes } from "@/server/notifications/retry-policy";
 import { pruneExpiredDrafts } from "@/lib/db/repositories/drafts.repository";
 import { pruneRecentViews } from "@/lib/db/repositories/recent.repository";
+import { directSendInput, type DirectWhatsApp } from "@/server/notifications/notify";
 
 // Retry runner (F-41, P1-48, D-058). Called by cPanel cron through the
 // signed /api/jobs/run endpoint. Pure decisions (backoff) are exported for
@@ -15,7 +16,7 @@ import { pruneRecentViews } from "@/lib/db/repositories/recent.repository";
 export interface RetryDeps {
   lease: (limit: number, onlyIds?: readonly number[]) => Promise<DueDelivery[]>;
   sendEmail: (payload: { to: string; subject: string; text: string; idempotencyKey: string }) => Promise<string | null>;
-  sendWhatsApp: (payload: { to: string; templateId: number; variables: string[]; reference: string }) => Promise<string>;
+  sendWhatsApp: (payload: { to: string; templateId: number; variables: string[]; reference: string; direct?: DirectWhatsApp | null }) => Promise<string>;
   markSent: (id: number, reference: string | null) => Promise<void>;
   markFailed: (id: number, code: string, retryInMinutes: number | null) => Promise<void>;
   retryLimit: () => Promise<number>;
@@ -37,6 +38,11 @@ const defaultDeps: RetryDeps = {
     return (await sendEmail(await getEmailConfig(), { to: payload.to, subject: payload.subject, text: payload.text, idempotencyKey: payload.idempotencyKey }, emailDeps())).id;
   },
   async sendWhatsApp(payload) {
+    // v1.110.0 (D-643): a direct message (its template, header document and button) is sent as it was.
+    if (payload.direct) {
+      const result = await sendTemplateMessage(await getWhatsAppConfig(), directSendInput(payload.to, payload.direct, payload.reference), { fetch, tryConsumeRateLimit: tryConsumeWhatsAppRateLimit });
+      return result.waMessageId;
+    }
     const template = await findTemplateById(payload.templateId);
     if (!template) throw new Error("TEMPLATE_NOT_CONFIGURED");
     const result = await sendTemplateMessage(
@@ -74,6 +80,11 @@ async function recordSent(deps: RetryDeps, id: number, reference: string | null)
   return false;
 }
 
+// A stored direct message (v1.110.0) has a template name and its values.
+function isDirect(value: unknown): value is DirectWhatsApp {
+  return Boolean(value && typeof value === "object" && typeof (value as DirectWhatsApp).templateName === "string" && Array.isArray((value as DirectWhatsApp).variables));
+}
+
 export async function runDeliveryRetriesWithDeps(deps: RetryDeps, options: { limit?: number; onlyIds?: readonly number[] } = {}): Promise<RetryReport> {
   const report: RetryReport = { attempted: 0, sent: 0, rescheduled: 0, gaveUp: 0, unconfirmed: 0 };
   const due = await deps.lease(options.limit ?? 20, options.onlyIds);
@@ -88,7 +99,7 @@ export async function runDeliveryRetriesWithDeps(deps: RetryDeps, options: { lim
       reference =
         delivery.channel === "EMAIL"
           ? await deps.sendEmail({ to: String(payload.to), subject: String(payload.subject), text: String(payload.text), idempotencyKey: typeof payload.idempotencyKey === "string" ? payload.idempotencyKey : `ars-d${delivery.id}-email` })
-          : await deps.sendWhatsApp({ to: String(payload.to), templateId: Number(payload.templateId), variables: (payload.variables as string[]) ?? [], reference: typeof payload.reference === "string" ? payload.reference : `ars-d${delivery.id}` });
+          : await deps.sendWhatsApp({ to: String(payload.to), templateId: Number(payload.templateId), variables: (payload.variables as string[]) ?? [], reference: typeof payload.reference === "string" ? payload.reference : `ars-d${delivery.id}`, ...(isDirect(payload.direct) ? { direct: payload.direct } : {}) });
     } catch (error) {
       const code = codeOf(error);
       // attempt_count is the sends made before this one, so this send is +1.

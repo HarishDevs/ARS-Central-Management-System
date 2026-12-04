@@ -30,6 +30,16 @@ import {
 } from "@/server/reports/overdue/model";
 import { renderReportHtml, renderReportText } from "@/server/reports/overdue/render-html";
 import { renderReportPdf } from "@/server/reports/overdue/render-pdf";
+import { renderTeamPdf } from "@/server/reports/overdue/render-team-pdf";
+import { createReportLink, purgeExpiredReportLinks } from "@/server/reports/overdue/links";
+import { buildTeamSnapshot, individualVariables, SELF_BUTTON, TEAM_BUTTON, teamPdfFileName, teamSnapshotHash, teamVariables, type TeamMember, type TeamSnapshot } from "@/server/reports/overdue/team";
+import { getManagerMap } from "@/lib/db/repositories/admin-users.repository";
+import { chainAbove, teamBelow } from "@/server/work/hierarchy";
+import { getWhatsAppConfig } from "@/server/settings/values";
+import { sendTemplateMessage } from "@/server/integrations/ceoitbox/client";
+import { tryConsumeWhatsAppRateLimit } from "@/lib/db/repositories/whatsapp.repository";
+import { directSendInput, type DirectWhatsApp } from "@/server/notifications/notify";
+import type { OverdueItem } from "@/server/reports/overdue/model";
 
 // v1.100.0 (D-519..D-529): the daily overdue report. One email per person per
 // India working day (overdue_report_runs, unique day + person), TO the person
@@ -41,27 +51,51 @@ import { renderReportPdf } from "@/server/reports/overdue/render-pdf";
 
 export const OVERDUE_EVENT = "OVERDUE_REPORT";
 export const OVERDUE_COPY_EVENT = "OVERDUE_REPORT_COPY";
+// v1.110.0 (D-640): the WhatsApp messages' own events (their in-app rows and deliveries).
+export const OVERDUE_WHATSAPP_EVENT = "OVERDUE_REPORT_WHATSAPP";
+export const OVERDUE_TEAM_EVENT = "OVERDUE_TEAM_REPORT";
+export const OVERDUE_TEAM_PAGE = "/users/overdue?scope=team";
 export const OVERDUE_PAGE = "/users/overdue";
 export const OVERDUE_STUCK_MINUTES = 60;
 export const OVERDUE_MAX_ATTEMPTS = 3;
 const INTERRUPTED = "INTERRUPTED: the send stopped before finishing.";
 export const LOGO_PATH = "/branding/ars-cms-logo-192.png";
 
+export type OverdueChannel = "EMAIL" | "WHATSAPP" | "BOTH";
 export interface OverdueSettings {
   on: boolean;
   hour: number;
   pdf: boolean;
   ccManager: boolean;
+  // v1.110.0 (D-640): Email (default: nothing changes until switched), WhatsApp or Both.
+  channel?: OverdueChannel;
+  selfTemplate?: string;
+  teamTemplate?: string;
 }
+export const DEFAULT_SELF_TEMPLATE = "ars_overdue_report_pdf_v1";
+export const DEFAULT_TEAM_TEMPLATE = "ars_overdue_team_summary_v1";
 export async function loadOverdueSettings(): Promise<OverdueSettings> {
-  const [on, hour, pdf, cc] = await Promise.all([
+  const [on, hour, pdf, cc, channel, selfTemplate, teamTemplate] = await Promise.all([
     getSettingValue("general.overdue_report"),
     getNumberSetting("general.overdue_report_hour").catch(() => 9),
     getSettingValue("general.overdue_report_pdf"),
     getSettingValue("general.overdue_report_cc_manager"),
+    getSettingValue("general.overdue_report_channel").catch(() => null),
+    getSettingValue("whatsapp.overdue_template").catch(() => null),
+    getSettingValue("whatsapp.overdue_team_template").catch(() => null),
   ]);
-  return { on: on === "ON", hour: Math.min(12, Math.max(5, hour)), pdf: pdf !== "OFF", ccManager: cc !== "OFF" };
+  return {
+    on: on === "ON",
+    hour: Math.min(12, Math.max(5, hour)),
+    pdf: pdf !== "OFF",
+    ccManager: cc !== "OFF",
+    channel: channel === "WHATSAPP" || channel === "BOTH" ? channel : "EMAIL",
+    selfTemplate: selfTemplate || DEFAULT_SELF_TEMPLATE,
+    teamTemplate: teamTemplate || DEFAULT_TEAM_TEMPLATE,
+  };
 }
+export const emailOn = (settings: OverdueSettings) => (settings.channel ?? "EMAIL") !== "WHATSAPP";
+export const whatsAppOn = (settings: OverdueSettings) => settings.channel === "WHATSAPP" || settings.channel === "BOTH";
 
 let logoBytes: Promise<Uint8Array | null> | null = null;
 export const reportLogo = () => (logoBytes ??= readFile(path.join(process.cwd(), "public", ...LOGO_PATH.split("/").filter(Boolean))).then((bytes) => new Uint8Array(bytes)).catch(() => null));
@@ -99,6 +133,41 @@ export async function buildPersonReport(userId: number, now = new Date(), settin
   const items = itemsFor(await collectOverdue(now, [userId]), userId);
   const snapshot = buildSnapshot({ recipient: { id: person.id, name: person.name }, cc: ccFor(person, options.ccManager), items, now, baseUrl: appBaseUrl() });
   return { person, snapshot: snapshot ? freeze(snapshot) : null };
+}
+
+// ---- the team report (v1.110.0, D-641) -------------------------------------------------------
+// A manager's whole reporting line below them, at every level (D-538, the
+// same teamBelow as Analytics "My team"), active people only, each with their
+// reporting manager's name. The manager is not in it (their own items are in
+// their own report).
+export async function loadTeamMembers(managerId: number, managerOf?: ReadonlyMap<number, number | null>, known?: ReadonlyMap<number, PersonFacts>): Promise<TeamMember[]> {
+  const ids = teamBelow(managerOf ?? (await getManagerMap()), managerId);
+  if (ids.length === 0) return [];
+  const missing = ids.filter((id) => !known?.has(id));
+  const loaded = missing.length ? await loadPeople(missing) : new Map<number, PersonFacts>();
+  const out: TeamMember[] = [];
+  for (const id of ids) {
+    const person = known?.get(id) ?? loaded.get(id);
+    if (!person || !person.active) continue; // inactive people get no report (TD-066)
+    out.push({ id, name: person.name, reportsTo: person.manager?.name ?? null });
+  }
+  return out;
+}
+
+// The team report now (the page and the previews): the same collector, rules
+// and per-person snapshots as the daily run. Null = nobody below has anything overdue.
+export async function buildTeamReport(managerId: number, now = new Date()): Promise<{ manager: PersonFacts | null; members: TeamMember[]; team: TeamSnapshot | null }> {
+  const manager = (await loadPeople([managerId])).get(managerId) ?? null;
+  if (!manager) return { manager: null, members: [], team: null };
+  const members = await loadTeamMembers(managerId);
+  if (members.length === 0) return { manager, members, team: null };
+  const items = await collectOverdue(now, members.map((member) => member.id));
+  const team = buildTeamSnapshot({ manager: { id: manager.id, name: manager.name }, members, items, now, baseUrl: appBaseUrl() });
+  return { manager, members, team: team ? freeze(team) : null };
+}
+
+export async function renderTeamReportPdf(team: TeamSnapshot): Promise<Uint8Array> {
+  return renderTeamPdf(team, await reportLogo());
 }
 
 export interface RenderedReport {
@@ -148,7 +217,8 @@ export async function runOverdueReport(now = new Date()): Promise<OverdueStepRes
   const all = await collectOverdue(now);
   const owners = [...new Set(all.flatMap((item) => item.ownerIds))].sort((a, b) => a - b);
   const people = await loadPeople(owners);
-  const result = { overdueReport: day, people: 0, sent: 0, copied: 0, skipped: 0, failed: 0, retried: 0, items: 0, recovered };
+  const result: OverdueStepResult & Record<"people" | "sent" | "copied" | "skipped" | "failed" | "retried" | "items" | "recovered", number> = { overdueReport: day, people: 0, sent: 0, copied: 0, skipped: 0, failed: 0, retried: 0, items: 0, recovered };
+  if (!emailOn(settings)) result.channel = settings.channel ?? "EMAIL";
   const db = getDbPool();
   const base = appBaseUrl();
 
@@ -180,7 +250,10 @@ export async function runOverdueReport(now = new Date()): Promise<OverdueStepRes
       const dnd = parseDnd(await getUserSetting(userId, DND_SETTING).catch(() => null));
       const quiet = dndApplies(OVERDUE_EVENT) && dndHolds(dnd, now);
       let emailed = false;
-      if (quiet || !person.email) {
+      if (!emailOn(settings)) {
+        // v1.110.0 (D-640): channel WhatsApp: no email; the in-app notice still comes.
+        await finish("SKIPPED", { note: "CHANNEL_WHATSAPP" });
+      } else if (quiet || !person.email) {
         await finish("SKIPPED", { note: quiet ? "DO_NOT_DISTURB" : "NO_EMAIL_ADDRESS" });
         result.skipped += 1;
       } else {
@@ -235,7 +308,191 @@ export async function runOverdueReport(now = new Date()): Promise<OverdueStepRes
       await finish("FAILED", { note, ...(unconfirmed ? { attempts: OVERDUE_MAX_ATTEMPTS } : {}) }).catch(() => undefined);
     }
   }
+  if (whatsAppOn(settings)) Object.assign(result, await runOverdueWhatsApp(now, day, all, people, settings));
   return result;
+}
+
+// ---- the WhatsApp messages (v1.110.0, D-640..D-645) ------------------------------------------
+// After the email loop, from the SAME collected items: each active person with
+// something overdue gets their own PDF (template whatsapp.overdue_template);
+// each active manager with anyone overdue below them (all levels) gets ONE
+// team PDF (whatsapp.overdue_team_template). Once per India day, person and
+// kind (overdue_whatsapp_runs). Each message is a notification delivery, so
+// preferences, Do not disturb, the WhatsApp number, the send limit, retries,
+// receipts and the delivery log work as for every other WhatsApp message.
+export const WHATSAPP_LANGUAGE = "en";
+
+async function claimWhatsApp(day: string, userId: number, kind: "SELF" | "TEAM"): Promise<boolean> {
+  const db = getDbPool();
+  const [inserted] = await db.query<ResultSetHeader>("INSERT IGNORE INTO overdue_whatsapp_runs (run_day, user_id, kind) VALUES (?, ?, ?)", [day, userId, kind]);
+  if (inserted.affectedRows === 1) return true;
+  // A claim left SENDING for over an hour (the process stopped before the send) is taken again.
+  const [again] = await db.query<ResultSetHeader>(
+    "UPDATE overdue_whatsapp_runs SET status = 'SENDING', note = 'RECLAIMED' WHERE run_day = ? AND user_id = ? AND kind = ? AND status = 'SENDING' AND updated_at < DATE_SUB(CURRENT_TIMESTAMP, INTERVAL ? MINUTE)",
+    [day, userId, kind, OVERDUE_STUCK_MINUTES],
+  );
+  return again.affectedRows === 1;
+}
+
+export interface WhatsAppReport {
+  kind: "SELF" | "TEAM";
+  userId: number;
+  day: string;
+  pdf: Uint8Array;
+  fileName: string;
+  hash: string;
+  people: number;
+  items: number;
+  variables: string[];
+  button: string;
+  template: string;
+  title: string;
+  message: string;
+}
+
+// The message for a report: its PDF behind a 48-hour link, its values and button.
+export async function whatsAppMessageFor(report: WhatsAppReport, now: Date): Promise<DirectWhatsApp> {
+  const link = await createReportLink({ userId: report.userId, kind: report.kind, day: report.day, fileName: report.fileName, pdf: report.pdf, snapshotHash: report.hash, now });
+  return { templateName: report.template, language: WHATSAPP_LANGUAGE, variables: report.variables, headerDocument: { link: link.url, filename: report.fileName }, buttonVariables: [report.button] };
+}
+
+export async function selfWhatsAppReport(snapshot: OverdueSnapshot, items: readonly OverdueItem[], now: Date, settings: OverdueSettings): Promise<WhatsAppReport> {
+  return {
+    kind: "SELF",
+    userId: snapshot.recipient.id,
+    day: snapshot.day,
+    pdf: await renderReportPdf(snapshot, await reportLogo()),
+    fileName: pdfFileName(snapshot),
+    hash: snapshotHash(snapshot),
+    people: 1,
+    items: snapshot.total,
+    variables: individualVariables(snapshot, items, now),
+    button: SELF_BUTTON,
+    template: settings.selfTemplate ?? DEFAULT_SELF_TEMPLATE,
+    title: `Your overdue report on WhatsApp: ${snapshot.total} item${snapshot.total === 1 ? "" : "s"}`,
+    message: "Sent to your WhatsApp with the PDF of your overdue items.",
+  };
+}
+
+export async function teamWhatsAppReport(team: TeamSnapshot, settings: OverdueSettings): Promise<WhatsAppReport> {
+  const count = team.people.length;
+  return {
+    kind: "TEAM",
+    userId: team.manager.id,
+    day: team.day,
+    pdf: await renderTeamReportPdf(team),
+    fileName: teamPdfFileName(team),
+    hash: teamSnapshotHash(team),
+    people: count,
+    items: team.total,
+    variables: teamVariables(team),
+    button: TEAM_BUTTON,
+    template: settings.teamTemplate ?? DEFAULT_TEAM_TEMPLATE,
+    title: `Your team's overdue items: ${count} ${count === 1 ? "person" : "people"}, ${team.total} item${team.total === 1 ? "" : "s"}`,
+    message: `${count === 1 ? "One person" : `${count} people`} below you in the reporting line ${count === 1 ? "has" : "have"} overdue items; ${team.top?.name ?? "-"} has the most (${team.top?.total ?? 0}). Open the team view to follow up.`,
+  };
+}
+
+export type WhatsAppOutcome = "SENT" | "FAILED" | "SKIPPED" | "CLAIMED";
+
+async function sendWhatsAppReport(report: WhatsAppReport, now: Date): Promise<WhatsAppOutcome> {
+  if (!(await claimWhatsApp(report.day, report.userId, report.kind))) return "CLAIMED";
+  const db = getDbPool();
+  const finish = (status: "SENT" | "FAILED" | "SKIPPED", extra: Record<string, unknown> = {}) =>
+    db.query("UPDATE overdue_whatsapp_runs SET ? WHERE run_day = ? AND user_id = ? AND kind = ?", [{ status, people_count: report.people, item_count: report.items, snapshot_hash: report.hash, ...extra }, report.day, report.userId, report.kind]);
+  try {
+    const message = await whatsAppMessageFor(report, now);
+    const summary = await notify({
+      eventType: report.kind === "SELF" ? OVERDUE_WHATSAPP_EVENT : OVERDUE_TEAM_EVENT,
+      userId: report.userId,
+      title: report.title,
+      message: report.message,
+      deepLink: report.kind === "SELF" ? OVERDUE_PAGE : OVERDUE_TEAM_PAGE,
+      email: null,
+      whatsappVariables: null,
+      whatsappMessage: message,
+      // The person's own notice comes with the daily report already; this row is a record.
+      inAppRead: report.kind === "SELF",
+    });
+    const outcome = summary.whatsapp?.status ?? "SKIPPED";
+    const note = summary.whatsapp?.code ?? (summary.inactive ? "INACTIVE" : summary.whatsapp ? null : "NOT_RECORDED");
+    await finish(outcome, { note, notification_id: summary.notificationId ?? null });
+    return outcome;
+  } catch (error) {
+    logError("overdue WhatsApp failed", error, { userId: report.userId, kind: report.kind });
+    await finish("FAILED", { note: error instanceof Error ? `${error.name}: ${error.message}`.slice(0, 500) : "Failed" }).catch(() => undefined);
+    return "FAILED";
+  }
+}
+
+// Who gets a team summary: every manager above someone with overdue items (all levels).
+export function managersAbove(owners: readonly number[], managerOf: ReadonlyMap<number, number | null>): number[] {
+  const out = new Set<number>();
+  for (const owner of owners) for (const manager of chainAbove(managerOf, owner)) out.add(manager);
+  return [...out].sort((a, b) => a - b);
+}
+
+export async function runOverdueWhatsApp(now: Date, day: string, all: readonly OverdueItem[], people: Map<number, PersonFacts>, settings: OverdueSettings): Promise<Record<string, number>> {
+  const out = { waSent: 0, waFailed: 0, waSkipped: 0, waTeams: 0, waTeamSent: 0, waTeamFailed: 0, waTeamSkipped: 0, linksPurged: 0 };
+  out.linksPurged = await purgeExpiredReportLinks(now).catch(() => 0);
+  const base = appBaseUrl();
+  const activeOwners: number[] = [];
+  for (const [userId, person] of [...people.entries()].sort((a, b) => a[0] - b[0])) {
+    if (!person.active) continue;
+    const items = itemsFor(all, userId);
+    const snapshot = buildSnapshot({ recipient: { id: person.id, name: person.name }, cc: ccFor(person, settings.ccManager), items, now, baseUrl: base });
+    if (!snapshot) continue;
+    activeOwners.push(userId);
+    const outcome = await sendWhatsAppReport(await selfWhatsAppReport(freeze(snapshot), items, now, settings), now);
+    if (outcome === "SENT") out.waSent += 1;
+    else if (outcome === "FAILED") out.waFailed += 1;
+    else if (outcome === "SKIPPED") out.waSkipped += 1;
+  }
+  const managerOf = await getManagerMap();
+  const managers = managersAbove(activeOwners, managerOf);
+  const managerFacts = await loadPeople(managers.filter((id) => !people.has(id)));
+  const known = new Map<number, PersonFacts>([...people, ...managerFacts]);
+  for (const managerId of managers) {
+    const manager = known.get(managerId);
+    if (!manager || !manager.active) continue;
+    const members = await loadTeamMembers(managerId, managerOf, known);
+    const team = buildTeamSnapshot({ manager: { id: manager.id, name: manager.name }, members, items: all, now, baseUrl: base });
+    if (!team) continue; // D-641: nothing is sent when nobody below has anything overdue
+    out.waTeams += 1;
+    const outcome = await sendWhatsAppReport(await teamWhatsAppReport(freeze(team), settings), now);
+    if (outcome === "SENT") out.waTeamSent += 1;
+    else if (outcome === "FAILED") out.waTeamFailed += 1;
+    else if (outcome === "SKIPPED") out.waTeamSkipped += 1;
+  }
+  return out;
+}
+
+// ---- Super Admin: a WhatsApp preview to their own number (v1.110.0) ------------------------------
+// The person's message (SELF) or a manager's team summary (TEAM), built as
+// today's run would, sent ONLY to the Super Admin's own WhatsApp number
+// (nothing to the person, no run row, no notification). Audited. This is how
+// the template names and the header / button fields are checked (TD-120).
+export async function sendWhatsAppPreviewToSelf(superAdmin: { id: number; whatsappNumber: string | null; sessionId?: string | null }, personId: number, kind: "SELF" | "TEAM", now = new Date()): Promise<{ ok: boolean; message: string }> {
+  const settings = await loadOverdueSettings();
+  let report: WhatsAppReport | null = null;
+  let who = "";
+  if (kind === "SELF") {
+    const { person, snapshot } = await buildPersonReport(personId, now, settings);
+    if (!person) return { ok: false, message: "That person wasn't found." };
+    who = person.name;
+    if (snapshot) report = await selfWhatsAppReport(snapshot, itemsFor(await collectOverdue(now, [personId]), personId), now, settings);
+  } else {
+    const { manager, team } = await buildTeamReport(personId, now);
+    if (!manager) return { ok: false, message: "That person wasn't found." };
+    who = manager.name;
+    if (team) report = await teamWhatsAppReport(team, settings);
+  }
+  await recordAudit({ actorUserId: superAdmin.id, action: "OVERDUE_REPORT_PREVIEW", entityType: "USER", entityId: personId, sessionId: superAdmin.sessionId ?? null, metadata: { channel: "WHATSAPP", kind, items: report?.items ?? 0 } });
+  if (!report) return { ok: false, message: kind === "SELF" ? `${who} has nothing overdue now, so no message would be sent.` : `Nobody below ${who} has anything overdue now, so no team summary would be sent.` };
+  if (!superAdmin.whatsappNumber) return { ok: false, message: "Your account has no WhatsApp number. Add it to your profile first." };
+  const message = await whatsAppMessageFor({ ...report, userId: superAdmin.id }, now);
+  await sendTemplateMessage(await getWhatsAppConfig(), directSendInput(superAdmin.whatsappNumber, message, `ars-owp-${Date.now().toString(36)}`), { fetch, tryConsumeRateLimit: tryConsumeWhatsAppRateLimit });
+  return { ok: true, message: `Preview of ${kind === "SELF" ? `${who}'s overdue report` : `${who}'s team summary`} (${report.items} item${report.items === 1 ? "" : "s"}) sent to your WhatsApp with template ${message.templateName}.` };
 }
 
 // ---- Super Admin: Send me a preview (D-520) ------------------------------------------------

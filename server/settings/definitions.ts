@@ -55,6 +55,8 @@ export const SETTING_DEFINITIONS: readonly SettingDefinition[] = [
   { key: "general.overdue_report_hour", group: "GENERAL", label: "Overdue report send hour (India time, 5 to 12; a late job run still sends that day, a missed day is not sent later)", valueType: "NUMBER", encrypted: false, schema: z.coerce.number().int().min(5).max(12), defaultValue: "9" },
   { key: "general.overdue_report_pdf", group: "GENERAL", label: "Attach the PDF to the overdue report", valueType: "STRING", encrypted: false, schema: z.enum(["ON", "OFF"]), defaultValue: "ON" },
   { key: "general.overdue_report_cc_manager", group: "GENERAL", label: "Copy the reporting manager on the overdue report (CC on the same email; the department's head when the person has no active manager)", valueType: "STRING", encrypted: false, schema: z.enum(["ON", "OFF"]), defaultValue: "ON" },
+  // v1.110.0 (D-640): the same report on WhatsApp (templates in Connections → WhatsApp). Email by default, so nothing changes until it is switched.
+  { key: "general.overdue_report_channel", group: "GENERAL", label: "Overdue report channel (Email; WhatsApp: the person's PDF and, for managers, one team PDF of everyone below them who has something overdue; Both)", valueType: "STRING", encrypted: false, schema: z.enum(["EMAIL", "WHATSAPP", "BOTH"]), defaultValue: "EMAIL" },
   { key: "general.stuck_idle_days", group: "GENERAL", label: "Days without activity before a request is listed as possibly stuck", valueType: "NUMBER", encrypted: false, schema: z.coerce.number().int().min(1).max(90), defaultValue: "7" },
   // Feature switches (Addendum B, D-124): ON, OFF, or IT_ONLY for a trial with
   // the IT team first. A switch only hides or shows a feature; who may see
@@ -139,6 +141,10 @@ export const SETTING_DEFINITIONS: readonly SettingDefinition[] = [
   // S8-03: CEOITBox sends delivery/read receipts with this in the x-webhook-secret header.
   { key: "whatsapp.webhook_secret", group: "WHATSAPP", label: "Webhook secret (for delivery receipts)", valueType: "STRING", encrypted: true, schema: z.string().min(24, "Use at least 24 characters.").max(200) },
   { key: "whatsapp.retry_limit", group: "WHATSAPP", label: "Retries for a failed send", valueType: "NUMBER", encrypted: false, schema: z.coerce.number().int().min(0).max(10), defaultValue: "3" },
+  // v1.110.0 (D-640, D-643): the daily overdue report on WhatsApp (approved in CEOITBox; a new version gets a new name).
+  { key: "whatsapp.overdue_template", group: "WHATSAPP", label: "Overdue report template (a person's own overdue PDF)", valueType: "STRING", encrypted: false, schema: z.string().trim().min(1).max(100).regex(/^[a-z0-9_]+$/, "Use lowercase letters, numbers and _ (the name in CEOITBox)."), defaultValue: "ars_overdue_report_pdf_v1" },
+  { key: "whatsapp.overdue_team_template", group: "WHATSAPP", label: "Overdue team summary template (a manager's team PDF)", valueType: "STRING", encrypted: false, schema: z.string().trim().min(1).max(100).regex(/^[a-z0-9_]+$/, "Use lowercase letters, numbers and _ (the name in CEOITBox)."), defaultValue: "ars_overdue_team_summary_v1" },
+  { key: "whatsapp.ceoitbox_media_shape", group: "WHATSAPP", label: "How a PDF header and a link button are sent to CEOITBox (FLAT: headerDocument / buttonVariables; META: Meta's components). Change only if a test send says the header or button is missing", valueType: "STRING", encrypted: false, schema: z.enum(["FLAT", "META"]), defaultValue: "FLAT" },
   // D-169 (AI module branch): AI providers. Keys are encrypted and never shown
   // back. A provider is usable once it has a key and a model; the active one
   // answers, the fallback answers only when the active one is unavailable.

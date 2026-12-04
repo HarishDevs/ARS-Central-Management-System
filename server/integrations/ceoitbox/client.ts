@@ -40,6 +40,47 @@ export interface SendTemplateInput {
   userMessageId?: string; // our own reference, for CEOITBox reports
   // D-243: a sign-in code may use the slots kept back from bulk messages.
   priority?: WhatsAppSendPriority;
+  // v1.110.0 (D-643): a template with a DOCUMENT header (a link CEOITBox / Meta
+  // fetch, and the file name shown) and the value of its dynamic URL button.
+  headerDocument?: { link: string; filename: string } | null;
+  buttonVariables?: string[] | null;
+  // How the header and button go in the request (D-643; field names not yet
+  // confirmed by CEOITBox: see templateMessagePayload). Default FLAT.
+  mediaShape?: MediaShape;
+}
+
+// v1.110.0 (D-643, TD-120): CEOITBox's documents name only the body fields
+// (templateVariables). The header-document and button fields are NOT confirmed
+// yet, so they are built in this one place:
+//   FLAT (default)  headerDocument: {link, filename}, buttonVariables: [..]
+//   META            components: Meta's Cloud API shape (header document
+//                   parameter, url button index 0 with a text parameter)
+// Switch with the setting whatsapp.ceoitbox_media_shape; change the field
+// names here (and its unit test) once CEOITBox confirms them.
+export const MEDIA_SHAPES = ["FLAT", "META"] as const;
+export type MediaShape = (typeof MEDIA_SHAPES)[number];
+
+export function templateMessagePayload(input: SendTemplateInput): Record<string, unknown> {
+  const payload: Record<string, unknown> = {
+    templateName: input.templateName,
+    language: input.language,
+    to: normalizeWhatsAppNumber(input.to),
+    templateVariables: input.templateVariables,
+    ...(input.userMessageId ? { userMessageId: input.userMessageId } : {}),
+  };
+  const document = input.headerDocument ?? null;
+  const buttons = input.buttonVariables?.length ? input.buttonVariables : null;
+  if (!document && !buttons) return payload;
+  if ((input.mediaShape ?? "FLAT") === "META") {
+    payload.components = [
+      ...(document ? [{ type: "header", parameters: [{ type: "document", document: { link: document.link, filename: document.filename } }] }] : []),
+      ...(buttons ? buttons.map((text, index) => ({ type: "button", sub_type: "url", index: String(index), parameters: [{ type: "text", text }] })) : []),
+    ];
+    return payload;
+  }
+  if (document) payload.headerDocument = { link: document.link, filename: document.filename };
+  if (buttons) payload.buttonVariables = buttons;
+  return payload;
 }
 
 export type WhatsAppSendPriority = "OTP" | "BULK";
@@ -139,13 +180,7 @@ export async function sendTemplateMessage(config: WhatsAppConfig, input: SendTem
   if (!(await deps.tryConsumeRateLimit(config.rateLimitPerMinute, input.priority ?? "BULK"))) {
     throw new CeoitboxError("CEOITBOX_RATE_LIMITED", `WhatsApp send limit (${config.rateLimitPerMinute}/min) reached.`);
   }
-  const body = await call(config, deps.fetch, "POST", "/api/v1/whatsapp/sendMessage", {
-    templateName: input.templateName,
-    language: input.language,
-    to: normalizeWhatsAppNumber(input.to),
-    templateVariables: input.templateVariables,
-    ...(input.userMessageId ? { userMessageId: input.userMessageId } : {}),
-  });
+  const body = await call(config, deps.fetch, "POST", "/api/v1/whatsapp/sendMessage", templateMessagePayload({ ...input, mediaShape: input.mediaShape ?? config.mediaShape }));
   return body as SendTemplateResult;
 }
 

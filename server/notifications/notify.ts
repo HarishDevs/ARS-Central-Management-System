@@ -6,7 +6,7 @@ import {
   type NotificationRecipient,
 } from "@/lib/db/repositories/notifications.repository";
 import { findActiveTemplate, tryConsumeWhatsAppRateLimit, type ActiveTemplate } from "@/lib/db/repositories/whatsapp.repository";
-import { sendTemplateMessage, CeoitboxError } from "@/server/integrations/ceoitbox/client";
+import { sendTemplateMessage, CeoitboxError, type SendTemplateInput } from "@/server/integrations/ceoitbox/client";
 import { emailDeps, failedProvider, sendEmail, EmailSendError, type EmailProvider } from "@/server/integrations/email/send";
 import { getEmailConfig, getWhatsAppConfig } from "@/server/settings/values";
 import { logError } from "@/lib/logging/logger";
@@ -36,6 +36,35 @@ export interface NotifyInput {
   whatsappVariables: Record<string, string> | null;
   priority?: "NORMAL" | "HIGH"; // D-252: IT's notices; others follow their kind
   broadcastId?: number | null; // D-252: sent from Admin → Notifications
+  // v1.110.0 (D-643): a WhatsApp message whose template is named by the caller
+  // (a setting), with its values in order, a DOCUMENT header and URL button
+  // values. Used instead of the event's registered template; the same
+  // preferences, Do not disturb, number check, rate limit, delivery log,
+  // retries and receipts apply.
+  whatsappMessage?: DirectWhatsApp | null;
+  // v1.110.0: the in-app row is a record only (stored as read, no alert).
+  inAppRead?: boolean;
+}
+
+export interface DirectWhatsApp {
+  templateName: string;
+  language: string;
+  variables: string[];
+  headerDocument?: { link: string; filename: string } | null;
+  buttonVariables?: string[] | null;
+}
+
+// The provider request for a direct message (also rebuilt by the retry runner from the stored payload).
+export function directSendInput(to: string, message: DirectWhatsApp, reference: string): SendTemplateInput {
+  return {
+    to,
+    templateName: message.templateName,
+    language: message.language,
+    templateVariables: message.variables.map((value) => whatsappValue(value)),
+    userMessageId: reference,
+    ...(message.headerDocument ? { headerDocument: message.headerDocument } : {}),
+    ...(message.buttonVariables?.length ? { buttonVariables: message.buttonVariables } : {}),
+  };
 }
 
 export interface NotifyDeps {
@@ -44,6 +73,8 @@ export interface NotifyDeps {
   createDelivery: typeof createDelivery;
   findActiveTemplate: (eventType: string) => Promise<ActiveTemplate | null>;
   sendWhatsApp: (to: string, template: ActiveTemplate, variables: string[], reference: string) => Promise<{ waMessageId: string }>;
+  // v1.110.0 (D-643): a direct message (template named by the caller). Optional for tests.
+  sendWhatsAppDirect?: (to: string, message: DirectWhatsApp, reference: string) => Promise<{ waMessageId: string }>;
   // D-243: idempotencyKey goes to Resend, so a repeat of this send isn't delivered twice.
   sendEmail: (to: string, subject: string, text: string, idempotencyKey: string) => Promise<{ id: string | null; provider?: EmailProvider; receipt?: string }>;
   // D-243: "Retries for a failed send"; 0 = no retry. Optional for tests (3).
@@ -88,6 +119,10 @@ const defaultDeps: NotifyDeps = {
     );
     return { waMessageId: result.waMessageId };
   },
+  async sendWhatsAppDirect(to, message, reference) {
+    const result = await sendTemplateMessage(await getWhatsAppConfig(), directSendInput(to, message, reference), { fetch, tryConsumeRateLimit: tryConsumeWhatsAppRateLimit });
+    return { waMessageId: result.waMessageId };
+  },
   async sendEmail(to, subject, text, idempotencyKey) {
     return sendEmail(await getEmailConfig(), { to, subject, text, idempotencyKey }, emailDeps());
   },
@@ -121,6 +156,7 @@ export type ChannelOutcome = { status: "SENT" | "FAILED" | "SKIPPED"; code?: str
 // thrown: notify() still can't fail the business action.
 export interface NotifySummary {
   recorded: boolean;
+  notificationId?: number; // v1.110.0: the in-app row (when recorded)
   inactive?: boolean; // nobody to tell (no such active person): nothing to retry
   email: ChannelOutcome;
   whatsapp: ChannelOutcome;
@@ -145,6 +181,7 @@ export async function notifyWithDeps(input: NotifyInput, deps: NotifyDeps, optio
       broadcastId: input.broadcastId ?? null,
     });
     summary.recorded = true;
+    summary.notificationId = notificationId;
   } catch (error) {
     logError("notify: could not record notification", error, { eventType: input.eventType, userId: input.userId });
     return summary;
@@ -154,7 +191,7 @@ export async function notifyWithDeps(input: NotifyInput, deps: NotifyDeps, optio
   // Mandatory kinds always go (preferences.ts). The inbox row above is kept.
   const optOuts = deps.loadOptOuts ? await deps.loadOptOuts(input.userId).catch(() => new Set<string>()) : new Set<string>();
   // D-231: the app alert switched off: the message stays in Notifications, read.
-  if (!channelWanted(input.eventType, "INAPP", optOuts) && deps.markRead) await deps.markRead(notificationId).catch(() => undefined);
+  if ((input.inAppRead || !channelWanted(input.eventType, "INAPP", optOuts)) && deps.markRead) await deps.markRead(notificationId).catch(() => undefined);
   // D-231: Do not disturb holds email and WhatsApp (not security messages).
   const dnd = deps.loadDnd ? await deps.loadDnd(input.userId).catch(() => NO_DND) : NO_DND;
   const quiet = dndApplies(input.eventType) && dndHolds(dnd, deps.now ? deps.now() : new Date());
@@ -167,7 +204,9 @@ export async function notifyWithDeps(input: NotifyInput, deps: NotifyDeps, optio
     summary.email = { status: "SKIPPED", code: emailSkip };
     await safeDelivery(deps, { notificationId, channel: "EMAIL", provider: "RESEND", status: "SKIPPED", failureCode: emailSkip });
   }
-  if (input.whatsappVariables && whatsappSkip) {
+  const direct = input.whatsappMessage ?? null;
+  const wantsWhatsApp = Boolean(input.whatsappVariables || direct);
+  if (wantsWhatsApp && whatsappSkip) {
     summary.whatsapp = { status: "SKIPPED", code: whatsappSkip };
     await safeDelivery(deps, { notificationId, channel: "WHATSAPP", provider: "CEOITBOX", status: "SKIPPED", failureCode: whatsappSkip });
   }
@@ -214,11 +253,36 @@ export async function notifyWithDeps(input: NotifyInput, deps: NotifyDeps, optio
     }
   }
 
-  if (input.whatsappVariables && whatsappWanted) {
+  if (wantsWhatsApp && whatsappWanted) {
     if (!recipient.whatsappNumber) {
       summary.whatsapp = { status: "SKIPPED", code: "NO_WHATSAPP_NUMBER" };
       await safeDelivery(deps, { notificationId, channel: "WHATSAPP", provider: "CEOITBOX", status: "SKIPPED", failureCode: "NO_WHATSAPP_NUMBER" });
-    } else {
+    } else if (direct) {
+      // v1.110.0 (D-643): the caller's template, header document and button.
+      let sent: { waMessageId: string } | null = null;
+      try {
+        if (!deps.sendWhatsAppDirect) throw new Error("TEMPLATE_NOT_CONFIGURED");
+        sent = await deps.sendWhatsAppDirect(recipient.whatsappNumber, direct, reference);
+      } catch (error) {
+        const code = error instanceof Error && error.message === "TEMPLATE_NOT_CONFIGURED" ? "TEMPLATE_NOT_CONFIGURED" : failureCode(error);
+        logError("notify: WhatsApp failed", error, { eventType: input.eventType, userId: input.userId });
+        summary.whatsapp = { status: "FAILED", code };
+        await safeDelivery(deps, {
+          notificationId,
+          channel: "WHATSAPP",
+          provider: "CEOITBOX",
+          status: "FAILED",
+          failureCode: code,
+          // The retry runner sends the same message again (same reference = same userMessageId).
+          payload: { to: recipient.whatsappNumber, direct, reference },
+          retryInSeconds: await firstRetrySeconds(deps, code, error),
+        });
+      }
+      if (sent) {
+        summary.whatsapp = { status: "SENT" };
+        await safeDelivery(deps, { notificationId, channel: "WHATSAPP", provider: "CEOITBOX", status: "SENT", providerReference: sent.waMessageId });
+      }
+    } else if (input.whatsappVariables) {
       let template: ActiveTemplate | null = null;
       try {
         template = await deps.findActiveTemplate(input.eventType);
