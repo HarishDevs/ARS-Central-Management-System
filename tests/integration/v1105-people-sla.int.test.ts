@@ -412,7 +412,9 @@ describe("Exports, called directly (governance §4.1), and the old export route 
     await as(p.leaf);
     const refused = await oldExport.GET(new NextRequest("http://localhost/api/analytics/export?kind=departments&scope=ORGANISATION"));
     expect(refused.status).toBe(404);
+    // v1.109.0 (D-632, TD-075 closed): the monthly CSV moved to Trends & Forecasts (308).
     const monthly = await oldExport.GET(new NextRequest("http://localhost/api/analytics/export?kind=monthly"));
-    expect(monthly.status).toBe(200);
+    expect(monthly.status).toBe(308);
+    expect(monthly.headers.get("location")).toBe("/api/analytics/trends/export?kind=monthly&months=24&format=csv");
   });
 });

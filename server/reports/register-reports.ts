@@ -74,3 +74,32 @@ export function registerReports(): ReportDefinition[] {
 }
 
 export const REGISTER_REPORT_KEYS = REGISTERS.map((entry) => entry.key);
+
+// v1.109.0 (TD-108; D-633): the Report Centre address that makes a module's
+// export in the background (up to 50,000 rows), for the Export menu of every
+// module. The page's own address is carried (filters, scope, period, view,
+// search, sort; never its tab or page), so Generate opens with the same list.
+// Ticket Analytics adds `ticket_register` for its register. Only for people
+// who may use reports (IT and Super Admin, canUseReports), who still meet every
+// check of the report itself when they run it.
+const EXTRA_KEYS: readonly { module: ModuleKey; kind: string; key: string }[] = [{ module: "tickets", kind: "register", key: "ticket_register" }];
+
+export function registerReportKey(module: ModuleKey, kind: string): string | null {
+  return REGISTERS.find((entry) => entry.module === module && entry.kind === kind)?.key ?? EXTRA_KEYS.find((entry) => entry.module === module && entry.kind === kind)?.key ?? null;
+}
+
+export function reportCentreHref(key: string, carry: Readonly<Record<string, string | undefined>>): string {
+  const params = new URLSearchParams();
+  for (const [name, value] of Object.entries(carry)) if (typeof value === "string" && value !== "" && !["tab", "page", "size", "kind", "format", "report"].includes(name)) params.set(name, value);
+  params.set("report", key);
+  params.set("tab", "generate");
+  return `/users/analytics/reports?${params.toString()}`;
+}
+
+export function reportCentreLinks(module: ModuleKey, carry: Readonly<Record<string, string | undefined>>, mayUseReports: boolean): ((kind: string) => string | null) | undefined {
+  if (!mayUseReports) return undefined;
+  return (kind) => {
+    const key = registerReportKey(module, kind);
+    return key ? reportCentreHref(key, carry) : null;
+  };
+}

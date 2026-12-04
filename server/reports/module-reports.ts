@@ -38,7 +38,7 @@ export function moduleReports(cap: () => number): ReportDefinition[] {
                   (t.status IN ('OPEN', 'IN_PROGRESS', 'BLOCKED') AND t.due_at IS NOT NULL AND t.due_at < UTC_TIMESTAMP()) AS overdue
            FROM tasks t JOIN module_type_versions v ON v.id = t.type_version_id JOIN module_types mt ON mt.id = v.type_id
            JOIN users c ON c.id = t.created_by JOIN users a ON a.id = t.assignee_id LEFT JOIN departments d ON d.id = a.department_id
-           WHERE t.created_at >= ? AND t.created_at < ? ORDER BY t.id DESC`,
+           WHERE t.deleted_at IS NULL AND t.created_at >= ? AND t.created_at < ? ORDER BY t.id DESC`,
           [from, to],
           cap(),
         );
@@ -94,6 +94,7 @@ export function moduleReports(cap: () => number): ReportDefinition[] {
                   SUM(t.status = 'COMPLETED' AND t.completed_at >= ? AND t.completed_at < ?) AS completed,
                   AVG(CASE WHEN t.status = 'COMPLETED' AND t.completed_at >= ? AND t.completed_at < ? THEN TIMESTAMPDIFF(MINUTE, t.created_at, t.completed_at) END) AS minutes
            FROM tasks t JOIN users a ON a.id = t.assignee_id LEFT JOIN departments d ON d.id = a.department_id
+           WHERE t.deleted_at IS NULL
            GROUP BY a.id, a.name, d.name
            HAVING open_now > 0 OR completed > 0
            ORDER BY overdue_now DESC, open_now DESC, a.name`,

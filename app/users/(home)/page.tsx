@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 import { requireArea } from "@/server/authorization/guards";
+import { canUseReports } from "@/server/settings/features";
 import { PageHeader } from "@/features/shell/PageHeader";
 import { displayName } from "@/features/shell/AppShell";
 import { FirstUseChecklist } from "@/features/help/FirstUseChecklist";
@@ -199,6 +200,7 @@ export default async function UsersHome({ searchParams }: { searchParams: Promis
   }
 
   const approvalHidden = (await navAccess(user)).hidden;
+  const mayUseReports = await canUseReports(user).catch(() => false);
   // v1.77.1 (owner): the basic quick actions, as on the Task Management overview. D-206: New request opens the page where people choose their own approvers.
   const approvalQuick: QuickAction[] = [
     { href: "/users/custom", label: "New request", icon: <FilePlus2 className="h-4 w-4" />, primary: true },
@@ -208,7 +210,9 @@ export default async function UsersHome({ searchParams }: { searchParams: Promis
     { href: "/users/delegation", label: "Delegate", icon: <UserCheck className="h-4 w-4" /> },
     { href: "/users/reports", label: "Reports", icon: <BarChart3 className="h-4 w-4" /> },
     { href: "/users/search", label: "Search", icon: <Search className="h-4 w-4" /> },
-  ].filter((item) => !isHiddenHref(item.href, approvalHidden));
+    // v1.109.0 (D-633): Reports only for the people who may use the Report Centre
+    // (the address answers 404 for everyone else; the v1.109 site audit found the link).
+  ].filter((item) => !isHiddenHref(item.href, approvalHidden) && (item.href !== "/users/reports" || mayUseReports));
   // v1.79.0 (D-406): the Approvals overview is built like My Work (features/home/ApprovalOverview.tsx).
   const [onboarded, approvalWidgets] = await Promise.all([hasFlag(user.id, "ONBOARDING_DONE"), overviewWidgets(user, "approvals")]);
   return (

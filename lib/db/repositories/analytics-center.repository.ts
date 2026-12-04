@@ -1,9 +1,8 @@
 import "server-only";
 import type { RowDataPacket } from "mysql2/promise";
 import { getDbPool } from "@/lib/db/client";
-import { likeEscape } from "@/server/search/filters";
 import { requestScopeSql, teamIdsOf, type Scope, type Viewer } from "@/server/analytics/scope";
-import { averageOf, countBuckets, lastMonths, medianOf, p90Of, rate, type AgeBucket } from "@/server/analytics/center";
+import { averageOf, countBuckets, medianOf, p90Of, rate, type AgeBucket } from "@/server/analytics/center";
 import type { Period } from "@/server/analytics/periods";
 
 // v1.12.0 (D-156, D-157): the Analytics Center's numbers. Every query is
@@ -218,46 +217,10 @@ export async function activeContributors(scope: Scope, viewer: Viewer, period: P
   return num(row?.n);
 }
 
-// Twelve months of activity by module (India months).
-export interface MonthlyRow {
-  month: string;
-  requestsRaised: number;
-  requestsClosed: number;
-  tasksCreated: number;
-  tasksCompleted: number;
-  infoPublished: number;
-  acknowledgements: number;
-}
-
+// v1.109.0 (D-632; TD-075 closed): monthlyActivity (the old 24-month CSV of
+// /api/analytics/export?kind=monthly) was removed; that address now redirects
+// to Trends & Forecasts' export (server/analytics/modules/trends/export.ts).
 const MONTH = (column: string) => `DATE_FORMAT(DATE_ADD(${column}, INTERVAL 330 MINUTE), '%Y-%m')`;
-
-export async function monthlyActivity(scope: Scope, viewer: Viewer, today: string, months = 12): Promise<MonthlyRow[]> {
-  const keys = lastMonths(today, months);
-  const from = utcStart(`${keys[0]}-01`);
-  const r = requestScopeSql(scope, viewer);
-  const t = taskScope(scope, viewer);
-  const i = infoScope(scope, viewer);
-  const rc = recipientScope(scope, viewer);
-  const [raised, closed, created, completed, published, acks] = await Promise.all([
-    query(`SELECT ${MONTH("r.submitted_at")} AS m, COUNT(*) AS n ${REQUEST_JOINS} WHERE r.deleted_at IS NULL AND r.submitted_at >= ? AND ${r.sql} GROUP BY m`, [from, ...r.params]),
-    query(`SELECT ${MONTH("r.closed_at")} AS m, COUNT(*) AS n ${REQUEST_JOINS} WHERE r.deleted_at IS NULL AND r.status IN ('APPROVED', 'REJECTED') AND r.closed_at >= ? AND ${r.sql} GROUP BY m`, [from, ...r.params]),
-    query(`SELECT ${MONTH("t.created_at")} AS m, COUNT(*) AS n FROM ${LIVE_TASKS} t ${t.join} WHERE t.created_at >= ? AND ${t.sql} GROUP BY m`, [from, ...t.params]),
-    query(`SELECT ${MONTH("t.completed_at")} AS m, COUNT(*) AS n FROM ${LIVE_TASKS} t ${t.join} WHERE t.status = 'COMPLETED' AND t.completed_at >= ? AND ${t.sql} GROUP BY m`, [from, ...t.params]),
-    query(`SELECT ${MONTH("i.published_at")} AS m, COUNT(*) AS n FROM info_items i ${i.join} WHERE i.published_at >= ? AND ${i.sql} GROUP BY m`, [from, ...i.params]),
-    query(`SELECT ${MONTH("rc.acknowledged_at")} AS m, COUNT(*) AS n FROM info_recipients rc ${rc.join} WHERE rc.acknowledged_at >= ? AND ${rc.sql} GROUP BY m`, [from, ...rc.params]),
-  ]);
-  const map = (rows: Row[]) => new Map(rows.map((row) => [String(row.m), num(row.n)]));
-  const [a, b, c, d, e, f] = [raised, closed, created, completed, published, acks].map(map) as Map<string, number>[];
-  return keys.map((month) => ({
-    month,
-    requestsRaised: a!.get(month) ?? 0,
-    requestsClosed: b!.get(month) ?? 0,
-    tasksCreated: c!.get(month) ?? 0,
-    tasksCompleted: d!.get(month) ?? 0,
-    infoPublished: e!.get(month) ?? 0,
-    acknowledgements: f!.get(month) ?? 0,
-  }));
-}
 
 // ---- task analytics ---------------------------------------------------------
 export interface TaskBoard {
@@ -279,8 +242,9 @@ export interface TaskBoard {
   aging: Record<string, number>;
   overdueAging: Record<string, number>;
   byPriority: { label: string; open: number; completed: number; onTimeRate: number | null }[];
-  byType: { label: string; open: number; completed: number }[];
-  byDepartment: { label: string; open: number; overdue: number; completed: number; onTimeRate: number | null }[];
+  // v1.109.0 (TD-080 closed): each row carries its id (department 0 = none), so a row drills by id, never by name.
+  byType: { id: number; label: string; open: number; completed: number }[];
+  byDepartment: { id: number; label: string; open: number; overdue: number; completed: number; onTimeRate: number | null }[];
   byAssignee: { label: string; open: number; overdue: number; completed: number }[];
   blocked: { count: number; avgHours: number | null };
   oldest: { id: number; taskNo: string; priority: string; assignee: string; ageDays: number; overdue: boolean }[];
@@ -328,17 +292,17 @@ export async function taskBoard(scope: Scope, viewer: Viewer, period: Period, bu
       [from, to, from, to, from, to, ...s.params],
     ),
     query(
-      `SELECT mt.name AS label, SUM(${OPEN_TASK}) AS open_now, SUM(t.status = 'COMPLETED' AND t.completed_at >= ? AND t.completed_at < ?) AS completed
+      `SELECT mt.id AS id, mt.name AS label, SUM(${OPEN_TASK}) AS open_now, SUM(t.status = 'COMPLETED' AND t.completed_at >= ? AND t.completed_at < ?) AS completed
        FROM ${LIVE_TASKS} t ${s.join} JOIN module_type_versions v ON v.id = t.type_version_id JOIN module_types mt ON mt.id = v.type_id WHERE ${s.sql}
        GROUP BY mt.id, mt.name ORDER BY open_now DESC LIMIT 15`,
       [from, to, ...s.params],
     ),
     query(
-      `SELECT COALESCE(d.name, 'No department') AS label, SUM(${OPEN_TASK}) AS open_now, SUM(${OPEN_TASK} AND t.due_at < UTC_TIMESTAMP()) AS overdue,
+      `SELECT COALESCE(d.id, 0) AS id, COALESCE(d.name, 'No department') AS label, SUM(${OPEN_TASK}) AS open_now, SUM(${OPEN_TASK} AND t.due_at < UTC_TIMESTAMP()) AS overdue,
          SUM(t.status = 'COMPLETED' AND t.completed_at >= ? AND t.completed_at < ?) AS completed,
          SUM(t.status = 'COMPLETED' AND t.completed_at >= ? AND t.completed_at < ? AND t.due_at IS NOT NULL) AS timed,
          SUM(t.status = 'COMPLETED' AND t.completed_at >= ? AND t.completed_at < ? AND t.completed_at <= t.due_at) AS on_time
-       FROM ${LIVE_TASKS} t ${s.join} LEFT JOIN departments d ON d.id = ta.department_id WHERE ${s.sql} GROUP BY label ORDER BY open_now DESC LIMIT 30`,
+       FROM ${LIVE_TASKS} t ${s.join} LEFT JOIN departments d ON d.id = ta.department_id WHERE ${s.sql} GROUP BY id, label ORDER BY open_now DESC LIMIT 30`,
       [from, to, from, to, from, to, ...s.params],
     ),
     query(
@@ -384,8 +348,8 @@ export async function taskBoard(scope: Scope, viewer: Viewer, period: Period, bu
     aging: countBuckets(ages.map((row) => Number(row.age)), buckets),
     overdueAging: countBuckets(ages.filter((row) => row.over_hours !== null).map((row) => Number(row.over_hours)), buckets),
     byPriority: byPriority.map((row) => ({ label: String(row.label), open: num(row.open_now), completed: num(row.completed), onTimeRate: rate(num(row.on_time), num(row.timed)) })),
-    byType: byType.map((row) => ({ label: String(row.label), open: num(row.open_now), completed: num(row.completed) })),
-    byDepartment: byDepartment.map((row) => ({ label: String(row.label), open: num(row.open_now), overdue: num(row.overdue), completed: num(row.completed), onTimeRate: rate(num(row.on_time), num(row.timed)) })),
+    byType: byType.map((row) => ({ id: num(row.id), label: String(row.label), open: num(row.open_now), completed: num(row.completed) })),
+    byDepartment: byDepartment.map((row) => ({ id: num(row.id), label: String(row.label), open: num(row.open_now), overdue: num(row.overdue), completed: num(row.completed), onTimeRate: rate(num(row.on_time), num(row.timed)) })),
     byAssignee: byAssignee.map((row) => ({ label: String(row.label), open: num(row.open_now), overdue: num(row.overdue), completed: num(row.completed) })),
     blocked: { count: num(blocked[0]?.n), avgHours: hours(blocked[0]?.avg_hours) },
     oldest: oldest.map((row) => ({ id: num(row.id), taskNo: String(row.task_no), priority: String(row.priority), assignee: String(row.assignee), ageDays: Math.floor(Number(row.age_days)), overdue: Boolean(Number(row.overdue)) })),
@@ -534,202 +498,10 @@ export async function infoBoard(scope: Scope, viewer: Viewer, period: Period, bu
   };
 }
 
-// ---- employees -----------------------------------------------------------
-export const EMPLOYEE_SORTS = ["name", "pending", "overdue", "tasks_open", "tasks_overdue", "acks_pending"] as const;
-export type EmployeeSort = (typeof EMPLOYEE_SORTS)[number];
-
-export interface EmployeeRow {
-  id: number;
-  name: string;
-  department: string | null;
-  submitted: number;
-  decisions: number;
-  avgDecisionHours: number | null;
-  pendingApprovals: number;
-  overdueApprovals: number;
-  tasksAssigned: number;
-  tasksCompleted: number;
-  tasksOpen: number;
-  tasksOverdue: number;
-  onTimeRate: number | null;
-  medianTaskHours: number | null;
-  infoPublished: number;
-  acksPending: number;
-}
-
-const SORT_SQL: Record<EmployeeSort, string> = {
-  name: "u.name",
-  pending: "pending_approvals DESC, u.name",
-  overdue: "overdue_approvals DESC, u.name",
-  tasks_open: "tasks_open DESC, u.name",
-  tasks_overdue: "tasks_overdue DESC, u.name",
-  acks_pending: "acks_pending DESC, u.name",
-};
-
-export async function employeeRows(scope: Scope, viewer: Viewer, period: Period, options: { search: string; sort: EmployeeSort; page: number; size: number }): Promise<{ rows: EmployeeRow[]; total: number }> {
-  const [from, to] = range(period);
-  const people = peopleScopeSql(scope, viewer, "u");
-  const where = `u.active = TRUE AND u.is_break_glass = FALSE AND ${people.sql}${options.search ? " AND (u.name LIKE ? OR u.login_id LIKE ?)" : ""}`;
-  const params = [...people.params, ...(options.search ? [likeEscape(options.search), likeEscape(options.search)] : [])];
-  const [[count]] = (await getDbPool().query<Row[]>(`SELECT COUNT(*) AS n FROM users u WHERE ${where}`, params)) as unknown as [Row[]];
-  const rows = await query(
-    `SELECT u.id, u.name, d.name AS department,
-       (SELECT COUNT(*) FROM approval_requests r WHERE r.requester_id = u.id AND r.deleted_at IS NULL AND r.submitted_at >= ? AND r.submitted_at < ?) AS submitted,
-       (SELECT COUNT(*) FROM approval_tasks t WHERE t.decided_by = u.id AND t.task_type = 'APPROVAL' AND t.decided_at >= ? AND t.decided_at < ?) AS decisions,
-       (SELECT AVG(TIMESTAMPDIFF(MINUTE, t.created_at, t.decided_at)) / 60 FROM approval_tasks t WHERE t.decided_by = u.id AND t.task_type = 'APPROVAL' AND t.decided_at >= ? AND t.decided_at < ?) AS avg_decision,
-       (SELECT COUNT(*) FROM approval_tasks t JOIN approval_requests r ON r.id = t.request_id WHERE t.approver_id = u.id AND t.status = 'PENDING' AND r.status = 'IN_PROGRESS' AND r.deleted_at IS NULL) AS pending_approvals,
-       (SELECT COUNT(*) FROM approval_tasks t JOIN approval_requests r ON r.id = t.request_id WHERE t.approver_id = u.id AND t.status = 'PENDING' AND r.status = 'IN_PROGRESS' AND r.deleted_at IS NULL AND t.due_at < UTC_TIMESTAMP()) AS overdue_approvals,
-       (SELECT COUNT(*) FROM ${LIVE_TASKS} t WHERE t.assignee_id = u.id AND t.created_at >= ? AND t.created_at < ?) AS tasks_assigned,
-       (SELECT COUNT(*) FROM ${LIVE_TASKS} t WHERE t.assignee_id = u.id AND t.status = 'COMPLETED' AND t.completed_at >= ? AND t.completed_at < ?) AS tasks_completed,
-       (SELECT COUNT(*) FROM ${LIVE_TASKS} t WHERE t.assignee_id = u.id AND ${OPEN_TASK}) AS tasks_open,
-       (SELECT COUNT(*) FROM ${LIVE_TASKS} t WHERE t.assignee_id = u.id AND ${OPEN_TASK} AND t.due_at < UTC_TIMESTAMP()) AS tasks_overdue,
-       (SELECT COUNT(*) FROM ${LIVE_TASKS} t WHERE t.assignee_id = u.id AND t.status = 'COMPLETED' AND t.completed_at >= ? AND t.completed_at < ? AND t.due_at IS NOT NULL) AS tasks_timed,
-       (SELECT COUNT(*) FROM ${LIVE_TASKS} t WHERE t.assignee_id = u.id AND t.status = 'COMPLETED' AND t.completed_at >= ? AND t.completed_at < ? AND t.completed_at <= t.due_at) AS tasks_on_time,
-       (SELECT COUNT(*) FROM info_items i WHERE i.created_by = u.id AND i.published_at >= ? AND i.published_at < ?) AS info_published,
-       (SELECT COUNT(*) FROM info_recipients rc JOIN info_items i ON i.id = rc.info_id WHERE rc.user_id = u.id AND i.ack_required AND i.status = 'PUBLISHED' AND rc.acknowledged_at IS NULL) AS acks_pending
-     FROM users u LEFT JOIN departments d ON d.id = u.department_id
-     WHERE ${where} ORDER BY ${SORT_SQL[options.sort]} LIMIT ? OFFSET ?`,
-    [from, to, from, to, from, to, from, to, from, to, from, to, from, to, from, to, ...params, options.size, (options.page - 1) * options.size],
-  );
-  const ids = rows.map((row) => num(row.id));
-  const medians = new Map<number, number | null>();
-  if (ids.length) {
-    const durations = await query(
-      `SELECT t.assignee_id AS id, TIMESTAMPDIFF(MINUTE, t.created_at, t.completed_at) / 60 AS hours FROM ${LIVE_TASKS} t WHERE t.assignee_id IN (?) AND t.status = 'COMPLETED' AND t.completed_at >= ? AND t.completed_at < ? LIMIT 20000`,
-      [ids, from, to],
-    );
-    for (const id of ids) medians.set(id, hours(medianOf(durations.filter((row) => num(row.id) === id).map((row) => Number(row.hours)))));
-  }
-  return {
-    total: num(count?.n),
-    rows: rows.map((row) => ({
-      id: num(row.id),
-      name: String(row.name),
-      department: (row.department as string | null) ?? null,
-      submitted: num(row.submitted),
-      decisions: num(row.decisions),
-      avgDecisionHours: hours(row.avg_decision),
-      pendingApprovals: num(row.pending_approvals),
-      overdueApprovals: num(row.overdue_approvals),
-      tasksAssigned: num(row.tasks_assigned),
-      tasksCompleted: num(row.tasks_completed),
-      tasksOpen: num(row.tasks_open),
-      tasksOverdue: num(row.tasks_overdue),
-      onTimeRate: rate(num(row.tasks_on_time), num(row.tasks_timed)),
-      medianTaskHours: medians.get(num(row.id)) ?? null,
-      infoPublished: num(row.info_published),
-      acksPending: num(row.acks_pending),
-    })),
-  };
-}
-
-// ---- departments ------------------------------------------------------------
-export interface DepartmentRow {
-  id: number | null;
-  name: string;
-  people: number;
-  requestsRaised: number;
-  requestsOpen: number;
-  requestsOverdue: number;
-  avgCycleHours: number | null;
-  tasksCreated: number;
-  tasksCompleted: number;
-  tasksOpen: number;
-  tasksOverdue: number;
-  taskOnTimeRate: number | null;
-  infoPublished: number;
-  ackRate: number | null;
-  acksPending: number;
-}
-
-export async function departmentRows(scope: Scope, period: Period): Promise<DepartmentRow[] | null> {
-  if (scope.kind !== "ORGANISATION" && scope.kind !== "DEPARTMENT") return null;
-  const [from, to] = range(period);
-  const filter = scope.kind === "DEPARTMENT" ? { sql: "d.id IN (?)", params: [scope.departmentIds ?? [0]] } : { sql: "d.active = TRUE", params: [] as unknown[] };
-  const rows = await query(
-    `SELECT d.id, d.name,
-       (SELECT COUNT(*) FROM users u WHERE u.department_id = d.id AND u.active = TRUE AND u.is_break_glass = FALSE) AS people,
-       (SELECT COUNT(*) FROM approval_requests r JOIN users rq ON rq.id = r.requester_id WHERE rq.department_id = d.id AND r.deleted_at IS NULL AND r.submitted_at >= ? AND r.submitted_at < ?) AS raised,
-       (SELECT COUNT(*) FROM approval_requests r JOIN users rq ON rq.id = r.requester_id WHERE rq.department_id = d.id AND r.deleted_at IS NULL AND r.status IN ('IN_PROGRESS', 'ON_HOLD', 'CHANGES_REQUIRED')) AS req_open,
-       (SELECT COUNT(DISTINCT r.id) FROM approval_tasks t JOIN approval_requests r ON r.id = t.request_id JOIN users rq ON rq.id = r.requester_id WHERE rq.department_id = d.id AND r.deleted_at IS NULL AND r.status = 'IN_PROGRESS' AND t.status = 'PENDING' AND t.due_at < UTC_TIMESTAMP()) AS req_overdue,
-       (SELECT AVG(TIMESTAMPDIFF(MINUTE, r.submitted_at, r.closed_at)) / 60 FROM approval_requests r JOIN users rq ON rq.id = r.requester_id WHERE rq.department_id = d.id AND r.deleted_at IS NULL AND r.status IN ('APPROVED', 'REJECTED') AND r.closed_at >= ? AND r.closed_at < ?) AS cycle,
-       (SELECT COUNT(*) FROM ${LIVE_TASKS} t JOIN users ta ON ta.id = t.assignee_id WHERE ta.department_id = d.id AND t.created_at >= ? AND t.created_at < ?) AS t_created,
-       (SELECT COUNT(*) FROM ${LIVE_TASKS} t JOIN users ta ON ta.id = t.assignee_id WHERE ta.department_id = d.id AND t.status = 'COMPLETED' AND t.completed_at >= ? AND t.completed_at < ?) AS t_completed,
-       (SELECT COUNT(*) FROM ${LIVE_TASKS} t JOIN users ta ON ta.id = t.assignee_id WHERE ta.department_id = d.id AND ${OPEN_TASK}) AS t_open,
-       (SELECT COUNT(*) FROM ${LIVE_TASKS} t JOIN users ta ON ta.id = t.assignee_id WHERE ta.department_id = d.id AND ${OPEN_TASK} AND t.due_at < UTC_TIMESTAMP()) AS t_overdue,
-       (SELECT COUNT(*) FROM ${LIVE_TASKS} t JOIN users ta ON ta.id = t.assignee_id WHERE ta.department_id = d.id AND t.status = 'COMPLETED' AND t.completed_at >= ? AND t.completed_at < ? AND t.due_at IS NOT NULL) AS t_timed,
-       (SELECT COUNT(*) FROM ${LIVE_TASKS} t JOIN users ta ON ta.id = t.assignee_id WHERE ta.department_id = d.id AND t.status = 'COMPLETED' AND t.completed_at >= ? AND t.completed_at < ? AND t.completed_at <= t.due_at) AS t_on_time,
-       (SELECT COUNT(*) FROM info_items i JOIN users ic ON ic.id = i.created_by WHERE ic.department_id = d.id AND i.published_at >= ? AND i.published_at < ?) AS i_published,
-       (SELECT COUNT(*) FROM info_recipients rc JOIN info_items i ON i.id = rc.info_id JOIN users ru ON ru.id = rc.user_id WHERE ru.department_id = d.id AND i.ack_required AND i.status IN ('PUBLISHED', 'ARCHIVED') AND i.published_at >= ? AND i.published_at < ?) AS ack_total,
-       (SELECT COUNT(*) FROM info_recipients rc JOIN info_items i ON i.id = rc.info_id JOIN users ru ON ru.id = rc.user_id WHERE ru.department_id = d.id AND i.ack_required AND i.status IN ('PUBLISHED', 'ARCHIVED') AND i.published_at >= ? AND i.published_at < ? AND rc.acknowledged_at IS NOT NULL) AS ack_done,
-       (SELECT COUNT(*) FROM info_recipients rc JOIN info_items i ON i.id = rc.info_id JOIN users ru ON ru.id = rc.user_id WHERE ru.department_id = d.id AND i.ack_required AND i.status = 'PUBLISHED' AND rc.acknowledged_at IS NULL) AS ack_pending
-     FROM departments d WHERE ${filter.sql} ORDER BY d.name LIMIT 200`,
-    [from, to, from, to, from, to, from, to, from, to, from, to, from, to, from, to, from, to, ...filter.params],
-  );
-  return rows.map((row) => ({
-    id: num(row.id),
-    name: String(row.name),
-    people: num(row.people),
-    requestsRaised: num(row.raised),
-    requestsOpen: num(row.req_open),
-    requestsOverdue: num(row.req_overdue),
-    avgCycleHours: hours(row.cycle),
-    tasksCreated: num(row.t_created),
-    tasksCompleted: num(row.t_completed),
-    tasksOpen: num(row.t_open),
-    tasksOverdue: num(row.t_overdue),
-    taskOnTimeRate: rate(num(row.t_on_time), num(row.t_timed)),
-    infoPublished: num(row.i_published),
-    ackRate: rate(num(row.ack_done), num(row.ack_total)),
-    acksPending: num(row.ack_pending),
-  }));
-}
-
-// ---- SLA and performance ------------------------------------------------------
-export interface SlaBoard {
-  approvals: { timed: number; onTime: number; onTimeRate: number | null; breached: number; overdueNow: number; avgOverdueHours: number | null; untimed: number };
-  approvalsByDepartment: { label: string; timed: number; onTimeRate: number | null }[];
-  approvalsByStep: { label: string; breaches: number; timed: number }[];
-  tasks: { timed: number; onTime: number; onTimeRate: number | null; untimed: number };
-  tasksByPriority: { label: string; timed: number; onTimeRate: number | null }[];
-}
-
-export async function slaBoard(scope: Scope, viewer: Viewer, period: Period): Promise<SlaBoard> {
-  const [from, to] = range(period);
-  const s = requestScopeSql(scope, viewer);
-  const t = taskScope(scope, viewer);
-  const TJOIN = "FROM approval_tasks t JOIN approval_requests r ON r.id = t.request_id JOIN users rq ON rq.id = r.requester_id";
-  const DECIDED = "t.task_type = 'APPROVAL' AND t.status IN ('APPROVED', 'REJECTED', 'CHANGES_REQUESTED') AND t.decided_at >= ? AND t.decided_at < ?";
-  const [summary, overdue, byDept, byStep, tasks, byPriority] = await Promise.all([
-    query(`SELECT SUM(t.due_at IS NOT NULL) AS timed, SUM(t.decided_at <= t.due_at) AS on_time, SUM(t.decided_at > t.due_at) AS breached, SUM(t.due_at IS NULL) AS untimed ${TJOIN} WHERE r.deleted_at IS NULL AND ${DECIDED} AND ${s.sql}`, [from, to, ...s.params]),
-    query(`SELECT COUNT(*) AS n, AVG(TIMESTAMPDIFF(MINUTE, t.due_at, UTC_TIMESTAMP())) / 60 AS avg_over ${TJOIN} WHERE r.deleted_at IS NULL AND r.status = 'IN_PROGRESS' AND t.status = 'PENDING' AND t.due_at < UTC_TIMESTAMP() AND ${s.sql}`, s.params),
-    query(
-      `SELECT COALESCE(d.name, 'No department') AS label, SUM(t.due_at IS NOT NULL) AS timed, SUM(t.decided_at <= t.due_at) AS on_time
-       ${TJOIN} LEFT JOIN departments d ON d.id = rq.department_id WHERE r.deleted_at IS NULL AND ${DECIDED} AND ${s.sql} GROUP BY label HAVING timed > 0 ORDER BY timed DESC LIMIT 20`,
-      [from, to, ...s.params],
-    ),
-    query(
-      `SELECT t.node_label AS label, SUM(t.due_at IS NOT NULL) AS timed, SUM(t.decided_at > t.due_at) AS breaches
-       ${TJOIN} WHERE r.deleted_at IS NULL AND ${DECIDED} AND ${s.sql} GROUP BY t.node_label HAVING breaches > 0 ORDER BY breaches DESC LIMIT 15`,
-      [from, to, ...s.params],
-    ),
-    query(`SELECT SUM(t.due_at IS NOT NULL) AS timed, SUM(t.completed_at <= t.due_at) AS on_time, SUM(t.due_at IS NULL) AS untimed FROM ${LIVE_TASKS} t ${t.join} WHERE t.status = 'COMPLETED' AND t.completed_at >= ? AND t.completed_at < ? AND ${t.sql}`, [from, to, ...t.params]),
-    query(
-      `SELECT t.priority AS label, SUM(t.due_at IS NOT NULL) AS timed, SUM(t.completed_at <= t.due_at) AS on_time FROM ${LIVE_TASKS} t ${t.join}
-       WHERE t.status = 'COMPLETED' AND t.completed_at >= ? AND t.completed_at < ? AND ${t.sql} GROUP BY t.priority`,
-      [from, to, ...t.params],
-    ),
-  ]);
-  const a = summary[0]!;
-  const k = tasks[0]!;
-  return {
-    approvals: { timed: num(a.timed), onTime: num(a.on_time), onTimeRate: rate(num(a.on_time), num(a.timed)), breached: num(a.breached), overdueNow: num(overdue[0]?.n), avgOverdueHours: hours(overdue[0]?.avg_over), untimed: num(a.untimed) },
-    approvalsByDepartment: byDept.map((row) => ({ label: String(row.label), timed: num(row.timed), onTimeRate: rate(num(row.on_time), num(row.timed)) })),
-    approvalsByStep: byStep.map((row) => ({ label: String(row.label), breaches: num(row.breaches), timed: num(row.timed) })),
-    tasks: { timed: num(k.timed), onTime: num(k.on_time), onTimeRate: rate(num(k.on_time), num(k.timed)), untimed: num(k.untimed) },
-    tasksByPriority: byPriority.map((row) => ({ label: String(row.label), timed: num(row.timed), onTimeRate: rate(num(row.on_time), num(row.timed)) })),
-  };
-}
+// v1.109.0 (D-631; TD-094 closed): employeeRows, departmentRows and slaBoard
+// (the Analytics Center's Employee, Department and SLA boards) were removed with
+// CenterScreen. People & Departments and SLA & Compliance (v1.105.0) work their
+// figures out in server/analytics/modules/{people,sla} on the module loaders.
 
 // ---- data quality --------------------------------------------------------
 export interface QualityCheck {

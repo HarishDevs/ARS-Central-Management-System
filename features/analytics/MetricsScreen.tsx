@@ -1,7 +1,7 @@
 import { requireFeature } from "@/server/settings/feature-guard";
 import Link from "next/link";
 import { requireArea } from "@/server/authorization/guards";
-import type { AnalyticsBase } from "@/features/analytics/AnalyticsScreen";
+import type { AnalyticsBase } from "@/server/analytics/core/registry";
 import { PageHeader } from "@/features/shell/PageHeader";
 import { ALL_METRICS as METRICS, type Metric } from "@/server/analytics/metrics";
 import { ADMIN_METRICS_V1107, AI_METRICS_V1107 } from "@/server/analytics/dictionary/admin";

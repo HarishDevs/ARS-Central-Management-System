@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { reportCentreLinks } from "@/server/reports/register-reports";
+import { canUseReports } from "@/server/settings/features";
 import { AlertOctagon, BadgeCheck, ClipboardList, FileSearch, History, Inbox, LayoutDashboard, ListChecks, ShieldAlert, UserX, Wrench } from "lucide-react";
 import { formatDate, formatDateTime } from "@/lib/format/date";
 import { AnalyticsPicker } from "@/features/analytics/AnalyticsPicker";
@@ -139,6 +141,8 @@ export async function QualityAnalytics({ base, boards, soon, query, viewer, canE
     : [];
   const periods = (Object.keys(PERIOD_LABEL) as PeriodKey[]).map((key) => ({ value: key, label: PERIOD_LABEL[key] }));
   const exportHref = (kind: string, format: "csv" | "xlsx") => moduleExportHref("quality", carry, kind, format);
+  // v1.109.0 (TD-108): IT also get the same list in the Report Centre (background, up to 50,000 rows).
+  const reportHref = canExport ? reportCentreLinks("quality", carry, await canUseReports(viewer)) : undefined;
   const exportKinds: Record<QualityTab, { kind: string; label: string }[]> = {
     overview: [{ kind: "issues", label: "Open issues" }],
     issues: [{ kind: "issues", label: "Issue register (these filters)" }],
@@ -164,7 +168,7 @@ export async function QualityAnalytics({ base, boards, soon, query, viewer, canE
             How these are worked out
           </Link>
           <SavedViewMenu target={viewTarget("quality")} views={views} hrefOf={(saved) => moduleHref(path, saved)} query={viewQuery} />
-          {canExport && context.allowed && <ExportMenu items={exportKinds[tab]} href={(kind, format) => (tab === "overview" ? moduleExportHref("quality", { ...global, tab: "issues" }, kind, format) : exportHref(kind, format))} testid="quality-export-menu" />}
+          {canExport && context.allowed && <ExportMenu reportHref={reportHref} items={exportKinds[tab]} href={(kind, format) => (tab === "overview" ? moduleExportHref("quality", { ...global, tab: "issues" }, kind, format) : exportHref(kind, format))} testid="quality-export-menu" />}
         </>
       }
       filters={

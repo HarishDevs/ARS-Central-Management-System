@@ -1,4 +1,6 @@
 import { formatDate, formatDateTime } from "@/lib/format/date";
+import { reportCentreLinks } from "@/server/reports/register-reports";
+import { canUseReports } from "@/server/settings/features";
 import Link from "next/link";
 import { AlarmClock, BellRing, CheckCircle2, ClipboardList, Eye, FileCheck2, Hourglass, LayoutDashboard, Megaphone, Percent, Send, Timer, TimerOff, Users, XCircle } from "lucide-react";
 import { AnalyticsPicker } from "@/features/analytics/AnalyticsPicker";
@@ -133,6 +135,8 @@ export async function InformationAnalytics({ base, boards, soon, query, viewer, 
     deliveries: (view, changes = {}) => registerHref({ list: "deliveries", dview: view === "all" ? undefined : view, ...changes }),
   };
   const exportHref = (kind: string, format: "csv" | "xlsx") => moduleExportHref("information", carry, kind, format);
+  // v1.109.0 (TD-108): IT also get the same list in the Report Centre (background, up to 50,000 rows).
+  const reportHref = canExport ? reportCentreLinks("information", carry, await canUseReports(viewer)) : undefined;
   const registerKind: Record<InfoList, { kind: string; label: string }> = {
     items: { kind: "register", label: "Information register" },
     recipients: { kind: "recipients", label: "Recipients (this list)" },
@@ -189,7 +193,7 @@ export async function InformationAnalytics({ base, boards, soon, query, viewer, 
             How these are worked out
           </Link>
           <SavedViewMenu target={viewTarget("information")} views={views} hrefOf={(saved) => moduleHref(path, saved)} query={viewQuery} />
-          {canExport && <ExportMenu items={exportKinds[tab]} href={exportHref} testid="info-export-menu" />}
+          {canExport && <ExportMenu items={exportKinds[tab]} href={exportHref} reportHref={reportHref} testid="info-export-menu" />}
         </>
       }
       filters={

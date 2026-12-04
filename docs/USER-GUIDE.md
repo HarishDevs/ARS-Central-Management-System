@@ -555,9 +555,11 @@ Month, week, day or **Agenda** (the period as a list). The **Show** dropdown pic
   - **Saved:** **Save this view** in Generate keeps the report, its filters and its columns. Here: **Run again**, **Edit** (Generate opens it; change it and press **Update saved report**), **Duplicate**, **Delete** (it asks first).
   - **Scheduled:** **Email this to me regularly** in Generate: every day, week or month, **every quarter** (a day of April, July, October and January) or **every financial year** (a month and day; 1 April by default), at an India time, as Excel, CSV or PDF, also to people you add. Each run uses the permissions you (and they) have at that moment. Your alerts are here too.
   - **History:** your downloads, background exports and scheduled deliveries, newest first, with status, rows and format; download a background export for 7 days.
+  - **From any Analytics page (v1.109.0):** the **Export** menu of a list that has a register report also shows **… in the Report Centre (up to 50,000 rows)**; it opens Generate with that report and the page's filters already set. The Task and Approval registers' 5,000-row notes link there too.
 - **Saved views (v1.101.0):** every module has **Saved views**: save the filters you use, open them again, and make one your default (it opens when you open the module with no filters). Your views are private.
 - **"How these are worked out"** explains every number: its meaning, formula, what is in and out, the date it counts by, whether it is working hours or calendar time, and whether a rise is good or bad.
-- **A figure shown as "not available"** isn't recorded by the app yet; it is never guessed. Tasks in the Super Admin bin are never counted.
+- **A figure shown as "not available"** isn't recorded by the app yet; it is never guessed. Tasks in the Super Admin bin are never counted (since v1.109.0 not in the Task register and Task workload reports either).
+- **Old Analytics links (v1.109.0):** the old single Analytics screen is gone; every old Analytics address and bookmark opens the matching module page with its filters, and the old monthly download gives the Trends monthly file (24 months).
 
 ### Profile
 Open it from the account menu (your name, top right). It has five tabs:

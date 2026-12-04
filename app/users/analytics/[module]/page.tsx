@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { AnalyticsScreen } from "@/features/analytics/AnalyticsScreen";
+import { AnalyticsModulePage } from "@/features/analytics/AnalyticsModulePage";
 import { legacyAnalyticsHref } from "@/server/analytics/core/legacy";
 import { isModuleKey, moduleSpec } from "@/server/analytics/core/registry";
 
@@ -21,5 +21,5 @@ export default async function Page({ params, searchParams }: Props) {
   const [{ module }, query] = await Promise.all([params, searchParams]);
   if (!isModuleKey(module)) notFound();
   if (query.board) redirect(legacyAnalyticsHref("/users/analytics", query));
-  return <AnalyticsScreen searchParams={query} base="/users/analytics" module={module} />;
+  return <AnalyticsModulePage searchParams={query} base="/users/analytics" module={module} />;
 }

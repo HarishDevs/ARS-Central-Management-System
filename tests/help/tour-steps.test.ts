@@ -33,6 +33,8 @@ describe("onboarding tour steps", () => {
     expect(step.points.join(" ")).toMatch(/AI figures stay on their own tab/);
     // v1.108.0 (D-620): and the Report Centre.
     expect(step.points.join(" ")).toMatch(/Report Centre \(last in the group\) generates any report with the columns you choose/);
+    // v1.109.0 (D-633): and the Export menu's Report Centre link.
+    expect(step.points.join(" ")).toMatch(/Export menu opens it with the page's filters for up to 50,000 rows/);
     const text = `${step.intro} ${step.points.join(" ")}`;
     for (const words of ["Executive", "Tickets", "People & Departments", "Apply", "Reset", "every level", "own records", "Saved views", "Export"]) expect(text).toContain(words);
     // Hidden with the Analytics page.

@@ -15,14 +15,17 @@ export function exportHref(module: string, carry: Record<string, string | undefi
   return `/api/analytics/${module}/export?${params.toString()}`;
 }
 
-export function ExportMenu({ items, href, testid = "analytics-export-menu" }: { items: ExportItem[]; href: (kind: string, format: "csv" | "xlsx") => string; testid?: string }) {
+// v1.109.0 (TD-108): `reportHref` (IT and Super Admin only) adds, under a list
+// that has a Report Centre register report, "… in the Report Centre": the same
+// list made in the background, up to 50,000 rows.
+export function ExportMenu({ items, href, testid = "analytics-export-menu", reportHref }: { items: ExportItem[]; href: (kind: string, format: "csv" | "xlsx") => string; testid?: string; reportHref?: (kind: string) => string | null }) {
   if (!items.length) return null;
   return (
     <details className="relative" data-testid={testid}>
       <summary className="btn-secondary btn-compact cursor-pointer list-none">
         <Download aria-hidden="true" className="h-4 w-4" /> Export
       </summary>
-      <ul className="absolute right-0 z-popover mt-1 w-60 rounded-md border border-line bg-surface p-1 shadow-lg">
+      <ul className="absolute right-0 z-popover mt-1 w-72 rounded-md border border-line bg-surface p-1 shadow-lg">
         {items.flatMap((item) =>
           (["csv", "xlsx"] as const).map((format) => (
             <li key={item.kind + format}>
@@ -30,7 +33,17 @@ export function ExportMenu({ items, href, testid = "analytics-export-menu" }: { 
                 {item.label} ({format === "csv" ? "CSV" : "Excel"})
               </a>
             </li>
-          )),
+          )).concat(
+            reportHref?.(item.kind)
+              ? [
+                  <li key={`${item.kind}report`}>
+                    <a href={reportHref(item.kind)!} className="block rounded px-2 py-1.5 text-label hover:bg-surface-muted" data-testid={`export-${item.kind}-report`}>
+                      {item.label} in the Report Centre (up to 50,000 rows)
+                    </a>
+                  </li>,
+                ]
+              : [],
+          ),
         )}
       </ul>
     </details>

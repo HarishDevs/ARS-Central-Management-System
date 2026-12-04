@@ -311,8 +311,8 @@ export const TOUR_STEPS: readonly TourStep[] = [
       "Trends & Forecasts shows 12, 24 or 36 months where the data exists, compares periods and gives a straight-line estimate for the month in progress; the IT team works the Data Quality issues (assign, fix at the source, verify).",
       // v1.107.0 (D-610, D-615): Admin Intelligence & AI Analytics (IT team).
       "For the IT team, Admin → Insights works the same way: Summary, the four dashboards, Workload and AI Analytics share these filters and periods, and AI figures stay on their own tab, apart from business figures.",
-      // v1.108.0 (D-620): the Report Centre.
-      "The IT team's Report Centre (last in the group) generates any report with the columns you choose, then saves it, schedules it (up to every financial year) and keeps a history of every run.",
+      // v1.108.0 (D-620): the Report Centre; v1.109.0 (D-633): opened from the Export menu.
+      "The IT team's Report Centre (last in the group) generates any report with the columns you choose, then saves it, schedules it (up to every financial year) and keeps a history of every run; an Analytics list's Export menu opens it with the page's filters for up to 50,000 rows.",
     ],
     path: "/users/analytics/executive",
     target: HEADER,

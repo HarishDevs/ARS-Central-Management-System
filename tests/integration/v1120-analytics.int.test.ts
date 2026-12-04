@@ -11,7 +11,13 @@ import { availableScopes, type Scope } from "@/server/analytics/scope";
 // everyone below them, all levels, scope.teamIds), never a hand-made { kind: "TEAM" }.
 const teamOf = async (id: number): Promise<Scope> => (await availableScopes({ id, roles: ["USER"] })).find((scope) => scope.kind === "TEAM")!;
 import { createWorkflow, publishVersion, submitRequest, type Actor } from "@/server/approvals/service";
-import { approvalSummary, departmentRows, employeeRows, infoBoard, infoSummary, qualityChecks, slaBoard, taskBoard, taskSummary } from "@/lib/db/repositories/analytics-center.repository";
+import { approvalSummary, infoBoard, infoSummary, qualityChecks, taskBoard, taskSummary } from "@/lib/db/repositories/analytics-center.repository";
+// v1.109.0 (D-631, TD-094): the Analytics Center's employeeRows, departmentRows and slaBoard were
+// removed with CenterScreen; the same people, department and SLA checks run on People &
+// Departments and SLA & Compliance (the modules that replaced those boards in v1.105.0).
+import { loadDepartments, loadPeopleRegister, loadPeopleRows, peopleContext } from "@/server/analytics/modules/people/data";
+import { loadSlaCounts, slaContext } from "@/server/analytics/modules/sla/data";
+
 import { createDepartment, createUser, setDepartment } from "./helpers";
 
 // v1.12.0 Analytics Center on real MySQL: denominators, statuses, real
@@ -30,6 +36,7 @@ let outsider: number;
 let department: number;
 const viewer = (id: number, roles: readonly string[] = ["USER"]) => ({ id, roles });
 const ids: Record<string, number> = {};
+const custom = (range: { from: string; to: string }) => ({ period: "custom", from: range.from, to: range.to });
 
 beforeAll(async () => {
   const adminId = await createUser({ name: "V112 Admin", roles: ["USER", "IT_ADMIN"] });
@@ -164,29 +171,31 @@ describe("approvals", () => {
     expect(summary.created).toBe(1);
     expect(summary.open).toBe(1);
     expect(summary.completionRate).toBe(0);
-    const sla = await slaBoard({ kind: "MINE", label: "Mine" }, viewer(worker), empty);
-    expect(sla.approvals.onTimeRate).toBeNull();
+    // Nothing decided in an empty period: no approval compliance figure (null, never 0 %).
+    const sla = await loadSlaCounts(await slaContext(viewer(worker), { scope: "MINE", ...custom(empty) }));
+    expect(sla.approvals ? sla.approvals.counts.WITHIN + sla.approvals.counts.LATE : 0).toBe(0);
   });
 });
 
 describe("people, departments, quality", () => {
   it("employees: one row per person in scope, modules kept separate; search and sort are safe", async () => {
-    const team = await employeeRows(await teamOf(manager), viewer(manager), period, { search: "", sort: "tasks_open", page: 1, size: 25 });
+    const team = await loadPeopleRegister(await peopleContext(viewer(manager), { scope: "TEAM", ...custom(period), sort: "tasks_open", dir: "desc" }), "employee", 25, 1);
     // D-538: My team is the manager and everyone below them (here: the worker), sorted by open tasks.
-    expect(team.total).toBe(2);
-    expect(team.rows.map((row) => row.name)).toEqual(["V112 Worker", "V112 Manager"]);
-    expect(team.rows[0]).toMatchObject({ name: "V112 Worker", tasksAssigned: 5, tasksCompleted: 2, tasksOpen: 2, tasksOverdue: 1, onTimeRate: 50, submitted: 1, acksPending: 0 });
-    const injected = await employeeRows(ORG, viewer(admin.id, admin.roles), period, { search: "x' OR '1'='1", sort: "name", page: 1, size: 25 });
-    expect(injected.total).toBe(0);
-    const self = await employeeRows({ kind: "MINE", label: "Mine" }, viewer(outsider), period, { search: "", sort: "name", page: 1, size: 25 });
-    expect(self.rows.map((row) => row.name)).toEqual(["V112 Outsider"]);
+    expect(team.page.total).toBe(2);
+    expect(team.rows.map((row) => row.label)).toEqual(["V112 Worker", "V112 Manager"]);
+    expect(team.rows[0]!.figures).toMatchObject({ tasksAssigned: 5, tasksCompleted: 2, tasksOpen: 2, tasksOverdue: 1, tasksOnTime: 1, tasksLate: 1, raised: 1, acksPending: 0 });
+    const injected = await loadPeopleRegister(await peopleContext(viewer(admin.id, admin.roles), { scope: "ORGANISATION", ...custom(period), q: "x' OR '1'='1" }), "employee", 25, 1);
+    expect(injected.page.total).toBe(0);
+    const self = await loadPeopleRows(await peopleContext(viewer(outsider), { scope: "MINE", ...custom(period) }));
+    expect(self.map((row) => row.name)).toEqual(["V112 Outsider"]);
   });
 
   it("departments: only for department or organisation scope", async () => {
-    expect(await departmentRows({ kind: "MINE", label: "Mine" }, period)).toBeNull();
-    const rows = await departmentRows({ kind: "DEPARTMENT", label: "Dept", departmentIds: [department] }, period);
+    expect(await loadDepartments(await peopleContext(viewer(outsider), { scope: "MINE", ...custom(period) }))).toBeNull();
+    const rows = await loadDepartments(await peopleContext(viewer(manager), { scope: "DEPARTMENT", ...custom(period) }));
     expect(rows).toHaveLength(1);
-    expect(rows![0]).toMatchObject({ people: 2, tasksCreated: 5, tasksOpen: 2, requestsRaised: 1 });
+    expect(rows![0]).toMatchObject({ people: 2 });
+    expect(rows![0]!.figures).toMatchObject({ tasksAssigned: 5, tasksOpen: 2, raised: 1 });
   });
 
   it("data quality finds the open task without a due date", async () => {

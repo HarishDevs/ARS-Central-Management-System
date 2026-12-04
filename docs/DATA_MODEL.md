@@ -953,8 +953,8 @@ Migration names are shortened to their date-time prefix; the full file is `datab
 | `page_access_rules` | People | Hidden, View or Full per page and scope | 202610150900 |
 | `module_types` | Tasks / Information | Task types and Information types | 202610160900 |
 | `module_type_versions` | Tasks / Information | Versions of a type: form and settings | 202610160900 |
-| `tasks` | Tasks | Tasks, subtasks, recurring and ad hoc copies | 202610160900 |
-| `task_events` | Tasks | Append-only task history | 202610160900 |
+| `tasks` | Tasks | Tasks, subtasks, recurring and ad hoc copies (v1.109.0: index `idx_tasks_completed`) | 202610160900, 202612031100 |
+| `task_events` | Tasks | Append-only task history (v1.109.0: index `idx_task_events_type_created`) | 202610160900, 202612031100 |
 | `task_item_reminders` | Tasks | Task reminders already sent | 202610160900 |
 | `info_items` | Information | Information items, optionally acknowledged | 202610160900 |
 | `info_targets` | Information | Who an item was addressed to, as chosen | 202610160900 |
@@ -1272,3 +1272,10 @@ Read only, no schema change: the 14 checks read `approval_requests`, `approval_t
 - `report_schedules.month_of_year` TINYINT UNSIGNED NULL (1–12; YEARLY only).
 - No table added (118 stay). Saved reports remain `analytics_views` rows (target = report key) whose `query_json` may now carry `cols`, `group`, `agg` (D-622); `export_jobs.query_json` and `report_schedules.query_json` likewise. The Report Centre's History reads `audit_logs`, `export_jobs` and `report_runs` (nothing new stored).
 - Recovery: in the migration file's header.
+
+## Analytics indexes (v1.109.0, D-634; migration 202612031100_analytics_indexes.sql, the Stage 1 plan's M3)
+- `task_events`: index `idx_task_events_type_created` (`event_type`, `created_at`): reopens, due-date changes and blocked spells in a period.
+- `tasks`: index `idx_tasks_completed` (`completed_at`): tasks completed in a period.
+- `tickets`: index `idx_tickets_submitted` (`submitted_at`): tickets raised in a period.
+- Indexes only: no column, data or trigger change; no table added (118 stay). Chosen by EXPLAIN on the loaders' own SQL (`docs/PERFORMANCE_ANALYTICS.md`, v1.109.0 section).
+- Recovery: in the migration file's header (DROP INDEX in phpMyAdmin's SQL tab, never Database Manager → Import).

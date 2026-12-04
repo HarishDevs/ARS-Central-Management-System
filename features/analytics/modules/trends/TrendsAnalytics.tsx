@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { reportCentreLinks } from "@/server/reports/register-reports";
+import { canUseReports } from "@/server/settings/features";
 import { GitCompareArrows, History, LineChart as LineIcon, TrendingUp } from "lucide-react";
 import { formatDate } from "@/lib/format/date";
 import { AnalyticsPicker } from "@/features/analytics/AnalyticsPicker";
@@ -106,6 +108,8 @@ export async function TrendsAnalytics({ base, boards, soon, query, viewer, canEx
   ];
   const periods = (Object.keys(PERIOD_LABEL) as PeriodKey[]).map((key) => ({ value: key, label: PERIOD_LABEL[key] }));
   const exportHref = (kind: string, format: "csv" | "xlsx") => moduleExportHref("trends", carry, kind, format);
+  // v1.109.0 (TD-108): IT also get the same list in the Report Centre (background, up to 50,000 rows).
+  const reportHref = canExport ? reportCentreLinks("trends", carry, await canUseReports(viewer)) : undefined;
   const exportKinds: Record<TrendsTab, { kind: string; label: string }[]> = {
     historical: [{ kind: "monthly", label: `Monthly history (${tq.months} months)` }],
     comparative: [{ kind: "comparative", label: "Comparison" }],
@@ -130,7 +134,7 @@ export async function TrendsAnalytics({ base, boards, soon, query, viewer, canEx
             How these are worked out
           </Link>
           <SavedViewMenu target={viewTarget("trends")} views={views} hrefOf={(saved) => moduleHref(path, saved)} query={viewQuery} />
-          {canExport && <ExportMenu items={exportKinds[tab]} href={exportHref} testid="trends-export-menu" />}
+          {canExport && <ExportMenu items={exportKinds[tab]} href={exportHref} reportHref={reportHref} testid="trends-export-menu" />}
         </>
       }
       filters={

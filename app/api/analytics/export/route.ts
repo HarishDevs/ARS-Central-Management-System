@@ -2,35 +2,43 @@ import type { NextRequest } from "next/server";
 import { requireApiArea } from "@/server/authorization/guards";
 import { canExport, featureOn } from "@/server/settings/features";
 import { resolveScope } from "@/server/analytics/scope";
-import { indiaToday, resolvePeriod } from "@/server/analytics/periods";
-import { monthlyActivity } from "@/lib/db/repositories/analytics-center.repository";
-import { recordAudit } from "@/lib/db/repositories/audit.repository";
-import { CSV_MIME, toCsv } from "@/server/import/csv";
-import { overLimit, tooManyResponse } from "@/server/security/limits";
 import { apiError } from "@/lib/http/api-response";
-import { logError } from "@/lib/logging/logger";
 
-// v1.12.0 (Analytics Center brief §14): CSV of a board's summary table, with
-// the same scope, period and filters as the page (the scope is resolved on
-// the server, so a hand-edited link can't widen it), the reporting period,
-// the scope and the generation time at the top, and the metric dictionary
-// named for definitions. Rate-limited and audited.
+// v1.12.0 (Analytics Center brief §14) → v1.109.0 (D-632; TD-075 closed): the
+// Analytics Center's own CSV address. Every kind now lives on the shared export
+// route (/api/analytics/<module>/export, CSV or Excel, one gate: Can export, 20
+// a minute, the scope re-resolved on the server, the ANALYTICS_EXPORTED audit
+// entry), so this address only answers old links and bookmarks with a 308:
+//  - employees, departments (v1.105.0, D-581) → People & Departments' export,
+//    with the scope, period, comparison, search and sort kept (the old sort
+//    values map to the same columns). A Department link from someone without
+//    My department(s) / Whole organisation stays a 404, as before;
+//  - monthly (the Trends board's "24 months as CSV") → Trends & Forecasts'
+//    monthly history over 24 months, CSV, with the scope kept.
+// It still checks sign-in, the analytics feature and Can export first, so an
+// old link answers exactly as before for someone who may not download.
 const KINDS = ["employees", "departments", "monthly"] as const;
 
-// v1.105.0 (D-581, TD-075 for employees / departments): the Employee and
-// Department CSVs moved to People & Departments' shared export route
-// (/api/analytics/people/export?kind=employees|departments, CSV or Excel, the
-// same gate). An old link redirects there with its scope, period, comparison,
-// search and sort (the old sort values map to the same columns). A Department
-// link from someone without My department(s) / Whole organisation stays a 404,
-// as before. Only kind=monthly (Trends) is still answered here until v1.106.
+// A relative Location: behind the host's proxy the request's own origin can be an internal address.
+function moved(path: string, params: URLSearchParams): Response {
+  return new Response(null, { status: 308, headers: { Location: `${path}?${params.toString()}`, "Cache-Control": "private, no-store" } });
+}
+
 function movedToPeople(query: Record<string, string | undefined>): Response {
-  // A relative Location: behind the host's proxy the request's own origin can be an internal address.
   const params = new URLSearchParams();
   for (const key of ["scope", "period", "from", "to", "compare", "q", "sort", "dir"] as const) if (query[key]) params.set(key, query[key]!);
   params.set("kind", query.kind === "departments" ? "departments" : "employees");
   params.set("format", "csv");
-  return new Response(null, { status: 308, headers: { Location: `/api/analytics/people/export?${params.toString()}`, "Cache-Control": "private, no-store" } });
+  return moved("/api/analytics/people/export", params);
+}
+
+function movedToTrends(query: Record<string, string | undefined>): Response {
+  const params = new URLSearchParams();
+  if (query.scope) params.set("scope", query.scope);
+  params.set("kind", "monthly");
+  params.set("months", "24");
+  params.set("format", "csv");
+  return moved("/api/analytics/trends/export", params);
 }
 
 export async function GET(request: NextRequest) {
@@ -45,43 +53,11 @@ export async function GET(request: NextRequest) {
   const kind = KINDS.find((item) => item === query.kind);
   if (!kind || !(await featureOn("analytics", session.user))) return apiError("NOT_FOUND", "Not found.", 404);
   if (!(await canExport(session.user))) return apiError("FORBIDDEN", "Downloads are limited to people with the Can export permission. Ask IT.", 403);
-  if (kind === "employees" || kind === "departments") {
-    if (kind === "departments") {
-      const { scope } = await resolveScope(query.scope ?? (admin ? "ORGANISATION" : undefined), { id: session.user.id, roles: session.user.roles });
-      if (scope.kind !== "ORGANISATION" && scope.kind !== "DEPARTMENT") return apiError("NOT_FOUND", "Not found.", 404);
-    }
-    return movedToPeople({ ...query, scope: query.scope ?? (admin ? "ORGANISATION" : undefined) });
+  const scoped = { ...query, scope: query.scope ?? (admin ? "ORGANISATION" : undefined) };
+  if (kind === "monthly") return movedToTrends(scoped);
+  if (kind === "departments") {
+    const { scope } = await resolveScope(scoped.scope, { id: session.user.id, roles: session.user.roles });
+    if (scope.kind !== "ORGANISATION" && scope.kind !== "DEPARTMENT") return apiError("NOT_FOUND", "Not found.", 404);
   }
-  if (await overLimit(`report-export:${session.user.id}`, 20)) return tooManyResponse("Too many downloads. Wait a minute and try again.");
-  try {
-    const viewer = { id: session.user.id, roles: session.user.roles };
-    const { scope } = await resolveScope(query.scope ?? (admin ? "ORGANISATION" : undefined), viewer);
-    const now = new Date();
-    const today = indiaToday(now);
-    const period = resolvePeriod({ key: query.period, from: query.from, to: query.to }, today);
-    const result = await monthlyActivity(scope, viewer, today, 24);
-    const header = ["Month", "Requests raised", "Requests completed", "Tasks created", "Tasks completed", "Information published", "Acknowledgements"];
-    const rows: (string | number | null)[][] = result.map((row) => [row.month, row.requestsRaised, row.requestsClosed, row.tasksCreated, row.tasksCompleted, row.infoPublished, row.acknowledgements]);
-    const intro = toCsv(["ARS CMS analytics export"], [
-      [`Board: ${kind}`],
-      [`Scope: ${scope.label}`],
-      ["Period: last 24 months (India time)"],
-      [`Generated: ${now.toISOString()} by ${session.user.name}`],
-      ["Definitions: Analytics → How these are worked out (docs/ANALYTICS_METRIC_DICTIONARY.md). Approvals, tasks and information are separate measures, never combined."],
-    ]);
-    const body = `${intro}\r\n${toCsv(header, rows).replace(/^﻿/, "")}`;
-    await recordAudit({ actorUserId: session.user.id, action: "ANALYTICS_EXPORTED", entityType: "REPORT", entityId: `analytics:${kind}`, sessionId: session.sessionId, metadata: { scope: scope.kind, from: period.from, to: period.to, rows: rows.length } });
-    return new Response(body, {
-      status: 200,
-      headers: {
-        "Content-Type": CSV_MIME,
-        "Content-Disposition": `attachment; filename="ars-analytics-${kind}-${today}.csv"`,
-        "Cache-Control": "private, no-store",
-        "X-Content-Type-Options": "nosniff",
-      },
-    });
-  } catch (error) {
-    logError("analytics export failed", error);
-    return apiError("SYSTEM_ERROR", "The export failed. Try again, or tell IT the reference below.", 500);
-  }
+  return movedToPeople(scoped);
 }

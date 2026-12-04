@@ -1,4 +1,6 @@
 import { formatDate } from "@/lib/format/date";
+import { reportCentreLinks } from "@/server/reports/register-reports";
+import { canUseReports } from "@/server/settings/features";
 import Link from "next/link";
 import { Activity, AlarmClock, Briefcase, Building2, CheckCircle2, ClipboardList, Contact, FileText, Gauge, LayoutDashboard, Percent, Scale, UserCheck, Users } from "lucide-react";
 import { AnalyticsPicker } from "@/features/analytics/AnalyticsPicker";
@@ -83,6 +85,8 @@ export async function PeopleAnalytics({ base, boards, soon, query, viewer, canEx
     tickets: (changes) => moduleHref(modulePath(base, "tickets"), moduleBase, changes),
   };
   const exportHref = (kind: string, format: "csv" | "xlsx") => moduleExportHref("people", carry, kind, format);
+  // v1.109.0 (TD-108): IT also get the same list in the Report Centre (background, up to 50,000 rows).
+  const reportHref = canExport ? reportCentreLinks("people", carry, await canUseReports(viewer)) : undefined;
   const exportKinds: Record<PeopleTab, { kind: string; label: string }[]> = {
     overview: [{ kind: "employees", label: "Employee performance" }],
     employees: [{ kind: "employees", label: "Employee performance" }],
@@ -128,7 +132,7 @@ export async function PeopleAnalytics({ base, boards, soon, query, viewer, canEx
             How these are worked out
           </Link>
           <SavedViewMenu target={viewTarget("people")} views={views} hrefOf={(saved) => moduleHref(path, saved)} query={viewQuery} />
-          {canExport && exportKinds[tab].length > 0 && <ExportMenu items={exportKinds[tab]} href={exportHref} testid="people-export-menu" />}
+          {canExport && exportKinds[tab].length > 0 && <ExportMenu items={exportKinds[tab]} href={exportHref} reportHref={reportHref} testid="people-export-menu" />}
         </>
       }
       filters={

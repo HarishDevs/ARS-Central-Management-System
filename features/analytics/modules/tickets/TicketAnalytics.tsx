@@ -1,4 +1,5 @@
 import { formatDate, formatMonth } from "@/lib/format/date";
+import { reportCentreLinks } from "@/server/reports/register-reports";
 import Link from "next/link";
 import { Activity, Archive, BarChart3, CheckCircle2, ClipboardList, Gauge, Hourglass, LayoutDashboard, RefreshCcw, Star, Ticket, Timer, Zap } from "lucide-react";
 import { AnalyticsPicker } from "@/features/analytics/AnalyticsPicker";
@@ -121,6 +122,8 @@ export async function TicketAnalytics({ base, boards, soon, query, viewer, canEx
   // A drill-down opens the Register with the same scope, period and filters (D-513).
   const drill = (view: RegisterViewKey, changes: Query = {}) => boardHref(path, { ...global, tab: "register", view: view === "raised" ? undefined : view }, changes);
   const exportHref = (kind: string, format: "csv" | "xlsx") => moduleExportHref("tickets", carry, kind, format);
+  // v1.109.0 (TD-108): IT also get the same list in the Report Centre (background, up to 50,000 rows).
+  const reportHref = canExport ? reportCentreLinks("tickets", carry, await canUseReports(viewer)) : undefined;
   const exportKinds: Record<TicketTab, { kind: string; label: string }[]> = {
     overview: [{ kind: "overdue", label: "Overdue tickets" }],
     status: [{ kind: "status", label: "Status table" }],
@@ -171,7 +174,7 @@ export async function TicketAnalytics({ base, boards, soon, query, viewer, canEx
             How these are worked out
           </Link>
           <SavedViewMenu target={viewTarget("tickets")} views={views} hrefOf={(saved) => boardHref(path, saved, {})} query={viewQuery} />
-          {canExport && <ExportMenu items={exportKinds[tab]} href={exportHref} testid="ticket-export-menu" />}
+          {canExport && <ExportMenu items={exportKinds[tab]} href={exportHref} reportHref={reportHref} testid="ticket-export-menu" />}
         </>
       }
       filters={

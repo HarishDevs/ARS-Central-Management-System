@@ -5,7 +5,7 @@ import { boardOfModule, modulePath, type ModuleKey } from "@/server/analytics/co
 import { analyticsHref, legacyAnalyticsHref } from "@/server/analytics/core/legacy";
 import { viewTarget } from "@/server/analytics/core/views";
 import { canExport } from "@/server/settings/features";
-import { CenterScreen } from "@/features/analytics/CenterScreen";
+import { TicketAnalytics } from "@/features/analytics/modules/tickets/TicketAnalytics";
 import { ApprovalAnalytics } from "@/features/analytics/modules/approvals/ApprovalAnalytics";
 import { TaskAnalytics } from "@/features/analytics/modules/tasks/TaskAnalytics";
 import { InformationAnalytics } from "@/features/analytics/modules/information/InformationAnalytics";
@@ -24,16 +24,23 @@ import { listViews } from "@/lib/db/repositories/analytics-views.repository";
 import { openedPlainly } from "@/server/lists/views";
 import { withParams } from "@/server/analytics/query";
 import { guardAnalyticsRate } from "@/server/analytics/rate";
-// v1.7.1: the same screens in My approvals (/users/analytics) and in the
-// Admin space (/admin/insights/analytics), so opening Analytics never changes space.
-export type AnalyticsBase = "/users/analytics" | "/admin/insights/analytics";
+import type { AnalyticsBase } from "@/server/analytics/core/registry";
 
+// v1.109.0 (D-630; Stage 1 plan §8 "removal of the dead CenterScreen,
+// AnalyticsScreen and MeetingBoard after a redirect audit"): what was
+// AnalyticsScreen is now only the module page: it checks the area, the
+// feature, the rate limit, the scope and the board a person may open, then
+// renders the module on the shared Analytics shell. The Analytics Center
+// (CenterScreen, its picker fold and the TicketBoard alias) is gone: every
+// board has its module since v1.106.0 (TD-071 closed). The same page serves
+// My approvals (/users/analytics/<module>) and the Admin space
+// (/admin/insights/analytics/<module>), so opening Analytics never changes space.
 
 // Role analytics (Addendum A, D-122; v1.7.0 list B). The scopes offered, and
 // every query, depend on who is looking (server/analytics/scope.ts). Numbers
 // follow the metric dictionary; "How these are worked out" opens it. Every
 // number with a list behind it opens that list with the same filters.
-export async function AnalyticsScreen({ searchParams, base, module = "approvals" }: { searchParams: Record<string, string | undefined>; base: AnalyticsBase; module?: ModuleKey }) {
+export async function AnalyticsModulePage({ searchParams, base, module = "approvals" }: { searchParams: Record<string, string | undefined>; base: AnalyticsBase; module?: ModuleKey }) {
   const { user } = await requireArea("users");
   // v1.72.1 (D-395): a switched-off feature says so (not a 404).
   await requireFeature("analytics", user);
@@ -81,9 +88,7 @@ export async function AnalyticsScreen({ searchParams, base, module = "approvals"
       </>
     );
   }
-  // v1.102.0 (D-544, D-547; TD-071 retired for these two): Approval and Task
-  // Analytics are on the shared Analytics shell; the other boards still render
-  // through the Analytics Center (CenterScreen) until their release.
+  // v1.102.0 (D-544, D-547): Approval and Task Analytics.
   if (board === "approvals") return <ApprovalAnalytics base={base} boards={boards} soon={soon} query={query} viewer={viewer} canExport={await canExport(user)} views={views} isAdmin={isAdmin} />;
   if (board === "tasks") return <TaskAnalytics base={base} boards={boards} soon={soon} query={query} viewer={viewer} canExport={await canExport(user)} views={views} />;
   // v1.103.0 (D-558, D-562; TD-071 retired for these two): Information and Meeting Analytics.
@@ -99,5 +104,6 @@ export async function AnalyticsScreen({ searchParams, base, module = "approvals"
   // Data Quality. Board access unchanged (trends: everyone; quality: Whole organisation).
   if (board === "trends") return <TrendsAnalytics base={base} boards={boards} soon={soon} query={query} viewer={viewer} canExport={await canExport(user)} views={views} />;
   if (board === "quality") return <QualityAnalytics base={base} boards={boards} soon={soon} query={query} viewer={viewer} canExport={await canExport(user)} views={views} />;
-  return <CenterScreen base={base} board={board} boards={boards} soon={soon} modules={modules} query={query} scope={scope} scopes={scopes} viewer={viewer} canExport={await canExport(user)} views={views} />;
+  // v1.99.0 (D-506) → v1.101.0 (D-533): Ticket Analytics, the first module on the shared shell.
+  return <TicketAnalytics base={base} boards={boards} soon={soon} query={query} viewer={viewer} canExport={await canExport(user)} views={views} />;
 }

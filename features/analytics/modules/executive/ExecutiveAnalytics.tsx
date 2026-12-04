@@ -1,4 +1,6 @@
 import { formatDate } from "@/lib/format/date";
+import { reportCentreLinks } from "@/server/reports/register-reports";
+import { canUseReports } from "@/server/settings/features";
 import Link from "next/link";
 import {
   AlarmClock,
@@ -122,6 +124,8 @@ export async function ExecutiveAnalytics({ base, boards, soon, query, viewer, ca
     tab: (key, changes = {}) => moduleHref(path, { ...global, tab: key === "overview" ? undefined : key }, changes),
   };
   const exportHref = (kind: string, format: "csv" | "xlsx") => moduleExportHref("executive", carry, kind, format);
+  // v1.109.0 (TD-108): IT also get the same list in the Report Centre (background, up to 50,000 rows).
+  const reportHref = canExport ? reportCentreLinks("executive", carry, await canUseReports(viewer)) : undefined;
   const showDepartments = departmentsShown(scope.kind);
   const exportKinds: Record<ExecutiveTab, { kind: string; label: string }[]> = {
     overview: showDepartments ? [{ kind: "departments", label: "Department performance" }] : [],
@@ -168,7 +172,7 @@ export async function ExecutiveAnalytics({ base, boards, soon, query, viewer, ca
             How these are worked out
           </Link>
           <SavedViewMenu target={viewTarget("executive")} views={views} hrefOf={(saved) => moduleHref(path, saved)} query={viewQuery} />
-          {canExport && <ExportMenu items={exportKinds[tab]} href={exportHref} testid="executive-export-menu" />}
+          {canExport && <ExportMenu items={exportKinds[tab]} href={exportHref} reportHref={reportHref} testid="executive-export-menu" />}
         </>
       }
       filters={

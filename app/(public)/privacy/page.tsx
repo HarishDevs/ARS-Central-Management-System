@@ -32,7 +32,7 @@ export const metadata: Metadata = {
 // v1.82.0 (D-409): moves app to app with pairing codes, S3, links and database to database.
 // v1.89.0 (D-421): the sidebar's two small cookies (ars_sidebar, the person's fold choice; ars_vw, the window's width class) are named.
 // v1.97.0 (D-491..D-500): who delegated a task, how and when (shown on the task and in its activity and the audit log).
-const PRIVACY_EFFECTIVE = "3 December 2026"; // v1.108.0: the Report Centre (saved column choices; History from records already kept); v1.107.0: AI usage per person and per department downloadable by IT (Admin Intelligence); v1.103.0: per-person acknowledgement and action-owner figures in Analytics; v1.104.0 (same day): Executive Trends layout, Management Attention owners; v1.105.0 (same day): People & Departments, SLA & Compliance breach register; v1.106.0 (same day): the Data Quality issue register
+const PRIVACY_EFFECTIVE = "3 December 2026"; // v1.109.0: reviewed, no change (final QA; no new data, no new use); v1.108.0: the Report Centre (saved column choices; History from records already kept); v1.107.0: AI usage per person and per department downloadable by IT (Admin Intelligence); v1.103.0: per-person acknowledgement and action-owner figures in Analytics; v1.104.0 (same day): Executive Trends layout, Management Attention owners; v1.105.0 (same day): People & Departments, SLA & Compliance breach register; v1.106.0 (same day): the Data Quality issue register
 
 export default function PrivacyPage() {
   return (

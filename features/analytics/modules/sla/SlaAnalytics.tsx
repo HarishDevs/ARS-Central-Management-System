@@ -1,4 +1,6 @@
 import { formatDate, formatDateTime } from "@/lib/format/date";
+import { reportCentreLinks } from "@/server/reports/register-reports";
+import { canUseReports } from "@/server/settings/features";
 import Link from "next/link";
 import { CheckCircle2, ClipboardList, Gauge, Hourglass, LayoutDashboard, LineChart as LineIcon, Percent, ShieldAlert, Timer, TriangleAlert } from "lucide-react";
 import { AnalyticsPicker } from "@/features/analytics/AnalyticsPicker";
@@ -93,6 +95,8 @@ export async function SlaAnalytics({ base, boards, soon, query, viewer, canExpor
   // A drill-down opens the Breach Register with the same scope, period and filters (brief §10).
   const drill: Drill = (view, changes = {}) => moduleHref(path, { ...shared, tab: "register", view: view === "breached" ? undefined : view }, changes);
   const exportHref = (kind: string, format: "csv" | "xlsx") => moduleExportHref("sla", carry, kind, format);
+  // v1.109.0 (TD-108): IT also get the same list in the Report Centre (background, up to 50,000 rows).
+  const reportHref = canExport ? reportCentreLinks("sla", carry, await canUseReports(viewer)) : undefined;
   const exportKinds: Record<SlaTab, { kind: string; label: string }[]> = {
     overview: [{ kind: "compliance", label: "Module compliance" }],
     modules: [{ kind: "compliance", label: "Module compliance" }],
@@ -140,7 +144,7 @@ export async function SlaAnalytics({ base, boards, soon, query, viewer, canExpor
             How these are worked out
           </Link>
           <SavedViewMenu target={viewTarget("sla")} views={views} hrefOf={(saved) => moduleHref(path, saved)} query={viewQuery} />
-          {canExport && exportKinds[tab].length > 0 && <ExportMenu items={exportKinds[tab]} href={exportHref} testid="sla-export-menu" />}
+          {canExport && exportKinds[tab].length > 0 && <ExportMenu items={exportKinds[tab]} href={exportHref} reportHref={reportHref} testid="sla-export-menu" />}
         </>
       }
       filters={

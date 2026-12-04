@@ -1,4 +1,6 @@
 import { formatDate } from "@/lib/format/date";
+import { reportCentreHref, reportCentreLinks } from "@/server/reports/register-reports";
+import { canUseReports } from "@/server/settings/features";
 import Link from "next/link";
 import { AlarmClock, CheckCircle2, ClipboardList, Clock3, FilePlus2, Gauge, Hourglass, LayoutDashboard, PauseCircle, Percent, RefreshCcw, Timer, Undo2, UserCheck, Users, Waypoints, XCircle } from "lucide-react";
 import { AnalyticsPicker } from "@/features/analytics/AnalyticsPicker";
@@ -78,6 +80,8 @@ export async function ApprovalAnalytics({ base, boards, soon, query, viewer, can
   // A drill-down opens the Request Register with the same scope, period and filters (brief §10).
   const drill: Drill = (view, changes = {}) => moduleHref(path, { ...global, tab: "register", view: view === "raised" ? undefined : view }, changes);
   const exportHref = (kind: string, format: "csv" | "xlsx") => moduleExportHref("approvals", carry, kind, format);
+  // v1.109.0 (TD-108): IT also get the same list in the Report Centre (background, up to 50,000 rows).
+  const reportHref = canExport ? reportCentreLinks("approvals", carry, await canUseReports(viewer)) : undefined;
   const exportKinds: Record<ApprovalTab, { kind: string; label: string }[]> = {
     overview: [],
     response: [{ kind: "steps", label: "Approval steps" }],
@@ -147,7 +151,7 @@ export async function ApprovalAnalytics({ base, boards, soon, query, viewer, can
               Reports and alerts
             </Link>
           )}
-          {canExport && <ExportMenu items={exportKinds[tab]} href={exportHref} testid="approval-export-menu" />}
+          {canExport && <ExportMenu items={exportKinds[tab]} href={exportHref} reportHref={reportHref} testid="approval-export-menu" />}
         </>
       }
       filters={
@@ -571,11 +575,12 @@ async function RegisterTab({ context, href, path, carry }: { context: ApprovalCo
       </p>
       {data.page.total > EXPORT_MAX_ROWS && (
         <p className="mb-2 text-caption text-ink-muted" data-testid="register-background-note">
-          A download from here stops at {count(EXPORT_MAX_ROWS)} rows. For more, use{" "}
-          <Link href="/users/reports/request_register" className="link">
-            Reports → Request register
+          A download from here stops at {count(EXPORT_MAX_ROWS)} rows. For more, open{" "}
+          {/* v1.109.0 (TD-079 closed): the same register, with these filters, in the Report Centre. */}
+          <Link href={reportCentreHref("approval_register", carry)} className="link">
+            Report Centre → Request register (Approval Analytics)
           </Link>{" "}
-          (a background file of up to 50,000 requests raised in a period).
+          (a background file of up to 50,000 rows with these filters; IT and Super Admin).
         </p>
       )}
       <ServerRegister

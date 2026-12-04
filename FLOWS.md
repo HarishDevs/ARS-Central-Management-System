@@ -691,10 +691,11 @@ flowchart TD
   SC --> BRD{board allowed?}
   BRD -->|no| FB[redirect to the first allowed module, scope and period kept]
   BRD -->|tickets, approvals v1.102, tasks v1.102, information v1.103, meetings v1.103| SH[AnalyticsShell: FilterToolbar Apply / Reset, chips, ModuleTabs, KpiTile by dictionary direction, ChartFrame, ServerRegister, Saved views, Export]
-  BRD -->|other boards| CS[CenterScreen / AnalyticsScreen as before + Saved views]
+  BRD -->|every other module since v1.104–v1.107| SH
   SH --> EXP[/api/analytics/module/export: area, feature, module, Can export, 20 a minute, scope re-resolved, 5,000 rows, audit/]
   SH --> SV[Saved view: analytics_module target, module parameters only; default opens on a bare address]
 ```
+- v1.109.0 (D-630): the CenterScreen / AnalyticsScreen branch is gone; `AnalyticsModulePage` checks access and renders the module on the shared shell (every registered module has its own component; the last branch renders Ticket Analytics, never the old screen).
 - My team (D-538) is the same list in approvals (requests raised by the team), tasks (assignee), information (sender), people and departments, tickets (raised by or assigned to) and meetings (owner, coordinator, creator or attendee).
 
 ## F-APPROVAL-TASK-ANALYTICS Approval Analytics (5 tabs) and Task Analytics (4 tabs) (v1.102.0, D-544..D-552)
@@ -742,6 +743,24 @@ flowchart TD
 ```
 - Quarterly = day 1–28 of April, July, October and January (India financial quarters). Financial year = once a year on a chosen month and day (default 1 April). "Custom" is not offered.
 - Every report run (screen, download, background, schedule, saved report) goes through `prepareReport` / `runReport`: the scope is re-resolved for the person at that moment; column choices only pick, order, group or total the report's own rows (no figure is recalculated).
+
+## F-ANALYTICS-FINAL-QA Old Analytics links, old exports and the Report Centre link (v1.109.0, D-630..D-633)
+```mermaid
+flowchart TD
+  OLD[/users/analytics?board=…, /users/analytics/list?kind=…, /users/reports…, /admin/insights/reports…/] --> LEG[legacyAnalyticsTarget / legacyListQuery / Report Centre redirect: query kept]
+  LEG --> MOD[/users/analytics/module/ on the shared shell]
+  MOD --> ACC{board allowed for this person?}
+  ACC -->|no| FB[first allowed module, Executive for most]
+  ACC -->|yes| PAGE[AnalyticsModulePage → module component]
+  OX[/api/analytics/export?kind=…/] --> GATE{signed in, Analytics on, Can export?}
+  GATE -->|no| F403[403]
+  GATE -->|monthly| TR[308 /api/analytics/trends/export?kind=monthly&months=24&format=csv]
+  GATE -->|employees / departments| PE[308 /api/analytics/people/export?kind=…&format=csv; departments outside ORG / DEPARTMENT: 404]
+  PAGE --> EM[Export menu: CSV / Excel ≤ 5,000 rows]
+  EM -->|canUseReports and the list has a register report| RCL[… in the Report Centre, up to 50,000 rows → /users/analytics/reports?filters&report=key&tab=generate]
+  RCL --> RC[F-REPORT-CENTRE: canUseReports and the module gate checked again]
+```
+- The redirect audit (`tests/e2e/v1109-final-qa.spec.ts`) proves each old address lands on its module with its filters before the old screens were removed.
 
 ## F-TRENDS-FORECASTS Trends & Forecasts (3 pages) (v1.106.0, D-600..D-603)
 ```mermaid

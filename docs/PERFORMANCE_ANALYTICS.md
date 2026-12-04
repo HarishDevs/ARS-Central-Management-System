@@ -74,6 +74,27 @@ The drill-down and repair checks look up tasks by request and status. Migration 
 
 These are additive indexes only. They change no data and can stay if the app is rolled back.
 
+## v1.109.0 index review (D-634, migration `202612031100_analytics_indexes.sql`, Stage 1 audit M3)
+
+- **Test:** `tests/perf/v1109-indexes.perf.test.ts` (perf config, not in CI). It seeds **60,000 tasks, 180,000 task events and 30,000 tickets** by SQL, captures the SQL that each module loader really sends, runs `EXPLAIN` on it, and times the loader (1 warm-up + 9 runs, p50 / p95) without and then with each candidate index. Results file: `test-results/perf/v1109-indexes.json`.
+- **Results (Docker MySQL 8 on the build machine, two runs; times in ms, p50 / p95):**
+
+| Index | Loader | Before | After | Plan change |
+|---|---|---|---|---|
+| `task_events (event_type, created_at)` | Task Analytics overview, 30 days | 1,996 / 2,638 · 886 / 1,138 | 758 / 1,096 · 734 / 862 | the reopen / due-change / blocked reads use it: rows examined 59,625 → 1,502 |
+| same | Task Register, Reopened view | 481 / 623 · 400 / 503 | 24 / 26 · 19 / 21 | 59,652 → 1,503 rows |
+| same | Task Analytics delivery, 30 days | 1,415 / 2,339 · 984 / 1,050 | 1,007 / 1,561 · 980 / 1,328 | one statement uses it (59,625 → 4,502); the time is dominated by other statements |
+| `tasks (completed_at)` | Task Register, Completed view, 30 days | 41 / 46 · 40 / 44 | 19 / 38 · 18 / 23 | 29,799 → 2,502 rows |
+| same | Task Analytics delivery, 30 days | 1,105 / 1,318 · 890 / 1,022 | 1,193 / 1,431 · 932 / 1,088 | no gain (noise) |
+| `tickets (submitted_at)` | Ticket Register, this month | 87 / 94 · 103 / 169 | 20 / 22 · 14 / 16 | 14,927 → 234 rows |
+| same | Ticket Analytics overview / Executive overview | 286–368 / 1,237–1,937 | 278–303 / 1,215–1,626 | not used: the period aggregates are worked out in code (TD-072) |
+
+- **Added:** the three indexes above (all additive; InnoDB builds them in place; the v1.108 code runs unchanged with them).
+- **Not added, with the reason:**
+  - `approval_events (event_type, created_at)` and `notification_deliveries (created_at)`: the queries wrap the column in an India-date function (TD-012), so MySQL can't use an index on it.
+  - `tasks (deleted_at)`: almost every row is NULL, so it narrows nothing.
+- **Still open:** Ticket Analytics' period aggregates in code (TD-072), the remaining cost of the Task delivery read (correlated sub-queries per event), both measured above.
+
 ## Other protections
 
 - **Rate limits (C04):**

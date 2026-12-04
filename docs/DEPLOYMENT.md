@@ -1007,3 +1007,16 @@ To roll back the code: publish the previous version; leave the three tables (har
 4. **Email this to me regularly** → Every quarter → Schedule; Scheduled shows the next run. History lists the download.
 5. Old links: `/admin/insights/reports` opens the Report Centre.
 6. **Publish to Live**. To roll back the code: pause any Quarterly / Financial-year schedules first (file header), then publish the previous version.
+
+## Part AD: v1.109.0 (Analytics final QA and hardening)
+
+### AD1. Migration (runs by itself on start; additive)
+- `202612031100_analytics_indexes.sql` (D-634, the Stage 1 plan's M3): three secondary indexes, `task_events (event_type, created_at)`, `tasks (completed_at)`, `tickets (submitted_at)`. No column, data or trigger change; InnoDB builds them in place (seconds at ARS volume). The v1.108 code runs unchanged with them, so rolling back the code needs nothing. Recovery in the file header.
+- No new environment variable, cron job, setting or provider.
+
+### AD2. After deploying v1.109.0 (owner)
+1. GoDaddy → **Update Preview** (the migration runs on start; never Database Manager → Import).
+2. Open Analytics → each module (Approvals, Tasks, Tickets, Information, Meetings, People, SLA, Quality, Trends, Executive): every page loads on the shared layout; old bookmarks (`/users/analytics?board=…`) open the matching module.
+3. As IT: a module's **Export** menu shows "… in the Report Centre (up to 50,000 rows)"; it opens Generate with the page's filters.
+4. Old monthly download: `/api/analytics/export?kind=monthly` now downloads the Trends monthly CSV (24 months).
+5. **Publish to Live**.

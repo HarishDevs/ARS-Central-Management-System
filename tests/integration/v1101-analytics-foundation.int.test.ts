@@ -5,7 +5,7 @@ import { getDbPool } from "@/lib/db/client";
 import { createWorkflow, publishVersion, submitRequest, type Actor } from "@/server/approvals/service";
 import { availableScopes, resolveScope, type Scope } from "@/server/analytics/scope";
 import { indiaToday, resolvePeriod } from "@/server/analytics/periods";
-import { approvalSummary, departmentRows, employeeRows, infoSummary, taskBoard, taskSummary } from "@/lib/db/repositories/analytics-center.repository";
+import { approvalSummary, infoSummary, taskBoard, taskSummary } from "@/lib/db/repositories/analytics-center.repository";
 import { agingBuckets } from "@/server/analytics/center";
 import { analyticsTickets } from "@/lib/db/repositories/ticket-analytics.repository";
 import { analyticsMeetings } from "@/lib/db/repositories/meeting-analytics.repository";
@@ -38,6 +38,10 @@ vi.mock("@/server/settings/features", async (importOriginal) => ({ ...(await imp
 const { meetingScopeFor } = await import("@/server/analytics/modules/meetings/scope");
 const { ticketScopeFor } = await import("@/server/tickets/analytics-scope");
 const sharedExport = await import("@/app/api/analytics/[module]/export/route");
+// v1.109.0 (D-631, TD-094): the old Employee / Department board loaders were removed with
+// CenterScreen; the same people and department figures come from People & Departments.
+const peopleModule = await import("@/server/analytics/modules/people/data");
+const peopleRows = async (who: TaskActor, scope: Scope) => peopleModule.loadPeopleRows(await peopleModule.peopleContext({ id: who.id, roles: who.roles }, { scope: scope.kind, period: "7d" }));
 const ticketExport = await import("@/app/api/analytics/tickets/export/route");
 
 const db = () => getDbPool();
@@ -153,7 +157,7 @@ async function figures(who: TaskActor, scope: Scope) {
     approvalSummary(scope, v, period()),
     taskSummary(scope, v, period()),
     infoSummary(scope, v, period()),
-    employeeRows(scope, v, period(), { search: "F11", sort: "name", page: 1, size: 100 }),
+    peopleRows(who, scope),
     ticketScopeFor(scope, v),
     meetingScopeFor(scope, v, false),
   ]);
@@ -161,7 +165,7 @@ async function figures(who: TaskActor, scope: Scope) {
   const to = new Date(Date.now() + 86_400_000);
   const tickets = (await analyticsTickets(ticketScope, from, to, undefined, { typeId: formId })).map((row) => row.requesterId);
   const meetings = (await analyticsMeetings(meetingScope, from, to)).filter((row) => row.title.startsWith("F11 meeting")).length;
-  return { approvals: approvals.created, tasks: tasks.open, info: info.published, employees: employees.rows.map((row) => row.name).sort(), tickets: ours(tickets), meetings };
+  return { approvals: approvals.created, tasks: tasks.open, info: info.published, employees: employees.filter((row) => row.name.startsWith("F11")).map((row) => row.name).sort(), tickets: ours(tickets), meetings };
 }
 
 describe("My team = the whole reporting line, in every module (D-538)", () => {
@@ -208,12 +212,12 @@ describe("tasks in the Super Admin bin are never counted (audit bug 2, D-540)", 
     expect((await taskSummary(leafTeam, viewer(p.leaf), period())).created).toBe(1);
     const board = await taskBoard(leafTeam, viewer(p.leaf), period(), agingBuckets(null));
     expect(board.createdInPeriod).toBe(1);
-    const leafRow = (await employeeRows(leafTeam, viewer(p.leaf), period(), { search: "F11 Leaf", sort: "name", page: 1, size: 10 })).rows[0]!;
-    expect(leafRow.tasksAssigned).toBe(1);
-    expect(leafRow.tasksOpen).toBe(1);
-    const organisation = (await availableScopes(viewer(p.admin))).find((scope) => scope.kind === "ORGANISATION")!;
-    const rows = await departmentRows(organisation, period());
-    const theirs = rows!.find((row) => row.people === 2 && row.tasksCreated === 2);
+    const leafRow = (await peopleRows(p.leaf, leafTeam)).find((row) => row.name === "F11 Leaf")!;
+    expect(leafRow.figures.tasksAssigned).toBe(1);
+    expect(leafRow.figures.tasksOpen).toBe(1);
+    const context = await peopleModule.peopleContext(viewer(p.admin), { scope: "ORGANISATION", period: "7d" });
+    const rows = await peopleModule.loadDepartments(context);
+    const theirs = rows!.find((row) => row.people === 2 && row.figures.tasksAssigned === 2);
     expect(theirs).toBeDefined(); // leaf + loner: 2 live tasks, the deleted one not counted
   });
 });

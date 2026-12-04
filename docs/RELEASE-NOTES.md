@@ -1,5 +1,16 @@
 # Release notes
 
+## v1.109.0 (3 Dec 2026): Analytics final QA and hardening
+Stage 8, the last stage of the owner's Analytics redesign (`docs/specs/analytics-redesign/`, plan section "v1.109.0"; D-630..D-637). **One migration (M3, additive, runs on start): three indexes.** No new setting, provider, permission or data about people.
+
+- **Faster Analytics on large data:** three indexes chosen by measuring the real queries on 60,000 tasks, 180,000 task events and 30,000 tickets: the Task Analytics overview about 0.75 s instead of 0.9–2.0 s, the Task register's Reopened view about 20 ms instead of 400–480 ms, the Completed view and the Ticket Register two to six times faster (`docs/PERFORMANCE_ANALYTICS.md`).
+- **Report Centre from every list (IT team):** a module's **Export** menu now also shows **… in the Report Centre (up to 50,000 rows)** for each list that has a register report; it opens Generate with that report and the page's filters. The Approval and Task registers' 5,000-row notes link there too.
+- **Fixes:** Home's **Reports** quick action and the Help topic's Report Centre link now show only for the people who may use reports (others reached a "not found" page); the Task register and Task workload reports no longer include tasks in the Super Admin bin (as every Analytics page already did); a Task Analytics type or department row opens its own records even when two share a name.
+- **Old screens retired:** the old Analytics Center screen and the old board calculations are removed; every old Analytics address, bookmark and email link still opens the matching module with its filters (checked address by address), and the old monthly download now gives the Trends monthly file (24 months).
+- **Checked, not changed:** who sees what. Every module, Admin Insights, the Report Centre and every export were tested for staff, managers two levels up, a head of department, IT and the Super Admin, and limited people, with forged scopes and ids; every headline figure was recounted with plain SQL; every Analytics page was checked at five screen widths for sideways scrolling and accessibility (WCAG 2.2 AA).
+
+**Owner steps:** GoDaddy → **Update Preview** (migration M3 runs on start, a few seconds; never Database Manager → Import) → open each Analytics module; as IT, a module's Export menu → **… in the Report Centre** → **Publish to Live**.
+
 ## v1.108.1 (3 Dec 2026): test fix for v1.108.0 (no app change)
 CI on v1.108.0 (run 47047066820) passed lint, typecheck, unit, build and every end-to-end suite (606 passed, QA 31 / 31, origin 1 / 1); one integration test failed: `engine-v160` EN-07 counted `TASK_DELEGATED` audit rows by id only, so a task delegation (entity type TASK) whose task id matched the request's id was counted too (KF-68). The test now counts rows written against the request only. No app, data or permission change.
 

@@ -1,4 +1,6 @@
 import { formatDate, formatDateTime, formatMonth } from "@/lib/format/date";
+import { reportCentreLinks } from "@/server/reports/register-reports";
+import { canUseReports } from "@/server/settings/features";
 import Link from "next/link";
 import { AlarmClock, CalendarCheck, CalendarClock, CalendarX, CheckCircle2, ClipboardList, Clock, FileCheck2, FileClock, Gauge, Hourglass, LayoutDashboard, ListChecks, PlayCircle, Timer, UserCheck, UserX, Users } from "lucide-react";
 import { AnalyticsPicker } from "@/features/analytics/AnalyticsPicker";
@@ -113,6 +115,8 @@ export async function MeetingAnalytics({ base, boards, soon, query, viewer, canE
   const drill: Drill = (view, changes = {}) => moduleHref(path, { ...global, tab: "register", view: view === "scheduled" ? undefined : view }, changes);
   const drillActions: ActionDrill = (view, changes = {}) => moduleHref(path, { ...global, tab: "register", list: "actions", aview: view === "created" ? undefined : view }, changes);
   const exportHref = (kind: string, format: "csv" | "xlsx") => moduleExportHref("meetings", carry, kind, format);
+  // v1.109.0 (TD-108): IT also get the same list in the Report Centre (background, up to 50,000 rows).
+  const reportHref = canExport ? reportCentreLinks("meetings", carry, await canUseReports(viewer)) : undefined;
   const registerKind = mq.list === "actions" ? { kind: "actions", label: "Action items" } : mq.list === "owners" ? { kind: "owners", label: "Action owners" } : { kind: "register", label: "Meeting register" };
   const exportKinds: Record<MeetingTab, { kind: string; label: string }[]> = {
     overview: [],
@@ -169,7 +173,7 @@ export async function MeetingAnalytics({ base, boards, soon, query, viewer, canE
             How these are worked out
           </Link>
           <SavedViewMenu target={viewTarget("meetings")} views={views} hrefOf={(saved) => moduleHref(path, saved)} query={viewQuery} />
-          {canExport && exportKinds[tab].length > 0 && <ExportMenu items={exportKinds[tab]} href={exportHref} testid="meeting-export-menu" />}
+          {canExport && exportKinds[tab].length > 0 && <ExportMenu items={exportKinds[tab]} href={exportHref} reportHref={reportHref} testid="meeting-export-menu" />}
         </>
       }
       filters={

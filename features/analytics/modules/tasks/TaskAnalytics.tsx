@@ -1,4 +1,6 @@
 import { formatDate } from "@/lib/format/date";
+import { reportCentreHref, reportCentreLinks } from "@/server/reports/register-reports";
+import { canUseReports } from "@/server/settings/features";
 import Link from "next/link";
 import { AlarmClock, Ban, CalendarClock, CalendarDays, CheckCircle2, ClipboardList, Gauge, Hourglass, LayoutDashboard, Lock, Percent, PlusCircle, RefreshCcw, Timer, Users, XCircle } from "lucide-react";
 import { AnalyticsPicker } from "@/features/analytics/AnalyticsPicker";
@@ -25,7 +27,7 @@ import { modulePath, type AnalyticsBase } from "@/server/analytics/core/registry
 import { cleanViewQuery, viewTarget } from "@/server/analytics/core/views";
 import { TEAM_RULE } from "@/server/analytics/core/team";
 import type { AnalyticsView } from "@/lib/db/repositories/analytics-views.repository";
-import type { TaskFilterChoices, TaskRegisterRow, WorkloadRow } from "@/lib/db/repositories/analytics-tasks.repository";
+import type { TaskRegisterRow, WorkloadRow } from "@/lib/db/repositories/analytics-tasks.repository";
 import type { RegisterPage } from "@/server/analytics/core/register";
 import { loadChoices, loadDelivery, loadOverview, loadRegister, loadWorkload, taskBoardContext, type TaskBoardContext } from "@/server/analytics/modules/tasks/data";
 import {
@@ -99,6 +101,8 @@ export async function TaskAnalytics({ base, boards, soon, query, viewer, canExpo
   // A drill-down opens the Register with the same scope, period and filters (brief §10).
   const drill: Drill = (view, changes = {}) => moduleHref(path, { ...global, tab: "register", view: view === "created" ? undefined : view }, changes);
   const exportHref = (kind: string, format: "csv" | "xlsx") => moduleExportHref("tasks", carry, kind, format);
+  // v1.109.0 (TD-108): IT also get the same list in the Report Centre (background, up to 50,000 rows).
+  const reportHref = canExport ? reportCentreLinks("tasks", carry, await canUseReports(viewer)) : undefined;
   const exportKinds: Record<TaskTab, { kind: string; label: string }[]> = {
     overview: [],
     delivery: [],
@@ -147,7 +151,7 @@ export async function TaskAnalytics({ base, boards, soon, query, viewer, canExpo
             How these are worked out
           </Link>
           <SavedViewMenu target={viewTarget("tasks")} views={views} hrefOf={(saved) => moduleHref(path, saved)} query={viewQuery} />
-          {canExport && <ExportMenu items={exportKinds[tab]} href={exportHref} testid="task-export-menu" />}
+          {canExport && <ExportMenu items={exportKinds[tab]} href={exportHref} reportHref={reportHref} testid="task-export-menu" />}
         </>
       }
       filters={
@@ -178,10 +182,10 @@ export async function TaskAnalytics({ base, boards, soon, query, viewer, canExpo
         <p className="mb-4 text-caption text-ink-muted">
           {scope.kind === "TEAM" ? `${TEAM_RULE} ` : ""}Tasks count by the assignee (in My requests: assigned to or created by you). Subtasks count as tasks, and each occurrence of a recurring task counts on its own. Times are calendar time, not working hours.
         </p>
-        {tab === "overview" && <Overview context={context} drill={drill} choices={choices} />}
+        {tab === "overview" && <Overview context={context} drill={drill} />}
         {tab === "delivery" && <Delivery context={context} drill={drill} />}
         {tab === "workload" && <Workload context={context} href={href} drill={drill} />}
-        {tab === "register" && <RegisterTab context={context} href={href} path={path} />}
+        {tab === "register" && <RegisterTab context={context} href={href} path={path} carry={carry} />}
       </div>
     </AnalyticsShell>
   );
@@ -191,7 +195,7 @@ const Card = ChartFrame;
 const compareText = (context: TaskBoardContext) => (context.compare === "LAST_YEAR" ? "same period last year" : "previous period");
 
 // --- Overview --------------------------------------------------------------------------
-async function Overview({ context, drill, choices }: { context: TaskBoardContext; drill: Drill; choices: TaskFilterChoices }) {
+async function Overview({ context, drill }: { context: TaskBoardContext; drill: Drill }) {
   const data = await loadOverview(context);
   const { now, then } = data;
   const against = compareText(context);
@@ -237,7 +241,7 @@ async function Overview({ context, drill, choices }: { context: TaskBoardContext
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
         <Card title="By assignee's department" note="Open now, overdue now, and completed in the period, by the assignee's department today. Each count opens its tasks." testid="task-by-department">
-          <DataGrid caption="Tasks by assignee's department" columns={[{ label: "Department" }, { label: "Open", numeric: true }, { label: "Overdue", numeric: true }, { label: "Completed", numeric: true }]} rows={departmentRows(now.byDepartment, choices, drill)} noun="departments" searchable={false} minWidth="min-w-0" dense />
+          <DataGrid caption="Tasks by assignee's department" columns={[{ label: "Department" }, { label: "Open", numeric: true }, { label: "Overdue", numeric: true }, { label: "Completed", numeric: true }]} rows={departmentRows(now.byDepartment, drill)} noun="departments" searchable={false} minWidth="min-w-0" dense />
         </Card>
         <Card title="By priority" note="Open now and completed in the period, by priority. Each bar opens its open tasks." testid="task-by-priority">
           <BarList title="Open tasks by priority" rows={TASK_PRIORITY_KEYS.map((key) => {
@@ -248,10 +252,7 @@ async function Overview({ context, drill, choices }: { context: TaskBoardContext
         <Card title="By task type" note="Open now, and completed in the period, by task type (the 15 with the most open tasks)." testid="task-by-type">
           <BarList
             title="Open tasks by task type"
-            rows={now.byType.map((row) => {
-              const id = choices.types.find((item) => item.name === row.label)?.id;
-              return { label: row.label, value: row.open, href: row.open && id ? drill("open", { ttype: String(id) }) : undefined, note: `${row.completed} completed in the period` };
-            })}
+            rows={now.byType.map((row) => ({ label: row.label, value: row.open, href: row.open ? drill("open", { ttype: String(row.id) }) : undefined, note: `${row.completed} completed in the period` }))}
             empty="No tasks."
           />
         </Card>
@@ -271,13 +272,13 @@ async function Overview({ context, drill, choices }: { context: TaskBoardContext
   );
 }
 
-function departmentRows(rows: { label: string; open: number; overdue: number; completed: number }[], choices: TaskFilterChoices, drill: Drill): GridRow[] {
+function departmentRows(rows: { id: number; label: string; open: number; overdue: number; completed: number }[], drill: Drill): GridRow[] {
   return rows.map((row) => {
-    // "No department" and the named departments open their tasks (the assignee's department today).
-    const id = row.label === "No department" ? "0" : choices.departments.find((item) => item.name === row.label)?.id;
-    const dept = id === undefined ? null : { dept: String(id) };
+    // "No department" (id 0) and the named departments open their tasks (the assignee's department today).
+    // v1.109.0 (TD-080 closed): by the department's id, so two departments with one name keep their own link.
+    const dept = { dept: String(row.id) };
     const cell = (value: number, view: TaskView, className = "") => (value > 0 && dept ? <Link key={view} href={drill(view, dept)} className={`link tabular-nums ${className}`}>{count(value)}</Link> : count(value));
-    return { key: row.label, cells: [row.label, cell(row.open, "open"), cell(row.overdue, "overdue", "font-semibold text-danger-600"), cell(row.completed, "completed")], sort: [row.label, row.open, row.overdue, row.completed], search: row.label };
+    return { key: `d${row.id}`, cells: [row.label, cell(row.open, "open"), cell(row.overdue, "overdue", "font-semibold text-danger-600"), cell(row.completed, "completed")], sort: [row.label, row.open, row.overdue, row.completed], search: row.label };
   });
 }
 
@@ -467,7 +468,7 @@ function registerColumn(key: TaskRegisterSort): RegisterColumn<TaskRegisterRow> 
   return { key, label: COLUMN_LABEL[key], numeric: key === "ageing" || key === "overdue", cardTitle: key === "title", className: key === "ageing" || key === "overdue" ? "text-right" : key === "title" ? "min-w-[14rem]" : "", cell };
 }
 
-async function RegisterTab({ context, href, path }: { context: TaskBoardContext; href: (changes: Query) => string; path: string }) {
+async function RegisterTab({ context, href, path, carry }: { context: TaskBoardContext; href: (changes: Query) => string; path: string; carry: Query }) {
   const { query } = context;
   const data: RegisterPage<TaskRegisterRow> = await loadRegister(context);
   const periodBound = PERIOD_VIEWS.includes(query.view);
@@ -498,11 +499,12 @@ async function RegisterTab({ context, href, path }: { context: TaskBoardContext;
       </p>
       {data.page.total > 5000 && (
         <p role="note" className="mb-2 text-caption text-ink-muted" data-testid="task-register-cap">
-          A download of this list stops at 5,000 rows. For up to 50,000, request the{" "}
-          <Link href={`/users/reports/task_register?period=${context.period.key}${context.period.key === "custom" ? `&from=${context.period.from}&to=${context.period.to}` : ""}`} className="link">
-            Task register report
+          A download of this list stops at 5,000 rows. For up to 50,000, open{" "}
+          {/* v1.109.0 (TD-079 closed): the same register, with these filters, in the Report Centre. */}
+          <Link href={reportCentreHref("task_analytics_register", carry)} className="link">
+            Report Centre → Task register (Task Analytics)
           </Link>{" "}
-          as a background export (tasks created in the period).
+          and make it as a background export (IT and Super Admin).
         </p>
       )}
       <ServerRegister rows={data.rows} rowKey={(row) => row.id} page={data.page} columns={(Object.keys(COLUMN_LABEL) as TaskRegisterSort[]).map(registerColumn)} sort={sort} dir={query.dir} size={query.size} searched={Boolean(query.q)} href={href} noun="tasks" testid="task-register-table" />
