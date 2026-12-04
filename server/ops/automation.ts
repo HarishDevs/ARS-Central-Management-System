@@ -300,11 +300,11 @@ export const AUTOMATIONS: readonly Automation[] = [
   {
     key: "overdueDigest",
     name: "Daily overdue report",
-    what: "Once each India working day from the set hour (default 9:00 am), emails every person who has something overdue ONE report (with a PDF) of only their own overdue approvals, tasks, project tasks, tickets and meeting items, with their reporting manager (else their department's head) in CC, and leaves a short notice in the app for both. Nothing overdue: nothing is sent. Off until the Super Admin switches it on (Security → General).",
+    what: "Once each India working day from the set hour (default 9:00 am), emails every person who has something overdue ONE report (with a PDF) of only their own overdue approvals, tasks, project tasks, tickets and meeting items, with their reporting manager (else their department's head) in CC, and leaves a short notice in the app for both. Nothing overdue: nothing is sent. Off until the Super Admin switches it on (Security → General). v1.110.0 (D-640..D-645): with the channel WhatsApp or Both, the same report also goes on WhatsApp (the person's PDF as the document of template whatsapp.overdue_template) and each manager with anyone overdue below them (all levels) gets ONE team summary (team PDF, template whatsapp.overdue_team_template); the PDFs sit behind 48-hour links, deleted afterwards by this step.",
     trigger: "Every job run; each person once per India working day, from the set hour (weekly offs and holidays skipped; a missed day is not sent later).",
     everyMinutes: 5,
     retry: "A failed email is tried again on the next runs that day, up to 3 tries; a send stopped by a crash (still sending after an hour) is marked failed and tried again. A send whose outcome is unknown is not repeated.",
-    idempotency: "Each person is claimed once per India day (overdue_report_runs, unique day + person) before the email, and the email carries a one-per-day key, so nobody gets it twice and the manager is copied once.",
+    idempotency: "Each person is claimed once per India day (overdue_report_runs, unique day + person) before the email, and the email carries a one-per-day key, so nobody gets it twice and the manager is copied once. WhatsApp: one claim per day, person and kind (overdue_whatsapp_runs); a failed WhatsApp send is retried by the delivery retry runner with the same userMessageId.",
     onFailure: "Recorded here with the counts (people, sent, copied, skipped, failed); the person's row in overdue_report_runs keeps the reason.",
     recovery: "Fix the email settings or the person's address; the next runs that day try again, otherwise the next working day's report goes out as normal.",
     owner: "Super Admin (email settings and the switch)",

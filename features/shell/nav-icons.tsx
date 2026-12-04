@@ -28,6 +28,7 @@ const ICONS: Record<string, LucideIcon> = {
   "/users/work/periodic": RefreshCw,
   "/users/work/inbox": Inbox,
   "/users/inbox": Inbox,
+  "/users/overdue": AlarmClock, // v1.110.0
   "/users/work/projects/new": FolderPlus,
   "/users/work/projects?show=templates": Layers,
   "/users/work/templates": Layers, // v1.70.0 gallery (v1.72.1: had no icon)

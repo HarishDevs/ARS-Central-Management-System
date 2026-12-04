@@ -32,7 +32,7 @@ export const metadata: Metadata = {
 // v1.82.0 (D-409): moves app to app with pairing codes, S3, links and database to database.
 // v1.89.0 (D-421): the sidebar's two small cookies (ars_sidebar, the person's fold choice; ars_vw, the window's width class) are named.
 // v1.97.0 (D-491..D-500): who delegated a task, how and when (shown on the task and in its activity and the audit log).
-const PRIVACY_EFFECTIVE = "3 December 2026"; // v1.109.0: reviewed, no change (final QA; no new data, no new use); v1.108.0: the Report Centre (saved column choices; History from records already kept); v1.107.0: AI usage per person and per department downloadable by IT (Admin Intelligence); v1.103.0: per-person acknowledgement and action-owner figures in Analytics; v1.104.0 (same day): Executive Trends layout, Management Attention owners; v1.105.0 (same day): People & Departments, SLA & Compliance breach register; v1.106.0 (same day): the Data Quality issue register
+const PRIVACY_EFFECTIVE = "4 December 2026"; // v1.110.0: the daily overdue report on WhatsApp (the PDF at a 48-hour link for CEOITBox / Meta; a manager's team summary of everyone below them); v1.109.0: reviewed, no change (final QA; no new data, no new use); v1.108.0: the Report Centre (saved column choices; History from records already kept); v1.107.0: AI usage per person and per department downloadable by IT (Admin Intelligence); v1.103.0: per-person acknowledgement and action-owner figures in Analytics; v1.104.0 (same day): Executive Trends layout, Management Attention owners; v1.105.0 (same day): People & Departments, SLA & Compliance breach register; v1.106.0 (same day): the Data Quality issue register
 
 export default function PrivacyPage() {
   return (
@@ -172,7 +172,11 @@ export default function PrivacyPage() {
             each working day, each person who has overdue work gets one email, with a PDF of the same list, of only their own overdue approvals, tasks, project tasks, tickets and meeting items
             (numbers, titles, who raised them, departments, due dates, how many days late, status, priority and links), and that email and PDF are copied to the manager. The manager (or head) can
             also open that person&apos;s current report in the app. Nobody else&apos;s items are ever in a person&apos;s report. The emails go through the same email providers as every other
-            message;
+            message. Since v1.110.0 IT may send the same report on <strong>WhatsApp</strong> instead of (or as well as) email: the person gets a WhatsApp message through CEOITBox (the
+            app&apos;s WhatsApp provider) with their first name, the date, how many items are overdue and how late the oldest is, and the same PDF, which CEOITBox and WhatsApp (Meta) fetch from
+            an unguessable link that works for 48 hours; and each manager gets one <strong>team summary</strong> on WhatsApp, with a team PDF of everyone below them in the reporting line
+            (at every level) who has overdue work: each person&apos;s name, who they report to, and the same item details. The manager can see the same team view in the app under Overdue
+            items &rarr; My team;
           </li>
           <li>
             in <strong>Analytics</strong>, with the people above someone in the reporting line: since v1.101.0, &ldquo;My team&rdquo; in every Analytics module (approvals, tasks,
@@ -286,7 +290,8 @@ export default function PrivacyPage() {
           <li>
             <strong>Daily overdue report:</strong> for each report sent, the app keeps the day, the person, who was copied, how many items of each kind it held, the record numbers it listed and a
             fingerprint of its content, as the record that it was sent (kept with the other work records). The PDF is made for the email and is not stored in the app; the copy in each
-            mailbox follows that mailbox&apos;s own retention.
+            mailbox follows that mailbox&apos;s own retention. A PDF sent on WhatsApp (v1.110.0) is kept in the app only behind its link, for 48 hours, and is then deleted; the app keeps
+            the day, the person, how many people and items it held and a fingerprint of it. The copy in WhatsApp follows WhatsApp&apos;s and the phone&apos;s own retention.
           </li>
           <li>
             <strong>Profile photo and About me</strong> can be changed or removed by the person at any time from Profile.

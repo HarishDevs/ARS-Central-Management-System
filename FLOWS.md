@@ -676,6 +676,35 @@ flowchart TD
 ```
 Module mapping (D-521): **My Approvals** = `approval_tasks` PENDING, `task_type` APPROVAL, approver = the person (and an active delegate, marked "as delegate"), `due_at` passed, request IN_PROGRESS, not binned or archived; the requester is never the owner. **Tasks** = `tasks.assignee_id`, OPEN / IN_PROGRESS / BLOCKED, `due_at` passed, not binned or archived, not a meeting action, not a ticket's task, not in a live project. **Projects** = the same, with the task (or its top-level task) in a live project (`task_projects`), one table per project. **Tickets** = `tickets.assignee_id`, due = Target date (`due_at`) else the end of the Required date's India day (`ticketDue`), NEW / ASSIGNED / IN_PROGRESS / REOPENED (AWAITING_CONFIRMATION is done by IT, v1.98). **Meetings A** Pending MOM actions = the action item's task (`meeting_actions.task_id` / `tasks.meeting_id`) assigned to the person, overdue, open. **Meetings B** Overdue meeting schedule = `meetings` still SCHEDULED (MOM never entered = not conducted) whose `scheduled_end` passed, to the Coordinator (organiser) and the Meeting Owner; never participants. **Meetings C** Missed follow-ups = `meeting_open_points` OPEN, `owner_id` = the person, `review_on` before today, only the latest copy of a point carried forward. Anything with `deleted_at` (Super Admin bin) is left out. Overdue days are India calendar days. The approval SLA ladder, IT rules, task reminders, ticket confirmations, meeting reminders, project reminders and the weekly HOD report run as before (D-528).
 
+## F-OVERDUE-WHATSAPP The daily overdue report on WhatsApp: the person's PDF and the manager's team summary (v1.110.0, D-640..D-646)
+```mermaid
+flowchart TD
+  J[overdueDigest step, after the email loop: same day, hour and collected items] --> CH{general.overdue_report_channel}
+  CH -->|EMAIL default| E[email only, as F-OVERDUE-REPORT]
+  CH -->|WHATSAPP| NE[no email: run row SKIPPED CHANNEL_WHATSAPP; in-app notice still] --> W
+  CH -->|BOTH| E2[email as before] --> W
+  W[purge expired overdue_report_links] --> P[each active person with items: buildSnapshot]
+  P --> CS{claim overdue_whatsapp_runs day + person + SELF}
+  CS -->|taken| S1[already sent today]
+  CS -->|claimed| PDF[person's PDF = the email's PDF] --> L[overdue_report_links: random 43-char token, sha256 stored, PDF kept 48 h]
+  L --> NT[notify OVERDUE_REPORT_WHATSAPP, row read: template whatsapp.overdue_template; values first name · date · items · days oldest; header document link + file name; button users/overdue]
+  NT --> PR{preferences · Do not disturb · WhatsApp number}
+  PR -->|held| SK[delivery SKIPPED; run row SKIPPED with the reason]
+  PR -->|ok| SEND[CEOITBox sendMessage via templateMessagePayload FLAT or META] -->|ok| SENT[delivery SENT, receipts by waMessageId; run row SENT]
+  SEND -->|error| FL[delivery FAILED with the whole message; retry runner resends, same userMessageId]
+  P --> MG[managersAbove: every active manager above someone with items]
+  MG --> TS{buildTeamSnapshot: everyone below, all levels, active, only people with items}
+  TS -->|nobody| NO[nothing sent]
+  TS -->|team| CT{claim day + manager + TEAM} --> TP[team PDF: summary by employee, then each person's sections] --> L2[link 48 h] --> NT2[notify OVERDUE_TEAM_REPORT, unread → /users/overdue?scope=team: template whatsapp.overdue_team_template; values first name · date · people · items · most-overdue person · their items; button users/overdue?scope=team] --> PR
+  CEO[CEOITBox / Meta fetch GET /api/overdue-file/token] --> V{live token?}
+  V -->|yes| OKF[the PDF as sent]
+  V -->|unknown, forged, expired| NF[404]
+  PG[/users/overdue?scope=team] --> PG2{anyone below the viewer?}
+  PG2 -->|yes| PG3[buildTeamReport: same collector and team snapshot; Download team PDF]
+  PG2 -->|no| PG4[own items with a note]
+  SA[Super Admin preview] --> SA2[Download their team PDF · WhatsApp it to me: own number only, audited]
+```
+
 ## F-ANALYTICS-FOUNDATION Analytics modules on the shared foundation (v1.101.0, D-532..D-541)
 ```mermaid
 flowchart TD

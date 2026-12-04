@@ -70,8 +70,8 @@ export async function renderTeamPdf(team: TeamSnapshot, logoPng: Uint8Array | nu
   }
 
   requiredActionBox(kit, TEAM_ACTION);
-  kit.ensure(14);
-  text("This report lists only the people in your reporting line who have overdue items.", MARGIN, kit.y - 22, 8, regular, MUTED);
+  kit.ensure(40);
+  text("This report lists only the people in your reporting line who have overdue items.", MARGIN, kit.y - 34, 8, regular, MUTED);
   kit.pageNumbers(`Team of ${team.manager.name}`, team.day);
   return doc.save();
 }

@@ -57,7 +57,7 @@ export function OverduePreviewPanel({ people, email }: { people: { id: number; l
         <fieldset className="space-y-2">
           <legend className="text-label font-medium">WhatsApp preview (to your own WhatsApp number, with the templates set in Connections → WhatsApp)</legend>
           <label className="flex items-center gap-2 text-label">
-            <input type="radio" name="kind" value="SELF" defaultChecked /> The person&apos;s own overdue report
+            <input type="radio" name="kind" value="SELF" defaultChecked /> Their own overdue report
           </label>
           <label className="flex items-center gap-2 text-label">
             <input type="radio" name="kind" value="TEAM" /> Their team summary (everyone below them)

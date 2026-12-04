@@ -211,7 +211,7 @@ describe("direct WhatsApp messages in the notification hub (D-643)", () => {
   });
 
   it("no number: SKIPPED NO_WHATSAPP_NUMBER", async () => {
-    const { value, deliveries } = deps({ findRecipient: async () => ({ id: 5, name: "A", email: null, whatsappNumber: null, active: true }) });
+    const { value, deliveries } = deps({ findRecipient: async () => ({ id: 5, name: "A", email: "a@example.com", whatsappNumber: null, active: true }) });
     await notifyWithDeps(input, value);
     expect(deliveries[0]).toMatchObject({ status: "SKIPPED", failureCode: "NO_WHATSAPP_NUMBER" });
   });

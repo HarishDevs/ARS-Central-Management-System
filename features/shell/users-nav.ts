@@ -22,6 +22,8 @@ export async function usersNav(user: { id: number; roles: readonly string[]; mod
     { href: "/users", label: "Home" },
     // D-237 (owner): one Inbox (notifications and the task inbox).
     { href: "/users/inbox", label: "Inbox" },
+    // v1.110.0 (D-641): the daily overdue report as it is now (yours, and your team's with ?scope=team).
+    { href: "/users/overdue", label: "Overdue items" },
     // D-207 (owner): this order; "My requests" is "My pending requests" here.
     { href: "/users/custom", label: "New request", section: "My Approvals" },
     { href: "/users/requests", label: "My pending requests", section: "My Approvals" },

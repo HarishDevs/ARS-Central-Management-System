@@ -1,5 +1,17 @@
 # Release notes
 
+## v1.110.0 (4 Dec 2026): the daily overdue report on WhatsApp
+The owner-approved WhatsApp version of the daily overdue escalation email (D-640..D-646). **One migration (additive, runs on start): two tables.** One new setting group of three values; the channel stays **Email** until the Super Admin switches it, so nothing changes on publish.
+
+- **The person's message** (template `ars_overdue_report_pdf_v1`): first name, date, how many items are overdue, how many days the oldest is late; the person's own overdue PDF (exactly the email's PDF) as the document; a **View overdue items** button (`/users/overdue`).
+- **The manager's team summary** (template `ars_overdue_team_summary_v1`): for each manager with anyone overdue below them in the reporting line, at every level (the Analytics "My team" rule, D-538): how many people and items, the person with the most and their count; one **team PDF** (summary by employee, then each person's items, only people with overdue items); a button to **Overdue items → My team** (`/users/overdue?scope=team`). Nothing is sent when nobody below has anything overdue.
+- **Same rules as the email:** the same records (one loader), once per working day from the same send hour, never on weekly offs or holidays, Do not disturb respected; every message is a normal WhatsApp delivery (send limit, retries, delivery log, read receipts).
+- **The PDF link:** CEOITBox / WhatsApp fetch the PDF from an unguessable link (`/api/overdue-file/…`) that works for 48 hours for that one PDF, then is deleted; made-up or expired links get "Not found".
+- **Overdue items** in the sidebar: **Mine** and, for managers, **My team** (grouped by employee, **Download team PDF**).
+- **Settings:** Super Admin → Security → General → **Overdue report channel** (Email / WhatsApp / Both); Connections → WhatsApp → the two **template names** and **How a PDF header and a link button are sent** (FLAT / META). The preview panel adds **Download their team PDF** and **WhatsApp it to me**.
+
+**Owner steps:** GoDaddy → **Update Preview** (the migration runs on start, a few seconds; never Database Manager → Import) → Super Admin → Security → General → pick a person with overdue items → **WhatsApp it to me** (once as the person's report, once as their team summary) and check the message shows the PDF and the button opens ARS CMS. If CEOITBox refuses the message or the PDF / button is missing, switch **Connections → WhatsApp → How a PDF header and a link button are sent** to **META** and try again (and tell IT what CEOITBox said: the field names are not confirmed yet, TD-120). Then set **Overdue report channel** to **WhatsApp** (or **Both**) → **Publish to Live**.
+
 ## v1.109.0 (3 Dec 2026): Analytics final QA and hardening
 Stage 8, the last stage of the owner's Analytics redesign (`docs/specs/analytics-redesign/`, plan section "v1.109.0"; D-630..D-637). **One migration (M3, additive, runs on start): three indexes.** No new setting, provider, permission or data about people.
 
