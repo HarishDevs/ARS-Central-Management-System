@@ -1045,6 +1045,10 @@
 
 ## 5. Work log (newest first)
 
+### 4 Dec 2026 (v1.110.2 released; CI green)
+- CI 47345695404 on d0a0a2af (tag v1.110.2): unit 2,390 / 2,390; integration 1,124 / 1,124; e2e 644 passed + 1 flaky (v161-pm-tabs "row density: Compact is remembered", passed on retry; not touched by v1.110.2) + 59 skipped; QA 31; origin 1.
+- Owner: publish v1.110.2 (Update Preview; the migration runs on start), test **WhatsApp it to me** for both templates (Super Admin -> Security -> General), switch the media shape to FLAT / META only if the PDF or button is missing, then set the overdue channel and Publish to Live.
+
 ### 4 Dec 2026 (v1.110.2: CEOITBox's own template shape)
 - The owner shared CEOITBox's API schema (TextMessage, TemplateMessage, MediaMessage). TemplateMessage has `fileUrl` and `templateVariables`, no button or file-name field. v1.110.2 makes that the default (D-647): `fileUrl` + the button value after the body values; the link ends with the file name. Unit 2,390 / 2,390, overdue integration 31 / 31, lint, typecheck. Not yet confirmed by a live send: the button value position (owner's WhatsApp it to me).
 
