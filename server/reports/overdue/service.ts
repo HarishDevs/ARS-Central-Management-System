@@ -32,9 +32,9 @@ import { renderReportHtml, renderReportText } from "@/server/reports/overdue/ren
 import { renderReportPdf } from "@/server/reports/overdue/render-pdf";
 import { renderTeamPdf } from "@/server/reports/overdue/render-team-pdf";
 import { createReportLink, purgeExpiredReportLinks } from "@/server/reports/overdue/links";
-import { buildTeamSnapshot, individualVariables, SELF_BUTTON, TEAM_BUTTON, teamPdfFileName, teamSnapshotHash, teamVariables, type TeamMember, type TeamSnapshot } from "@/server/reports/overdue/team";
+import { buildTeamSnapshot, individualVariables, managersAbove, SELF_BUTTON, TEAM_BUTTON, teamPdfFileName, teamSnapshotHash, teamVariables, type TeamMember, type TeamSnapshot } from "@/server/reports/overdue/team";
 import { getManagerMap } from "@/lib/db/repositories/admin-users.repository";
-import { chainAbove, teamBelow } from "@/server/work/hierarchy";
+import { teamBelow } from "@/server/work/hierarchy";
 import { getWhatsAppConfig } from "@/server/settings/values";
 import { sendTemplateMessage } from "@/server/integrations/ceoitbox/client";
 import { tryConsumeWhatsAppRateLimit } from "@/lib/db/repositories/whatsapp.repository";
@@ -429,13 +429,6 @@ async function sendWhatsAppReport(report: WhatsAppReport, now: Date): Promise<Wh
     await finish("FAILED", { note: error instanceof Error ? `${error.name}: ${error.message}`.slice(0, 500) : "Failed" }).catch(() => undefined);
     return "FAILED";
   }
-}
-
-// Who gets a team summary: every manager above someone with overdue items (all levels).
-export function managersAbove(owners: readonly number[], managerOf: ReadonlyMap<number, number | null>): number[] {
-  const out = new Set<number>();
-  for (const owner of owners) for (const manager of chainAbove(managerOf, owner)) out.add(manager);
-  return [...out].sort((a, b) => a - b);
 }
 
 export async function runOverdueWhatsApp(now: Date, day: string, all: readonly OverdueItem[], people: Map<number, PersonFacts>, settings: OverdueSettings): Promise<Record<string, number>> {

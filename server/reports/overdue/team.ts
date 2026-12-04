@@ -1,4 +1,5 @@
 import { formatDate } from "@/lib/format/date";
+import { chainAbove } from "@/server/work/hierarchy";
 import { whatsappValue } from "@/server/notifications/templates";
 import { buildSnapshot, dedupe, generatedLabel, indiaDay, itemsFor, MODULES, overdueDays, snapshotHash, type OverdueItem, type OverdueModule, type OverdueSnapshot } from "@/server/reports/overdue/model";
 
@@ -111,3 +112,10 @@ export function teamVariables(team: TeamSnapshot): string[] {
 // The dynamic part of the "View overdue items" button (base https://approval.arssteels.net/{{1}}).
 export const SELF_BUTTON = "users/overdue";
 export const TEAM_BUTTON = "users/overdue?scope=team";
+
+// Who gets a team summary: every manager above someone with overdue items (all levels).
+export function managersAbove(owners: readonly number[], managerOf: ReadonlyMap<number, number | null>): number[] {
+  const out = new Set<number>();
+  for (const owner of owners) for (const manager of chainAbove(managerOf, owner)) out.add(manager);
+  return [...out].sort((a, b) => a - b);
+}
