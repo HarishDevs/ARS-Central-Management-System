@@ -45,6 +45,9 @@ export const TASK_EVENTS: readonly string[] = [
   // v1.100.0 (D-526): the daily overdue report (the person's notice; the copied manager's notice).
   "OVERDUE_REPORT",
   "OVERDUE_REPORT_COPY",
+  // v1.110.0 (D-640): the same report on WhatsApp (the person's record row; a manager's team summary).
+  "OVERDUE_REPORT_WHATSAPP",
+  "OVERDUE_TEAM_REPORT",
 ];
 // v1.51.0 (D-300), v1.51.1 (owner): Meeting Management, its own Inbox category.
 export const MEETING_EVENTS: readonly string[] = ["MEETING_INVITED", "MEETING_UPDATED", "MEETING_CANCELLED", "MEETING_APPROVAL", "MEETING_DECIDED", "MEETING_PUBLISHED", "MEETING_REMINDER", "MEETING_ACTION"];

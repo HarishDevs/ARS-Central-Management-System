@@ -4,7 +4,8 @@ import { apiError } from "@/lib/http/api-response";
 import { logError } from "@/lib/logging/logger";
 import { recordAudit } from "@/lib/db/repositories/audit.repository";
 import { pdfFileName } from "@/server/reports/overdue/model";
-import { buildPersonReport, renderReport } from "@/server/reports/overdue/service";
+import { buildPersonReport, buildTeamReport, renderReport, renderTeamReportPdf } from "@/server/reports/overdue/service";
+import { teamPdfFileName } from "@/server/reports/overdue/team";
 
 // v1.100.0 (D-520): Super Admin → Security → General → "Send me a preview":
 // the daily overdue report of any person, shown in the browser (format=html)
@@ -17,6 +18,17 @@ export async function GET(request: NextRequest) {
     const format = request.nextUrl.searchParams.get("format") === "pdf" ? "pdf" : "html";
     if (!/^\d{1,12}$/.test(raw)) return apiError("NOT_FOUND", "Not found.", 404);
     const userId = Number(raw);
+    // v1.110.0 (D-641): the person's team PDF (everyone below them), as the WhatsApp team summary carries it.
+    if (request.nextUrl.searchParams.get("format") === "team-pdf") {
+      const { manager, team } = await buildTeamReport(userId);
+      if (!manager) return apiError("NOT_FOUND", "Not found.", 404);
+      await recordAudit({ actorUserId: session.user.id, action: "OVERDUE_REPORT_PREVIEW", entityType: "USER", entityId: userId, sessionId: session.sessionId, metadata: { channel: "TEAM_PDF", items: team?.total ?? 0 } });
+      if (!team) return new Response(`Nobody below ${manager.name} has anything overdue now, so no team summary would be sent.`, { status: 200, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" } });
+      return new Response(new Uint8Array(await renderTeamReportPdf(team)), {
+        status: 200,
+        headers: { "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename="${teamPdfFileName(team)}"`, "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'; sandbox" },
+      });
+    }
     const { person, snapshot } = await buildPersonReport(userId);
     if (!person) return apiError("NOT_FOUND", "Not found.", 404);
     await recordAudit({ actorUserId: session.user.id, action: "OVERDUE_REPORT_PREVIEW", entityType: "USER", entityId: userId, sessionId: session.sessionId, metadata: { channel: format === "pdf" ? "PDF" : "BROWSER", items: snapshot?.total ?? 0 } });

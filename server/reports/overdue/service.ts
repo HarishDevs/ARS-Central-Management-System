@@ -166,6 +166,12 @@ export async function buildTeamReport(managerId: number, now = new Date()): Prom
   return { manager, members, team: team ? freeze(team) : null };
 }
 
+// Does anyone (active) report to this person? (Shows the "My team" tab.)
+export async function hasReports(userId: number): Promise<boolean> {
+  const [rows] = await getDbPool().query<Row[]>("SELECT 1 FROM users WHERE reporting_manager_id = ? AND active = TRUE AND id <> ? LIMIT 1", [userId, userId]);
+  return rows.length > 0;
+}
+
 export async function renderTeamReportPdf(team: TeamSnapshot): Promise<Uint8Array> {
   return renderTeamPdf(team, await reportLogo());
 }

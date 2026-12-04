@@ -1010,7 +1010,7 @@ If you didn't expect this, contact IT (itadmin@arssteels.co.in).
 | `SET_PASSWORD_LINK` | Set your ARS CMS password | The set-password link goes to the email on record; the WhatsApp code then confirms the number. |
 | `USER_INVITED` | You've been added to ARS CMS | Owner choice (D-166): invitations go by email, with the set-password link for password users. |
 | `PASSWORD_RESET_LINK` | Reset your ARS CMS password | Owner choice (D-166): the reset link goes to the email on record; the WhatsApp code then confirms it. |
-| `OVERDUE_REPORT` | ACTION REQUIRED: your overdue items in ARS CMS (N) – date | Coordinator's decision (D-526): a long table of overdue items with a PDF, which a WhatsApp template can't carry; the reporting manager (else the HOD) is in CC and both get an in-app notice (OVERDUE_REPORT, OVERDUE_REPORT_COPY). |
+| `OVERDUE_REPORT` | ACTION REQUIRED: your overdue items in ARS CMS (N) – date | Coordinator's decision (D-526): a long table of overdue items with a PDF, which a WhatsApp template can't carry; the reporting manager (else the HOD) is in CC and both get an in-app notice (OVERDUE_REPORT, OVERDUE_REPORT_COPY). v1.110.0 (D-640): with the channel set to WhatsApp or Both, the person's PDF and a manager's team PDF go as WhatsApp DOCUMENT headers instead (templates named in settings: whatsapp.overdue_template, whatsapp.overdue_team_template). |
 
 ## Emails
 Every message above is also sent by email from itadmin@arssteels.co.in (through Resend), with the subject shown and the same details as plain text. Emails need no approval: they work as soon as the Resend key is entered in /superadmin/connections/email.

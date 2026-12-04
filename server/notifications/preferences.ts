@@ -30,7 +30,7 @@ export const EVENT_GROUPS: readonly EventGroup[] = [
     help: "An approval or a task is waiting for you, or a request is stuck and needs IT. Always sent, so nothing waits unnoticed.",
     mandatory: true,
     // v1.100.0 (D-526): the daily overdue report is "action needed" (always sent).
-    events: ["APPROVAL_NEEDED", "TASK_ASSIGNED", "REQUEST_BLOCKED", "WORK_TASK_ASSIGNED", "RULE_ESCALATION", "OVERDUE_REPORT", "OVERDUE_REPORT_COPY"],
+    events: ["APPROVAL_NEEDED", "TASK_ASSIGNED", "REQUEST_BLOCKED", "WORK_TASK_ASSIGNED", "RULE_ESCALATION", "OVERDUE_REPORT", "OVERDUE_REPORT_COPY", "OVERDUE_REPORT_WHATSAPP", "OVERDUE_TEAM_REPORT"],
   },
   {
     key: "MY_REQUESTS",
@@ -141,6 +141,8 @@ export const EVENT_LABEL: Record<string, string> = {
   RULE_ESCALATION: "An escalation rule reaches you",
   OVERDUE_REPORT: "Your daily overdue report",
   OVERDUE_REPORT_COPY: "The daily overdue report of someone who reports to you",
+  OVERDUE_REPORT_WHATSAPP: "Your daily overdue report on WhatsApp (with its PDF)",
+  OVERDUE_TEAM_REPORT: "Your team's daily overdue summary (everyone below you who has something overdue)",
   REQUEST_APPROVED: "Your request is approved",
   REQUEST_REJECTED: "Your request is rejected",
   CHANGES_REQUESTED: "Changes are asked on your request",

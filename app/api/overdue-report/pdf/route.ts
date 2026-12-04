@@ -4,15 +4,23 @@ import { apiError } from "@/lib/http/api-response";
 import { logError } from "@/lib/logging/logger";
 import { LIMITS, overLimit, tooManyResponse } from "@/server/security/limits";
 import { pdfFileName } from "@/server/reports/overdue/model";
-import { buildPersonReport, mayViewReportOf, renderReport } from "@/server/reports/overdue/service";
+import { buildPersonReport, buildTeamReport, mayViewReportOf, renderReport, renderTeamReportPdf } from "@/server/reports/overdue/service";
+import { teamPdfFileName } from "@/server/reports/overdue/team";
 
 // v1.100.0 (D-529): the PDF of the overdue report as it is now, for the
 // person, or (?for=<id>) for the people the email copies (their reporting
 // manager, their department's head). Anyone else: the same plain 404.
+// ?scope=team (v1.110.0): the signed-in person's own team PDF only.
 export async function GET(request: NextRequest) {
   try {
     const session = await requireApiArea("users");
     if (await overLimit(`pdf:${session.user.id}`, LIMITS.pdf)) return tooManyResponse("Too many PDFs in a minute. Wait a minute and try again.");
+    // v1.110.0 (D-641): ?scope=team = the viewer's own team PDF (everyone below them), as the WhatsApp team summary.
+    if (request.nextUrl.searchParams.get("scope") === "team") {
+      const { team } = await buildTeamReport(session.user.id);
+      if (!team) return apiError("NOT_FOUND", "Nobody in your team has anything overdue.", 404);
+      return pdfResponse(await renderTeamReportPdf(team), teamPdfFileName(team));
+    }
     const raw = request.nextUrl.searchParams.get("for");
     if (raw !== null && !/^\d{1,12}$/.test(raw)) return apiError("NOT_FOUND", "Not found.", 404);
     const forId = raw === null ? session.user.id : Number(raw);
