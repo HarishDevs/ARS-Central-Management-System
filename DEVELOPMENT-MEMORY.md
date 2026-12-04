@@ -1036,6 +1036,11 @@
 
 ## 5. Work log (newest first)
 
+### 4 Dec 2026 (v1.109.0 released; CI green)
+- The build agent stopped at about 22:00 on 3 Dec on an API access error (the full regression had run); the main session finished the release: Home's Reports quick action and Help's Report Centre link shown only to people who may use reports (D-633, a 404 for requesters found by the site audit), privacy and terms marked reviewed with no change, KF-66 closed, KF-69 (local worker crash) and KF-70 (one unreproduced `/users` sideways-scroll finding) recorded; re-check approval-flow + v1100-web + zz-site-audit 14 / 14.
+- Release commit bd70189e (the WIP commits squashed; tag v1.109.0 = HEAD; start script and version 1.109.0 verified; origin/main abfa10e2 was its ancestor; push confirmed by `git ls-remote`; no other run in progress). CI 47296291050 green (unit 2368 / 2368, integration 1113 / 1113, e2e 637 passed + 1 flaky (`v1730-crawl` every route: dark 768, passed on retry; KF-65 class) + 59 skipped, QA 31, origin 1).
+- The owner's Analytics redesign (v1.101–v1.109) is complete. Next: v1.110.0 WhatsApp overdue escalation (templates `ars_overdue_report_pdf_v1` and `ars_overdue_team_summary_v1` approved in CEOITBox on 4 Dec 2026), built in worktree v1110.
+
 ### 3 Dec 2026 (v1.108.1 released; CI green)
 - Release commit 419f47e1 (tag v1.108.1 = HEAD; start script and version 1.108.1 verified; origin/main 63e5dfca was its ancestor; push confirmed by `git ls-remote`; no other run in progress, none cancelled). CI run 47057175272 green: unit 2368 / 2368 (253 files), integration 932 / 932 (124 files), e2e 605 passed + 1 flaky (`v1800-motion` dialog focus, passed on retry; KF-02 class) + 59 skipped, QA 31 / 31, origin 1 / 1. Owner: GoDaddy → Update Preview (migration M2 `202612031000_report_schedule_frequencies` runs on start, additive), then Analytics → Report Centre checks per the release notes; never Database Manager → Import.
 
