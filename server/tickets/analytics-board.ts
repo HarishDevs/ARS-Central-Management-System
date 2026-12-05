@@ -17,6 +17,8 @@ export const TICKET_TABS = [
   { key: "performance", label: "Performance Analysis" },
   { key: "live", label: "Live Operations" },
   { key: "register", label: "Ticket Register" },
+  // v1.112.0 (D-649): the sixth tab (the owner's request of 5 Dec 2026).
+  { key: "time", label: "Time Analysis" },
 ] as const;
 export type TicketTab = (typeof TICKET_TABS)[number]["key"];
 

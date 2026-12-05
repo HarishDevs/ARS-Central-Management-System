@@ -1,7 +1,7 @@
 import { formatDate, formatMonth } from "@/lib/format/date";
 import { reportCentreLinks } from "@/server/reports/register-reports";
 import Link from "next/link";
-import { Activity, Archive, BarChart3, CheckCircle2, ClipboardList, Gauge, Hourglass, LayoutDashboard, RefreshCcw, Star, Ticket, Timer, Zap } from "lucide-react";
+import { Activity, Archive, BarChart3, CheckCircle2, ClipboardList, Clock, Gauge, Hourglass, LayoutDashboard, RefreshCcw, Star, Ticket, Timer, Zap } from "lucide-react";
 import { AnalyticsPicker } from "@/features/analytics/AnalyticsPicker";
 import { TicketPriorityBadge, TicketStatusBadge } from "@/features/tickets/TicketParts";
 import { DataGrid, type GridRow } from "@/features/analytics/grid/DataGrid";
@@ -28,6 +28,8 @@ import type { AnalyticsView } from "@/lib/db/repositories/analytics-views.reposi
 import { TICKET_PRIORITIES, TICKET_PRIORITY_LABEL } from "@/server/modules/settings";
 import { TICKET_STATUSES, TICKET_STATUS_LABEL, type TicketStatus } from "@/server/tickets/rules";
 import { ticketScopeText } from "@/server/tickets/analytics-scope";
+import { TimeAnalysisTab } from "@/features/analytics/modules/tickets/TimeAnalysis";
+import { TIME_PARAMS } from "@/server/analytics/modules/tickets/time";
 import { effectiveGroup, loadChoices, loadLive, loadOverview, loadPerformance, loadRegister, loadStatus, ticketBoardContext, type RegisterPage, type TicketBoardContext } from "@/server/analytics/modules/tickets/data";
 import {
   ANALYSE_LABEL,
@@ -67,7 +69,7 @@ import {
 type Query = Record<string, string | undefined>;
 
 const TICKET_PERIODS: PeriodKey[] = ["this_month", "last_month", "7d", "30d", "90d", "this_quarter", "this_year", "custom"];
-const TAB_ICON: Record<TicketTab, typeof LayoutDashboard> = { overview: LayoutDashboard, status: BarChart3, performance: Gauge, live: Activity, register: ClipboardList };
+const TAB_ICON: Record<TicketTab, typeof LayoutDashboard> = { overview: LayoutDashboard, status: BarChart3, performance: Gauge, live: Activity, register: ClipboardList, time: Clock };
 const STATUS_COLOR: Record<Exclude<TicketStatus, "CLOSED">, string> = {
   NEW: "--color-chart-1",
   ASSIGNED: "--color-chart-7",
@@ -116,7 +118,9 @@ export async function TicketAnalytics({ base, boards, soon, query, viewer, canEx
     sort: tq.sort ?? undefined,
     dir: tq.sort && tq.dir === "desc" ? "desc" : undefined,
   };
-  const carry: Query = { ...global, tab: tab === "overview" ? undefined : tab, ...listPart };
+  // v1.112.0 (D-649): Time Analysis keeps its own drill keys (tview, tband, wd, hr, hb, tsort) in the address too.
+  const timePart: Query = tab === "time" ? Object.fromEntries(TIME_PARAMS.map((name) => [name, query[name] || undefined])) : {};
+  const carry: Query = { ...global, tab: tab === "overview" ? undefined : tab, ...listPart, ...timePart };
   const href = (changes: Query) => boardHref(path, carry, changes);
   const tabHref = (key: TicketTab) => boardHref(path, { ...global, tab: key === "overview" ? undefined : key }, {});
   // A drill-down opens the Register with the same scope, period and filters (D-513).
@@ -133,11 +137,18 @@ export async function TicketAnalytics({ base, boards, soon, query, viewer, canEx
       { kind: "overdue", label: "Overdue tickets" },
     ],
     register: [{ kind: "register", label: "Ticket register" }],
+    time: [
+      { kind: "time_register", label: "Time register" },
+      { kind: "time_employees", label: "Time by employee" },
+      { kind: "time_departments", label: "Time by department" },
+      { kind: "time_categories", label: "Time by ticket type" },
+      { kind: "time_priorities", label: "Priority analysis" },
+    ],
   };
 
-  const activeCount = [tq.categoryId, tq.typeId, tq.departmentId !== null ? 1 : null, tq.priority, tq.group, period.key !== "this_month" ? 1 : null, tab === "register" && tq.assigneeId !== null ? 1 : null, tab === "register" && tq.status ? 1 : null].filter(Boolean).length;
+  const activeCount = [tq.categoryId, tq.typeId, tq.departmentId !== null ? 1 : null, tq.priority, tq.group, period.key !== "this_month" ? 1 : null, (tab === "register" || tab === "time") && tq.assigneeId !== null ? 1 : null, tab === "register" && tq.status ? 1 : null].filter(Boolean).length;
   const groupTab = tab === "performance" ? "performance" : "status";
-  const groupChoices = tab === "live" || tab === "register" ? null : GROUP_KEYS.map((key) => ({ value: key, label: (tab === "performance" ? ANALYSE_LABEL : GROUP_LABEL)[key] }));
+  const groupChoices = tab === "live" || tab === "register" || tab === "time" ? null : GROUP_KEYS.map((key) => ({ value: key, label: (tab === "performance" ? ANALYSE_LABEL : GROUP_LABEL)[key] }));
   const periods = [...TICKET_PERIODS, ...((TICKET_PERIODS as string[]).includes(period.key) ? [] : [period.key])].map((key) => ({ value: key, label: PERIOD_LABEL[key] }));
   const meta = BOARDS.find((item) => item.key === "tickets")!;
   const now = context.now;
@@ -150,7 +161,7 @@ export async function TicketAnalytics({ base, boards, soon, query, viewer, canEx
     tq.departmentId !== null ? { key: "dept", label: `Department: ${tq.departmentId === 0 ? "No department" : nameOf(choices.departments, tq.departmentId)}`, removeHref: href({ dept: undefined, page: undefined }) } : null,
     tq.priority ? { key: "prio", label: `Priority: ${TICKET_PRIORITY_LABEL[tq.priority]}`, removeHref: href({ prio: undefined, page: undefined }) } : null,
     tq.group ? { key: "group", label: `${tab === "performance" ? "Analyse by" : "Group by"}: ${(tab === "performance" ? ANALYSE_LABEL : GROUP_LABEL)[tq.group]}`, removeHref: href({ group: undefined }) } : null,
-    tab === "register" && tq.assigneeId !== null ? { key: "assignee", label: `Assignee: ${tq.assigneeId === 0 ? "Not assigned" : nameOf(choices.assignees, tq.assigneeId)}`, removeHref: href({ assignee: undefined, page: undefined }) } : null,
+    (tab === "register" || tab === "time") && tq.assigneeId !== null ? { key: "assignee", label: `${tab === "time" ? "IT employee" : "Assignee"}: ${tq.assigneeId === 0 ? "Not assigned" : nameOf(choices.assignees, tq.assigneeId)}`, removeHref: href({ assignee: undefined, page: undefined }) } : null,
     tab === "register" && tq.status ? { key: "tstatus", label: `Status: ${TICKET_STATUS_LABEL[tq.status]}`, removeHref: href({ tstatus: undefined, page: undefined }) } : null,
     tab === "register" && tq.timeliness ? { key: "timely", label: `Timeliness: ${TIMELY_LABEL[tq.timeliness]}`, removeHref: href({ timely: undefined, page: undefined }) } : null,
   ];
@@ -194,11 +205,12 @@ export async function TicketAnalytics({ base, boards, soon, query, viewer, canEx
             priorities={TICKET_PRIORITIES.map((key) => ({ value: key, label: TICKET_PRIORITY_LABEL[key] }))}
             groups={groupChoices}
             groupLabel={tab === "performance" ? "Analyse by" : "Group by"}
-            assignees={tab === "register" ? choices.assignees.map((item) => ({ value: String(item.id), label: item.name })) : null}
+            assignees={tab === "register" || tab === "time" ? choices.assignees.map((item) => ({ value: String(item.id), label: item.name })) : null}
             statuses={tab === "register" ? TICKET_STATUSES.map((key) => ({ value: key, label: TICKET_STATUS_LABEL[key] })) : null}
             values={{ cat: global.cat ?? "", form: global.form ?? "", dept: global.dept ?? "", prio: global.prio ?? "", group: effectiveGroup(tq, groupTab), assignee: listPart.assignee ?? "", tstatus: listPart.tstatus ?? "" }}
             activeCount={activeCount}
             resetHref={resetHref}
+            assigneeLabel={tab === "time" ? "IT employee" : undefined}
           />
           <FilterChips chips={chips} resetHref={resetHref} />
         </>
@@ -214,6 +226,7 @@ export async function TicketAnalytics({ base, boards, soon, query, viewer, canEx
         {tab === "performance" && <PerformanceTab context={context} drill={drill} exportLinks={canExport ? (format) => exportHref("performance", format) : null} />}
         {tab === "live" && <LiveTab context={context} href={href} drill={drill} />}
         {tab === "register" && <RegisterTab context={context} href={href} carry={carry} path={path} viewer={viewer} />}
+        {tab === "time" && <TimeAnalysisTab context={context} raw={query} path={path} base={{ ...global, tab: "time", assignee: listPart.assignee }} canExport={canExport} exportHref={exportHref} />}
       </div>
     </AnalyticsShell>
   );

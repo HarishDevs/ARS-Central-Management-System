@@ -26,6 +26,7 @@ export function TicketFilterBar({
   values,
   activeCount,
   resetHref,
+  assigneeLabel = "Assignee",
 }: {
   action: string;
   keep: Record<string, string | undefined>;
@@ -41,11 +42,12 @@ export function TicketFilterBar({
   priorities: Choice[];
   groups: Choice[] | null; // null: this tab has no grouping
   groupLabel: string;
-  assignees: Choice[] | null; // Register only
+  assignees: Choice[] | null; // Register and Time Analysis only
   statuses: Choice[] | null; // Register only
   values: { cat: string; form: string; dept: string; prio: string; group: string; assignee: string; tstatus: string };
   activeCount: number;
   resetHref: string;
+  assigneeLabel?: string; // v1.112.0: Time Analysis calls it "IT employee"
 }) {
   return (
     <FilterToolbar
@@ -70,7 +72,7 @@ export function TicketFilterBar({
         { id: "tf-dept", name: "dept", label: "Department", options: departments, value: values.dept, all: "All departments" },
         { id: "tf-prio", name: "prio", label: "Priority", options: priorities, value: values.prio, all: "All priorities" },
         ...(groups ? [{ id: "tf-group", name: "group", label: groupLabel, icon: "group" as const, options: groups, value: values.group }] : []),
-        ...(assignees ? [{ id: "tf-assignee", name: "assignee", label: "Assignee", options: [{ value: "0", label: "Not assigned" }, ...assignees], value: values.assignee, all: "Anyone" }] : []),
+        ...(assignees ? [{ id: "tf-assignee", name: "assignee", label: assigneeLabel, options: [{ value: "0", label: "Not assigned" }, ...assignees], value: values.assignee, all: "Anyone" }] : []),
         ...(statuses ? [{ id: "tf-status", name: "tstatus", label: "Status", options: statuses, value: values.tstatus, all: "Any status" }] : []),
       ]}
     />

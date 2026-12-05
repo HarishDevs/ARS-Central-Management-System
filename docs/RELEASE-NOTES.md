@@ -1,5 +1,17 @@
 # Release notes
 
+## v1.112.0 (5 Dec 2026): Ticket Analytics → Time Analysis
+Owner, 5 Dec 2026: a new **Time Analysis** tab in Ticket Analytics, "how much time IT takes to handle and close tickets" (D-649..D-654). **No migration, no new setting, no new data:** everything is worked out from ticket moments already kept. The five existing tabs are unchanged (their parity test still passes).
+
+- **Where:** Analytics → Tickets → **Time Analysis** (the sixth tab). The same filter bar and access as the other tabs (My team = everyone below you in the reporting line), plus **IT employee** (the assignee).
+- **Time to complete** = raised → completed by IT (the owner's completion date, D-501). The requester's confirmation is shown apart, never inside IT time. Reopened tickets: first raise → latest completion; the first completion and the IT work summed over every round are in the register's Excel file. A missing moment is **N/A**, never 0.
+- **Working hours** reuse the approval clock's calendar (Admin → Calendar: working days and holidays); a working day counts whole, as for approvals (no office-hour window exists: TD-125, Q-041). Calendar hours beside them. India time.
+- **KPIs** (with the previous period) and **ten sections:** time analysis, time distribution, by department, by employee, by ticket type, priority analysis ("No target set": no priority targets exist, TD-124 / Q-042), pending tickets now by age, busy hours and days, working hours, and the ticket register with every stage moment (search, sort, pages, Export to Excel).
+- **Every figure opens its tickets** in the register (the address keeps it). New Excel / CSV kinds: time register, by employee, by department, by ticket type, priority analysis (Can export permission, 5,000 rows, audited as before).
+- **Definitions:** 23 new entries (`tt_…`) in Analytics → How these are worked out.
+
+**Owner steps:** GoDaddy → **Update Preview** (nothing to migrate) → Analytics → Tickets → **Time Analysis**: check the KPIs, click a band in Time Distribution (the register below shows those tickets), Export to Excel, switch to dark mode and a phone → **Publish to Live**.
+
 ## v1.111.0 (5 Dec 2026): out of office without a delegate for people who don't approve
 Owner, 5 Dec 2026: "if I am not an approver I don't need this delegatee field at all" (D-648). **One migration (backward compatible, runs on start):** `delegations.delegate_id` may now be empty. No new setting, provider or data about people.
 

@@ -303,6 +303,8 @@ export const TOUR_STEPS: readonly TourStep[] = [
       // v1.102.0 (D-544, D-547): Approvals and Tasks in tabs, each with a full register.
       "Approvals has five tabs and Tasks four, each ending with a register of every matching request or task: searchable, sortable and paged, with no row limit.",
       // v1.103.0 (D-558, D-562): Information and Meetings in four tabs each.
+      // v1.112.0 (D-649): Ticket Analytics → Time Analysis.
+      "Tickets has a Time Analysis tab: how long IT takes from raising to completing (calendar and working hours), by department, employee, ticket type and priority, pending tickets by age and the busiest hours; every figure opens its tickets.",
       "Information and Meetings have four tabs each: acknowledgements and notice delivery, meeting performance, attendance and action items, each with its own register.",
       // v1.104.0 (D-569, D-572, D-574): Executive Intelligence, where the tour starts.
       "Executive Intelligence shows every module side by side, compares departments, lists what needs management attention today (each row opens the record) and twelve-month trends; managers can save their own widget layout.",

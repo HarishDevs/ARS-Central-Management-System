@@ -497,14 +497,16 @@ export function StackedBar({
 // Every cell prints its number, so the shade is never the only cue.
 const HEAT_MIX = [0, 12, 28, 46, 66, 86];
 
-export function Heatmap({ title, help, rows, columns, cells, cellHref, empty = "Nothing is waiting right now.", rowHeader = "Department" }: { title: string; help?: string; rows: string[]; columns: string[]; cells: Record<string, Record<string, number>>; cellHref?: (row: string, column: string) => string; empty?: string; rowHeader?: string }) {
+// v1.112.0 (D-654): `bare` draws it inside another card (Time Analysis), with an h3 heading; callers without it are unchanged.
+export function Heatmap({ title, help, rows, columns, cells, cellHref, empty = "Nothing is waiting right now.", rowHeader = "Department", bare = false, testid }: { title: string; help?: string; rows: string[]; columns: string[]; cells: Record<string, Record<string, number>>; cellHref?: (row: string, column: string) => string; empty?: string; rowHeader?: string; bare?: boolean; testid?: string }) {
   const max = Math.max(0, ...rows.flatMap((row) => columns.map((column) => cells[row]?.[column] ?? 0)));
+  const Heading = bare ? "h3" : "h2";
   return (
-    <section aria-label={title} className="card px-4 py-3">
-      <h2 className="flex items-center gap-1.5 font-semibold">
+    <section aria-label={title} className={bare ? "min-w-0" : "card px-4 py-3"} data-testid={testid}>
+      <Heading className={`flex items-center gap-1.5 font-semibold ${bare ? "text-label" : ""}`}>
         {title}
         <Hint text={help} align="start" />
-      </h2>
+      </Heading>
       {rows.length === 0 || columns.length === 0 ? (
         <p className="mt-2 text-label text-ink-muted">{empty}</p>
       ) : (

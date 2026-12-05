@@ -946,6 +946,26 @@ flowchart TD
 ```
 The 11 sections before v1.99.0 → now: Status by department → Status by Department tab (+ Overview summary); Volume → Overview KPI cards; Speed and satisfaction → Overview; Where the open tickets are (now) → Overview ring + Live Operations; Assignees (now) → Overview top 5 + Live Operations (all); By category / By ticket form / By requester's department / By priority → Performance Analysis (Analyse by); Twelve months → Overview chart (table under "Show as a table"); Overdue now → Overview top 20 + Live Operations / Ticket Register (all).
 
+## F-TICKET-TIME Ticket Analytics → Time Analysis (v1.112.0, D-649..D-654)
+Owner (5 Dec 2026): "Understand how much time IT takes to handle and close tickets." The sixth tab of the board above; the five tabs are unchanged.
+```mermaid
+flowchart TD
+  A[/users/analytics/tickets?tab=time/] --> C[ticketBoardContext: scope (My team = whole line), period, cat / form / dept / prio from TICKET_QUERY_SPEC; + assignee]
+  A --> TQ[parseTimeQuery with TIME_QUERY_SPEC: tview, tband, wd, hr, hb, tsort; a band only from its own list]
+  C --> Q1[timeAnalysisTickets: raised in the period, previous period, open now; LIMIT 20,000 each]
+  Q1 --> EV[ticketStatusEvents: status events of those tickets, chunks of 2,000]
+  C --> CAL[loadWorkingCalendar since the previous period: working days + holidays, the approval clock's calendar]
+  Q1 & EV & CAL --> TT[ticketTimes once per ticket: completed by IT = ticketFinishedAt; rounds split at REOPENED; stages; calendar + workingHoursBetween]
+  TT --> SUM[summarise: KPIs, 01 stats, 02 bands, 03 department, 04 employee, 05 category, 06 priority, 08 heat IST, 09 working share]
+  Q1 --> PEN[summarisePending: open now, age bands, oldest, unassigned, above Normal]
+  TT & TQ --> REG[narrowTimes + sortTimes → loadPagedRegister → 10 Ticket Register]
+  SUM & PEN --> DR[Every figure → ?tab=time&tview=…&tband / wd / hr / hb / dept / assignee / cat / prio#time-register] --> REG
+  REG --> TK[/users/tickets/id: its own access check/]
+  A --> X[Export menu + Export to Excel → kinds time_register / employees / departments / categories / priorities: same gate, scope, filters, 5,000 rows, audit]
+```
+- Missing moments: that stage is N/A (never 0). Reopened: raised → latest completion; IT work = sum of rounds; the first completion is in the register file.
+- Pending (07) ignores the period, like Live Operations; every other section counts tickets raised in the period.
+
 ## F-27 On Hold / resume
 Approver puts the request on hold (reason) → state On Hold, stays open, counts as pending, SLA paused → the approver resumes → back to Pending at the same level.
 

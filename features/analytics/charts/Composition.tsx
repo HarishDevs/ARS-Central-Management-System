@@ -18,14 +18,15 @@ export interface Slice {
 const pct = (value: number, total: number) => (total ? Math.round((value / total) * 100) : 0);
 
 // Open tickets by status: a ring with the total in the middle and a legend with count and %.
-export function Donut({ title, slices, centerLabel, testid }: { title: string; slices: Slice[]; centerLabel: string; testid?: string }) {
+// v1.112.0 (D-654): `format` writes the values (Time Analysis: hours); without it, as before.
+export function Donut({ title, slices, centerLabel, testid, format = String }: { title: string; slices: Slice[]; centerLabel: string; testid?: string; format?: (value: number) => string }) {
   const total = slices.reduce((sum, slice) => sum + slice.value, 0);
   const radius = 52;
   const circumference = 2 * Math.PI * radius;
   let offset = 0;
   return (
     <figure className="flex flex-col gap-4 sm:flex-row sm:items-center" data-testid={testid}>
-      <svg viewBox="0 0 140 140" className="mx-auto h-36 w-36 shrink-0 sm:mx-0" role="img" aria-label={`${title}: ${total} ${centerLabel.toLowerCase()}. Table below.`}>
+      <svg viewBox="0 0 140 140" className="mx-auto h-36 w-36 shrink-0 sm:mx-0" role="img" aria-label={`${title}: ${format(total)} ${centerLabel.toLowerCase()}. Table below.`}>
         <circle cx="70" cy="70" r={radius} fill="none" stroke="var(--color-surface-muted)" strokeWidth="18" />
         {total > 0 &&
           slices
@@ -35,14 +36,14 @@ export function Donut({ title, slices, centerLabel, testid }: { title: string; s
               const dash = `${Math.max(0, length - (slices.filter((item) => item.value > 0).length > 1 ? 2 : 0))} ${circumference}`;
               const node = (
                 <circle key={slice.key} cx="70" cy="70" r={radius} fill="none" stroke={`var(${slice.colorVar})`} strokeWidth="18" strokeDasharray={dash} strokeDashoffset={-offset} transform="rotate(-90 70 70)">
-                  <title>{`${slice.label}: ${slice.value} (${pct(slice.value, total)}%)`}</title>
+                  <title>{`${slice.label}: ${format(slice.value)} (${pct(slice.value, total)}%)`}</title>
                 </circle>
               );
               offset += length;
               return node;
             })}
         <text x="70" y="68" textAnchor="middle" fontSize="26" fontWeight="700" fill="var(--color-text-primary)">
-          {total}
+          {format(total)}
         </text>
         <text x="70" y="88" textAnchor="middle" fontSize="12" fill="var(--color-text-secondary)">
           {centerLabel}
@@ -64,7 +65,7 @@ export function Donut({ title, slices, centerLabel, testid }: { title: string; s
                 )}
               </span>
               <span className="shrink-0 tabular-nums font-medium">
-                {slice.value}
+                {format(slice.value)}
                 <span className="ml-1 text-caption font-normal text-ink-muted">({pct(slice.value, total)}%)</span>
               </span>
             </li>

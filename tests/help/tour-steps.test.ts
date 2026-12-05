@@ -175,6 +175,11 @@ describe("onboarding tour steps", () => {
     for (const words of ["Add subtask", "Delegate", "one subtask each", "hand it over", "collaborator"]) expect(points).toContain(words);
   });
 
+  it("the analytics step names Ticket Analytics → Time Analysis (v1.112.0, D-649)", () => {
+    const points = TOUR_STEPS.find((item) => item.id === "analytics")?.points.join(" ") ?? "";
+    for (const words of ["Time Analysis", "calendar and working hours", "pending tickets by age"]) expect(points).toContain(words);
+  });
+
   it("the out-of-office step says only approvers name someone (v1.111.0, D-648)", () => {
     const step = TOUR_STEPS.find((item) => item.id === "out-of-office");
     expect(step?.intro).toContain("approvers also name someone");

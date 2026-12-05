@@ -45,6 +45,32 @@ export function addWorkingHours(start: Date, hours: number, calendar: WorkingCal
   return new Date(cursor); // a year without working days: give up safely
 }
 
+// v1.112.0 (D-652, TD-061): the inverse of addWorkingHours, on the same rule: the
+// working time between two moments, in hours. Time on a working India day counts
+// (the whole day, as the approval clock counts it); weekly offs and holidays are
+// skipped whole. addWorkingHours(start, workingHoursBetween(start, end)) lands on
+// `end` when `end` is on a working day (tests/tickets/time-analysis.test.ts).
+// null when either moment is missing or the end is before the start.
+export function workingHoursBetween(start: Date | null, end: Date | null, calendar: WorkingCalendar): number | null {
+  if (!start || !end) return null;
+  const from = start.getTime();
+  const to = end.getTime();
+  if (!Number.isFinite(from) || !Number.isFinite(to) || to < from) return null;
+  if (calendar.workingDays.size === 0) return (to - from) / HOUR_MS; // nothing set: plain hours
+  let total = 0;
+  let cursor = from;
+  for (let guard = 0; cursor < to && guard < 3660; guard += 1) {
+    const local = cursor + IST_OFFSET_MS;
+    const dayStartLocal = Math.floor(local / DAY_MS) * DAY_MS;
+    const nextMidnight = dayStartLocal + DAY_MS - IST_OFFSET_MS;
+    const date = new Date(dayStartLocal).toISOString().slice(0, 10);
+    const until = Math.min(nextMidnight, to);
+    if (isWorkingDay(date, calendar)) total += until - cursor;
+    cursor = until;
+  }
+  return total / HOUR_MS;
+}
+
 // v1.55.0 (D-326): the India date that is the `days`-th working day after
 // `fromDate` (YYYY-MM-DD; fromDate itself never counts). Weekly offs and
 // holidays are skipped. With no working days set, plain calendar days.

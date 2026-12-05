@@ -375,3 +375,35 @@ export async function ticketFilterChoices(scope: TicketAnalyticsScope, db: Query
     })),
   };
 }
+
+// ---------------------------------------------------------------------------
+// v1.112.0 (D-649): Time Analysis. The tickets raised in [from, to) (or, with no
+// range, every ticket open now: not completed by IT), with every stage column,
+// under the board's scope and filters; and their status events. Bounded like the
+// board (20,000 tickets); the events are read only for those tickets, in chunks.
+export interface TimeAnalysisTicket extends AnalyticsTicket {
+  assignedAt: Date | null;
+  workStartedAt: Date | null;
+}
+export async function timeAnalysisTickets(scope: TicketAnalyticsScope, range: { from: Date; to: Date } | null, filter?: TicketBoardFilter, db: Queryable = getDbPool()): Promise<TimeAnalysisTicket[]> {
+  const visible = scopeSql(scope);
+  const narrow = filterSql(filter, new Date());
+  const where = range ? "k.submitted_at >= ? AND k.submitted_at < ?" : "k.status IN ('NEW', 'ASSIGNED', 'IN_PROGRESS', 'REOPENED')";
+  const [rows] = await db.query<Row[]>(`${SELECT}, k.assigned_at, k.work_started_at ${FROM} WHERE ${where} AND ${visible.sql}${narrow.sql} ORDER BY k.id LIMIT 20000`, [...(range ? [range.from, range.to] : []), ...visible.params, ...narrow.params]);
+  return rows.map((row) => ({ ...toTicket(row), assignedAt: date(row.assigned_at), workStartedAt: date(row.work_started_at) }));
+}
+
+export async function ticketStatusEvents(ticketIds: readonly number[], db: Queryable = getDbPool()): Promise<Map<number, { at: Date; action: string; to: string | null }[]>> {
+  const out = new Map<number, { at: Date; action: string; to: string | null }[]>();
+  for (let index = 0; index < ticketIds.length; index += 2000) {
+    const chunk = ticketIds.slice(index, index + 2000);
+    const [rows] = await db.query<Row[]>("SELECT ticket_id, action, to_status, created_at FROM ticket_events WHERE ticket_id IN (?) AND to_status IS NOT NULL ORDER BY ticket_id, created_at, id", [chunk]);
+    for (const row of rows) {
+      const id = Number(row.ticket_id);
+      const list = out.get(id) ?? [];
+      list.push({ at: new Date(row.created_at as string), action: String(row.action), to: row.to_status ? String(row.to_status) : null });
+      out.set(id, list);
+    }
+  }
+  return out;
+}

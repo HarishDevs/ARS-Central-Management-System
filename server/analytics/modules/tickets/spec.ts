@@ -8,7 +8,8 @@ import { TICKET_STATUSES } from "@/server/tickets/rules";
 // names and the validation are exactly v1.99.0's parseTicketBoardQuery (D-506,
 // D-508), which now reads through this spec; tests/analytics/ticket-query-parity.test.ts
 // proves the two agree on every input.
-export const TICKET_TAB_KEYS = ["overview", "status", "performance", "live", "register"] as const;
+// v1.112.0 (D-649): + "time" (Time Analysis; its own drill keys are in ./time.ts TIME_QUERY_SPEC).
+export const TICKET_TAB_KEYS = ["overview", "status", "performance", "live", "register", "time"] as const;
 export const TICKET_GROUP_KEYS = ["department", "category", "form", "requester", "priority", "assignee"] as const;
 export const TICKET_TIMELINESS = ["ON_TIME", "DELAY", "OVERDUE", "NOT_DUE"] as const;
 // v1.103.0 (D-564): + "closed" (closed in the period, by the closing date; TD-057).

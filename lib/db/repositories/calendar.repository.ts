@@ -6,12 +6,14 @@ import { parseWorkingDays, type Weekday, type WorkingCalendar } from "@/server/w
 // Holidays and working days (D-067). Managed by IT in /admin/calendar.
 const WORKING_DAYS_KEY = "calendar.working_days";
 
-export async function loadWorkingCalendar(db: Queryable = getDbPool()): Promise<WorkingCalendar> {
+// v1.112.0 (D-652): `since` (YYYY-MM-DD) reads older holidays too, for working
+// hours of past tickets (Ticket Analytics → Time Analysis). Without it, as before.
+export async function loadWorkingCalendar(db: Queryable = getDbPool(), since?: string): Promise<WorkingCalendar> {
   const [settings] = await db.query<(RowDataPacket & { value: string | null })[]>("SELECT value FROM system_settings WHERE setting_key = ? LIMIT 1", [WORKING_DAYS_KEY]);
   // Holidays from a week back onward are enough for any open task's due time.
-  const [holidays] = await db.query<(RowDataPacket & { day: string })[]>(
-    "SELECT DATE_FORMAT(holiday_on, '%Y-%m-%d') AS day FROM holidays WHERE holiday_on >= DATE_SUB(UTC_DATE(), INTERVAL 7 DAY)",
-  );
+  const [holidays] = since
+    ? await db.query<(RowDataPacket & { day: string })[]>("SELECT DATE_FORMAT(holiday_on, '%Y-%m-%d') AS day FROM holidays WHERE holiday_on >= LEAST(?, DATE_SUB(UTC_DATE(), INTERVAL 7 DAY))", [since])
+    : await db.query<(RowDataPacket & { day: string })[]>("SELECT DATE_FORMAT(holiday_on, '%Y-%m-%d') AS day FROM holidays WHERE holiday_on >= DATE_SUB(UTC_DATE(), INTERVAL 7 DAY)");
   return { workingDays: new Set(parseWorkingDays(settings[0]?.value)), holidays: new Set(holidays.map((row) => row.day)) };
 }
 

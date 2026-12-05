@@ -150,7 +150,8 @@ describe("metric dictionary v2 (D-539)", () => {
     // v1.105.0 (D-581, D-586, intended change): People & Departments adds 10 (p_*), SLA & Compliance 9 (s_*): 176 in all.
     // v1.106.0 (D-600, D-604, intended change): Trends (+11) and Data Quality (+22: one per check, 8 issue figures): 209 in all.
     expect(DICTIONARY.slice(0, 91).map((metric) => metric.key)).toContain("k_rating");
-    expect(DICTIONARY).toHaveLength(209);
+    // v1.112.0 (D-649, intended change): Ticket Analytics → Time Analysis adds 23 (tt_*): 232 in all.
+    expect(DICTIONARY).toHaveLength(232);
     expect(DICTIONARY).toHaveLength(ALL_METRICS.length);
     for (const [index, metric] of ALL_METRICS.entries()) {
       const v2 = DICTIONARY[index]!;
