@@ -1054,6 +1054,10 @@
 
 ## 5. Work log (newest first)
 
+### 5 Dec 2026 (v1.112.0 released; CI green)
+- CI 47509692230 green on 038eb09c (unit 2,421 / 2,421; integration 1,141 / 1,141; e2e 652 passed + 59 skipped, no flaky; QA 31; origin 1). Tag v1.112.0 = 038eb09c; start script verified; origin/main 3bae0f39 its ancestor; push confirmed by `git ls-remote`.
+- Owner: GoDaddy Update Preview (no migration; never Database Manager → Import), open Ticket Analytics → Time Analysis, check a drill and Export to Excel, answer Q-041 (office hours) and Q-042 (priority targets) when ready, then Publish to Live.
+
 ### 5 Dec 2026 (v1.112.0: Ticket Analytics Time Analysis tab, D-649..D-654)
 - **Request (owner, 5 Dec 2026):** a sixth tab "Time Analysis" in Ticket Analytics (`/users/analytics/tickets?tab=time`) after mock-up 121 (visual reference only; its numbers are fake): header and filters (date range, department, IT employee, priority, category, form, reset), four KPIs against the previous period, ten sections (stats, time bands, department, employee, category, priority, pending now, busy hours and days, working hours, register), every figure drilling to the matching tickets, Excel export, light and dark, phone. Worktree `.claude/worktrees/v1112` (branch v1112 from origin/main 3bae0f39).
 - **Change impact assessment:** Ticket Analytics only. New: `server/tickets/time-analysis.ts` (pure maths), `server/analytics/modules/tickets/time.ts` (TIME_QUERY_SPEC kept apart from TICKET_QUERY_SPEC so both parity tests stay exact; loader with three bounded queries + status events), `features/analytics/modules/tickets/TimeAnalysis.tsx`, `server/analytics/dictionary/ticket-time.ts` (23 `tt_` metrics). Changed (additive): `workingHoursBetween` in `server/workflows/calendar.ts`, `loadWorkingCalendar(db, since?)`, repository `timeAnalysisTickets` / `ticketStatusEvents`, five export kinds, TICKET_TAB_KEYS / TICKET_TABS + "time", the filter bar's `assigneeLabel`, Donut `format`, Heatmap `bare` / `testid`. The five existing tabs are unchanged (v1101 parity tests green). No migration, no new route, table, setting or automation.
