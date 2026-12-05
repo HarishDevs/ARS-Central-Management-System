@@ -1046,6 +1046,10 @@
 
 ## 5. Work log (newest first)
 
+### 5 Dec 2026 (v1.111.0 released; CI green)
+- CI 47491976008 green on 29335f25 (unit 2,397 / 2,397; integration 1,133 / 1,133; e2e 647 passed + 60 skipped, no flaky; QA 31; origin 1).
+- Owner: GoDaddy Update Preview (migration 202612051000 runs on start; never Database Manager → Import), check Out of office as a non-approver (no delegate field) and as an approver (still required), then Publish to Live.
+
 ### 5 Dec 2026 (v1.111.0: out of office without a delegate for non-approvers, D-648)
 - **Request (owner, 5 Dec 2026):** "if I am not an approver I don't need this delegatee field at all" (the Out of office picker was required for everyone).
 - **Change impact assessment:** out-of-office only. New: `server/approvals/needs-cover.ts` (pure), `loadCoverFacts` (approvers.repository), migration `202612051000_delegation_optional_delegate.sql` (nullable `delegate_id`, FK kept, no trigger, no data change). Changed: `createDelegation` / `tellBoth` / `tellRecorded` (collab.ts), `createDelegationAction`, the two forms, DelegationList, profile, the date job; readers made NULL-safe (directory snapshot, SLA, notification rules, overdue collect; list / profile / job joins LEFT JOIN). Unchanged and safe by construction: Waiting for me / visibility / approvals repository (`delegate_id = ?`), stuck check (inner join = no cover), holiday-store away days. Approval invariants unchanged (no self-approval; delegate still D-085-eligible and re-checked when acting).
