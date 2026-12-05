@@ -172,9 +172,11 @@ export async function commentAction(_previous: ActionResult | null, formData: Fo
 
 export async function createDelegationAction(_previous: ActionResult | null, formData: FormData): Promise<ActionResult> {
   const me = await actor();
+  // v1.111.0 (D-648): no delegate is fine for someone who isn't an approver;
+  // createDelegation decides that for the person being set away and refuses
+  // a missing delegate for an approver (NEEDS_DELEGATE).
   const delegateId = num(formData.get("delegateId"));
   if (!me) return NOT_FOUND;
-  if (delegateId === null) return { ok: false, message: "Choose a delegate.", fieldErrors: { delegateId: "Choose a person." } };
   // IT can set one for someone else (userId); everyone else only for themselves.
   const userId = num(formData.get("userId")) ?? me.id;
   // G-2 (v1.10.0): for someone else this is user management, so it also
@@ -188,13 +190,15 @@ export async function createDelegationAction(_previous: ActionResult | null, for
   }
   let moved = "";
   let past = false;
+  let covered = true;
   try {
     const result = await createDelegation(
       { userId, delegateId, startsOn: String(formData.get("startsOn") ?? ""), endsOn: String(formData.get("endsOn") ?? ""), reason: String(formData.get("reason") ?? "") },
       me,
     );
-    if (!result.ok) return { ok: false, message: result.message };
+    if (!result.ok) return result.code === "NEEDS_DELEGATE" ? { ok: false, message: result.message, fieldErrors: { delegateId: "Choose a person." } } : { ok: false, message: result.message };
     past = result.value.past;
+    covered = result.value.delegateName !== null;
     moved = result.value.movedTasks ? ` ${result.value.movedTasks} task${result.value.movedTasks === 1 ? "" : "s"} due in those days moved to ${result.value.movedTo}.` : "";
   } catch (error) {
     logError("createDelegationAction failed", error);
@@ -204,7 +208,7 @@ export async function createDelegationAction(_previous: ActionResult | null, for
   revalidatePath(`/admin/users/${userId}`);
   revalidatePath("/users/work", "layout");
   // v1.85.3: a back-dated out-of-office that is already over is only recorded.
-  return { ok: true, message: past ? "Recorded. Those dates are over, so nothing changes now; you've been told." : `Saved. Both of you have been told.${moved}` };
+  return { ok: true, message: past ? "Recorded. Those dates are over, so nothing changes now; you've been told." : `Saved. ${covered ? "Both of you have" : "You've"} been told.${moved}` };
 }
 
 export async function stopDelegationAction(_previous: ActionResult | null, formData: FormData): Promise<ActionResult> {

@@ -59,8 +59,9 @@ export interface DelegationItem {
   id: number;
   userId: number;
   userName: string;
-  delegateId: number;
-  delegateName: string;
+  // v1.111.0 (D-648): null when the person isn't an approver (nobody covers).
+  delegateId: number | null;
+  delegateName: string | null;
   startsOn: string;
   endsOn: string;
   reason: string | null;
@@ -71,8 +72,8 @@ type DelegationRow = RowDataPacket & {
   id: number;
   user_id: number;
   user_name: string;
-  delegate_id: number;
-  delegate_name: string;
+  delegate_id: number | null;
+  delegate_name: string | null;
   starts_on: string;
   ends_on: string;
   reason: string | null;
@@ -86,14 +87,14 @@ const DELEGATION_SELECT = `
               WHEN ${INDIA_TODAY_SQL} < d.starts_on THEN 'UPCOMING'
               WHEN ${INDIA_TODAY_SQL} > d.ends_on THEN 'PAST'
               ELSE 'ACTIVE' END AS state
-  FROM delegations d JOIN users u ON u.id = d.user_id JOIN users g ON g.id = d.delegate_id`;
+  FROM delegations d JOIN users u ON u.id = d.user_id LEFT JOIN users g ON g.id = d.delegate_id`;
 
 const toDelegation = (row: DelegationRow): DelegationItem => ({
   id: row.id,
   userId: row.user_id,
   userName: row.user_name,
-  delegateId: row.delegate_id,
-  delegateName: row.delegate_name,
+  delegateId: row.delegate_id === null ? null : Number(row.delegate_id),
+  delegateName: row.delegate_id === null ? null : row.delegate_name,
   startsOn: row.starts_on,
   endsOn: row.ends_on,
   reason: row.reason,
@@ -120,7 +121,7 @@ export async function hasOverlappingDelegation(userId: number, startsOn: string,
 }
 
 export async function insertDelegation(
-  input: { userId: number; delegateId: number; startsOn: string; endsOn: string; reason: string | null; createdBy: number },
+  input: { userId: number; delegateId: number | null; startsOn: string; endsOn: string; reason: string | null; createdBy: number },
   db: Queryable = getDbPool(),
 ): Promise<number> {
   const [result] = await db.query<ResultSetHeader>(

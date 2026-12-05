@@ -99,7 +99,7 @@ erDiagram
     delegations {
         bigint id PK
         bigint user_id FK "the person away"
-        bigint delegate_id FK
+        bigint delegate_id FK "NULL = no delegate (not an approver, v1.111.0)"
         date starts_on
         date ends_on
         datetime ended_at
@@ -909,7 +909,7 @@ Migration names are shortened to their date-time prefix; the full file is `datab
 | `rate_limit_hits` | Security | Sliding-window rate-limit counters | 202609301200 |
 | `request_comments` | Approvals | Discussion on a request; rows never deleted; since v1.60.0 the text can be edited or marked deleted (earlier text in `comment_versions`) | 202610011200, 202611211000 |
 | `comment_versions` | Approvals, Tickets, Tasks | Append-only: the text a request comment, ticket remark or task comment had before each edit or delete (D-365) | 202611211000 |
-| `delegations` | Approvals | Out of office: who acts for whom, and when | 202610011200 |
+| `delegations` | Approvals | Out of office: who acts for whom, and when; since v1.111.0 `delegate_id` is NULL when the person away isn't an approver (nobody covers; the days still count as away) | 202610011200, 202612051000 |
 | `task_reminders` | Approvals | Reminders and escalations already sent per step | 202610011200 |
 | `holidays` | Calendar | Organisation holidays for the working calendar | 202610011300 |
 | `request_attachments` | Approvals | Files on requests (bytes on disk in UPLOAD_DIR) | 202610071200 |

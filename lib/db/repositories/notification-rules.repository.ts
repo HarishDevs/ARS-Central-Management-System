@@ -282,7 +282,7 @@ export async function recordRecipients(sendId: number, count: number, db: Querya
 // Active delegates of a person today (India time).
 export async function activeDelegates(userId: number, db: Queryable = getDbPool()): Promise<number[]> {
   const [rows] = await db.query<(RowDataPacket & { delegate_id: number })[]>(
-    "SELECT delegate_id FROM delegations WHERE user_id = ? AND ended_at IS NULL AND DATE(CONVERT_TZ(UTC_TIMESTAMP(), '+00:00', '+05:30')) BETWEEN starts_on AND ends_on",
+    "SELECT delegate_id FROM delegations WHERE user_id = ? AND delegate_id IS NOT NULL AND ended_at IS NULL AND DATE(CONVERT_TZ(UTC_TIMESTAMP(), '+00:00', '+05:30')) BETWEEN starts_on AND ends_on",
     [userId],
   );
   return rows.map((row) => row.delegate_id);

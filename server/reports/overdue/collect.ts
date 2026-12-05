@@ -56,7 +56,7 @@ export async function collectOverdue(now: Date, userIds: readonly number[] | nul
   const today = indiaDay(now);
 
   // ---- My Approvals (with active delegates) ---------------------------------
-  const [delegations] = await db.query<Row[]>("SELECT user_id, delegate_id FROM delegations WHERE ended_at IS NULL AND ? BETWEEN starts_on AND ends_on", [today]);
+  const [delegations] = await db.query<Row[]>("SELECT user_id, delegate_id FROM delegations WHERE delegate_id IS NOT NULL AND ended_at IS NULL AND ? BETWEEN starts_on AND ends_on", [today]);
   const delegatesOf = new Map<number, number[]>();
   for (const row of delegations) delegatesOf.set(num(row.user_id), [...(delegatesOf.get(num(row.user_id)) ?? []), num(row.delegate_id)]);
   const approverScope = userIds ? [...new Set([...userIds, ...delegations.filter((row) => userIds.includes(num(row.delegate_id))).map((row) => num(row.user_id))])] : null;

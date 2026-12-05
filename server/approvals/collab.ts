@@ -4,6 +4,8 @@ import type { RowDataPacket } from "mysql2/promise";
 import { afterResponse } from "@/lib/http/after-response";
 import { getDbPool } from "@/lib/db/client";
 import { checkChosenApprover } from "@/server/approvals/approver-check";
+import { loadCoverFacts } from "@/lib/db/repositories/approvers.repository";
+import { needsCover } from "@/server/approvals/needs-cover";
 import { moveTasksOutOfAway } from "@/server/work/service";
 import { findRequest, isParticipant } from "@/lib/db/repositories/approvals.repository";
 import {
@@ -112,8 +114,8 @@ export function earliestDelegationDay(today: string): string {
 }
 
 // Pure checks (unit-tested).
-export function checkDelegationInput(input: { userId: number; delegateId: number; startsOn: string; endsOn: string }, today: string): string | null {
-  if (input.userId === input.delegateId) return "You can't be your own delegate.";
+export function checkDelegationInput(input: { userId: number; delegateId: number | null; startsOn: string; endsOn: string }, today: string): string | null {
+  if (input.delegateId !== null && input.userId === input.delegateId) return "You can't be your own delegate.";
   if (!DATE.test(input.startsOn) || !DATE.test(input.endsOn)) return "Choose both dates.";
   if (input.endsOn < input.startsOn) return "The end date is before the start date.";
   if (input.startsOn < earliestDelegationDay(today)) return `The start date can be at most ${BACK_DAYS} days ago.`;
@@ -122,18 +124,33 @@ export function checkDelegationInput(input: { userId: number; delegateId: number
   return null;
 }
 
+// v1.111.0 (D-648): the delegate is needed only when the person being set
+// away is an approver (needs-cover.ts). Decided for that person, not for the
+// one setting it (IT can set one for someone else).
+export async function delegateRequiredFor(userId: number): Promise<boolean> {
+  return needsCover(await loadCoverFacts(userId));
+}
+
+export const NEEDS_DELEGATE_MESSAGE = "Choose who approves while away: approvers need someone to cover their approvals.";
+
 export async function createDelegation(
-  input: { userId: number; delegateId: number; startsOn: string; endsOn: string; reason?: string },
+  input: { userId: number; delegateId: number | null; startsOn: string; endsOn: string; reason?: string },
   actor: Actor,
-): Promise<Result<{ id: number; movedTasks: number; movedTo: string; past: boolean }>> {
+): Promise<Result<{ id: number; movedTasks: number; movedTo: string; past: boolean; delegateName: string | null }>> {
   if (input.userId !== actor.id && !isAdmin(actor)) return { ok: false, code: "FORBIDDEN", message: "You can only set your own out-of-office." };
+  // D-648: checked on the server too, and first (as the form did before): an
+  // approver can't go away with nobody covering.
+  if (input.delegateId === null && (await delegateRequiredFor(input.userId))) return { ok: false, code: "NEEDS_DELEGATE", message: NEEDS_DELEGATE_MESSAGE };
   const problem = checkDelegationInput(input, await indiaToday());
   if (problem) return { ok: false, code: "INVALID", message: problem };
-  const [person, delegate] = await Promise.all([findUserById(input.userId), findUserById(input.delegateId)]);
-  if (!person || !delegate || !delegate.active || delegate.isBreakGlass) return { ok: false, code: "INVALID", message: "Choose an active person as the delegate." };
-  // D-085: the delegate approves for you, so they must be an approver.
-  const notApprover = await checkChosenApprover(input.delegateId);
-  if (notApprover) return { ok: false, code: "NOT_APPROVER", message: notApprover };
+  const [person, delegate] = await Promise.all([findUserById(input.userId), input.delegateId === null ? Promise.resolve(null) : findUserById(input.delegateId)]);
+  if (!person) return { ok: false, code: "INVALID", message: "This person no longer exists." };
+  if (input.delegateId !== null) {
+    if (!delegate || !delegate.active || delegate.isBreakGlass) return { ok: false, code: "INVALID", message: "Choose an active person as the delegate." };
+    // D-085: the delegate approves for you, so they must be an approver.
+    const notApprover = await checkChosenApprover(input.delegateId);
+    if (notApprover) return { ok: false, code: "NOT_APPROVER", message: notApprover };
+  }
   // The person's row is locked while checking and saving, so two requests at
   // once can't both pass the overlap check (audit gap: overlap was code-only).
   const id = await withTransaction(async (db) => {
@@ -142,6 +159,7 @@ export async function createDelegation(
     return insertDelegation({ ...input, reason: input.reason?.trim().slice(0, 200) || null, createdBy: actor.id }, db);
   });
   if (id === null) return { ok: false, code: "OVERLAP", message: "These dates overlap an existing out-of-office. End that one first." };
+  const delegateName = delegate?.name ?? null;
   const today = await indiaToday();
   const past = input.endsOn < today;
   await recordAudit({ actorUserId: actor.id, action: "DELEGATION_CREATED", entityType: "USER", entityId: input.userId, metadata: { delegationId: id, delegateId: input.delegateId, startsOn: input.startsOn, endsOn: input.endsOn, past } });
@@ -150,10 +168,10 @@ export async function createDelegation(
     // covers now, so the date job's start and end messages are marked done
     // and the person alone is told it was recorded; no task moves.
     await markDelegationLogged(id);
-    await tellRecorded(person.id, delegate.name, input.startsOn, input.endsOn);
-    return { ok: true, value: { id, movedTasks: 0, movedTo: "", past: true } };
+    await tellRecorded(person.id, delegateName, input.startsOn, input.endsOn);
+    return { ok: true, value: { id, movedTasks: 0, movedTo: "", past: true, delegateName } };
   }
-  await tellBoth(person.id, person.name, delegate.id, delegate.name, `from ${input.startsOn} to ${input.endsOn}`, true);
+  await tellBoth(person.id, person.name, delegate?.id ?? null, delegateName, `from ${input.startsOn} to ${input.endsOn}`, true);
   // v1.54.5 (owner): the person's tasks due while away move to the day after.
   // v1.85.3: only the days from today on; tasks due on days already gone
   // (overdue) keep their dates.
@@ -162,7 +180,7 @@ export async function createDelegation(
     logError("moving tasks out of the out-of-office dates failed", error);
     return { moved: 0, to: "" };
   });
-  return { ok: true, value: { id, movedTasks: moved.moved, movedTo: moved.to, past: false } };
+  return { ok: true, value: { id, movedTasks: moved.moved, movedTo: moved.to, past: false, delegateName } };
 }
 
 export async function stopDelegation(id: number, actor: Actor): Promise<Result<null>> {
@@ -177,11 +195,18 @@ export async function stopDelegation(id: number, actor: Actor): Promise<Result<n
 // v1.7.0 (A7): when cover ends (early or by date), both are told how many
 // approvals are back with the person. Tasks always stayed theirs (a
 // delegate acts for them), so nothing moves; queues follow the dates.
-export async function tellBoth(userId: number, userName: string, delegateId: number, delegateName: string, when: string, started: boolean): Promise<void> {
+// v1.111.0 (D-648): with no delegate (not an approver) only the person is
+// told, in words without a cover person.
+export async function tellBoth(userId: number, userName: string, delegateId: number | null, delegateName: string | null, when: string, started: boolean): Promise<void> {
   try {
     const title = started ? "Out-of-office set" : "Out-of-office ended";
     const waiting = started ? 0 : await pendingFor(userId);
     const back = waiting ? ` ${waiting} approval${waiting === 1 ? " is" : "s are"} waiting for you in Waiting for me.` : "";
+    if (delegateId === null || delegateName === null) {
+      const text = started ? `You're out of office ${when}. Your Work tasks due on those days move to the next working day.` : `Your out-of-office has ended.${back}`;
+      await notify({ eventType: started ? "DELEGATION_STARTED" : "DELEGATION_ENDED", userId, title, message: text, email: { subject: title, text }, whatsappVariables: null });
+      return;
+    }
     await notify({
       eventType: started ? "DELEGATION_STARTED" : "DELEGATION_ENDED",
       userId,
@@ -207,10 +232,10 @@ export async function tellBoth(userId: number, userName: string, delegateId: num
 }
 
 // v1.85.3: a back-dated out-of-office that is already over.
-async function tellRecorded(userId: number, delegateName: string, startsOn: string, endsOn: string): Promise<void> {
+async function tellRecorded(userId: number, delegateName: string | null, startsOn: string, endsOn: string): Promise<void> {
   try {
     const title = "Out-of-office recorded";
-    const text = `Your out-of-office from ${startsOn} to ${endsOn} (cover: ${delegateName}) is recorded. Those dates are over, so nothing changes now.`;
+    const text = `Your out-of-office from ${startsOn} to ${endsOn}${delegateName ? ` (cover: ${delegateName})` : ""} is recorded. Those dates are over, so nothing changes now.`;
     await notify({ eventType: "DELEGATION_STARTED", userId, title, message: text, email: { subject: title, text }, whatsappVariables: null });
   } catch (error) {
     logError("delegation: notify failed", error);

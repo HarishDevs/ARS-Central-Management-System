@@ -11,7 +11,7 @@ import { tellBoth } from "@/server/approvals/collab";
 // happen, in server/approvals/collab.ts).
 export async function auditDelegationDates(): Promise<{ delegationsStarted: number; delegationsEnded: number }> {
   const db = getDbPool();
-  const [starting] = await db.query<(RowDataPacket & { id: number; user_id: number; delegate_id: number })[]>(
+  const [starting] = await db.query<(RowDataPacket & { id: number; user_id: number; delegate_id: number | null })[]>(
     `SELECT id, user_id, delegate_id FROM delegations
      WHERE activation_logged_at IS NULL AND ended_at IS NULL AND starts_on <= ${INDIA_TODAY_SQL} LIMIT 200`,
   );
@@ -22,9 +22,9 @@ export async function auditDelegationDates(): Promise<{ delegationsStarted: numb
     await recordAudit({ actorUserId: null, action: "DELEGATION_ACTIVE", entityType: "USER", entityId: row.user_id, metadata: { delegationId: row.id, delegateId: row.delegate_id } });
     started += 1;
   }
-  const [ending] = await db.query<(RowDataPacket & { id: number; user_id: number; delegate_id: number; user_name: string; delegate_name: string })[]>(
+  const [ending] = await db.query<(RowDataPacket & { id: number; user_id: number; delegate_id: number | null; user_name: string; delegate_name: string | null })[]>(
     `SELECT d.id, d.user_id, d.delegate_id, u.name AS user_name, g.name AS delegate_name FROM delegations d
-     JOIN users u ON u.id = d.user_id JOIN users g ON g.id = d.delegate_id
+     JOIN users u ON u.id = d.user_id LEFT JOIN users g ON g.id = d.delegate_id
      WHERE d.expiry_logged_at IS NULL AND d.ended_at IS NULL AND d.ends_on < ${INDIA_TODAY_SQL} LIMIT 200`,
   );
   let ended = 0;
@@ -33,6 +33,7 @@ export async function auditDelegationDates(): Promise<{ delegationsStarted: numb
     if (claim.affectedRows !== 1) continue;
     await recordAudit({ actorUserId: null, action: "DELEGATION_EXPIRED", entityType: "USER", entityId: row.user_id, metadata: { delegationId: row.id, delegateId: row.delegate_id } });
     // A7: both are told, with what is back with the person.
+    // v1.111.0 (D-648): with no delegate, only the person (tellBoth).
     await tellBoth(row.user_id, row.user_name, row.delegate_id, row.delegate_name, "", false);
     ended += 1;
   }

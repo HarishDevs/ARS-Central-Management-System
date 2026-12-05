@@ -284,8 +284,9 @@ export const TOUR_STEPS: readonly TourStep[] = [
     id: "out-of-office",
     section: "Everyday",
     title: "Going on leave",
-    intro: "Out of office names someone to approve for you between two dates.",
-    points: ["They see what's already waiting and what comes in; both names are recorded.", "End it early whenever you're back."],
+    intro: "Out of office marks the days you're away; approvers also name someone to approve for them.",
+    // v1.111.0 (D-648): no delegate field for someone who isn't an approver.
+    points: ["They see what's already waiting and what comes in; both names are recorded.", "Not an approver? Just choose the dates: nobody needs to cover.", "End it early whenever you're back."],
     path: "/users/delegation",
     target: HEADER,
   },

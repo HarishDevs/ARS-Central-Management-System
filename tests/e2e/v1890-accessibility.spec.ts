@@ -219,7 +219,9 @@ test("the Dashboards hub is a server redirect, with no meta refresh", async ({ p
 });
 
 test("FORM-02: Out of office without a delegate ties the message to the picker", async ({ page, context }) => {
-  await as(context, "E2E_STAFF");
+  // v1.111.0 (D-648, intended change): only an approver gets the picker now, so an approver (E2E_MGR)
+  // submits without one; E2E_STAFF (not an approver) sees no picker (tests/e2e/v1111-out-of-office.spec.ts).
+  await as(context, "E2E_MGR");
   await page.goto("/users/delegation");
   await page.getByRole("button", { name: "Set out of office" }).click();
   const error = page.locator("#delegateId-error");

@@ -1021,3 +1021,15 @@ To roll back the code: publish the previous version; leave the three tables (har
 3. As IT: a module's **Export** menu shows "… in the Report Centre (up to 50,000 rows)"; it opens Generate with the page's filters.
 4. Old monthly download: `/api/analytics/export?kind=monthly` now downloads the Trends monthly CSV (24 months).
 5. **Publish to Live**.
+
+## Part AE: v1.111.0 (out of office without a delegate for non-approvers)
+
+### AE1. Migration (runs by itself on start; backward compatible)
+- `202612051000_delegation_optional_delegate.sql` (v1.111.0, D-648): `delegations.delegate_id` becomes nullable (NULL = the person away isn't an approver, so nobody covers). Existing rows keep their delegate; the foreign key and index stay; no data change, no trigger. Recovery SQL at the top of the file. Applied by the start command, **never by Database Manager → Import**.
+- No new environment variable, cron job, setting or provider.
+
+### AE2. After publishing
+1. GoDaddy → **Update Preview** (the migration runs on start, a second or two).
+2. Sign in as someone who is not an approver (designation not ticked Approver, nothing waiting, not a HOD / reporting manager / approver-group member) → Profile → **Out of office**: there is no "Who approves while you're away" field; set two days and **Set out of office** → "Saved. You've been told."; **End now** ends it.
+3. As an approver: the field is still there and required.
+4. **Publish to Live**.

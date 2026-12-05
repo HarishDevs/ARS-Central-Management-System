@@ -12,7 +12,22 @@ const MAX_DAYS = 90;
 
 // Out of office (F-30, D-062). userId is set only when IT sets it for someone.
 // v1.85.3 (owner): dates may go back up to 30 days (earliest), to record leave already taken.
-export function DelegationForm({ people, today, earliest, userId }: { people: { id: number; label: string; detail?: string }[]; today: string; earliest: string; userId?: number }) {
+// v1.111.0 (D-648, owner): needsDelegate is false when the person being set away isn't an approver
+// (server/approvals/needs-cover.ts): no picker, and the out-of-office is saved with no delegate. The
+// server decides the same again, so a missing delegate for an approver is still refused.
+export function DelegationForm({
+  people,
+  today,
+  earliest,
+  userId,
+  needsDelegate = true,
+}: {
+  people: { id: number; label: string; detail?: string }[];
+  today: string;
+  earliest: string;
+  userId?: number;
+  needsDelegate?: boolean;
+}) {
   const { result, pending, formRef, onSubmit } = useActionForm(createDelegationAction, { resetOnSuccess: true });
   // v1.89.0 (D-425): the shared date picker (From – To) instead of two native date inputs. The D-415
   // rules stay: the earliest day is 30 days back (min), and once From is chosen the last day
@@ -28,7 +43,8 @@ export function DelegationForm({ people, today, earliest, userId }: { people: { 
   return (
     <form ref={formRef} onSubmit={onSubmit} className="grid gap-3 px-5 py-4 sm:grid-cols-2">
       {userId && <input type="hidden" name="userId" value={userId} />}
-      <div className="sm:col-span-2">
+      {needsDelegate ? (
+        <div className="sm:col-span-2">
         <label htmlFor="d-delegate" className="field-label">
           Who approves while you&apos;re away
         </label>
@@ -43,7 +59,13 @@ export function DelegationForm({ people, today, earliest, userId }: { people: { 
           ariaDescribedBy={result && !result.ok && result.fieldErrors?.delegateId ? "delegateId-error" : undefined}
         />
         <FieldError result={result} name="delegateId" />
-      </div>
+        </div>
+      ) : (
+        <p className="text-label text-ink-muted sm:col-span-2" data-testid="delegation-no-delegate">
+          {userId ? "This person isn't an approver, so nobody needs to cover for them." : "You aren't an approver, so nobody needs to cover for you."} Just choose the dates: Work tasks due on those days move to the
+          next working day.
+        </p>
+      )}
       <div className="sm:col-span-2">
         <span id="d-dates-label" className="field-label">
           Away from – to (inclusive)
@@ -85,8 +107,10 @@ export function DelegationForm({ people, today, earliest, userId }: { people: { 
   );
 }
 
-export function StopDelegationButton({ delegationId }: { delegationId: number }) {
-  const { result, pending, onSubmit, confirmBar } = useActionForm(stopDelegationAction, { confirm: "Your delegate stops seeing your approvals straight away.", confirmTitle: "End this out-of-office now?", confirmLabel: "Yes, end it" });
+// v1.111.0 (D-648): one with no delegate (covered = false) has no delegate to stop.
+export function StopDelegationButton({ delegationId, covered = true }: { delegationId: number; covered?: boolean }) {
+  const { result, pending, onSubmit, confirmBar } = useActionForm(stopDelegationAction, {
+    confirm: covered ? "Your delegate stops seeing your approvals straight away." : "Your away days end straight away.", confirmTitle: "End this out-of-office now?", confirmLabel: "Yes, end it" });
   return (
     <form onSubmit={onSubmit} className="flex items-center gap-2">
       <input type="hidden" name="delegationId" value={delegationId} />

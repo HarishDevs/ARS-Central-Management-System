@@ -4,7 +4,7 @@ import { ProfileTabs } from "@/features/shell/ProfileTabs";
 import { PageHeader } from "@/features/shell/PageHeader";
 import { Hint } from "@/features/ui/Hint";
 import { DelegationForm } from "@/features/requests/DelegationForms";
-import { earliestDelegationDay } from "@/server/approvals/collab";
+import { delegateRequiredFor, earliestDelegationDay } from "@/server/approvals/collab";
 import { DelegationList } from "@/features/requests/DelegationList";
 import { indiaToday, listDelegationsInvolving } from "@/lib/db/repositories/collab.repository";
 import { listApproverOptions } from "@/lib/db/repositories/approvers.repository";
@@ -22,7 +22,14 @@ const HOW_IT_WORKS =
 // it's active; every decision records both names.
 export default async function DelegationPage() {
   const { user } = await requireArea("users");
-  const [items, people, today, pending] = await Promise.all([listDelegationsInvolving(user.id), listApproverOptions(), indiaToday(), listPendingTasksFor(user.id, { limit: 200, offset: 0 })]);
+  // v1.111.0 (D-648): someone who isn't an approver gets no delegate picker.
+  const [items, people, today, pending, needsDelegate] = await Promise.all([
+    listDelegationsInvolving(user.id),
+    listApproverOptions(),
+    indiaToday(),
+    listPendingTasksFor(user.id, { limit: 200, offset: 0 }),
+    delegateRequiredFor(user.id),
+  ]);
   // #8 preview: your own waiting approvals the delegate would see.
   const mine = pending.filter((item) => item.forName === null);
   const options = people.filter((person) => person.id !== user.id).map((person) => ({ id: person.id, label: personLabel(person), detail: person.departmentName ?? undefined }));
@@ -30,9 +37,11 @@ export default async function DelegationPage() {
     <>
       <PageHeader
         title="Out of office"
-        description="Pick someone to approve for you while you're away (up to 90 days)."
+        description={needsDelegate ? "Pick someone to approve for you while you're away (up to 90 days)." : "Mark the days you're away (up to 90 days). Your Work tasks due then move to the next working day."}
       />
       <ProfileTabs />
+      {/* D-648: only approvers have approvals waiting for a delegate. */}
+      {needsDelegate && (
       <section className="card mb-6 px-5 py-4 text-label" aria-labelledby="ooo-how">
         {/* D-179: "how it works" is a hover hint on the heading. */}
         <h2 id="ooo-how" className="flex items-center gap-1.5 font-semibold">
@@ -62,10 +71,11 @@ export default async function DelegationPage() {
           </ul>
         )}
       </section>
+      )}
       <div className="grid gap-6 xl:grid-cols-2">
         <section className="card">
           <h2 className="border-b border-line px-5 py-4 font-semibold">Set out of office</h2>
-          <DelegationForm people={options} today={today} earliest={earliestDelegationDay(today)} />
+          <DelegationForm people={options} today={today} earliest={earliestDelegationDay(today)} needsDelegate={needsDelegate} />
         </section>
         <section className="card">
           <h2 className="border-b border-line px-5 py-4 font-semibold">Yours and the ones you cover</h2>

@@ -94,7 +94,7 @@ export default async function ProfilePage() {
         : "None",
     },
     { label: "How you sign in", value: SIGN_IN_LABEL[profile.signInMethod] ?? profile.signInMethod },
-    { label: "Out of office", value: profile.away ? `Away until ${profile.away.until}; ${profile.away.delegateName} decides for you` : "No" },
+    { label: "Out of office", value: profile.away ? `Away until ${profile.away.until}${profile.away.delegateName ? `; ${profile.away.delegateName} decides for you` : ""}` : "No" },
     { label: "Member since", value: day(profile.createdAt) },
     { label: "Last sign-in", value: profile.lastLoginAt ? formatIndiaTime(profile.lastLoginAt) : "—" },
   ];

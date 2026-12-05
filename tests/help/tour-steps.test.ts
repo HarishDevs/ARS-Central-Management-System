@@ -174,4 +174,10 @@ describe("onboarding tour steps", () => {
     const points = TOUR_STEPS.find((step) => step.id === "new-task")?.points.join(" ") ?? "";
     for (const words of ["Add subtask", "Delegate", "one subtask each", "hand it over", "collaborator"]) expect(points).toContain(words);
   });
+
+  it("the out-of-office step says only approvers name someone (v1.111.0, D-648)", () => {
+    const step = TOUR_STEPS.find((item) => item.id === "out-of-office");
+    expect(step?.intro).toContain("approvers also name someone");
+    expect(step?.points.join(" ")).toContain("Not an approver? Just choose the dates");
+  });
 });

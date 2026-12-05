@@ -35,7 +35,8 @@ export async function loadDirectorySnapshot(db: Queryable = getDbPool()): Promis
   );
 
   const [delegationRows] = await db.query<(RowDataPacket & { user_id: number; delegate_id: number })[]>(
-    `SELECT user_id, delegate_id FROM delegations WHERE ended_at IS NULL AND ${INDIA_TODAY_SQL} BETWEEN starts_on AND ends_on`,
+    // v1.111.0 (D-648): an out-of-office with no delegate gives nobody the right to act.
+    `SELECT user_id, delegate_id FROM delegations WHERE delegate_id IS NOT NULL AND ended_at IS NULL AND ${INDIA_TODAY_SQL} BETWEEN starts_on AND ends_on`,
   );
   const delegations = new Map<number, Set<number>>();
   for (const row of delegationRows) delegations.set(row.delegate_id, new Set([...(delegations.get(row.delegate_id) ?? []), row.user_id]));

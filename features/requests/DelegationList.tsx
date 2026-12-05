@@ -10,6 +10,7 @@ const STATE_STYLE: Record<DelegationItem["state"], { label: string; style: strin
 };
 
 // Shows both directions: who covers for this person, and whom they cover.
+// v1.111.0 (D-648): one with no delegate (the person is not an approver) says so.
 export function DelegationList({ items, personId, canEnd }: { items: DelegationItem[]; personId: number; canEnd: boolean }) {
   if (items.length === 0) return <p className="px-5 py-4 text-label text-ink-muted">No out-of-office set.</p>;
   return (
@@ -21,7 +22,7 @@ export function DelegationList({ items, personId, canEnd }: { items: DelegationI
           <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-label">
             <div>
               <p className="font-medium">
-                {item.delegateName} covers for {item.userName}
+                {item.delegateName === null ? `${item.userName} is out of office (not an approver: no delegate)` : `${item.delegateName} covers for ${item.userName}`}
               </p>
               <p className="text-caption text-ink-muted">
                 {item.startsOn} to {item.endsOn}
@@ -30,7 +31,7 @@ export function DelegationList({ items, personId, canEnd }: { items: DelegationI
             </div>
             <div className="flex items-center gap-3">
               <span className={`badge ${state.style}`}>{state.label}</span>
-              {canEnd && mine && (item.state === "ACTIVE" || item.state === "UPCOMING") && <StopDelegationButton delegationId={item.id} />}
+              {canEnd && mine && (item.state === "ACTIVE" || item.state === "UPCOMING") && <StopDelegationButton delegationId={item.id} covered={item.delegateId !== null} />}
             </div>
           </li>
         );

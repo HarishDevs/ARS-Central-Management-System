@@ -1,5 +1,15 @@
 # Release notes
 
+## v1.111.0 (5 Dec 2026): out of office without a delegate for people who don't approve
+Owner, 5 Dec 2026: "if I am not an approver I don't need this delegatee field at all" (D-648). **One migration (backward compatible, runs on start):** `delegations.delegate_id` may now be empty. No new setting, provider or data about people.
+
+- **No "Who approves while you're away" field for non-approvers:** on Profile → Out of office (and on Admin → Users → a person, when IT sets it for them) the field shows only for someone who approves. Anyone else just chooses the dates (and a reason) and saves; the page says why there is no field.
+- **Who counts as an approver:** the designation is ticked **Approver** (the existing D-085 rule), or an approval is waiting for them now, or they are a department head, someone's reporting manager, in an approver group, or named (by name, role or designation) in an approval step of a live approval type or of an open request. Decided for the person who is away, not for IT setting it.
+- **Everything else stays:** the dates are kept and listed, Work tasks due in those days move to the next working day, giving them a task on those days still asks first, back-dated ones are only recorded, and **End now** works. Only the person is told (no cover person in the wording). Approval routing, Waiting for me, SLA reminders and escalations, notification rules and the overdue report ignore an out-of-office with no delegate.
+- **Approvers unchanged:** the field is still required, and the server refuses a missing delegate for an approver even if the form is bypassed.
+
+**Owner steps:** GoDaddy → **Update Preview** (the migration runs on start; never Database Manager → Import) → sign in as a non-approver → Profile → **Out of office**: no delegate field; set two days → "Saved. You've been told." → **End now**. As an approver the field is still there → **Publish to Live**.
+
 ## v1.110.2 (4 Dec 2026): WhatsApp overdue report sent the way CEOITBox documents it
 CEOITBox's API schema (shared by the owner) says a template's file goes in `fileUrl` and its values in `templateVariables`; there is no separate button field (D-647). No migration, no new setting.
 

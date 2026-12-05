@@ -16,7 +16,7 @@ import { HandoverForm } from "@/features/admin/HandoverForm";
 import { TryAsButton } from "@/features/admin/TryAsButton";
 import { canTryAs } from "@/server/auth/try-as";
 import { DelegationForm } from "@/features/requests/DelegationForms";
-import { earliestDelegationDay } from "@/server/approvals/collab";
+import { delegateRequiredFor, earliestDelegationDay } from "@/server/approvals/collab";
 import { DelegationList } from "@/features/requests/DelegationList";
 import { countPendingTasks } from "@/server/approvals/service";
 import { indiaToday, listDelegationsInvolving } from "@/lib/db/repositories/collab.repository";
@@ -39,7 +39,14 @@ export default async function UserDetailPage({ params, searchParams }: { params:
   // D-168: modules have their own rule (not your own; another IT Admin's: Super Admin only).
   const moduleRule = checkModuleChange(actor, target);
   const moduleLock = moduleRule.ok ? null : moduleRule.message;
-  const [options, pending, delegations, today] = await Promise.all([loadUserFormOptions(user.id, user.reportingManagerId), countPendingTasks(user.id), listDelegationsInvolving(user.id), indiaToday()]);
+  // v1.111.0 (D-648): the delegate picker follows the person being set away, not IT.
+  const [options, pending, delegations, today, needsDelegate] = await Promise.all([
+    loadUserFormOptions(user.id, user.reportingManagerId),
+    countPendingTasks(user.id),
+    listDelegationsInvolving(user.id),
+    indiaToday(),
+    delegateRequiredFor(user.id),
+  ]);
 
   return (
     <>
@@ -153,7 +160,7 @@ export default async function UserDetailPage({ params, searchParams }: { params:
             <section className="card">
               <h2 className="border-b border-line px-5 py-4 font-semibold">Out of office</h2>
               <DelegationList items={delegations} personId={user.id} canEnd={false} />
-              <DelegationForm people={options.managers} today={today} earliest={earliestDelegationDay(today)} userId={user.id} />
+              <DelegationForm people={options.managers} today={today} earliest={earliestDelegationDay(today)} userId={user.id} needsDelegate={needsDelegate} />
             </section>
           )}
         </div>

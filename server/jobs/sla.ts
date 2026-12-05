@@ -72,7 +72,7 @@ export async function runDueSoon(): Promise<number> {
     const due = formatDateTime(row.due_at, { year: "auto" });
     try {
       const [delegates] = await getDbPool().query<(RowDataPacket & { delegate_id: number })[]>(
-        `SELECT delegate_id FROM delegations WHERE user_id = ? AND ended_at IS NULL AND ${INDIA_TODAY_SQL} BETWEEN starts_on AND ends_on`,
+        `SELECT delegate_id FROM delegations WHERE user_id = ? AND delegate_id IS NOT NULL AND ended_at IS NULL AND ${INDIA_TODAY_SQL} BETWEEN starts_on AND ends_on`,
         [row.approver_id],
       );
       // D-393: claimed only once the people are known (a failed lookup is retried next run).
@@ -157,7 +157,7 @@ export async function runSlaChecks(): Promise<{ reminders: number; escalations: 
         let recipients: number[];
         if (kind === "REMINDER") {
           const [delegates] = await getDbPool().query<(RowDataPacket & { delegate_id: number })[]>(
-            `SELECT delegate_id FROM delegations WHERE user_id = ? AND ended_at IS NULL AND ${INDIA_TODAY_SQL} BETWEEN starts_on AND ends_on`,
+            `SELECT delegate_id FROM delegations WHERE user_id = ? AND delegate_id IS NOT NULL AND ended_at IS NULL AND ${INDIA_TODAY_SQL} BETWEEN starts_on AND ends_on`,
             [row.approver_id],
           );
           recipients = [row.approver_id, ...delegates.map((d) => d.delegate_id)];

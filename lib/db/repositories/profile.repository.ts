@@ -27,7 +27,7 @@ export interface PersonProfile {
   photoUpdatedAt: Date | null;
   aboutMe: string | null;
   directReports: { id: number; name: string; designation: string | null; photoUpdatedAt: Date | null; isApprover: boolean }[];
-  away: { until: string; delegateName: string } | null;
+  away: { until: string; delegateName: string | null } | null; // v1.111.0 (D-648): null = no delegate (not an approver)
 }
 
 export async function personProfile(userId: number, db: Queryable = getDbPool()): Promise<PersonProfile | null> {
@@ -54,7 +54,7 @@ export async function personProfile(userId: number, db: Queryable = getDbPool())
       [userId],
     ),
     db.query<RowDataPacket[]>(
-      `SELECT DATE_FORMAT(dl.ends_on, '%Y-%m-%d') AS ends_on, du.name AS delegate_name FROM delegations dl JOIN users du ON du.id = dl.delegate_id
+      `SELECT DATE_FORMAT(dl.ends_on, '%Y-%m-%d') AS ends_on, du.name AS delegate_name FROM delegations dl LEFT JOIN users du ON du.id = dl.delegate_id
        WHERE dl.user_id = ? AND dl.ended_at IS NULL AND dl.starts_on <= CURRENT_DATE AND dl.ends_on >= CURRENT_DATE ORDER BY dl.ends_on DESC LIMIT 1`,
       [userId],
     ),
@@ -81,7 +81,7 @@ export async function personProfile(userId: number, db: Queryable = getDbPool())
     photoUpdatedAt: row.photo_updated_at ?? null,
     aboutMe: row.about_me ?? null,
     directReports: reports.map((report) => ({ id: Number(report.id), name: String(report.name), designation: report.designation ?? null, photoUpdatedAt: report.photo_updated_at ?? null, isApprover: Boolean(Number(report.is_approver)) })),
-    away: away[0] ? { until: String(away[0].ends_on), delegateName: String(away[0].delegate_name) } : null,
+    away: away[0] ? { until: String(away[0].ends_on), delegateName: away[0].delegate_name === null ? null : String(away[0].delegate_name) } : null,
   };
 }
 
