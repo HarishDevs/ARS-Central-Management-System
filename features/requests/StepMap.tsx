@@ -1,6 +1,8 @@
 import { PERSON_EXTRA, StepStatusPill, taskStatusText } from "@/features/requests/StatusPill";
 import type { MapStage, MapStep, TrackerSummary } from "@/server/approvals/step-map";
 import { SafeText } from "@/features/ui/SafeText";
+import { RichText } from "@/features/work/RichText";
+import { isRichHtml } from "@/lib/richtext/detect";
 import { Check } from "lucide-react";
 
 // The full level map (F-14): every level in order; parallel steps side by
@@ -41,11 +43,14 @@ function StepCard({ step }: { step: MapStep }) {
                 <span aria-hidden="true"> · </span>
                 <span className={`inline-flex items-center rounded-full border border-line bg-surface px-2 py-px text-caption font-semibold ${status.style}`}>{status.label}</span>
                 {person.decidedByName && <span className="text-ink-muted"> (by {person.decidedByName})</span>}
-                {person.comment && (
+                {person.comment && isRichHtml(person.comment) ? (
+                  // v1.114.0: a formatted comment keeps its formatting.
+                  <RichText text={person.comment} className="mt-0.5 rounded bg-surface-muted px-2 py-1 text-caption text-ink-muted" />
+                ) : person.comment ? (
                   <p className="mt-0.5 rounded bg-surface-muted px-2 py-1 text-caption text-ink-muted">
                     “<SafeText text={person.comment} />”
                   </p>
-                )}
+                ) : null}
               </li>
             );
           })}

@@ -1045,4 +1045,16 @@ To roll back the code: publish the previous version; leave the three tables (har
 2. Admin → Users → open a manager → **Team reports cover**: Direct reports only (default) or Whole team (every level); save. Set Whole team for anyone who should keep the every-level team report (for example the MD). Bulk: tick people → **Team reports**.
 3. Overdue items → **My team** as that manager opens on their setting; the toggle shows the other view; **Download team PDF** matches.
 4. Classic view → **Approvals**: the pending matrix and trend; a Link field on a request; Super Admin → Security → General → **Send me a preview** (Sent Back for Changes part, team PDF).
+
+## Part AG: v1.114.0 (every long text formats like an email)
+
+### AG1. Migration (runs by itself on start; backward compatible)
+- `202612071400_rich_text.sql` (v1.114.0, D-671): eight long-text columns VARCHAR → TEXT (`request_comments.body`, `approval_tasks.comment`, `consultations.question` / `answer`, `task_events.body`, `tasks.completion_note`, `meeting_actions.description`, `users.about_me`) and one new table `rich_images`. Every value is kept; no trigger, no data change; the v1.113 code reads and writes TEXT the same way. Recovery SQL at the top of the file. Applied by the start command, **never by Database Manager → Import**.
+- No new environment variable, cron job, setting or provider. Pictures are stored in UPLOAD_DIR like attachments (they are in the backups like every upload).
+
+### AG2. After publishing
+1. GoDaddy → **Update Preview** (the migration runs on start, a few seconds).
+2. Open a request → Discussion: type a line, select it, **B**; Enter; **Bulleted list**; add a small table (Table → 2 × 2) → **Post comment**: it shows formatted.
+3. Switch to dark mode, and open the same request on a phone: the toolbar shows the basics; **All formatting options** opens the rest.
+4. Raise a test ticket with a heading and a numbered list; open your email: the comment / ticket shows formatted, and WhatsApp (if on) shows the words only.
 5. **Publish to Live**.

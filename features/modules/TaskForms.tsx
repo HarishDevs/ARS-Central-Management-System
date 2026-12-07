@@ -191,7 +191,7 @@ export function TaskActionButton({
           <label htmlFor={`text-${action}`} className="field-label">
             {textLabel}
           </label>
-          <textarea id={`text-${action}`} name="reason" rows={2} maxLength={2000} className="field-input h-auto py-2" />
+          <RichEditor id={`text-${action}`} name="reason" label={textLabel} placeholder="" maxLength={2000} minHeight={64} />
           <FieldError result={result} name="reason" />
         </div>
       )}
@@ -248,7 +248,7 @@ export function CommentForm({ taskId }: { taskId: number }) {
       <label htmlFor="task-comment" className="field-label">
         Add files to the history, with a note (optional)
       </label>
-      <textarea id="task-comment" name="reason" rows={3} maxLength={2000} className="field-input h-auto py-2" />
+      <RichEditor id="task-comment" name="reason" label="Note" placeholder="" maxLength={2000} minHeight={72} />
       <FileListInput name="attachments" accept={ACCEPT_ATTRIBUTE} ariaLabel="Files to add" maxFiles={10} />
       <FieldError result={result} name="reason" />
       <div className="flex flex-wrap items-center gap-3">

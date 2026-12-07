@@ -1,3 +1,5 @@
+import { mentionSource } from "@/lib/richtext/text";
+
 // D-238: the small set of formatting a task description may carry (the Draft
 // task's Formatting bar and "/" menu write it as plain text): **bold**,
 // _italic_, ~~struck~~, "- " bullets, "1. " numbered lines and @mentions
@@ -67,8 +69,10 @@ export function richBlocks(text: string): Block[] {
 }
 
 // Who is @mentioned (the Draft task makes them collaborators).
-export function mentionIds(text: string): number[] {
+export function mentionIds(raw: string): number[] {
   const ids = new Set<number>();
+  // v1.114.0: a formatted (HTML) value keeps each mention's token on its node.
+  const text = mentionSource(raw);
   for (const part of richBlocks(text).flatMap((block) => ("parts" in block ? block.parts : block.items.flat()))) if (part.kind === "mention") ids.add(part.userId);
   return [...ids];
 }

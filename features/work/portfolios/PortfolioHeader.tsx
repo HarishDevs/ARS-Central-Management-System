@@ -1,5 +1,6 @@
 "use client";
 
+import { RichEditor } from "@/features/ui/RichEditor";
 import { Archive, Briefcase, ChevronDown, Copy, Download, Info, Link2, LogOut, Palette, Printer, Settings, Settings2, Share2, Trash2, Lock, X } from "lucide-react";
 import { useId, useState } from "react";
 import { addPortfolioFieldAction, portfolioCommandAction, portfolioMemberAction, removePortfolioFieldAction, updatePortfolioAction } from "@/app/users/work/portfolio-actions";
@@ -222,7 +223,7 @@ function DetailsForm({ portfolio, members, departments, manage, onDone }: { port
             <label htmlFor={`${id}-desc`} className="field-label">
               Description <span className="font-normal text-ink-faint">(optional)</span>
             </label>
-            <textarea id={`${id}-desc`} value={description} onChange={(event) => setDescription(event.target.value)} maxLength={4000} rows={3} className="field-input" />
+            <RichEditor id={`${id}-desc`} name="description" label="Description" initialText={description} onText={setDescription} maxLength={4000} minHeight={80} placeholder="What this portfolio is for." />
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             {/* v1.75.0 (D-399): the portfolio's start and due dates in the shared date range picker. */}

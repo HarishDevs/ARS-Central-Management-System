@@ -7,6 +7,7 @@ import { withTransaction } from "@/lib/db/transaction";
 import { getDbPool, type Queryable } from "@/lib/db/client";
 import { loadTicketFor } from "@/server/tickets/service";
 import { changeComment as changeTaskComment, taskCommentVersions } from "@/server/work/service";
+import { cleanLongText } from "@/lib/richtext/field";
 
 // v1.60.0 (D-365, owner: "i want edit option in all the comments"; answers:
 // keep every version, the author and IT admins, no time limit, edit and
@@ -37,8 +38,10 @@ export async function changeComment(target: CommentTarget, commentId: number, ch
     const result = await changeTaskComment(commentId, "body" in change ? { body: change.body } : { delete: true }, { ...actor, name: actor.name ?? "", sessionId: actor.sessionId ?? null } as Parameters<typeof changeTaskComment>[2]);
     return result.ok ? { ok: true, value: undefined, message: "body" in change ? "Comment saved." : "Comment deleted." } : { ok: false, message: result.message };
   }
-  const text = "body" in change ? change.body.trim() : "";
-  if ("body" in change && (text.length < 1 || text.length > LIMIT[target])) return { ok: false, message: `Write 1 to ${LIMIT[target].toLocaleString("en-IN")} characters.` };
+  // v1.114.0: a formatted comment is sanitised; the limit counts the words.
+  const checked = "body" in change ? cleanLongText(change.body, { maxText: LIMIT[target] }) : { ok: true as const, value: "" };
+  const text = checked.ok ? checked.value : "";
+  if ("body" in change && (!checked.ok || text.length < 1)) return { ok: false, message: `Write 1 to ${LIMIT[target].toLocaleString("en-IN")} characters.` };
   const peek = await lockCommentBody(target, commentId, getDbPool());
   if (!peek || peek.deleted || !(await seesParent(target, peek.parentId, peek.internal, actor))) return { ok: false, message: NOT_FOUND };
   if (!mayChangeComment(peek.authorId, actor)) return { ok: false, message: "Only its author and IT can change a comment." };

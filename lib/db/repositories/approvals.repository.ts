@@ -8,6 +8,8 @@ import { INDIA_TODAY_SQL } from "@/lib/db/repositories/directory.repository";
 import { queueFilterSql, type QueueFilter } from "@/server/approvals/queue-filters";
 import { parseTypeSettings, type TypeSettings } from "@/server/workflows/type-settings";
 import { addWorkingHours, type WorkingCalendar } from "@/server/workflows/calendar";
+import { fitLongText } from "@/lib/richtext/field";
+import { plainText } from "@/lib/richtext/text";
 
 // v1.50.0 (owner): a work step with a due date is due at the end of that day in India.
 export const endOfIndiaDay = (day: string) => new Date(`${day}T23:59:59+05:30`);
@@ -449,7 +451,7 @@ export async function syncTasks(requestId: number, state: InstanceState, nodes: 
     task.status,
     task.decidedBy ?? null,
     task.onBehalfOf ?? null,
-    task.comment?.slice(0, 2000) ?? null,
+    (task.comment ? fitLongText(task.comment, 2000) : null),
     new Date(task.createdAt),
     ...(fixedDue.has(task.nodeId) ? [fixedDue.get(task.nodeId)!, null] : dueTimes(new Date(task.createdAt), sla.get(task.nodeId) ?? null, calendar)),
     task.decidedAt ? new Date(task.decidedAt) : null,
@@ -681,7 +683,7 @@ export async function listSentBackFor(userId: number, limit = 500, db: Queryable
     requesterName: row.requester_name,
     nodeLabel: row.node_label,
     sentAt: row.decided_at,
-    reason: row.comment,
+    reason: row.comment ? plainText(String(row.comment)).replace(/\s+/g, " ").trim() : row.comment, // v1.114.0: words only in the list and its search
     typeName: row.type_name,
     forName: row.approver_id === userId ? null : row.approver_name,
     departmentName: row.department_name ?? null,

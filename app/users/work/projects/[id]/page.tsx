@@ -488,9 +488,9 @@ async function ProjectView({ found, user, viewer, searchParams }: { found: NonNu
                   About this project
                 </h2>
                 {project.description ? (
-                  <p className="whitespace-pre-wrap">
+                  <div className="whitespace-pre-wrap">
                     <RichText text={project.description} />
-                  </p>
+                  </div>
                 ) : (
                   <p className="text-ink-muted">No description yet.</p>
                 )}
@@ -561,17 +561,17 @@ async function ProjectView({ found, user, viewer, searchParams }: { found: NonNu
                       {update.body && (
                         <>
                           {update.nextSteps && <h3 className="mt-2 text-label font-semibold">Summary</h3>}
-                          <p className={`${update.nextSteps ? "" : "mt-2 "}whitespace-pre-wrap text-label`}>
+                          <div className={`${update.nextSteps ? "" : "mt-2 "}whitespace-pre-wrap text-label`}>
                             <RichText text={update.body} />
-                          </p>
+                          </div>
                         </>
                       )}
                       {update.nextSteps && (
                         <>
                           <h3 className="mt-2 text-label font-semibold">Next steps</h3>
-                          <p className="whitespace-pre-wrap text-label">
+                          <div className="whitespace-pre-wrap text-label">
                             <RichText text={update.nextSteps} />
-                          </p>
+                          </div>
                         </>
                       )}
                       {update.highlights && update.highlights.length > 0 && (

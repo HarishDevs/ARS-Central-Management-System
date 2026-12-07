@@ -10,6 +10,8 @@ import { FieldError, ResultMessage, useActionForm } from "@/features/ui/form";
 import { openedFromQueue } from "@/features/requests/next-waiting";
 import { Hint } from "@/features/ui/Hint";
 import { PersonSelect } from "@/features/ui/PersonSelect";
+import { RichEditor } from "@/features/ui/RichEditor";
+import { RichText } from "@/features/work/RichText";
 
 // What the signed-in person can do on this request right now (F-14). The
 // server decides again on every press (F-12).
@@ -65,7 +67,8 @@ export function DecisionForm({ requestId, taskKey, label, work = false, only, id
           </label>
           {only !== "INFO" && <Hint text={work ? "Say what you did. Required to ask for changes or a question." : "Required to reject, ask for changes or ask a question."} align="start" className="mb-1.5" />}
         </div>
-        <textarea id={`${idPrefix}-${taskKey}`} name="comment" rows={3} maxLength={2000} data-autofocus={only ? true : undefined} className="field-input h-auto py-2.5" />
+        {/* v1.114.0 (owner): the comment formats like an email (the full editor). */}
+        <RichEditor id={`${idPrefix}-${taskKey}`} name="comment" label={only === "INFO" ? "Your question for the requester" : "Comment"} placeholder="" maxLength={2000} minHeight={72} autoFocus={Boolean(only)} testId="decision-comment" />
         <FieldError result={result} name="comment" />
       </div>
       {/* v1.42.1 (owner's sketch): the decisions as a grid of equal buttons; a single one keeps its own size.
@@ -397,11 +400,13 @@ export function AnswerQuestionForm({ requestId, question, byName }: { requestId:
     <form onSubmit={onSubmit} className="space-y-2 px-5 py-4">
       <input type="hidden" name="requestId" value={requestId} />
       <p className="font-medium">{byName} asked:</p>
-      <blockquote className="rounded-md border-l-4 border-warning-600 bg-warning-50 px-3 py-2 text-label">{question}</blockquote>
+      <blockquote className="rounded-md border-l-4 border-warning-600 bg-warning-50 px-3 py-2 text-label">
+        <RichText text={question} />
+      </blockquote>
       <label htmlFor="info-answer" className="field-label">
         Your answer
       </label>
-      <textarea id="info-answer" name="answer" rows={3} maxLength={2000} className="field-input h-auto py-2.5" />
+      <RichEditor id="info-answer" name="answer" label="Your answer" placeholder="" maxLength={2000} minHeight={72} />
       <FieldError result={result} name="answer" />
       <button type="submit" disabled={pending} className="btn-primary btn-compact">
         {pending ? "Sending…" : "Send answer"}

@@ -1,5 +1,6 @@
 "use client";
 
+import { RichEditor } from "@/features/ui/RichEditor";
 import { formatDateTime } from "@/lib/format/date";
 import { useEffect, useId, useRef, useState } from "react";
 import { portfolioStatusAction, removePortfolioStatusAction } from "@/app/users/work/portfolio-actions";
@@ -92,7 +93,7 @@ export function PortfolioProgress({
             </div>
             <div>
               <dt className="text-caption text-ink-muted">Description</dt>
-              <dd className="whitespace-pre-line">{about.description || <span className="text-ink-muted">No description.</span>}</dd>
+              <dd>{about.description ? <RichText text={about.description} /> : <span className="text-ink-muted">No description.</span>}</dd>
             </div>
           </dl>
           {canManage && <p className="mt-3 text-caption text-ink-muted">Change these with the ⌄ menu beside the name › Edit details.</p>}
@@ -118,6 +119,7 @@ function StatusComposer({ portfolioId, initial }: { portfolioId: number; initial
   const [status, setStatus] = useState(initial ?? "");
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
+  const [bodyKey, setBodyKey] = useState(0);
   const [error, setError] = useState("");
   useEffect(() => {
     if (!initial) return;
@@ -139,6 +141,7 @@ function StatusComposer({ portfolioId, initial }: { portfolioId: number; initial
           if (result?.ok) {
             setTitle("");
             setBody("");
+            setBodyKey((key) => key + 1);
             setStatus("");
           }
         });
@@ -165,7 +168,7 @@ function StatusComposer({ portfolioId, initial }: { portfolioId: number; initial
         <label htmlFor={`${id}-body`} className="field-label">
           Summary <span className="font-normal text-ink-faint">(optional)</span>
         </label>
-        <textarea id={`${id}-body`} value={body} onChange={(event) => setBody(event.target.value)} maxLength={4000} rows={3} className="field-input" placeholder="What happened, what's blocked, what's next." />
+        <RichEditor key={bodyKey} id={`${id}-body`} name="body" label="Summary" initialText={body} onText={setBody} maxLength={4000} minHeight={80} placeholder="What happened, what's blocked, what's next." testId="status-body" />
       </div>
       {error && (
         <p role="alert" className="text-label text-danger-600">

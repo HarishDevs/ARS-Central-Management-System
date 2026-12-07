@@ -3,6 +3,10 @@ import { checkFormDefinition, displayValue, formSchema, isIsoDate, OPTION_TYPES,
 import { isConditionGroup, ruleComparisons, upgradeRule, type RuleCondition } from "@/server/conditions/rule";
 import { addWorkDays, type WorkCalendar } from "@/server/work/schedule";
 import { PRIORITY_LABEL, TASK_PRIORITIES, type TaskPriority } from "@/server/modules/settings";
+import { isRichHtml } from "@/lib/richtext/detect";
+import { cleanLongText } from "@/lib/richtext/field";
+import { escapeText } from "@/lib/richtext/sanitize";
+import { plainText } from "@/lib/richtext/text";
 
 // v1.66.0 (D-374, PM phase C, spec FORMS_MODULE): project intake forms. A
 // "Project intake form" is a kind of the shared Form Builder: its questions
@@ -330,10 +334,44 @@ export interface DescribeInput {
 // "Label: value" for every answered question in form order (unanswered and
 // hidden ones left out; dates and files included, the spec's observed gap),
 // then a divider and the footer with the form link. Plain text, never HTML.
+// v1.114.0: when an answer was formatted (rich HTML from the editor), the
+// description is built as HTML instead, so the formatting reaches the task;
+// every other value is escaped. Too long for the task, it falls back to the
+// plain text below.
+function describeAsHtml(input: DescribeInput): string | null {
+  const parts: string[] = [];
+  const asHtml = (value: string) => (isRichHtml(value) ? value : value.split("\n").map((line) => `<p>${escapeText(line)}</p>`).join(""));
+  const lead = input.descriptionKey ? input.data[input.descriptionKey] : undefined;
+  if (typeof lead === "string" && lead.trim()) parts.push(asHtml(lead.trim()));
+  if (input.copyAll) {
+    parts.push(`<p>${escapeText(`Name: ${input.submitter.name}`)}</p><p>${escapeText(`Email: ${input.submitter.email}`)}</p>`);
+    for (const field of input.fields) {
+      if (field.type === "SECTION" || !input.shown.has(field.key)) continue;
+      const value = input.data[field.key];
+      if (value === undefined || value === null || value === "") continue;
+      if (field.type === "ATTACHMENT") {
+        const names = input.fileNames[field.key] ?? [];
+        parts.push(`<p><strong>${escapeText(field.label)}:</strong> ${escapeText(names.length ? names.join(", ") : displayValue(field, value, new Map()))}</p>`);
+        continue;
+      }
+      const text = displayValue(field, value, new Map());
+      parts.push(field.type === "LONG_TEXT" ? `<p><strong>${escapeText(field.label)}:</strong></p>${asHtml(text)}` : `<p><strong>${escapeText(field.label)}:</strong> ${escapeText(text)}</p>`);
+    }
+  }
+  parts.push(`<hr><p>${escapeText(`Submitted through the form ${input.formName} by ${input.submitter.name}.`)}</p><p><a href="${escapeText(input.link)}" target="_blank">${escapeText(input.link)}</a></p>`);
+  const checked = cleanLongText(parts.join(""), { maxText: TASK_DESCRIPTION_MAX });
+  return checked.ok && checked.value ? checked.value : null;
+}
+
 export function describeSubmission(input: DescribeInput): string {
+  const anyRich = Object.values(input.data).some((value) => isRichHtml(value));
+  if (anyRich) {
+    const html = describeAsHtml(input);
+    if (html) return html;
+  }
   const parts: string[] = [];
   const lead = input.descriptionKey ? input.data[input.descriptionKey] : undefined;
-  if (typeof lead === "string" && lead.trim()) parts.push(lead.trim());
+  if (typeof lead === "string" && lead.trim()) parts.push(plainText(lead.trim()));
   if (input.copyAll) {
     const lines = [`Name: ${input.submitter.name}`, `Email: ${input.submitter.email}`];
     for (const field of input.fields) {
@@ -345,7 +383,7 @@ export function describeSubmission(input: DescribeInput): string {
         lines.push(`${field.label}: ${names.length ? names.join(", ") : displayValue(field, value, new Map())}`);
         continue;
       }
-      const text = displayValue(field, value, new Map());
+      const text = plainText(displayValue(field, value, new Map()));
       lines.push(field.type === "LONG_TEXT" && text.includes("\n") ? `${field.label}:\n${text}` : `${field.label}: ${text}`);
     }
     parts.push(lines.join("\n"));

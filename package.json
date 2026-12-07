@@ -1,6 +1,6 @@
 {
   "name": "ars-approval-system",
-  "version": "1.113.1",
+  "version": "1.114.0",
   "private": true,
   "description": "ARS Approval Platform — multi-level approvals in any custom manner",
   "engines": {
@@ -26,8 +26,25 @@
     "db:verify-backup": "node scripts/database/verify-backup.js"
   },
   "dependencies": {
+    "@tiptap/core": "3.35.1",
+    "@tiptap/extension-highlight": "3.35.1",
+    "@tiptap/extension-horizontal-rule": "3.35.1",
+    "@tiptap/extension-image": "3.35.1",
+    "@tiptap/extension-list": "3.35.1",
+    "@tiptap/extension-mention": "3.35.1",
+    "@tiptap/extension-subscript": "3.35.1",
+    "@tiptap/extension-superscript": "3.35.1",
+    "@tiptap/extension-table": "3.35.1",
+    "@tiptap/extension-text-align": "3.35.1",
+    "@tiptap/extension-text-style": "3.35.1",
+    "@tiptap/extensions": "3.35.1",
+    "@tiptap/pm": "3.35.1",
+    "@tiptap/react": "3.35.1",
+    "@tiptap/starter-kit": "3.35.1",
+    "@tiptap/suggestion": "3.35.1",
     "firebase": "11.1.0",
     "firebase-admin": "14.5.0",
+    "htmlparser2": "12.0.0",
     "lottie-web": "5.12.2",
     "lucide-react": "0.469.0",
     "mysql2": "3.24.3",

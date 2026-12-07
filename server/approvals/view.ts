@@ -1,4 +1,5 @@
 import "server-only";
+import { plainText } from "@/lib/richtext/text";
 import { loadLookupNames } from "@/lib/db/repositories/lookups.repository";
 import { canViewRequest, findRequest, findValidity, findWorkflow, findWorkflowVersion, listTimeline, userNames } from "@/lib/db/repositories/approvals.repository";
 import { recordAudit } from "@/lib/db/repositories/audit.repository";
@@ -232,7 +233,7 @@ export async function loadRequestView(requestId: number, viewer: Actor): Promise
       if (!before || !after) return "unrecorded" as const;
       return {
         round: state.round,
-        fields: diffRounds(version.form, before, after, (field, value) => displayValue(field, value, names, lookupNames)).map((change) => (hiddenKeys.has(change.key) ? { ...change, before: CONFIDENTIAL_TEXT, after: CONFIDENTIAL_TEXT } : change)),
+        fields: diffRounds(version.form, before, after, (field, value) => plainText(displayValue(field, value, names, lookupNames))).map((change) => (hiddenKeys.has(change.key) ? { ...change, before: CONFIDENTIAL_TEXT, after: CONFIDENTIAL_TEXT } : change)),
         files: attachmentRows.filter((file) => file.round === state.round).map((file) => file.name),
       };
     })(),

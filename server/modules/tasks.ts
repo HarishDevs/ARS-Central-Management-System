@@ -30,6 +30,8 @@ import { departmentOf, holidayContext } from "@/server/work/holiday-store";
 import { afterTaskCompleted, undoNextOccurrence } from "@/server/work/on-complete";
 import { indiaDate } from "@/server/workflows/calendar";
 import { syncTicketWithTask } from "@/server/tickets/sync";
+import { cleanLongText } from "@/lib/richtext/field";
+import { textLength } from "@/lib/richtext/text";
 
 const utcToIndiaLocalDay = (value: Date | null) => (value ? indiaDate(value) : null);
 
@@ -127,8 +129,10 @@ export async function createTask(input: CreateTaskInput, actor: TaskActor): Prom
     const errors: Record<string, string> = {};
     const title = input.title.trim();
     if (title.length < 3 || title.length > 200) errors.title = "Give the task a title of 3 to 200 characters.";
-    const description = input.description.trim();
-    if (description.length > 4000) errors.description = "Use 4000 characters or fewer.";
+    // v1.114.0: a formatted description is sanitised; 4000 counts the words.
+    const descriptionCheck = cleanLongText(input.description, { maxText: 4000 });
+    const description = descriptionCheck.ok ? descriptionCheck.value : "";
+    if (!descriptionCheck.ok) errors.description = "Use 4000 characters or fewer.";
     const priority = (TASK_PRIORITIES as readonly string[]).includes(input.priority) ? (input.priority as TaskPriority) : settings.defaultPriority;
     let dueAt: Date | null = null;
     if (input.due) {
@@ -232,13 +236,15 @@ const ACTION_WORD: Record<TaskAction, string> = {
 export async function actOnTask(input: TaskActionInput, actor: TaskActor): Promise<TaskResult<{ message: string }>> {
   const fail = (message: string, fieldErrors?: Record<string, string>): TaskResult<{ message: string }> => ({ ok: false, message, fieldErrors });
   try {
-    const reason = input.reason.trim();
-    if (needsReason(input.action) && reason.length < 3) {
+    // v1.114.0: remarks and comments may be formatted: sanitised; limits count the words.
+    const reasonCheck = cleanLongText(input.reason, { maxText: 2000 });
+    const reason = reasonCheck.ok ? reasonCheck.value : input.reason.trim();
+    if (needsReason(input.action) && textLength(reason) < 3) {
       await discardStaged(input.files);
       return fail("Give a short reason.", { reason: "Give a short reason (3 characters or more)." });
     }
     if (input.action === "COMMENT" && reason.length < 1 && input.files.length === 0) return fail("Write a comment or attach a file.", { reason: "Write a comment." });
-    if (reason.length > 2000) {
+    if (!reasonCheck.ok) {
       await discardStaged(input.files);
       return fail("Use 2000 characters or fewer.", { reason: "Use 2000 characters or fewer." });
     }
@@ -301,7 +307,7 @@ export async function actOnTask(input: TaskActionInput, actor: TaskActor): Promi
     // Completing needs completion remarks (the requester reads them);
     // reassigning is the coordinator's and reopening the requester's, on the ticket.
     if (mirrored && !mirrored.deletedAt && mirrored.ticketId) {
-      if (input.action === "COMPLETE" && reason.length < 3) {
+      if (input.action === "COMPLETE" && textLength(reason) < 3) {
         await discardStaged(input.files);
         return fail("Write completion remarks: the person who raised the ticket reads them.", { reason: "Write completion remarks (3 characters or more)." });
       }
@@ -367,8 +373,9 @@ export async function actOnTask(input: TaskActionInput, actor: TaskActor): Promi
           const errors: Record<string, string> = {};
           const title = input.edit.title.trim();
           if (title.length < 3 || title.length > 200) errors.title = "Give the task a title of 3 to 200 characters.";
-          const description = input.edit.description.trim();
-          if (description.length > 4000) errors.description = "Use 4000 characters or fewer.";
+          const descriptionCheck = cleanLongText(input.edit.description, { maxText: 4000 });
+          const description = descriptionCheck.ok ? descriptionCheck.value : "";
+          if (!descriptionCheck.ok) errors.description = "Use 4000 characters or fewer.";
           let dueAt: Date | null = null;
           if (input.edit.due) {
             dueAt = indiaLocalToUtc(input.edit.due);

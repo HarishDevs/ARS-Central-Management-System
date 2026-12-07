@@ -1,9 +1,18 @@
+import { plainTextAnywhere } from "@/lib/richtext/text";
 import type { TimelineEvent } from "@/lib/db/repositories/approvals.repository";
 import { formatRelative, indiaDay as indiaDayOf } from "@/lib/format/date";
 
 // One plain sentence per timeline event (F-14). Pure and unit-tested.
 // Internal bookkeeping events return null and are not shown.
+// v1.114.0: a comment, reason or answer written with the full editor shows in
+// a timeline line as its words (the line is one sentence; the formatted text
+// itself is shown where the comment is).
 export function describeEvent(event: TimelineEvent, labelOf: (nodeId: string) => string, nameOf: (userId: number) => string, isWork?: (nodeId: string) => boolean): string | null {
+  const line = describeEventText(event, labelOf, nameOf, isWork);
+  return line === null ? null : plainTextAnywhere(line).replace(/\s*\n\s*/g, " ");
+}
+
+function describeEventText(event: TimelineEvent, labelOf: (nodeId: string) => string, nameOf: (userId: number) => string, isWork?: (nodeId: string) => boolean): string | null {
   switch (event.type) {
     case "SUBMITTED":
       return `Submitted as ${event.requestNo}`;

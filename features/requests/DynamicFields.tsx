@@ -196,7 +196,7 @@ export function FieldInput({
           name={field.key}
           label={field.label}
           initialText={typeof defaultValue === "string" ? defaultValue : ""}
-          maxLength={10000}
+          maxLength={4000}
           minHeight={100}
           placeholder=""
           ariaInvalid={Boolean(error)}

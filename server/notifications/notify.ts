@@ -19,6 +19,10 @@ import { loadOptOuts } from "@/lib/db/repositories/preferences.repository";
 import type { EntityRef } from "@/server/notifications/categories";
 import { queuePushForNotification } from "@/server/push/service";
 import { queueIdFrom } from "@/server/integrations/email/diagnostics";
+import { plainTextAnywhere } from "@/lib/richtext/text";
+import { containsEditorHtml } from "@/lib/richtext/detect";
+import { composeEmail } from "@/lib/richtext/email";
+import { appBaseUrl } from "@/lib/http/app-url";
 
 // Notification hub (F-40, P1-40..P1-47). One call = one event for one
 // recipient: an in-app row plus one delivery per channel (email + WhatsApp,
@@ -31,7 +35,9 @@ export interface NotifyInput {
   message: string;
   deepLink?: string | null;
   entity?: EntityRef | null; // v1.9.0: the record it is about (else read from the link)
-  email: { subject: string; text: string } | null;
+  // v1.114.0: `html` (optional) is the formatted body (lib/richtext/email.ts);
+  // `text` stays the plain-text alternative and is always sent.
+  email: { subject: string; text: string; html?: string } | null;
   // Values by variable_key; mapped to the template's positional {{n}} slots.
   whatsappVariables: Record<string, string> | null;
   priority?: "NORMAL" | "HIGH"; // D-252: IT's notices; others follow their kind
@@ -44,6 +50,31 @@ export interface NotifyInput {
   whatsappMessage?: DirectWhatsApp | null;
   // v1.110.0: the in-app row is a record only (stored as read, no alert).
   inAppRead?: boolean;
+}
+
+// v1.114.0: a long text may be rich HTML (lib/richtext). In-app rows, push,
+// WhatsApp values and the plain-text email part are always plain text, so a
+// value that reaches here with the editor's markup is turned into text (a
+// safety net: the message builders already pass plain text).
+const emailOrigin = () => {
+  try {
+    return appBaseUrl();
+  } catch {
+    return "";
+  }
+};
+export function plainNotifyInput(input: NotifyInput): NotifyInput {
+  const clean = (value: string) => plainTextAnywhere(value);
+  return {
+    ...input,
+    title: clean(input.title),
+    message: clean(input.message),
+    // A rich value inside the email text: the email gets a formatted HTML
+    // part as well (lib/richtext/email.ts composeEmail).
+    email: input.email ? (input.email.html || !containsEditorHtml(input.email.text) ? { ...input.email, subject: clean(input.email.subject), text: clean(input.email.text) } : { subject: clean(input.email.subject), ...composeEmail(input.email.text, emailOrigin()) }) : null,
+    whatsappVariables: input.whatsappVariables ? Object.fromEntries(Object.entries(input.whatsappVariables).map(([key, value]) => [key, typeof value === "string" ? clean(value) : value])) : null,
+    whatsappMessage: input.whatsappMessage ? { ...input.whatsappMessage, variables: input.whatsappMessage.variables.map((value) => clean(value)) } : input.whatsappMessage,
+  };
 }
 
 export interface DirectWhatsApp {
@@ -76,7 +107,7 @@ export interface NotifyDeps {
   // v1.110.0 (D-643): a direct message (template named by the caller). Optional for tests.
   sendWhatsAppDirect?: (to: string, message: DirectWhatsApp, reference: string) => Promise<{ waMessageId: string }>;
   // D-243: idempotencyKey goes to Resend, so a repeat of this send isn't delivered twice.
-  sendEmail: (to: string, subject: string, text: string, idempotencyKey: string) => Promise<{ id: string | null; provider?: EmailProvider; receipt?: string }>;
+  sendEmail: (to: string, subject: string, text: string, idempotencyKey: string, html?: string) => Promise<{ id: string | null; provider?: EmailProvider; receipt?: string }>;
   // D-243: "Retries for a failed send"; 0 = no retry. Optional for tests (3).
   retryLimit?: () => Promise<number>;
   // #6: the person's "off" choices (GROUP:CHANNEL). Optional for tests.
@@ -123,8 +154,8 @@ const defaultDeps: NotifyDeps = {
     const result = await sendTemplateMessage(await getWhatsAppConfig(), directSendInput(to, message, reference), { fetch, tryConsumeRateLimit: tryConsumeWhatsAppRateLimit });
     return { waMessageId: result.waMessageId };
   },
-  async sendEmail(to, subject, text, idempotencyKey) {
-    return sendEmail(await getEmailConfig(), { to, subject, text, idempotencyKey }, emailDeps());
+  async sendEmail(to, subject, text, idempotencyKey, html) {
+    return sendEmail(await getEmailConfig(), { to, subject, text, idempotencyKey, ...(html ? { html } : {}) }, emailDeps());
   },
 };
 
@@ -163,7 +194,8 @@ export interface NotifySummary {
   push?: { status: "QUEUED" | "SKIPPED"; code?: string; devices: number } | null; // D-252
 }
 
-export async function notifyWithDeps(input: NotifyInput, deps: NotifyDeps, options: NotifyOptions = {}): Promise<NotifySummary> {
+export async function notifyWithDeps(raw: NotifyInput, deps: NotifyDeps, options: NotifyOptions = {}): Promise<NotifySummary> {
+  const input = plainNotifyInput(raw);
   const summary: NotifySummary = { recorded: false, email: null, whatsapp: null };
   let notificationId: number;
   let recipient: NotificationRecipient | null;
@@ -232,7 +264,7 @@ export async function notifyWithDeps(input: NotifyInput, deps: NotifyDeps, optio
     // D-243: kept with the delivery, so the retry runner sends with the same key.
     const idempotencyKey = `${reference}-email`;
     try {
-      sent = await deps.sendEmail(recipient.email, input.email.subject, input.email.text, idempotencyKey);
+      sent = input.email.html ? await deps.sendEmail(recipient.email, input.email.subject, input.email.text, idempotencyKey, input.email.html) : await deps.sendEmail(recipient.email, input.email.subject, input.email.text, idempotencyKey);
     } catch (error) {
       const code = failureCode(error);
       logError("notify: email failed", error, { eventType: input.eventType, userId: input.userId });
@@ -243,7 +275,7 @@ export async function notifyWithDeps(input: NotifyInput, deps: NotifyDeps, optio
         provider: failedProvider(error, null),
         status: "FAILED",
         failureCode: code,
-        payload: { to: recipient.email, subject: input.email.subject, text: input.email.text, idempotencyKey },
+        payload: { to: recipient.email, subject: input.email.subject, text: input.email.text, idempotencyKey, ...(input.email.html ? { html: input.email.html } : {}) },
         retryInSeconds: await firstRetrySeconds(deps, code, error),
       });
     }

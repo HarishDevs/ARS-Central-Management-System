@@ -32,6 +32,9 @@ import {
   timingProblem,
   type TimingAnswer,
 } from "@/server/meetings/rules";
+import { fitLongText } from "@/lib/richtext/field";
+import { isRichHtml } from "@/lib/richtext/detect";
+import { escapeText } from "@/lib/richtext/sanitize";
 
 // v1.51.0 (D-300, D-301): Meeting Management. Coordinator-driven: the
 // Coordinator schedules, raises the meeting points and records the MOM; only
@@ -161,7 +164,7 @@ export async function scheduleMeeting(input: ScheduleMeetingInput, actor: Meetin
   const priority: MeetingPriority = (PRIORITIES as readonly string[]).includes(input.priority) ? (input.priority as MeetingPriority) : "NORMAL";
   const values = {
     title: cleanText(input.title, 200),
-    description: cleanText(input.description, 8000) || null,
+    description: fitLongText(input.description, 8000) || null, // v1.114.0: formatted text sanitised, never cut mid-tag
     typeId: input.typeId!,
     departmentId: input.departmentId,
     ownerId: input.ownerId!,
@@ -343,7 +346,7 @@ function cleanMom(mom: MomInput, active: ReadonlySet<number>) {
     .slice(0, 200)
     .map((action) => ({
       title: cleanText(action.title, 200),
-      description: cleanText(action.description, 2000) || null,
+      description: fitLongText(action.description, 2000) || null,
       ownerId: action.ownerId && active.has(action.ownerId) ? action.ownerId : null,
       priority: ((PRIORITIES as readonly string[]).includes(action.priority) ? action.priority : "NORMAL") as MeetingPriority,
       dueOn: ISO_DAY.test(action.dueOn) ? action.dueOn : "",
@@ -359,7 +362,7 @@ function cleanMom(mom: MomInput, active: ReadonlySet<number>) {
     .slice(0, 200);
   const attendance = new Map<number, Attendance>();
   for (const mark of mom.attendance.slice(0, 500)) if ((ATTENDANCE as readonly string[]).includes(mark.attendance)) attendance.set(mark.userId, mark.attendance as Attendance);
-  return { actions, openPoints, decisions, attendance, discussions: mom.discussions.slice(0, 200).map((row) => ({ pointId: row.pointId, text: cleanText(row.text, 8000) })) };
+  return { actions, openPoints, decisions, attendance, discussions: mom.discussions.slice(0, 200).map((row) => ({ pointId: row.pointId, text: fitLongText(row.text, 8000) })) };
 }
 
 // MOM approved: every untasked action item becomes a General task linked to the meeting.
@@ -372,7 +375,8 @@ async function createActionTasks(meeting: repo.MeetingRecord, actor: MeetingActo
     if (action.taskId) continue;
     const taskNo = await nextRequestNumber("TSK", connection);
     const dueAt = action.dueOn ? indiaLocalToUtc(`${action.dueOn}T18:00`) : null;
-    const description = [action.description, `From meeting ${meeting.meetingNo}: ${meeting.title}`].filter(Boolean).join("\n\n");
+    const fromLine = `From meeting ${meeting.meetingNo}: ${meeting.title}`;
+    const description = isRichHtml(action.description) ? `${action.description}<p>${escapeText(fromLine)}</p>` : [action.description, fromLine].filter(Boolean).join("\n\n");
     // Assigned by the Coordinator (who raised it), approved by the Owner.
     const taskId = await insertTask(
       {

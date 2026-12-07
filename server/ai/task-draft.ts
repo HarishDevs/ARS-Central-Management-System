@@ -1,3 +1,4 @@
+import { plainText } from "@/lib/richtext/text";
 import "server-only";
 import { recordAudit } from "@/lib/db/repositories/audit.repository";
 import { overLimit } from "@/server/security/limits";
@@ -29,7 +30,7 @@ export async function draftTaskDescription(person: DraftPerson, input: { title: 
   if (policy.emergencyStop) return { ok: false, message: "Pico Bot is switched off for now." };
   if (!modes.length) return { ok: false, message: "Pico Bot isn't available to you." };
   const title = input.title.replace(/\s+/g, " ").trim().slice(0, 200);
-  const description = input.description.trim();
+  const description = plainText(input.description).trim();
   if (!title && !description) return { ok: false, message: "Write the task's name first." };
   const settings = await loadAiSettings();
   if (title.length + description.length > settings.maxQuestionChars) return { ok: false, message: `Keep it under ${settings.maxQuestionChars} characters.` };

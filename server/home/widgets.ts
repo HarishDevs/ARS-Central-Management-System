@@ -1,5 +1,7 @@
 import { formatDate, indiaHour } from "@/lib/format/date";
 import { z } from "zod";
+import { isRichHtml } from "@/lib/richtext/detect";
+import { cleanLongText, HTML_MAX_BYTES_LARGE } from "@/lib/richtext/field";
 
 // v1.63.0 (D-369, PM-A12, spec HOME_MODULE §3–§6): the person's Home widgets.
 // A registry of widget kinds (title, sizes, which module each needs); the
@@ -243,6 +245,10 @@ export function homeDate(now: Date): string {
 // The app's plain formatting text (features/work/rich-text.ts), never HTML.
 export function cleanNote(raw: unknown): string | null {
   if (typeof raw !== "string") return null;
+  if (isRichHtml(raw)) {
+    const checked = cleanLongText(raw, { maxText: NOTE_MAX, maxHtmlBytes: HTML_MAX_BYTES_LARGE }); // v1.114.0
+    return checked.ok ? checked.value : null;
+  }
   const text = raw.replace(/\r\n?/g, "\n").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "");
   return text.length > NOTE_MAX ? null : text;
 }

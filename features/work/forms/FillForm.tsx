@@ -1,5 +1,7 @@
 "use client";
 
+import { RichText } from "@/features/work/RichText";
+import { RichEditor } from "@/features/ui/RichEditor";
 import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { CheckCircle2, Paperclip, Send, X } from "lucide-react";
@@ -147,7 +149,7 @@ export function FillForm({ token, name, description, coverUrl, fields, submitter
               <h1 id="fill-title" className="text-page-title tracking-tight">
                 {name}
               </h1>
-              {description && <p className="whitespace-pre-line text-label text-ink-muted">{description}</p>}
+              {description && <RichText text={description} className="text-label text-ink-muted" />}
               <p className="text-caption text-ink-muted">
                 <span className="text-danger-600" aria-hidden="true">
                   *
@@ -236,7 +238,12 @@ function Question({ field, value, files, error, onChange, onFiles }: { field: Fo
   let control: React.ReactNode;
   switch (field.type) {
     case "LONG_TEXT":
-      control = <textarea {...common} rows={4} maxLength={4000} value={(value as string) ?? ""} onChange={(event) => onChange(event.target.value)} placeholder="Enter your answer" className={`field-input ${ring}`} />;
+      control = (
+        // v1.114.0 (owner): a long answer formats like an email.
+        <div className={error ? "rounded-lg ring-1 ring-danger-600" : undefined}>
+          <RichEditor id={id} name={id} label={field.label} initialText={(value as string) ?? ""} onText={(text) => onChange(text)} maxLength={4000} minHeight={96} placeholder="Enter your answer" ariaInvalid={Boolean(error)} ariaDescribedBy={describedBy} ariaRequired={field.required} />
+        </div>
+      );
       break;
     case "CHOICE":
       control = (

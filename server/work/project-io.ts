@@ -1,3 +1,4 @@
+import { plainText } from "@/lib/richtext/text";
 import "server-only";
 import type { RowDataPacket } from "mysql2/promise";
 import { getDbPool } from "@/lib/db/client";
@@ -82,7 +83,7 @@ export async function exportTable(projectId: number, actor: TaskActor): Promise<
     task.completedAt ? indiaDate(task.completedAt) : "",
     task.parentTaskId ? (taskNo.get(task.parentTaskId) ?? "") : "",
     task.tags.map((tag) => tag.name).join(", "),
-    details.get(task.id)?.description ?? "",
+    plainText(details.get(task.id)?.description ?? ""),
     ...defs.map((field) => cells[task.id]?.[field.id]?.text ?? ""),
   ]);
   await recordAudit({ actorUserId: actor.id, action: "PROJECT_EXPORTED", entityType: "PROJECT", entityId: projectId, sessionId: actor.sessionId, ipAddress: actor.ipAddress ?? null, metadata: { rows: rows.length } });

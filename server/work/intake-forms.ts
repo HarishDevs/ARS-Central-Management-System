@@ -56,6 +56,7 @@ import { indiaDay, positionBetween } from "@/server/work/rules";
 import { rightsOn, workViewer } from "@/server/work/task-access";
 import { workCalendar } from "@/server/work/schedule-service";
 import { dueFromDay, withProjects } from "@/server/work/service";
+import { cleanLongText } from "@/lib/richtext/field";
 
 // v1.66.0 (D-374, PM phase C): project intake forms for signed-in people.
 // Every operation checks the "pm_forms" switch and who may do it on the
@@ -146,8 +147,10 @@ export function readBuilderInput(raw: unknown): { ok: true; value: { name: strin
   const input = raw as Record<string, unknown>;
   const name = typeof input.name === "string" ? input.name.replace(/\s+/g, " ").trim() : "";
   if (name.length > FORM_NAME_MAX) return { ok: false, message: `Use ${FORM_NAME_MAX} characters or fewer for the title.` };
-  const description = typeof input.description === "string" ? input.description.replace(/\r\n?/g, "\n").trim() : "";
-  if (description.length > DESCRIPTION_MAX) return { ok: false, message: `Use ${DESCRIPTION_MAX} characters or fewer for the description.` };
+  // v1.114.0: a formatted description is sanitised; the limit counts the words.
+  const descriptionCheck = cleanLongText(typeof input.description === "string" ? input.description.replace(/\r\n?/g, "\n") : "", { maxText: DESCRIPTION_MAX });
+  const description = descriptionCheck.ok ? descriptionCheck.value : "";
+  if (!descriptionCheck.ok) return { ok: false, message: `Use ${DESCRIPTION_MAX} characters or fewer for the description.` };
   const draft = draftSchema.safeParse(input.draft);
   if (!draft.success) return { ok: false, message: draft.error.issues[0]?.message ?? "Check the questions." };
   const fields = draft.data.fields as FormField[];
@@ -394,7 +397,7 @@ export async function submitForm(token: string, formData: FormData, actor: TaskA
   for (const field of fields) {
     if (field.type === "SECTION" || field.type === "ATTACHMENT") continue;
     const value = formData.get(`answer:${field.key}`);
-    if (typeof value === "string") raw[field.key] = value.slice(0, 10_000);
+    if (typeof value === "string") raw[field.key] = field.type === "LONG_TEXT" && value.length <= 60_000 ? value : value.slice(0, 10_000); // v1.114.0: formatted answers are checked (and sanitised) by parseFormSubmission
   }
   // Files: only for attachment questions; checked like every upload (D-072).
   const attachmentKeys = fields.filter((field) => field.type === "ATTACHMENT").map((field) => field.key);

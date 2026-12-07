@@ -1,3 +1,5 @@
+import { mentionSource } from "@/lib/richtext/text";
+
 // D-215: pure rules of Task & Project Management (unit-tested).
 
 // ---- order ---------------------------------------------------------------------------
@@ -103,7 +105,8 @@ export function realDay(text: string): string | null {
 // Comments keep mentions as @[Name](user:12). Only ids are trusted; the name
 // shown is looked up again when the comment is drawn.
 const MENTION = /@\[([^\]\n]{1,80})\]\(user:(\d{1,10})\)/g;
-export function mentionedIds(body: string): number[] {
+export function mentionedIds(raw: string): number[] {
+  const body = mentionSource(raw); // v1.114.0: formatted text keeps mention tokens on its nodes
   return [...new Set([...body.matchAll(MENTION)].map((match) => Number(match[2])))];
 }
 export type CommentPart = { kind: "text"; text: string } | { kind: "mention"; userId: number; label: string };

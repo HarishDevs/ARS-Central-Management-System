@@ -146,7 +146,7 @@ export function AssignTicketForm({ ticketId, rowVersion, people, current, defaul
         <label htmlFor="assign-remarks" className="field-label">
           Remarks for the assignee
         </label>
-        <textarea id="assign-remarks" name="remarks" rows={2} maxLength={4000} className="field-input" />
+        <RichEditor id="assign-remarks" name="remarks" label="Remarks for the assignee" placeholder="" maxLength={4000} minHeight={64} />
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <SubmitButton pending={pending} className="btn-compact">
@@ -287,7 +287,7 @@ export function TicketWorkForm({ ticketId, rowVersion = null, canStart, canResol
             <label htmlFor={`resolve-${ticketId}${compact ? "-row" : ""}`} className={compact ? "sr-only" : "field-label"}>
               What was done <span className="text-danger-600" aria-hidden="true">*</span>
             </label>
-            <textarea id={`resolve-${ticketId}${compact ? "-row" : ""}`} name="remarks" rows={compact ? 2 : 3} required minLength={3} maxLength={4000} className="field-input" placeholder="What was done" />
+            <RichEditor id={`resolve-${ticketId}${compact ? "-row" : ""}`} name="remarks" label="What was done" placeholder="What was done" ariaRequired maxLength={4000} minHeight={compact ? 56 : 80} />
             <FieldError result={resolve.result} name="remarks" />
           </div>
           <div className="flex flex-wrap gap-2">

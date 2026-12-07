@@ -1,5 +1,7 @@
 import { SafeText } from "@/features/ui/SafeText";
 import { richBlocks, type Inline } from "@/features/work/rich-text";
+import { isRichHtml } from "@/lib/richtext/detect";
+import { sanitizeRichHtml } from "@/lib/richtext/sanitize";
 
 // D-238: a task description with its formatting and @mentions (rich-text.ts
 // turns the text into data; nothing typed becomes HTML). Server and client.
@@ -38,6 +40,13 @@ function Parts({ parts }: { parts: Inline[] }) {
 }
 
 export function RichText({ text, className = "" }: { text: string; className?: string }) {
+  // v1.114.0: a value written with the full editor is HTML; it is sanitised
+  // again here (lib/richtext/sanitize.ts: allowlist, rebuilt from a parse
+  // tree, every value escaped) before it is shown. Plain values (all older
+  // ones) are drawn exactly as before.
+  if (isRichHtml(text)) {
+    return <div className={`rt-content rt-view break-words ${className}`} data-testid="rich-text" data-rich="html" dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(text) }} />;
+  }
   return (
     <div className={`break-words ${className}`} data-testid="rich-text">
       {richBlocks(text).map((block, index) =>

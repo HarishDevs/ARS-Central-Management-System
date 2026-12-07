@@ -77,9 +77,11 @@ test("formatting, / menu, emoji, @mention, a file and a collaborator reach the t
   await description.click();
   // v1.54.9 (owner): Bold, Italic, Underline show; "+" opens the rest.
   for (const name of [/^Bold/, /^Italic/, /^Underline/]) await expect(tools.getByRole("button", { name })).toBeVisible();
-  await expect(tools.getByRole("button", { name: "Bulleted list" })).toHaveCount(0);
-  await tools.getByRole("button", { name: "All formatting options" }).click();
-  await expect(tools.getByRole("button", { name: "All formatting options" })).toHaveAttribute("aria-expanded", "true");
+  // v1.114.0 (owner, 7 Dec 2026: "show all the formatting options while
+  // editing"): on a desktop-width screen every option shows; the "All
+  // formatting options" button is for phones only (tests/e2e/v1114-rich-text).
+  await expect(tools.getByRole("button", { name: "Bulleted list" })).toBeVisible();
+  await expect(tools.getByRole("button", { name: "All formatting options" })).toBeHidden();
   await tools.getByRole("button", { name: "Bulleted list" }).click();
   await description.pressSequentially("Steps count the coils");
   await expect(description.locator("li")).toContainText("Steps count the coils");

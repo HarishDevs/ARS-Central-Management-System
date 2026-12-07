@@ -39,6 +39,8 @@ import { dueFromDay } from "@/server/work/service";
 import type { NotifyInput } from "@/server/notifications/notify";
 import type { RoleCode } from "@/types/auth";
 import { binTaskRows, restoreTaskRows, treeDeepestFirst } from "@/server/superadmin/control/bin-tasks";
+import { cleanLongText } from "@/lib/richtext/field";
+import { textLength } from "@/lib/richtext/text";
 
 // v1.94.0 (D-451..D-458): Super Admin full control (owner, 27 Nov 2026:
 // "From Super admin should be able to create, Modify, Delete, archive anything
@@ -879,13 +881,15 @@ export async function overrideTask(taskId: number, input: TaskOverride & { reaso
         changes.title = title;
         words.push("the title");
       }
-      if (input.description !== undefined && (input.description.trim() || null) !== (task.description ?? null)) {
-        if (input.description.length > 4000)
+      // v1.114.0: formatted text is sanitised; 4000 counts the words.
+      const taskDescription = input.description === undefined ? null : cleanLongText(input.description, { maxText: 4000 });
+      if (input.description !== undefined && taskDescription && (!taskDescription.ok || (taskDescription.value || null) !== (task.description ?? null))) {
+        if (!taskDescription.ok)
           return {
             error: "Use 4000 characters or fewer.",
             field: "description",
           } as const;
-        changes.description = input.description.trim() || null;
+        changes.description = taskDescription.value || null;
         words.push("the description");
       }
       if (input.priority !== undefined && input.priority !== task.priority) {
@@ -1053,9 +1057,10 @@ export async function overrideTicket(
         changes.title = title;
         words.push("the subject");
       }
-      if (input.description !== undefined && input.description.trim() !== (ticket.description ?? "")) {
-        const description = input.description.trim();
-        if (description.length < 3 || description.length > 20000)
+      const ticketDescription = input.description === undefined ? null : cleanLongText(input.description, { maxText: 20000 });
+      if (input.description !== undefined && ticketDescription && (!ticketDescription.ok || ticketDescription.value !== (ticket.description ?? ""))) {
+        const description = ticketDescription.ok ? ticketDescription.value : "";
+        if (!ticketDescription.ok || textLength(description) < 3)
           return {
             error: "Describe it in 3 to 20,000 characters.",
             field: "description",

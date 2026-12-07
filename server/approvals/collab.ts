@@ -27,6 +27,9 @@ import { requestLink } from "@/server/approvals/messages";
 import { logError } from "@/lib/logging/logger";
 import type { Actor, Result } from "@/server/approvals/service";
 import { appBaseUrl } from "@/lib/http/app-url";
+import { cleanLongText } from "@/lib/richtext/field";
+import { mentionSource, previewText } from "@/lib/richtext/text";
+import { notificationEmail } from "@/lib/richtext/email";
 
 const isAdmin = (actor: Actor) => actor.roles.includes("IT_ADMIN") || actor.roles.includes("SUPER_ADMIN");
 const baseUrl = () => appBaseUrl();
@@ -53,16 +56,18 @@ async function resolveMentions(text: string, request: { id: number; requesterId:
 }
 
 export async function addComment(requestId: number, body: string, actor: Actor): Promise<Result<{ id: number; notVisible: string[] }>> {
-  const text = body.trim();
+  // v1.114.0: a formatted comment is sanitised; 2,000 counts the words, not the formatting.
+  const checked = cleanLongText(body, { maxText: 2000 });
+  if (!checked.ok) return { ok: false, code: "TOO_LONG", message: "Keep it under 2,000 characters." };
+  const text = checked.value;
   if (text.length < 1) return { ok: false, code: "EMPTY", message: "Write a comment first." };
-  if (text.length > 2000) return { ok: false, code: "TOO_LONG", message: "Keep it under 2,000 characters." };
   const request = await findRequest(requestId);
   const allowed = request && (request.requesterId === actor.id || isAdmin(actor) || (await isParticipant(requestId, actor.id)));
   if (!request || !allowed) return { ok: false, code: "NOT_FOUND", message: "Not found." };
   if (await isArchived("REQUEST", requestId)) return { ok: false, code: "ARCHIVED", message: ARCHIVED_MESSAGE }; // v1.94.0 (D-456)
 
   const id = await insertComment(requestId, actor.id, text);
-  const mentions = await resolveMentions(text, request, actor.id);
+  const mentions = await resolveMentions(mentionSource(text), request, actor.id);
   await recordAudit({ actorUserId: actor.id, action: "REQUEST_COMMENTED", entityType: "REQUEST", entityId: requestId, metadata: { commentId: id, mentioned: mentions.visible } });
   // v1.50.2: everyone on the request is told just after the answer (one email
   // each could keep the person waiting past the page's time limit).
@@ -77,9 +82,9 @@ export async function addComment(requestId: number, body: string, actor: Actor):
         eventType: "REQUEST_MENTION",
         userId,
         title: "You were mentioned",
-        message: `${author} mentioned you on ${request.requestNo}: ${text.slice(0, 140)}`,
+        message: `${author} mentioned you on ${request.requestNo}: ${previewText(text, 140)}`,
         deepLink: link,
-        email: { subject: `${author} mentioned you on ${request.requestNo}`, text: `${author} mentioned you in a comment on ${request.requestNo} · ${request.title}:\n\n${text}\n\n${link}` },
+        email: { subject: `${author} mentioned you on ${request.requestNo}`, ...notificationEmail({ before: `${author} mentioned you in a comment on ${request.requestNo} · ${request.title}:`, after: link }, text, baseUrl()) },
         whatsappVariables: null,
       });
     }
@@ -89,9 +94,9 @@ export async function addComment(requestId: number, body: string, actor: Actor):
         eventType: "REQUEST_COMMENT",
         userId,
         title: "New comment",
-        message: `${author} on ${request.requestNo}: ${text.slice(0, 140)}`,
+        message: `${author} on ${request.requestNo}: ${previewText(text, 140)}`,
         deepLink: link,
-        email: { subject: `New comment on ${request.requestNo}`, text: `${author} commented on ${request.requestNo} · ${request.title}:\n\n${text}\n\n${link}` },
+        email: { subject: `New comment on ${request.requestNo}`, ...notificationEmail({ before: `${author} commented on ${request.requestNo} · ${request.title}:`, after: link }, text, baseUrl()) },
         whatsappVariables: { request_no: request.requestNo, title: request.title, link, author },
       });
     }

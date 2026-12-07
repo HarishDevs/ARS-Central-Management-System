@@ -1,5 +1,6 @@
 "use client";
 
+import { RichEditor } from "@/features/ui/RichEditor";
 import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -325,7 +326,7 @@ export function IntakeBuilder(props: BuilderProps) {
             <label htmlFor="form-description" className="field-label">
               Form description <span className="font-normal text-ink-muted">(optional)</span>
             </label>
-            <textarea id="form-description" value={description} maxLength={DESCRIPTION_MAX} rows={2} onChange={(event) => { setDescription(event.target.value); touch(); }} className="field-input" />
+            <RichEditor id="form-description" name="description" label="Form description" initialText={description} onText={(text) => { setDescription(text); touch(); }} maxLength={DESCRIPTION_MAX} minHeight={64} placeholder="What this form is for." />
           </div>
           <div className="grid gap-2 sm:grid-cols-2" aria-label="Asked of everyone">
             <ReadOnly icon={<User aria-hidden="true" className="h-4 w-4" />} label="Name" value={props.me.name} />

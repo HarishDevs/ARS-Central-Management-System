@@ -39,6 +39,7 @@ import {
   type TaskDates,
   type WorkCalendar,
 } from "@/server/work/schedule";
+import { fitLongText } from "@/lib/richtext/field";
 
 // v1.65.0 (D-373, PM phase B part 2): typed dependencies, the project's
 // scheduling settings, auto-shifting dependent tasks in one transaction (with
@@ -422,8 +423,8 @@ export async function postStatusUpdate(projectId: number, input: StatusInput, ac
   if (!(STATUS_KINDS as readonly string[]).includes(input.status)) return fail("Choose a status.", { status: "Choose a status." });
   const status = input.status as (typeof STATUS_KINDS)[number];
   const title = input.title.replace(/\s+/g, " ").trim().slice(0, 200) || STATUS_KIND_LABEL[status];
-  const summary = input.summary.trim().slice(0, 4000);
-  const nextSteps = input.nextSteps.trim().slice(0, 4000);
+  const summary = fitLongText(input.summary, 4000); // v1.114.0: never cut HTML mid-tag
+  const nextSteps = fitLongText(input.nextSteps, 4000);
   // Spec: "≥ 1 text block"; a headline alone counts too (as before v1.65.0).
   if (!summary && !nextSteps && !input.title.trim()) return fail("Write a headline, a summary or the next steps.", { summary: "Write how the project is going." });
   const startOn = DAY.test(input.startOn) ? input.startOn : null;

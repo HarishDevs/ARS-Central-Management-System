@@ -62,6 +62,7 @@ import { appBaseUrl } from "@/lib/http/app-url";
 import { mirrorWorkTasks } from "@/server/approvals/work-mirror";
 import { withdrawOpenConsultations } from "@/lib/db/repositories/consult.repository";
 import { addedApprovers, applyLevelEdits, changedKeys, type LevelEdit } from "@/server/approvals/approver-edit";
+import { fitLongText } from "@/lib/richtext/field";
 
 // The multi-level approval service (north star, S2-06, F-11 to F-13). The
 // engine decides; this layer loads, locks, saves and tells people.
@@ -722,11 +723,16 @@ const context = (request: RequestRecord) => ({ requesterId: request.requesterId,
 // person's page showed it; checked under the request's lock, so a request that
 // changed since (another decision, changed details, a resubmission) is refused
 // as stale instead of being approved unseen.
+// v1.114.0: a decision comment, hold reason, question or answer may be
+// formatted (rich HTML); whichever path calls in, it is sanitised here
+// (the actions also check the 2,000-character limit on the words).
+const safeNote = (value: string | undefined) => (value ? fitLongText(value, 2000) || undefined : undefined);
+
 export function decideTask(input: { requestId: number; taskKey: string; decision: Decision; comment?: string; expectedStateVersion?: number }, actor: Actor) {
   return mutate(
     input.requestId,
     actor,
-    (request, definition, directory) => decide(definition, request.state, { taskId: input.taskKey, actorId: actor.id, decision: input.decision, comment: input.comment }, context(request), directory),
+    (request, definition, directory) => decide(definition, request.state, { taskId: input.taskKey, actorId: actor.id, decision: input.decision, comment: safeNote(input.comment) }, context(request), directory),
     input.expectedStateVersion === undefined
       ? {}
       : {
@@ -739,7 +745,7 @@ export function decideTask(input: { requestId: number; taskKey: string; decision
 
 export function holdTask(input: { requestId: number; taskKey: string; reason?: string }, actor: Actor) {
   return mutate(input.requestId, actor, (request, _definition, directory) =>
-    putOnHold(request.state, { taskId: input.taskKey, actorId: actor.id, reason: input.reason }, context(request), directory),
+    putOnHold(request.state, { taskId: input.taskKey, actorId: actor.id, reason: safeNote(input.reason) }, context(request), directory),
   );
 }
 
@@ -923,11 +929,11 @@ export function recallRequest(input: { requestId: number; reason: string }, acto
 
 // An approver asks the requester a question (BD-2).
 export function askForInfo(input: { requestId: number; taskKey: string; question: string }, actor: Actor) {
-  return mutate(input.requestId, actor, (request, _definition, directory) => askForInformation(request.state, { taskId: input.taskKey, actorId: actor.id, question: input.question }, context(request), directory));
+  return mutate(input.requestId, actor, (request, _definition, directory) => askForInformation(request.state, { taskId: input.taskKey, actorId: actor.id, question: safeNote(input.question) ?? "" }, context(request), directory));
 }
 
 export function answerInfo(input: { requestId: number; answer: string }, actor: Actor) {
-  return mutate(input.requestId, actor, (request) => answerInformation(request.state, { actorId: actor.id, answer: input.answer }, context(request)));
+  return mutate(input.requestId, actor, (request) => answerInformation(request.state, { actorId: actor.id, answer: safeNote(input.answer) ?? "" }, context(request)));
 }
 
 // EN-07 (BD-10): the approver (or their delegate) passes their own pending

@@ -6,6 +6,7 @@ import { PageHeader } from "@/features/shell/PageHeader";
 import { BackLink } from "@/features/ui/BackLink";
 import { Badge } from "@/features/ui/Display";
 import { SafeText } from "@/features/ui/SafeText";
+import { RichEditor } from "@/features/ui/RichEditor";
 import { PersonSelect } from "@/features/ui/PersonSelect";
 import { DateField } from "@/features/ui/DateField";
 import { ControlActionForm } from "@/features/superadmin/ControlForms";
@@ -256,7 +257,7 @@ export default async function ControlItemPage({ params }: { params: Promise<{ mo
                         {field.label}
                       </label>
                       {field.type === "LONG_TEXT" ? (
-                        <textarea id={`field-${field.key}`} name={`field:${field.key}`} defaultValue={raw(field.key)} rows={3} className="field-input h-auto py-2" />
+                        <RichEditor id={`field-${field.key}`} name={`field:${field.key}`} label={field.label} initialText={raw(field.key)} maxLength={4000} minHeight={72} placeholder="" />
                       ) : field.type === "CHOICE" || field.type === "RADIO" ? (
                         <select id={`field-${field.key}`} name={`field:${field.key}`} defaultValue={raw(field.key)} className="field-input">
                           <option value="">—</option>
@@ -296,7 +297,7 @@ export default async function ControlItemPage({ params }: { params: Promise<{ mo
                   <label className="field-label" htmlFor="task-description">
                     Description
                   </label>
-                  <textarea id="task-description" name="description" defaultValue={item.description ?? ""} rows={3} maxLength={4000} className="field-input h-auto py-2" />
+                  <RichEditor id="task-description" name="description" label="Description" initialText={item.description ?? ""} maxLength={4000} minHeight={72} placeholder="" />
                   <label className="field-label" htmlFor="task-priority">
                     Priority
                   </label>
@@ -374,7 +375,7 @@ export default async function ControlItemPage({ params }: { params: Promise<{ mo
                   <label className="field-label" htmlFor="ticket-description">
                     Description
                   </label>
-                  <textarea id="ticket-description" name="description" defaultValue={item.description ?? ""} rows={3} className="field-input h-auto py-2" />
+                  <RichEditor id="ticket-description" name="description" label="Description" initialText={item.description ?? ""} maxLength={20000} minHeight={72} placeholder="" />
                   <label className="field-label" htmlFor="ticket-priority">
                     Priority
                   </label>

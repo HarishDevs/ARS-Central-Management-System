@@ -18,6 +18,7 @@ The number of levels and how they combine is unlimited. There are no fixed "Leve
 | ID | Flow | Status |
 |---|---|---|
 | A-01…A-12 | Asana reference flows | Reference |
+| F-RICH-TEXT | Every long text: formatting toolbar and formatted view | In progress 7 Dec 2026 (v1.114.0) |
 | F-PENDING-MATRIX | Approval Management: pending approvals by priority and department, daily trend | In progress 7 Dec 2026 (v1.113.0) |
 | F-LINK-FIELD | Link fields open as safe links | In progress 7 Dec 2026 (v1.113.0) |
 | F-OVERDUE-SENT-BACK | Sent back for changes in the daily overdue report | In progress 7 Dec 2026 (v1.113.0) |
@@ -1010,6 +1011,28 @@ flowchart TD
 ```
 - Missing moments: that stage is N/A (never 0). Reopened: raised → latest completion; IT work = sum of rounds; the first completion is in the register file.
 - Pending (07) ignores the period, like Live Operations; every other section counts tickets raised in the period.
+
+## F-RICH-TEXT Every long text: formatting toolbar while writing, formatted view while reading (v1.114.0, D-667..D-672)
+Owner (7 Dec 2026): description, comments and every long text get the full formatting options while editing, and show formatted while viewing.
+```mermaid
+flowchart TD
+  E[long-text box: RichEditor → TipTap, loaded on demand] --> F{anything formatted?}
+  F -->|no| P[value saved as plain text, exactly as before]
+  F -->|yes| H[editor HTML]
+  H --> S[server action / API: cleanLongText or fitLongText → sanitizeRich allowlist, rebuilt from the parse tree; limit counts the words; HTML at most 60,000 bytes (2 MB for MEDIUMTEXT)]
+  P --> DB[(same column; eight VARCHAR columns widened to TEXT by 202612071400_rich_text.sql)]
+  S --> DB
+  I[picture pasted / dropped / chosen] --> U[POST /api/rich-images: PNG / JPEG / GIF / WebP by content, 5 MB, signed in] --> T[rich_images row + file in UPLOAD_DIR → /api/rich-images/token]
+  T --> H
+  DB --> V{reader}
+  V -->|page| R[RichText: isRichHtml → sanitizeRich again → formatted, light / dark; plain → SafeText as before]
+  V -->|list, search, timeline, PDF, export, AI| X[htmlToText / previewText / plainTextAnywhere: words only]
+  V -->|notification hub| N[plainNotifyInput: in-app and WhatsApp plain; email = composeEmail inline-styled HTML part + plain-text part]
+```
+- A value is rich only when it starts with a block tag the editor writes (`isRichHtml`); every older value is plain and shows exactly as before.
+- Links: http, https and mailto only, always `rel="noopener noreferrer nofollow"`. Pictures: only this app's `/api/rich-images/<token>`; the Content Security Policy is unchanged.
+- Phone: the toolbar shows the basics; "All formatting options" opens the rest. Escape still closes the dialog or drawer the editor is in (only an open @mention list keeps it).
+- Short reasons, titles and calendar notes stay plain by design (TD-132).
 
 ## F-PENDING-MATRIX Approval Management: pending approvals by priority and department, and the daily trend (v1.113.0, D-655..D-658)
 Owner (7 Dec 2026): a matrix under the three count cards of Approval Management (`/users/menu/approvals`, Classic view), and "a report of all pendings day to day with Critical / Most Important / Important / Normal & Total, department-wise, and a daily line chart for monitoring".

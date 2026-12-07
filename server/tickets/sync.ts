@@ -7,6 +7,7 @@ import { ticketMessages } from "@/server/modules/messages";
 import { CONFIRM_STAGES, statusForTask } from "@/server/tickets/rules";
 import type { NotifyInput } from "@/server/notifications/notify";
 import { forCollaborators } from "@/server/tickets/collaborator-messages";
+import { fitLongText } from "@/lib/richtext/field";
 
 // v1.55.0 (owner's brief §5-6): the ticket follows its task, in the task's own
 // transaction. Started → In progress; completed (with completion remarks) →
@@ -30,7 +31,7 @@ export async function applyTicketWork(ticketId: number, taskStatus: string, acto
   if (next === "AWAITING_CONFIRMATION") {
     // The last day the requester can answer: the 4th working day after today (India).
     confirmBy = addWorkingDays(indiaDate(now), CONFIRM_STAGES.at(-1)!.days, await loadWorkingCalendar(db));
-    Object.assign(changes, { resolved_at: now, confirmation_requested_at: now, confirm_due_on: confirmBy, resolution_text: remarks.trim().slice(0, 4000) || null });
+    Object.assign(changes, { resolved_at: now, confirmation_requested_at: now, confirm_due_on: confirmBy, resolution_text: fitLongText(remarks, 4000) || null });
   }
   if (!(await updateTicket(ticket.id, ticket.rowVersion, changes, db))) return null;
   await appendTicketEvent(ticket.id, { actorId: actor.id, action: next === "IN_PROGRESS" ? "WORK_STARTED" : "WORK_COMPLETED", from: ticket.status, to: next, detail: next === "AWAITING_CONFIRMATION" ? { remarks: remarks.trim().slice(0, 4000), confirmBy } : null }, db);

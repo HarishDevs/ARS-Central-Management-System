@@ -12,6 +12,7 @@ import { logError } from "@/lib/logging/logger";
 import { checkPhoto } from "@/server/profile/photo";
 import { STORAGE_USER_MESSAGE } from "@/server/attachments/storage";
 import type { ActionResult } from "@/lib/http/action-result";
+import { cleanLongText } from "@/lib/richtext/field";
 
 // D-230: the person's own photo and "About me". Everything else on the
 // profile is IT's (Admin → Users). Files go to the upload folder under a
@@ -70,8 +71,10 @@ export async function aboutMeAction(_previous: ActionResult | null, formData: Fo
   const about = String(formData.get("about") ?? "")
     .replace(/\r\n/g, "\n")
     .trim();
-  if (about.length > 1000) return { ok: false, message: "Keep About me under 1,000 characters." };
-  await setAboutMe(user.id, about || null);
+  // v1.114.0: formatted text is sanitised; 1,000 counts the words.
+  const aboutCheck = cleanLongText(about, { maxText: 1000 });
+  if (!aboutCheck.ok) return { ok: false, message: "Keep About me under 1,000 characters." };
+  await setAboutMe(user.id, aboutCheck.value || null);
   revalidatePath("/users/profile");
   return { ok: true, message: "Saved." };
 }

@@ -1,3 +1,5 @@
+import { isRichHtml } from "@/lib/richtext/detect";
+import { htmlToText } from "@/lib/richtext/text";
 import { z } from "zod";
 import { sortRows, type SortDir } from "@/server/lists/sorting";
 import { fieldFilterSchema, fieldGroups, matchFieldFilter, viewDef, type CellMap, type FieldView } from "@/server/work/custom-fields";
@@ -191,7 +193,8 @@ export function placeColumn(order: readonly string[], key: string, beforeKey: st
 // v1.93.0 (D-448): the last comment as a list cell shows it: plain text (the
 // formatting marks and mention codes taken out), on one line.
 export function commentPreview(body: string): string {
-  return body
+  // v1.114.0: a formatted comment is previewed as its words.
+  return (isRichHtml(body) ? htmlToText(body) : body)
     .replace(/@\[([^\]\n]{1,80})\]\(user:\d{1,10}\)/g, "@$1")
     .replace(/\[([^\]\n]{1,200})\]\((?:https?:\/\/|mailto:)[^\s)]{1,500}\)/g, "$1")
     .replace(/^[ \t]*(?:[-*\u2022]|\d{1,3}[.)]|>|#{1,3})[ \t]+/gm, "")

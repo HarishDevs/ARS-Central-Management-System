@@ -1,4 +1,5 @@
 import type { EngineEvent } from "@/server/engine/types";
+import { previewText } from "@/lib/richtext/text";
 import type { NotifyInput } from "@/server/notifications/notify";
 
 // Which engine events tell whom what (N-06 onwards). Pure and unit-tested.
@@ -198,7 +199,7 @@ See what changed (sign-in required): ${link}`,
           eventType: "INFORMATION_ANSWERED",
           userId: event.askedBy,
           title: "Your question was answered",
-          message: `${request.requesterName} answered about ${ref}: ${event.answer.slice(0, 140)}`,
+          message: `${request.requesterName} answered about ${ref}: ${previewText(event.answer, 140)}`,
           deepLink: link,
           email: { subject: `Answered: ${request.requestNo}`, text: `${request.requesterName} answered your question. The request is waiting for your decision again.\n\n${ref}\nAnswer: ${event.answer}\n\n${link}` },
           whatsappVariables: null,

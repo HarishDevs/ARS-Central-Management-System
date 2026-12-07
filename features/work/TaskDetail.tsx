@@ -421,7 +421,7 @@ export async function TaskDetail({ taskId, user, query, popup }: { taskId: numbe
             {task.completionNote && (
               <div>
                 <h3 className="text-label font-semibold">Completion note</h3>
-                <p className="whitespace-pre-wrap">{task.completionNote}</p>
+                <RichText text={task.completionNote} />
               </div>
             )}
           </section>

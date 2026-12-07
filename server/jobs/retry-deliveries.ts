@@ -15,7 +15,7 @@ import { directSendInput, type DirectWhatsApp } from "@/server/notifications/not
 // unit tests; sending is injectable.
 export interface RetryDeps {
   lease: (limit: number, onlyIds?: readonly number[]) => Promise<DueDelivery[]>;
-  sendEmail: (payload: { to: string; subject: string; text: string; idempotencyKey: string }) => Promise<string | null>;
+  sendEmail: (payload: { to: string; subject: string; text: string; idempotencyKey: string; html?: string }) => Promise<string | null>;
   sendWhatsApp: (payload: { to: string; templateId: number; variables: string[]; reference: string; direct?: DirectWhatsApp | null }) => Promise<string>;
   markSent: (id: number, reference: string | null) => Promise<void>;
   markFailed: (id: number, code: string, retryInMinutes: number | null) => Promise<void>;
@@ -35,7 +35,7 @@ function codeOf(error: unknown): string {
 const defaultDeps: RetryDeps = {
   lease: leaseDueDeliveries,
   async sendEmail(payload) {
-    return (await sendEmail(await getEmailConfig(), { to: payload.to, subject: payload.subject, text: payload.text, idempotencyKey: payload.idempotencyKey }, emailDeps())).id;
+    return (await sendEmail(await getEmailConfig(), { to: payload.to, subject: payload.subject, text: payload.text, idempotencyKey: payload.idempotencyKey, ...(payload.html ? { html: payload.html } : {}) }, emailDeps())).id;
   },
   async sendWhatsApp(payload) {
     // v1.110.0 (D-643): a direct message (its template, header document and button) is sent as it was.
@@ -98,7 +98,7 @@ export async function runDeliveryRetriesWithDeps(deps: RetryDeps, options: { lim
       // first send (older rows without one get a stable key per delivery).
       reference =
         delivery.channel === "EMAIL"
-          ? await deps.sendEmail({ to: String(payload.to), subject: String(payload.subject), text: String(payload.text), idempotencyKey: typeof payload.idempotencyKey === "string" ? payload.idempotencyKey : `ars-d${delivery.id}-email` })
+          ? await deps.sendEmail({ to: String(payload.to), subject: String(payload.subject), text: String(payload.text), idempotencyKey: typeof payload.idempotencyKey === "string" ? payload.idempotencyKey : `ars-d${delivery.id}-email`, ...(typeof payload.html === "string" ? { html: payload.html } : {}) })
           : await deps.sendWhatsApp({ to: String(payload.to), templateId: Number(payload.templateId), variables: (payload.variables as string[]) ?? [], reference: typeof payload.reference === "string" ? payload.reference : `ars-d${delivery.id}`, ...(isDirect(payload.direct) ? { direct: payload.direct } : {}) });
     } catch (error) {
       const code = codeOf(error);

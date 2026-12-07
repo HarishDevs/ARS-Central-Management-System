@@ -13,6 +13,8 @@ import { requestLink } from "@/server/approvals/messages";
 import { logError } from "@/lib/logging/logger";
 import type { Actor, Result } from "@/server/approvals/service";
 import { appBaseUrl } from "@/lib/http/app-url";
+import { cleanLongText } from "@/lib/richtext/field";
+import { previewText, textLength } from "@/lib/richtext/text";
 
 const isAdmin = (actor: Actor) => actor.roles.includes("IT_ADMIN") || actor.roles.includes("SUPER_ADMIN");
 const baseUrl = () => appBaseUrl();
@@ -34,9 +36,11 @@ const WITHDRAWN_MESSAGE = "This request has closed, so the advice is no longer n
 // EN-06 (BD-9): ask a colleague for advice. They can then read the request
 // and answer; they never get a decision.
 export async function consult(input: { requestId: number; consulteeId: number; question: string }, actor: Actor): Promise<Result<{ id: number }>> {
-  const question = input.question.trim();
-  if (question.length < 3) return { ok: false, code: "EMPTY", message: "Write your question." };
-  if (question.length > 2000) return { ok: false, code: "TOO_LONG", message: "Keep it under 2,000 characters." };
+  // v1.114.0: formatted text is sanitised; the limit counts the words.
+  const checkedQuestion = cleanLongText(input.question, { maxText: 2000 });
+  const question = checkedQuestion.ok ? checkedQuestion.value : "";
+  if (checkedQuestion.ok && textLength(question) < 3) return { ok: false, code: "EMPTY", message: "Write your question." };
+  if (!checkedQuestion.ok) return { ok: false, code: "TOO_LONG", message: "Keep it under 2,000 characters." };
   const request = await findRequest(input.requestId);
   if (!request || !(await holdsPendingTask(input.requestId, actor))) return { ok: false, code: "NOT_FOUND", message: "Only the person this request is waiting for can ask for advice." };
   const consultee = await findUserById(input.consulteeId);
@@ -53,7 +57,7 @@ export async function consult(input: { requestId: number; consulteeId: number; q
       eventType: "CONSULTATION_REQUESTED",
       userId: consultee.id,
       title: "Your advice is asked",
-      message: `${asker} asks your advice on ${request.requestNo}: ${question.slice(0, 140)}`,
+      message: `${asker} asks your advice on ${request.requestNo}: ${previewText(question, 140)}`,
       deepLink: link,
       email: { subject: `Your advice on ${request.requestNo}`, text: `${asker} would like your advice before deciding. You can read the request and answer; the decision stays with them.\n\n${request.requestNo} · ${request.title}\nQuestion: ${question}\n\n${link}` },
       whatsappVariables: null,
@@ -65,9 +69,10 @@ export async function consult(input: { requestId: number; consulteeId: number; q
 }
 
 export async function answerConsultation(input: { consultationId: number; answer: string }, actor: Actor): Promise<Result<null>> {
-  const answer = input.answer.trim();
-  if (answer.length < 1) return { ok: false, code: "EMPTY", message: "Write your advice." };
-  if (answer.length > 2000) return { ok: false, code: "TOO_LONG", message: "Keep it under 2,000 characters." };
+  const checkedAnswer = cleanLongText(input.answer, { maxText: 2000 });
+  const answer = checkedAnswer.ok ? checkedAnswer.value : "";
+  if (checkedAnswer.ok && answer.length < 1) return { ok: false, code: "EMPTY", message: "Write your advice." };
+  if (!checkedAnswer.ok) return { ok: false, code: "TOO_LONG", message: "Keep it under 2,000 characters." };
   const consultation = await findConsultation(input.consultationId);
   if (!consultation || consultation.consulteeId !== actor.id) return { ok: false, code: "NOT_FOUND", message: "Not found." };
   // v1.57.6 (D-347, owner): only an open question on a request still open can be answered.
@@ -89,7 +94,7 @@ export async function answerConsultation(input: { consultationId: number; answer
       eventType: "CONSULTATION_ANSWERED",
       userId: consultation.requestedBy,
       title: "Advice received",
-      message: `${consultation.consulteeName} answered about ${request?.requestNo ?? "a request"}: ${answer.slice(0, 140)}`,
+      message: `${consultation.consulteeName} answered about ${request?.requestNo ?? "a request"}: ${previewText(answer, 140)}`,
       deepLink: link,
       email: { subject: `Advice on ${request?.requestNo ?? "your approval"}`, text: `${consultation.consulteeName} answered your question.\n\nAdvice: ${answer}\n\n${link}` },
       whatsappVariables: null,

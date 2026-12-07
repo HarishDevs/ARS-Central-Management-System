@@ -12,6 +12,8 @@ import type { TabRow, TabScope, TabView } from "@/server/work/view-tabs";
 import type { FieldType } from "@/server/work/custom-fields";
 import { assignIds, idFieldsOfProject } from "@/lib/db/repositories/fields.repository";
 import { commentPreview } from "@/server/work/grid";
+import { previewText } from "@/lib/richtext/text";
+import { isRichHtml } from "@/lib/richtext/detect";
 
 // D-215: Task & Project Management data. Every list that shows tasks uses
 // visibleTaskClause, the SQL twin of server/work/access.ts taskRights().view.
@@ -328,7 +330,7 @@ export interface WorkTaskItem {
 // FS and FF while the predecessor is open; SS until it has started; SF never.
 export const BLOCKING_LINK = "((dp.dep_type IN ('FS', 'FF') AND bt.status IN ('OPEN', 'IN_PROGRESS', 'BLOCKED')) OR (dp.dep_type = 'SS' AND bt.status IN ('OPEN', 'BLOCKED')))";
 const ITEM_SELECT = `SELECT t.id, t.task_no, t.title, t.status, t.priority, t.assignee_id, a.name AS assignee_name, a.login_id AS assignee_code, (SELECT dd.name FROM departments dd WHERE dd.id = a.department_id) AS assignee_department, t.created_by, c.name AS created_by_name, c.login_id AS created_by_code, t.due_at, t.starts_on,
-    t.completed_at, t.created_at, t.updated_at, t.is_milestone, t.parent_task_id, t.assigned_at, LEFT(t.description, 160) AS summary, t.related_request_id, (SELECT rq.request_no FROM approval_requests rq WHERE rq.id = t.related_request_id) AS related_request_no, JSON_CONTAINS_PATH(t.form_data_json, 'one', '$.__approvalWork') AS from_approval, JSON_CONTAINS_PATH(t.form_data_json, 'one', '$.__approvalLink') AS linked_work, (t.recurrence_json IS NOT NULL OR t.series_id IS NOT NULL) AS is_periodic, t.delegation_kind, (SELECT dg.name FROM users dg WHERE dg.id = t.delegated_by) AS delegated_by_name,
+    t.completed_at, t.created_at, t.updated_at, t.is_milestone, t.parent_task_id, t.assigned_at, LEFT(t.description, 8000) AS summary, t.related_request_id, (SELECT rq.request_no FROM approval_requests rq WHERE rq.id = t.related_request_id) AS related_request_no, JSON_CONTAINS_PATH(t.form_data_json, 'one', '$.__approvalWork') AS from_approval, JSON_CONTAINS_PATH(t.form_data_json, 'one', '$.__approvalLink') AS linked_work, (t.recurrence_json IS NOT NULL OR t.series_id IS NOT NULL) AS is_periodic, t.delegation_kind, (SELECT dg.name FROM users dg WHERE dg.id = t.delegated_by) AS delegated_by_name,
     (SELECT COUNT(*) FROM tasks s WHERE s.parent_task_id = t.id AND s.deleted_at IS NULL) AS subtasks,
     (SELECT COUNT(*) FROM tasks s WHERE s.parent_task_id = t.id AND s.deleted_at IS NULL AND s.status IN ('OPEN', 'IN_PROGRESS', 'BLOCKED')) AS subtasks_open,
     (SELECT COUNT(*) FROM task_comments cm WHERE cm.task_id = t.id AND cm.deleted_at IS NULL) AS comments,
@@ -345,7 +347,7 @@ async function decorate(rows: Row[], db: Queryable): Promise<WorkTaskItem[]> {
     // v1.93.0 (D-448): each task's newest live comment in one query (the
     // (task_id, id) index finds the newest id per task; no query per row).
     const [commentRows] = await db.query<Row[]>(
-      `SELECT cm.task_id, LEFT(cm.body, 600) AS body, cm.created_at, u.name AS author_name FROM task_comments cm JOIN users u ON u.id = cm.author_id
+      `SELECT cm.task_id, LEFT(cm.body, 8000) AS body, cm.created_at, u.name AS author_name FROM task_comments cm JOIN users u ON u.id = cm.author_id
        WHERE cm.id IN (SELECT MAX(lc.id) FROM task_comments lc WHERE lc.task_id IN (?) AND lc.deleted_at IS NULL GROUP BY lc.task_id)`,
       [ids],
     );
@@ -392,7 +394,7 @@ async function decorate(rows: Row[], db: Queryable): Promise<WorkTaskItem[]> {
     subtasksOpen: num(row.subtasks_open),
     comments: num(row.comments),
     likes: num(row.likes),
-    summary: row.summary ? String(row.summary) : null,
+    summary: row.summary ? (isRichHtml(String(row.summary)) ? previewText(String(row.summary), 160) || null : String(row.summary).slice(0, 160)) : null,
     approval: row.related_request_id && row.related_request_no ? { requestId: num(row.related_request_id), requestNo: String(row.related_request_no), workStep: Number(row.from_approval) === 1, linked: Number(row.linked_work) === 1 } : null,
     blockedBy: num(row.blocked_by),
     isPeriodic: Boolean(row.is_periodic),

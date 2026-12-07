@@ -40,6 +40,8 @@ import { allowedTicketActions, canSeeTicket, collaboratorOnly, CONFIRM_STAGES, m
 import { logError } from "@/lib/logging/logger";
 import { forCollaborators } from "@/server/tickets/collaborator-messages";
 import type { NotifyInput } from "@/server/notifications/notify";
+import { cleanLongText } from "@/lib/richtext/field";
+import { textLength } from "@/lib/richtext/text";
 
 // v1.55.0 (D-326, D-327; owner's simple brief): the Ticketing System.
 // RAISE → coordinator ASSIGNS (a linked task) → assignee works in Tasks →
@@ -111,9 +113,11 @@ export async function raiseTicket(input: RaiseTicketInput, actor: TaskActor): Pr
     const errors: Record<string, string> = {};
     const title = input.title.trim();
     if (title.length < 3 || title.length > 200) errors.title = "Write a subject of 3 to 200 characters.";
-    const description = input.description.trim();
-    if (description.length < 3) errors.description = "Describe what you need (3 characters or more).";
-    else if (description.length > 20000) errors.description = "Use 20,000 characters or fewer.";
+    // v1.114.0: a formatted description is sanitised; the limits count the words.
+    const descriptionCheck = cleanLongText(input.description, { maxText: 20000 });
+    const description = descriptionCheck.ok ? descriptionCheck.value : "";
+    if (!descriptionCheck.ok) errors.description = "Use 20,000 characters or fewer.";
+    else if (textLength(description) < 3) errors.description = "Describe what you need (3 characters or more).";
     const priority: TicketPriority = settings.requesterPriority && (TICKET_PRIORITIES as readonly string[]).includes(input.priority) ? (input.priority as TicketPriority) : settings.defaultPriority;
     let requiredOn: string | null = null;
     // v1.55.2 (D-330, owner): the required date is required.
@@ -187,8 +191,9 @@ export interface AssignInput {
 export async function assignTicket(input: AssignInput, actor: TaskActor): Promise<TicketResult<{ message: string }>> {
   if (!ISO.test(input.targetDate)) return fail("Choose a target date.", { target: "Choose a target date." });
   if (input.targetDate < indiaDate(new Date())) return fail("The target date can't be in the past.", { target: "The target date can't be in the past." });
-  const remarks = input.remarks.trim();
-  if (remarks.length > 4000) return fail("Use 4000 characters or fewer.", { remarks: "Use 4000 characters or fewer." });
+  const remarksCheck = cleanLongText(input.remarks, { maxText: 4000 });
+  const remarks = remarksCheck.ok ? remarksCheck.value : "";
+  if (!remarksCheck.ok) return fail("Use 4000 characters or fewer.", { remarks: "Use 4000 characters or fewer." });
   const assignee = await personFacts(input.assigneeId);
   if (!assignee?.active) return fail("Choose an active employee.", { assignee: "Choose an active employee." });
   const dueAt = dueFromDay(input.targetDate);
@@ -231,9 +236,10 @@ export async function assignTicket(input: AssignInput, actor: TaskActor): Promis
 // required): → Awaiting confirmation, which starts the requester's 4-working-
 // day clock and tells the requester and the coordinators. Only the assignee.
 export async function workOnTicket(input: { ticketId: number; step: "START" | "RESOLVE"; remarks: string; rowVersion: number | null }, actor: TaskActor & { name?: string }): Promise<TicketResult<{ message: string }>> {
-  const remarks = input.remarks.trim();
-  if (input.step === "RESOLVE" && remarks.length < 3) return fail("Say what was done (3 characters or more).", { remarks: "Say what was done (3 characters or more)." });
-  if (remarks.length > 4000) return fail("Use 4000 characters or fewer.", { remarks: "Use 4000 characters or fewer." });
+  const remarksCheck = cleanLongText(input.remarks, { maxText: 4000 });
+  const remarks = remarksCheck.ok ? remarksCheck.value : "";
+  if (remarksCheck.ok && input.step === "RESOLVE" && textLength(remarks) < 3) return fail("Say what was done (3 characters or more).", { remarks: "Say what was done (3 characters or more)." });
+  if (!remarksCheck.ok) return fail("Use 4000 characters or fewer.", { remarks: "Use 4000 characters or fewer." });
   const me = await personFacts(actor.id);
   const outcome = await withTransaction(async (connection) => {
     const ticket = await findTicket(input.ticketId, connection, true);
@@ -318,9 +324,10 @@ async function closeOrReopen(
 
 // ---- comments / remarks ---------------------------------------------------------------------------
 export async function commentOnTicket(input: { ticketId: number; body: string; internal: boolean; files: StagedFile[] }, actor: TaskActor): Promise<TicketResult<{ message: string }>> {
-  const body = input.body.trim();
-  if (body.length < 1 && input.files.length === 0) return fail("Write a remark or attach a file.", { body: "Write a remark or attach a file." });
-  if (body.length > 4000) return fail("Use 4000 characters or fewer.", { body: "Use 4000 characters or fewer." });
+  const bodyCheck = cleanLongText(input.body, { maxText: 4000 });
+  const body = bodyCheck.ok ? bodyCheck.value : "";
+  if (bodyCheck.ok && body.length < 1 && input.files.length === 0) return fail("Write a remark or attach a file.", { body: "Write a remark or attach a file." });
+  if (!bodyCheck.ok) return fail("Use 4000 characters or fewer.", { body: "Use 4000 characters or fewer." });
   try {
     const outcome = await withTransaction(async (connection) => {
       const ticket = await findTicket(input.ticketId, connection, true);

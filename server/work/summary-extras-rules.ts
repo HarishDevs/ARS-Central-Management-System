@@ -2,6 +2,8 @@ import { z } from "zod";
 import { addDays } from "@/server/work/schedule";
 import { assembleChart, chartConfigSchema, DUE_STATUS_LABEL, dueStatusOf, timeBuckets, type ChartData, type DueStatus, type GroupRow, type KeyLabel } from "@/server/work/reporting";
 import type { SummaryAccess } from "@/server/work/summary-views";
+import { isRichHtml } from "@/lib/richtext/detect";
+import { cleanLongText, HTML_MAX_BYTES_LARGE } from "@/lib/richtext/field";
 
 // v1.78.0 (D-405, Task Summary release 3 "extra tabs and reach"). Pure and
 // unit-tested; server/work/summary-extras.ts runs the SQL and the checks.
@@ -106,9 +108,13 @@ export function summaryDashboard(tasks: readonly DashboardTask[], today: string,
 
 // ---- notes ---------------------------------------------------------------------------------
 export const NOTES_MAX = 50_000;
-export const notesInputSchema = z.object({ body: z.string().max(NOTES_MAX * 2), rowVersion: z.number().int().min(0).max(1e9) });
+export const notesInputSchema = z.object({ body: z.string().max(HTML_MAX_BYTES_LARGE), rowVersion: z.number().int().min(0).max(1e9) });
 // Control characters out (tabs and new lines kept), Windows line ends folded, at most NOTES_MAX.
 export function cleanNotes(raw: string): string | null {
+  if (isRichHtml(raw)) {
+    const checked = cleanLongText(raw, { maxText: NOTES_MAX, maxHtmlBytes: HTML_MAX_BYTES_LARGE }); // v1.114.0
+    return checked.ok ? checked.value : null;
+  }
   const body = raw.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "").replace(/\r\n/g, "\n");
   return body.length > NOTES_MAX ? null : body;
 }

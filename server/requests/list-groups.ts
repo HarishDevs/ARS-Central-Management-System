@@ -1,4 +1,5 @@
 import "server-only";
+import { previewText } from "@/lib/richtext/text";
 import type { RowDataPacket } from "mysql2";
 import { getDbPool, type Queryable } from "@/lib/db/client";
 import { rolesSeeConfidential } from "@/server/approvals/confidential";
@@ -100,7 +101,7 @@ export async function listGroupData(requestIds: readonly number[], viewer: { id:
         values[id] = HIDDEN;
         continue;
       }
-      const shown = displayValue(field, row.data[field.key], names);
+      const shown = previewText(displayValue(field, row.data[field.key], names), 120);
       values[id] = !shown || shown === "—" ? NO_VALUE : shown.slice(0, 120);
     }
     out.values[row.id] = values;

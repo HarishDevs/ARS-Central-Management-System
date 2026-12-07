@@ -236,6 +236,16 @@ While it's open: **Withdraw** on the request. The approvers are told.
 ### Comments and mentions
 **Edit and delete (v1.60.0):** the person who wrote a comment, and IT, see **Edit** and **Delete** under it, on requests, ticket remarks and task comments alike, with no time limit. An edited comment shows **(edited)**; **Show edits** lists what it said before each change, with who changed it and when. A deleted comment shows "This comment was deleted" (**Show what it said** shows its last text). Editing doesn't tell anyone again. To tell someone in particular, type `@` and their User ID (or tap their name under the box). Only people who can already see the request are told; if someone couldn't be told, you see their User ID after posting.
 
+### Formatting long text (v1.114.0)
+Every long text has the full formatting toolbar: a request's comments, decision comments, questions and answers; task and project descriptions, comments and notes; ticket descriptions and remarks; notices; meeting notes and action details; long answers in forms; portfolio descriptions and status updates.
+- **Text:** font (Arial, Calibri, Aptos, Verdana, Tahoma, Georgia, Times New Roman, Trebuchet MS), size 8 to 72, **bold**, *italic*, underline, strikethrough, superscript, subscript, font colour and highlight (palette or HEX), change case, clear formatting, format painter, alignment (left, centre, right, justify).
+- **Paragraph:** Normal or Heading 1 to 6, line spacing (1.0, 1.15, 1.5, 2.0), space after a paragraph, indent, quote, a horizontal line (solid, dashed or dotted).
+- **Lists:** bullets (disc, circle, square), numbers (1, A, a, I, i) with a start number, nested lists, checklists.
+- **Insert:** a link (http, https or mailto; it opens in a new tab), a picture (upload or paste a PNG, JPG or WEBP up to 5 MB; set its size, position, alt text, caption and link), a table (rows, columns, merge, split, borders, cell colour, padding, alignment, header row; wide tables scroll on a phone), six ready-made tables (meeting schedule, task assignment, approval summary, ticket details, performance summary, pending items), special characters, emoji, the date and time, @mentions.
+- **Keys:** Ctrl+B / I / U, Ctrl+Z / Y; Ctrl+Enter sends where Enter used to. On a phone, **All formatting options** opens the rest of the toolbar.
+- Pasting from Word, Outlook or Gmail keeps the formatting (anything unsafe is removed).
+- Text you don't format is saved as plain text, exactly as before. Formatted text shows formatted wherever it is read (light and dark). Lists and search show the words only; WhatsApp and phone notifications carry the words; emails show it formatted, with a plain-text copy; PDFs and exports print the words.
+
 ### Download a summary
 **Download PDF** at the top of a request: details, levels, who decided what, files and history.
 

@@ -13,6 +13,7 @@ import { findLiveType } from "@/lib/db/repositories/module-types.repository";
 import { logError } from "@/lib/logging/logger";
 import type { ActionResult } from "@/lib/http/action-result";
 import { ON_BEHALF_FIELD, parseOnBehalfId, resolveOnBehalf } from "@/server/superadmin/control/on-behalf";
+import { labelledText } from "@/lib/richtext/text";
 
 // v1.9.0 (D-143): Task Management actions. Each checks the session and page
 // access (requireApiArea), then the service checks the task rules for this
@@ -123,7 +124,7 @@ export async function taskAction(_previous: ActionResult | null, formData: FormD
     if (remarks && action !== "COMMENT") {
       // The remark is posted as a comment (the action already happened; a failed post is logged, not undone).
       // Into the Comments tab (task_comments), the same place a typed comment goes.
-      await addComment(taskId, `${REMARK_LABEL[action] ?? "Remark"}: ${remarks}`, null, me, { addMentionedAsFollowers: false }).catch((error: unknown) => logError("task remark comment failed", error));
+      await addComment(taskId, labelledText(REMARK_LABEL[action] ?? "Remark", remarks), null, me, { addMentionedAsFollowers: false }).catch((error: unknown) => logError("task remark comment failed", error));
     }
     revalidatePath(`/users/tasks/${taskId}`);
     revalidatePath("/users/tasks");

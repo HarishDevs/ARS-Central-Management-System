@@ -735,13 +735,16 @@ export function MomEditor({
                 <label htmlFor={`disc-${point.id}`} className="field-label">
                   {index + 1}. {point.title}
                 </label>
-                <textarea
+                {/* v1.114.0 (owner): the MOM notes format like an email. */}
+                <RichEditor
                   id={`disc-${point.id}`}
-                  rows={3}
+                  name={`discussion-${point.id}`}
+                  label={`${index + 1}. ${point.title}`}
+                  placeholder=""
                   maxLength={8000}
-                  value={discussions[point.id] ?? ""}
-                  onChange={(event) => setDiscussions((current) => ({ ...current, [point.id]: event.target.value }))}
-                  className="field-input h-auto py-2"
+                  minHeight={80}
+                  initialText={discussions[point.id] ?? ""}
+                  onText={(text) => setDiscussions((current) => ({ ...current, [point.id]: text }))}
                 />
               </li>
             ))}
@@ -847,13 +850,15 @@ export function MomEditor({
                 <label className="field-label" htmlFor={`act-desc-${row.key}`}>
                   Details (optional)
                 </label>
-                <textarea
+                <RichEditor
                   id={`act-desc-${row.key}`}
-                  rows={2}
+                  name={`action-description-${row.key}`}
+                  label="Details (optional)"
+                  placeholder=""
                   maxLength={2000}
-                  value={row.description}
-                  onChange={(event) => setAction(row.key, { description: event.target.value })}
-                  className="field-input h-auto py-2"
+                  minHeight={64}
+                  initialText={row.description}
+                  onText={(text) => setAction(row.key, { description: text })}
                 />
               </div>
             </li>

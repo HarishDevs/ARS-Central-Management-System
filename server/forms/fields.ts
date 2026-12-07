@@ -4,6 +4,7 @@ import type { FormData as EngineFormData } from "@/server/engine/types";
 import { conditionSpecSchema, operatorNeedsValue, ruleComparisons, upgradeRule } from "@/server/conditions/rule";
 import { cleanOptionColors, type OptionColor } from "@/server/forms/option-colors";
 import { computeLines, dependencyOrder, evaluateFormula, formatPaise, formulaFields, paiseToRupees, parseFormula, roundTo, ruleHolds, visibleFields, type FieldRule, type Line, type LineInput } from "@/server/forms/dynamic";
+import { cleanLongText } from "@/lib/richtext/field";
 
 // Form fields belong to a workflow version (D-055, S3-01a): a running
 // request keeps the fields it was raised with. Pure and unit-tested.
@@ -246,10 +247,13 @@ export function parseFormSubmission(
         if (value.length > 200) errors[field.key] = "Use 200 characters or fewer.";
         else data[field.key] = value;
         break;
-      case "LONG_TEXT":
-        if (value.length > 4000) errors[field.key] = "Use 4000 characters or fewer.";
-        else data[field.key] = value;
+      case "LONG_TEXT": {
+        // v1.114.0: formatted text is sanitised; 4000 counts the words.
+        const checked = cleanLongText(value, { maxText: 4000 });
+        if (!checked.ok) errors[field.key] = checked.error === "Use 4,000 characters or fewer." ? "Use 4000 characters or fewer." : checked.error;
+        else if (checked.value) data[field.key] = checked.value;
         break;
+      }
       case "CURRENCY":
       case "NUMBER": {
         const cleaned = value.replace(/[,\s₹]/g, "");

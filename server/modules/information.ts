@@ -15,6 +15,7 @@ import { allowedInfoActions, canSeeInfo, MAX_RECIPIENTS, resolveAck, resolveReci
 import { parseFormSubmission, type FormField } from "@/server/forms/fields";
 import { withFileCounts, isAdminActor, type TaskActor } from "@/server/modules/tasks";
 import { deliverOutbox } from "@/server/approvals/service";
+import { cleanLongText } from "@/lib/richtext/field";
 
 // v1.9.0 (D-143, D-145): Information Management. Drafts are private to the
 // sender; publishing fixes the recipient list and tells each recipient.
@@ -65,9 +66,11 @@ function validate(input: SaveInfoInput, form: readonly FormField[], settings: In
   const errors: Record<string, string> = {};
   const title = input.title.trim();
   if (title.length < 3 || title.length > 200) errors.title = "Give it a subject of 3 to 200 characters.";
-  const body = input.body.trim();
-  if (body.length < 1) errors.body = "Write the message.";
-  else if (body.length > 20000) errors.body = "Use 20,000 characters or fewer.";
+  // v1.114.0: a formatted message is sanitised; 20,000 counts the words.
+  const bodyCheck = cleanLongText(input.body, { maxText: 20000 });
+  const body = bodyCheck.ok ? bodyCheck.value : "";
+  if (!bodyCheck.ok) errors.body = "Use 20,000 characters or fewer.";
+  else if (body.length < 1) errors.body = "Write the message.";
   const priority = (INFO_PRIORITIES as readonly string[]).includes(input.priority) ? (input.priority as InfoPriority) : settings.defaultPriority;
   const effectiveOn = ISO.test(input.effectiveOn) ? input.effectiveOn : null;
   let expiresOn = ISO.test(input.expiresOn) ? input.expiresOn : null;

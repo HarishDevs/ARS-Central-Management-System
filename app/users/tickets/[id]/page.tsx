@@ -12,6 +12,7 @@ import { returnToFor } from "@/server/authorization/return-to";
 import { ReturnToLink } from "@/features/ui/ReturnToLink";
 import { FieldValues, FileLinks } from "@/features/modules/RecordParts";
 import { RichText } from "@/features/work/RichText";
+import { isRichHtml } from "@/lib/richtext/detect";
 import { AssignTicketForm, ConfirmTicketForms, TicketRemarkForm, TicketWorkForm } from "@/features/tickets/TicketForms";
 import { TicketPriorityBadge, TicketStatusBadge } from "@/features/tickets/TicketParts";
 import { ticketsPage } from "@/server/tickets/page-context";
@@ -284,7 +285,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
                     <p className="text-caption text-ink-muted">
                       {item.event.actorName} · {indiaDateTimeText(item.event.createdAt)}
                     </p>
-                    {item.event.body && <p className="text-caption">{item.event.body.replace(/@\[([^\]\n]{1,80})\]\(user:\d{1,10}\)/g, "@$1")}</p>}
+                    {item.event.body && (isRichHtml(item.event.body) ? <RichText text={item.event.body} className="text-caption" /> : <p className="text-caption">{item.event.body.replace(/@\[([^\]\n]{1,80})\]\(user:\d{1,10}\)/g, "@$1")}</p>)}
                   </li>
                 ) : (
                   <TicketEventRow key={`k${item.event.id}`} event={item.event} />
@@ -314,7 +315,7 @@ function TicketEventRow({ event }: { event: Awaited<ReturnType<typeof listTicket
       {typeof event.detail?.reason === "string" && <p className="text-caption">{event.detail.reason}</p>}
       {Array.isArray(event.detail?.names) && <p className="text-caption">{(event.detail.names as unknown[]).filter((name) => typeof name === "string").join(", ")}</p>}
       {event.action === "COLLABORATOR_REMOVED" && typeof event.detail?.name === "string" && <p className="text-caption">{event.detail.self ? `${event.detail.name} stopped following` : event.detail.name}</p>}
-      {typeof event.detail?.remarks === "string" && event.detail.remarks && <p className="text-caption">{event.detail.remarks}</p>}
+      {typeof event.detail?.remarks === "string" && event.detail.remarks && (isRichHtml(event.detail.remarks) ? <RichText text={event.detail.remarks} className="text-caption" /> : <p className="text-caption">{event.detail.remarks}</p>)}
     </li>
   );
 }

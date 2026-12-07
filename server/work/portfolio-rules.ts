@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { atLeast, effectiveProjectRole, STATUS_KINDS, type ProjectPrivacy, type ProjectRole, type ProjectStatusKind, type WorkViewer } from "@/server/work/access";
+import { cleanLongText, HTML_MAX_BYTES } from "@/lib/richtext/field";
 
 // v1.69.0 (D-382, PM phase D part 3, spec PORTFOLIOS_MODULE): the pure rules
 // of portfolios: who may do what, nesting (no circles, at most 5 levels),
@@ -276,7 +277,15 @@ export function checkFieldValue(field: { kind: PortfolioFieldKind; options: read
 export const statusInputSchema = z.object({
   status: z.enum(STATUS_KINDS, { message: "Pick a status." }),
   title: z.string().trim().max(200).default(""),
-  body: z.string().trim().max(4000).default(""),
+  // v1.114.0: formatted text is sanitised; 4000 counts the words.
+  body: z.string().trim().max(HTML_MAX_BYTES).default("").transform((value, context) => {
+    const checked = cleanLongText(value, { maxText: 4000 });
+    if (!checked.ok) {
+      context.addIssue({ code: "custom", message: checked.error });
+      return z.NEVER;
+    }
+    return checked.value;
+  }),
 });
 // BR-PORT-016: a status and some words (a headline or a summary).
 export function statusProblem(input: { title: string; body: string }): string | null {

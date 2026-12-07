@@ -27,6 +27,8 @@ import type { ActionResult } from "@/lib/http/action-result";
 import { bulkApprove, BULK_COMMENT_MAX, BULK_MAX, type BulkOutcome } from "@/server/approvals/bulk";
 import { recordAudit } from "@/lib/db/repositories/audit.repository";
 import { ON_BEHALF_FIELD, parseOnBehalfId, resolveOnBehalf } from "@/server/superadmin/control/on-behalf";
+import { cleanLongText } from "@/lib/richtext/field";
+import { textLength } from "@/lib/richtext/text";
 
 // Server Actions for requests (F-14). Every one re-checks the session; the
 // service then enforces who may do what on the record (F-12, D-057).
@@ -206,8 +208,10 @@ export async function decideAction(_previous: ActionResult | null, formData: For
   const taskKey = String(formData.get("taskKey") ?? "");
   const decision = String(formData.get("decision") ?? "");
   if (!me || requestId === null || !taskKey || !DECISIONS.has(decision)) return NOT_FOUND;
-  const comment = String(formData.get("comment") ?? "").trim();
-  if (comment.length > 2000) return { ok: false, message: "Keep the comment under 2,000 characters.", fieldErrors: { comment: `Keep it under 2,000 characters (now ${comment.length.toLocaleString("en-IN")}).` } };
+  // v1.114.0: a formatted comment is sanitised; 2,000 counts the words.
+  const checkedComment = cleanLongText(String(formData.get("comment") ?? ""), { maxText: 2000 });
+  if (!checkedComment.ok) return { ok: false, message: "Keep the comment under 2,000 characters.", fieldErrors: { comment: `${checkedComment.error} (now ${textLength(String(formData.get("comment") ?? "")).toLocaleString("en-IN")}).` } };
+  const comment = checkedComment.value;
   if (decision !== "APPROVE" && decision !== "HOLD" && !comment) return { ok: false, message: "Give a reason.", fieldErrors: { comment: "A reason is required." } };
   try {
     const result =
@@ -407,8 +411,9 @@ export async function bulkApproveAction(keys: string[], comment: string): Promis
   });
   if (items.length === 0) return { ok: false, message: "Select the approvals to approve." };
   if (items.length > BULK_MAX) return { ok: false, message: `Approve up to ${BULK_MAX} at a time.` };
-  const text = typeof comment === "string" ? comment.trim() : "";
-  if (text.length > BULK_COMMENT_MAX) return { ok: false, message: "Keep the comment under 2,000 characters." };
+  const checkedComment = cleanLongText(typeof comment === "string" ? comment : "", { maxText: BULK_COMMENT_MAX });
+  const text = checkedComment.ok ? checkedComment.value : "";
+  if (!checkedComment.ok) return { ok: false, message: "Keep the comment under 2,000 characters." };
   try {
     const outcomes = await bulkApprove(items, me, text || undefined);
     const approved = outcomes.filter((outcome) => outcome.result === "APPROVED").length;
@@ -448,9 +453,10 @@ export async function answerInfoAction(_previous: ActionResult | null, formData:
   const me = await actor();
   const requestId = num(formData.get("requestId"));
   if (!me || requestId === null) return NOT_FOUND;
-  const answer = text(formData.get("answer"));
-  if (!answer) return { ok: false, message: "Write your answer.", fieldErrors: { answer: "Write your answer." } };
-  if (answer.length > 2000) return { ok: false, message: "Keep it under 2,000 characters.", fieldErrors: { answer: "Keep it under 2,000 characters." } };
+  const checkedAnswer = cleanLongText(String(formData.get("answer") ?? ""), { maxText: 2000 });
+  const answer = checkedAnswer.ok ? checkedAnswer.value : "";
+  if (checkedAnswer.ok && !answer) return { ok: false, message: "Write your answer.", fieldErrors: { answer: "Write your answer." } };
+  if (!checkedAnswer.ok) return { ok: false, message: "Keep it under 2,000 characters.", fieldErrors: { answer: "Keep it under 2,000 characters." } };
   try {
     const result = await answerInfo({ requestId, answer }, me);
     if (!result.ok) return { ok: false, message: result.message };

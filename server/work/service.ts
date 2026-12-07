@@ -49,6 +49,8 @@ import { shiftDependents, type ShiftOutcome } from "@/server/work/schedule-servi
 import { notifyProjectOffTrack } from "@/server/work/portfolios";
 import { isDay } from "@/server/work/working-days";
 import { formatDate, formatPeriod } from "@/lib/format/date";
+import { cleanLongText, fitLongText } from "@/lib/richtext/field";
+import { mentionSource } from "@/lib/richtext/text";
 
 // D-215: Task & Project Management. Each operation checks the person's
 // rights on the server (access.ts through task-access.ts), runs in one
@@ -110,7 +112,7 @@ function checkProjectInput(input: ProjectInput): { errors: Record<string, string
   if (input.startOn && !startOn) errors.start_on = "Enter a real date.";
   if (input.dueOn && !dueOn) errors.due_on = "Enter a real date.";
   if (startOn && dueOn && startOn > dueOn) errors.due_on = "The To (due) date can't be before the From (start) date.";
-  const description = input.description.trim().slice(0, 4000);
+  const description = fitLongText(input.description, 4000); // v1.114.0: never cut HTML mid-tag
   return {
     errors,
     value: {
@@ -392,7 +394,7 @@ export async function quickAddTask(input: QuickTaskInput, actor: TaskActor): Pro
     if (hit) return holidayFail(hit);
   }
   const priority = (TASK_PRIORITIES as readonly string[]).includes(input.priority ?? "") ? (input.priority as TaskPriority) : settings.defaultPriority;
-  const description = (input.description ?? "").trim().slice(0, 4000) || null;
+  const description = fitLongText(input.description ?? "", 4000) || null;
   const relatedRequestId = input.relatedRequestId ?? null;
   if (relatedRequestId !== null) {
     const request = await findRequest(relatedRequestId);
@@ -773,9 +775,11 @@ export async function addComment(taskId: number, body: string, parentCommentId: 
   if (!loaded.rights.comment) return fail("You can read this task but not comment on it.");
   // v1.91.0 (D-434): a Commenter's @mention tells people but never adds them as collaborators.
   if (loaded.rights.commenter) options = { ...options, addMentionedAsFollowers: false };
-  const text = body.trim();
-  if (!text) return fail("Write a comment.", { body: "Write a comment." });
-  if (text.length > 4000) return fail("Use 4000 characters or fewer.", { body: "Use 4000 characters or fewer." });
+  // v1.114.0: a formatted comment is sanitised; 4000 counts the words.
+  const checked = cleanLongText(body, { maxText: 4000 });
+  const text = checked.ok ? checked.value : "";
+  if (checked.ok && !text) return fail("Write a comment.", { body: "Write a comment." });
+  if (!checked.ok) return fail("Use 4000 characters or fewer.", { body: "Use 4000 characters or fewer." });
   if (parentCommentId !== null) {
     const parent = await repo.findComment(parentCommentId);
     if (!parent || parent.taskId !== taskId) return fail(NOT_FOUND);
@@ -783,7 +787,7 @@ export async function addComment(taskId: number, body: string, parentCommentId: 
   }
   // Mentioned people: those who can't see the task are added as followers
   // (so they can), unless the author chose not to.
-  const mentioned = mentionedIds(text).filter((id) => id !== actor.id).slice(0, 20);
+  const mentioned = mentionedIds(mentionSource(text)).filter((id) => id !== actor.id).slice(0, 20);
   const canSee: number[] = [];
   const notSeeing: string[] = [];
   for (const id of mentioned) {
@@ -795,7 +799,7 @@ export async function addComment(taskId: number, body: string, parentCommentId: 
   }
   const outcome = await withTransaction(async (connection) => {
     const id = await repo.insertComment(taskId, parentCommentId, actor.id, text, connection);
-    await appendTaskEvent(taskId, { actorId: actor.id, type: "COMMENTED", body: text.slice(0, 2000), payload: { commentId: id } }, connection);
+    await appendTaskEvent(taskId, { actorId: actor.id, type: "COMMENTED", body: fitLongText(text, 2000), payload: { commentId: id } }, connection);
     await repo.addFollower(taskId, actor.id, "COMMENT", actor.id, connection);
     if (!loaded.rights.commenter) for (const person of canSee) await repo.addFollower(taskId, person, "MENTION", actor.id, connection);
     const followers = (await repo.listFollowers(taskId, connection)).map((item) => item.id);
@@ -824,8 +828,9 @@ export async function changeComment(commentId: number, change: { body?: string; 
   const mayChange = author || loaded.viewer.isAdmin;
   if (change.body !== undefined) {
     if (!mayChange) return fail("Only its author and IT can edit a comment.");
-    const text = change.body.trim();
-    if (!text || text.length > 4000) return fail("Write 1 to 4000 characters.");
+    const checked = cleanLongText(change.body, { maxText: 4000 });
+    const text = checked.ok ? checked.value : "";
+    if (!text) return fail("Write 1 to 4000 characters.");
     await withTransaction(async (connection) => {
       const current = await lockCommentBody("TASK", commentId, connection);
       if (!current || current.deleted || current.body === text) return;
@@ -925,7 +930,7 @@ export async function postStatus(projectId: number, input: { status: string; tit
   if (!(STATUS_KINDS as readonly string[]).includes(input.status)) return fail("Choose a status.", { status: "Choose a status." });
   const status = input.status as (typeof STATUS_KINDS)[number];
   const title = clean(input.title, 200) || STATUS_KIND_LABEL[status];
-  const body = input.body.trim().slice(0, 4000) || null;
+  const body = fitLongText(input.body, 4000) || null;
   const outbox = await withTransaction(async (connection) => {
     const snapshot = await repo.projectCounts(projectId, connection);
     await repo.insertStatusUpdate(projectId, status, title, body, snapshot, actor.id, connection);

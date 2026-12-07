@@ -1,5 +1,7 @@
 import { TaskPriorityPill } from "@/features/ui/ChoicePill";
 import "server-only";
+import { isRichHtml } from "@/lib/richtext/detect";
+import { previewText } from "@/lib/richtext/text";
 import { ApprovalBadge, approvalRowClass } from "@/features/work/ApprovalLink";
 import Link from "next/link";
 import {
@@ -755,7 +757,9 @@ function Ring({ percent }: { percent: number }) {
 }
 
 // What an event says on the timeline (task_events types, D-150 / D-215).
-function describe(event: WorkActivity, meId: number): { title: string; text: string; icon: typeof CheckCircle2; tone: string } {
+function describe(raw: WorkActivity, meId: number): { title: string; text: string; icon: typeof CheckCircle2; tone: string } {
+  // v1.114.0: a formatted note or comment is one line of words here.
+  const event = raw.body && isRichHtml(raw.body) ? { ...raw, body: previewText(raw.body, 200) } : raw;
   const p = event.payload ?? {};
   const blue = "bg-primary-50 text-primary-700";
   const green = "bg-success-50 text-success-600";

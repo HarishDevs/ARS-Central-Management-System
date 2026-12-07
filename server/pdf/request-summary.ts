@@ -1,5 +1,6 @@
 import { APP_BRANDING } from "@/lib/branding";
 import { PDFDocument, PDFString, StandardFonts, rgb, type PDFFont, type PDFImage, type PDFPage, type RGB } from "pdf-lib";
+import { plainTextAnywhere } from "@/lib/richtext/text";
 import { flatSteps, type MapStage } from "@/server/approvals/step-map";
 import { isOptionColor, OPTION_COLOR_SWATCH } from "@/server/forms/option-colors";
 
@@ -54,7 +55,8 @@ const PERSON_LABEL: Record<string, string> = {
 
 // Characters Helvetica (WinAnsi) can draw; the rest become a close stand-in.
 export function printable(text: string): string {
-  return text
+  // v1.114.0: a formatted long text prints as its words, never its tags.
+  return plainTextAnywhere(text)
     .replace(/₹/g, "Rs.")
     .replace(/[‘’]/g, "'")
     .replace(/[“”]/g, '"')

@@ -521,3 +521,8 @@ No new route handler: the task pane's Delegate dialog calls the Server Action `d
 - **Report changes (D-633, TD-079):** `task_register` and the Task workload report leave out tasks in the Super Admin bin (`deleted_at IS NULL`), as every Analytics page does.
 - **Removed (D-630, D-631):** the old Analytics Center screen (no address of its own; every old `/users/analytics?board=…` address keeps redirecting to its module, D-535) and the board loaders `employeeRows`, `departmentRows`, `slaBoard`, `monthlyActivity`. No API changed except `/api/analytics/export` above.
 - **Indexes (D-634):** migration `202612031100_analytics_indexes.sql` (DATA_MODEL).
+
+## Pictures in long text (v1.114.0, D-669)
+- **POST /api/rich-images**: signed in (`requireApiArea("users")`), same-origin, rate-limited (`LIMITS.quick`) and at most 60 pictures per person per hour. Body: multipart `file` (PNG, JPG or WEBP, at most 5 MB; the type is checked by name and by the first bytes; SVG refused). Answer `{ ok: true, data: { src: "/api/rich-images/<token>" } }`; errors as `apiError` (400 with the reason, 429 when too many). Audited as `RICH_IMAGE_UPLOADED`.
+- **GET /api/rich-images/{token}**: signed in; `token` is 43 base64url characters; answers the picture with `inlineHeaders` (its stored content type, `nosniff`, private cache), else 404. Download rate limit as for attachments. Listed in `lib/security/file-routes.ts`.
+- Every server action and route that saves a long text now cleans it with `cleanLongText` / `fitLongText` (`lib/richtext/field.ts`): formatted values are sanitised (allowlist), limits count the words. No request or response shape changed.

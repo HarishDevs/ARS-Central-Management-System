@@ -2,6 +2,8 @@
 // Messages and Page tabs and for time tracking on tasks (unit-tested in
 // tests/work/collab-rules.test.ts). No database here.
 import { mentionIds } from "@/features/work/rich-text";
+import { isRichHtml } from "@/lib/richtext/detect";
+import { cleanLongText, HTML_MAX_BYTES_LARGE } from "@/lib/richtext/field";
 
 // ---- files --------------------------------------------------------------------------------
 export const FILE_KINDS = ["image", "pdf", "document", "sheet", "other"] as const;
@@ -97,6 +99,11 @@ export function cleanSubject(raw: unknown): string | null {
 }
 // A body (the app's formatting text): 1..max characters, not only spaces.
 export function cleanBody(raw: unknown, max = MESSAGE_MAX): string | null {
+  // v1.114.0: formatted (HTML) text is sanitised; the limit counts the words.
+  if (isRichHtml(raw)) {
+    const checked = cleanLongText(String(raw), { maxText: max });
+    return checked.ok && checked.value ? checked.value : null;
+  }
   const text = clean(raw)?.replace(/\s+$/g, "").replace(/^\n+/, "") ?? "";
   return text.trim().length >= 1 && text.length <= max ? text : null;
 }
@@ -124,6 +131,10 @@ export function cleanPageTitle(raw: unknown): string | null {
 }
 // The page may be empty (a cleared page), up to 100,000 characters.
 export function cleanPageBody(raw: unknown): string | null {
+  if (isRichHtml(raw)) {
+    const checked = cleanLongText(String(raw), { maxText: PAGE_MAX, maxHtmlBytes: HTML_MAX_BYTES_LARGE });
+    return checked.ok ? checked.value : null;
+  }
   const text = clean(raw);
   return text !== null && text.length <= PAGE_MAX ? text.replace(/\s+$/g, "") : null;
 }

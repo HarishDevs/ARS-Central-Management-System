@@ -5,6 +5,7 @@ import { ChoicePills } from "@/features/ui/ChoicePill";
 import { formatSize } from "@/server/attachments/files";
 import { indiaDateTimeText } from "@/server/modules/settings";
 import type { RecordFile } from "@/server/modules/files";
+import { RichText } from "@/features/work/RichText";
 
 // v1.9.0: shared pieces of the task and information pages (server-rendered).
 export function FieldValues({ form, data, names, lookupNames }: { form: readonly FormField[]; data: Record<string, unknown>; names: ReadonlyMap<number, string>; lookupNames: ReadonlyMap<string, string> }) {
@@ -22,6 +23,9 @@ export function FieldValues({ form, data, names, lookupNames }: { form: readonly
             ) : OPTION_TYPES.includes(field.type) && field.optionColors ? (
               // v1.47.0: coloured choice values (Form Designer option colours).
               <ChoicePills values={choiceValues(field, data[field.key])} />
+            ) : field.type === "LONG_TEXT" && typeof data[field.key] === "string" ? (
+              // v1.114.0 (owner): long text shows its formatting.
+              <RichText text={String(data[field.key])} />
             ) : (
               <span className="whitespace-pre-wrap">{displayValue(field, data[field.key], names, lookupNames)}</span>
             )}
@@ -82,7 +86,7 @@ export function HistoryList({ entries }: { entries: readonly HistoryEntry[] }) {
               · {entry.who ?? "System"} · {indiaDateTimeText(entry.when)}
             </span>
           </p>
-          {entry.detail && <p className="whitespace-pre-wrap text-label text-ink-muted">{entry.detail}</p>}
+          {entry.detail && <RichText text={entry.detail} className="text-label text-ink-muted" />}
         </li>
       ))}
     </ol>

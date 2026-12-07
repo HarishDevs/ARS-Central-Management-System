@@ -65,6 +65,8 @@ import { formatIndiaTime } from "@/server/notifications/security-messages";
 import { DeleteRequestButton } from "@/features/superadmin/DeleteRequestButton";
 import { loadFieldLookups } from "@/lib/db/repositories/lookups.repository";
 import { SafeText } from "@/features/ui/SafeText";
+import { RichText } from "@/features/work/RichText";
+import { isRichHtml } from "@/lib/richtext/detect";
 import { listMentionable } from "@/lib/db/repositories/collab.repository";
 import { expiryState } from "@/server/approvals/expiry-rules";
 import { personProfile } from "@/lib/db/repositories/profile.repository";
@@ -306,19 +308,19 @@ export default async function RequestPage({
         </p>
       )}
       {view.changesComment && (
-        <p className="mb-4 rounded-md border border-warning-600/30 bg-warning-50 px-3 py-2 text-label text-warning-600">
-          Changes asked: <SafeText text={view.changesComment} />
-        </p>
+        <div className="mb-4 rounded-md border border-warning-600/30 bg-warning-50 px-3 py-2 text-label text-warning-600">
+          Changes asked: {isRichHtml(view.changesComment) ? <RichText text={view.changesComment} className="mt-1" /> : <SafeText text={view.changesComment} />}
+        </div>
       )}
       {view.holdReason && !view.question && (
-        <p className="mb-4 rounded-md bg-warning-50 px-3 py-2 text-label text-warning-600">
-          On hold: <SafeText text={view.holdReason} />
-        </p>
+        <div className="mb-4 rounded-md bg-warning-50 px-3 py-2 text-label text-warning-600">
+          On hold: {isRichHtml(view.holdReason) ? <RichText text={view.holdReason} className="mt-1" /> : <SafeText text={view.holdReason} />}
+        </div>
       )}
       {view.question && !view.canAnswerQuestion && (
-        <p className="mb-4 rounded-md bg-warning-50 px-3 py-2 text-label text-warning-600">
-          Waiting for the requester to answer {view.question.byName}: <SafeText text={view.question.text} />
-        </p>
+        <div className="mb-4 rounded-md bg-warning-50 px-3 py-2 text-label text-warning-600">
+          Waiting for the requester to answer {view.question.byName}: {isRichHtml(view.question.text) ? <RichText text={view.question.text} className="mt-1" /> : <SafeText text={view.question.text} />}
+        </div>
       )}
 
       {/* v1.49 (owner's layout, 2 Nov 2026): under the journey, the main

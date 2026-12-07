@@ -8,6 +8,8 @@ import { PersonSelect } from "@/features/ui/PersonSelect";
 import { SafeText } from "@/features/ui/SafeText";
 import { Lightbulb, Link2 } from "lucide-react";
 import { RequestLinkPicker } from "@/features/requests/RequestLinkPicker";
+import { RichEditor } from "@/features/ui/RichEditor";
+import { RichText } from "@/features/work/RichText";
 
 // EN-06 advice and EN-08 links on the request page.
 export interface ConsultRow {
@@ -37,13 +39,13 @@ export function Advice({ requestId, rows, canAsk, people }: { requestId: number;
               <p>
                 <span className="font-medium">{row.byName}</span> asked <span className="font-medium">{row.consulteeName}</span> <span className="text-caption text-ink-faint">· {row.askedAt}</span>
               </p>
-              <p className="mt-0.5 whitespace-pre-wrap">
-                <SafeText text={row.question} />
-              </p>
+              <div className="mt-0.5 whitespace-pre-wrap">
+                <RichText text={row.question} />
+              </div>
               {row.answer ? (
-                <p className="mt-2 whitespace-pre-wrap border-l-2 border-success-600 pl-2">
-                  <SafeText text={row.answer} />
-                </p>
+                <div className="mt-2 whitespace-pre-wrap border-l-2 border-success-600 pl-2">
+                  <RichText text={row.answer} />
+                </div>
               ) : row.status === "WITHDRAWN" ? (
                 // v1.57.6 (D-347): the request closed before an answer came.
                 <p className="mt-1 text-caption text-ink-muted">Closed without an answer (the request has ended).</p>
@@ -76,7 +78,7 @@ function AskAdvice({ requestId, people }: { requestId: number; people: { id: num
         <label htmlFor="consult-question" className="field-label">
           Your question
         </label>
-        <textarea id="consult-question" name="question" rows={2} maxLength={2000} className="field-input h-auto py-2" />
+        <RichEditor id="consult-question" name="question" label="Your question" placeholder="" maxLength={2000} minHeight={64} />
         <FieldError result={result} name="question" />
         <SubmitButton pending={pending} variant="secondary" className="btn-compact">
           Ask
@@ -96,7 +98,7 @@ function AnswerAdvice({ requestId, consultationId }: { requestId: number; consul
       <label htmlFor={`advice-${consultationId}`} className="field-label">
         Your advice
       </label>
-      <textarea id={`advice-${consultationId}`} name="answer" rows={2} maxLength={2000} className="field-input h-auto py-2" />
+      <RichEditor id={`advice-${consultationId}`} name="answer" label="Your advice" placeholder="" maxLength={2000} minHeight={64} />
       <FieldError result={result} name="answer" />
       <SubmitButton pending={pending} className="btn-compact">
         Send advice

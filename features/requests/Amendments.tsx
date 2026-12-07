@@ -1,3 +1,4 @@
+import { plainText } from "@/lib/richtext/text";
 import Link from "next/link";
 import { FilePenLine } from "lucide-react";
 import { RequestStatusPill } from "@/features/requests/StatusPill";
@@ -27,7 +28,7 @@ function Changes({ amendment, form, hideConfidential }: { amendment: AmendmentRe
           );
         return (
           <li key={change.key}>
-            <span className="font-medium">{field.label}:</span> <del className="text-ink-muted">{displayValue(field, change.from, names)}</del> → <ins className="no-underline">{displayValue(field, change.to, names)}</ins>
+            <span className="font-medium">{field.label}:</span> <del className="text-ink-muted">{plainText(displayValue(field, change.from, names))}</del> → <ins className="no-underline">{plainText(displayValue(field, change.to, names))}</ins>
           </li>
         );
       })}

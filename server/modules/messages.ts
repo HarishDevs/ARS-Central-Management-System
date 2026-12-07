@@ -1,4 +1,5 @@
 import { formatTime } from "@/lib/format/date";
+import { plainTextAnywhere } from "@/lib/richtext/text";
 import "server-only";
 import type { NotifyInput } from "@/server/notifications/notify";
 import { indiaDateTimeText } from "@/server/modules/settings";
@@ -15,7 +16,7 @@ function message(eventType: string, userId: number, title: string, text: string,
     eventType,
     userId,
     title: title.slice(0, 200),
-    message: text.slice(0, 1000),
+    message: plainTextAnywhere(text).slice(0, 1000),
     deepLink: link,
     entity,
     email: { subject: title.slice(0, 180), text: `${text}\n\nOpen it: ${link}\n\nSign in to see the details. This message can't be answered.` },

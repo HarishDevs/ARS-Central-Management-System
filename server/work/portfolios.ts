@@ -35,6 +35,7 @@ import {
 import { assembleChart, burnChart, chartConfigSchema, rangeDays, timeBuckets, type ChartData, type GroupRow } from "@/server/work/reporting";
 import { indiaDay } from "@/server/work/rules";
 import { workViewer } from "@/server/work/task-access";
+import { cleanLongText, HTML_MAX_BYTES } from "@/lib/richtext/field";
 
 // v1.69.0 (D-382, PM phase D part 3, spec PORTFOLIOS_MODULE): portfolios.
 // Every operation checks the "pm_portfolios" switch, the Projects module
@@ -45,6 +46,15 @@ import { workViewer } from "@/server/work/task-access";
 type Result<T = undefined> = { ok: true; value: T; message?: string } | { ok: false; message: string; fieldErrors?: Record<string, string> };
 const fail = (message: string, fieldErrors?: Record<string, string>): { ok: false; message: string; fieldErrors?: Record<string, string> } => ({ ok: false, message, ...(fieldErrors ? { fieldErrors } : {}) });
 const NOT_FOUND = "Not found.";
+// v1.114.0: a formatted description is sanitised; the limit counts the words.
+const richDescription = z.string().trim().max(HTML_MAX_BYTES).transform((value, context) => {
+  const checked = cleanLongText(value, { maxText: PORTFOLIO_LIMITS.description });
+  if (!checked.ok) {
+    context.addIssue({ code: "custom", message: checked.error });
+    return z.NEVER;
+  }
+  return checked.value;
+});
 export const PORTFOLIOS_OFF = "Portfolios aren't switched on yet.";
 const ONLY_EDITORS = "Only the portfolio's owners and editors can do that.";
 const ONLY_OWNERS = "Only the portfolio's owners can do that.";
@@ -78,7 +88,7 @@ const createSchema = z.object({
   privacy: z.enum(PRIVACY).default("PRIVATE"),
   departmentId: z.number().int().positive().nullable().default(null),
   defaultTab: z.enum(["LIST", "TIMELINE", "PROGRESS", "DASHBOARD"]).default("LIST"),
-  description: z.string().trim().max(PORTFOLIO_LIMITS.description).default(""),
+  description: richDescription.default(""),
   projectIds: z.array(z.number().int().positive()).max(100).default([]),
   portfolioIds: z.array(z.number().int().positive()).max(50).default([]),
   members: z.array(z.object({ id: z.number().int().positive(), role: roleSchema })).max(50).default([]),
@@ -130,7 +140,7 @@ export async function createPortfolio(raw: unknown, actor: TaskActor): Promise<R
 const detailsSchema = z.object({
   name: z.string().trim().min(1, "Give your portfolio a name.").max(PORTFOLIO_LIMITS.name).optional(),
   color: z.enum(PROJECT_COLORS).optional(),
-  description: z.string().trim().max(PORTFOLIO_LIMITS.description).optional(),
+  description: richDescription.optional(),
   privacy: z.enum(PRIVACY).optional(),
   departmentId: z.number().int().positive().nullable().optional(),
   defaultAccessRole: z.enum(["EDITOR", "COMMENTER", "VIEWER"]).optional(),

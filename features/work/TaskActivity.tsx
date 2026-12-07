@@ -96,7 +96,7 @@ function Entry({ entry }: { entry: ActivityEntry }) {
           {time}
         </p>
         {kind === "comment" && entry.detail && <RichText text={entry.detail} className="mt-1 text-body" />}
-        {kind !== "comment" && entry.detail && <p className="mt-0.5 whitespace-pre-wrap break-words text-label text-ink-muted">{entry.detail}</p>}
+        {kind !== "comment" && entry.detail && <RichText text={entry.detail} className="mt-0.5 text-label text-ink-muted" />}
       </div>
     </div>
   );
