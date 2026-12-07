@@ -1031,7 +1031,7 @@ flowchart TD
 ```
 - A value is rich only when it starts with a block tag the editor writes (`isRichHtml`); every older value is plain and shows exactly as before.
 - Links: http, https and mailto only, always `rel="noopener noreferrer nofollow"`. Pictures: only this app's `/api/rich-images/<token>`; the Content Security Policy is unchanged.
-- Phone: the toolbar shows the basics; "All formatting options" opens the rest. The task pane's pinned comment box and the actions card's Remarks box show their toolbar only while focused (v1.114.1, D-673). Classic view: Enter-to-next-field treats the box as one field (its editable area); Enter inside it is a new line. Escape still closes the dialog or drawer the editor is in (only an open @mention list keeps it).
+- Phone: the toolbar shows the basics; "All formatting options" opens the rest. The task pane's pinned comment box and the actions card's Remarks box show their toolbar from the first time you click into them until the text is sent or the action taken (v1.114.1, D-673; kept open since v1.114.2, D-674). Classic view: Enter-to-next-field treats the box as one field (its editable area); Enter inside it is a new line. Escape still closes the dialog or drawer the editor is in (only an open @mention list keeps it).
 - Short reasons, titles and calendar notes stay plain by design (TD-132).
 
 ## F-PENDING-MATRIX Approval Management: pending approvals by priority and department, and the daily trend (v1.113.0, D-655..D-658)

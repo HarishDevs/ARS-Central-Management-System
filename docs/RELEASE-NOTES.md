@@ -1,5 +1,11 @@
 # Release notes
 
+## v1.114.2 (8 Dec 2026): CI fix forward (Remarks toolbar stays once opened)
+CI on v1.114.1 (run 47893142174) failed one e2e test on both attempts, a real regression from v1.114.1 (D-674): with the Remarks box's toolbar hidden again when the box lost focus, pressing an action button under it (Start, Complete…) hid the toolbar, the button moved up and the press missed it, so the action and its remark didn't happen. The pane's comment box and the Remarks box now open their toolbar the first time you click into them and keep it until the text is sent or the action is taken (a new, compact box). Nothing moves under the pointer.
+- Also in that run: one integration test about "today" failed when CI ran just after midnight India time (test data timing, KF-80, TD-135), and the known Create-menu timing test passed on retry (KF-77).
+
+**Owner steps:** GoDaddy → **Update Preview** (v1.114.0's migration runs on start if not yet applied; never Database Manager → Import).
+
 ## v1.114.1 (7 Dec 2026): CI fix forward (Classic Enter into a formatted box; pane comment toolbar)
 CI on v1.114.0 (run 47817906344) failed two e2e tests on both attempts, both real regressions from the new editor (D-673):
 - **Classic entry forms:** Enter in the field before a formatted box (e.g. Title → Description on a new task) went to the editor's first toolbar list (Paragraph style) instead of into the box. The Classic Enter-to-next-field keys now treat a formatted box as one field: its editable area (labelled by the field's label); its toolbar, table and picture controls are skipped. Enter inside the box is still a new line.

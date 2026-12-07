@@ -185,7 +185,7 @@ export function RichEditor({
   ariaRequired?: boolean;
   testId?: string;
   // v1.114.1: a small box pinned in a narrow place (the task pane's comment
-  // box) shows its toolbar only while you're in it, so it doesn't take the
+  // box) shows its toolbar once you click into it, so it doesn't take the
   // pane or sit half under the pane's pop-ups (globals.css [data-toolbar=focus]).
   toolbarOnFocus?: boolean;
 }) {
@@ -196,6 +196,9 @@ export function RichEditor({
   // A form reset (after a successful send) empties the box: a new editor.
   const [generation, setGeneration] = useState(0);
   const [value, setValue] = useState(initialText);
+  // toolbarOnFocus: hidden until the box is first focused, then kept (hiding it again on blur would move
+  // the buttons below it under the pointer); a new box after a send or an action starts compact again.
+  const [active, setActive] = useState(!toolbarOnFocus);
 
   useEffect(() => {
     const form = hidden.current?.form;
@@ -211,7 +214,7 @@ export function RichEditor({
   }, []);
 
   return (
-    <div className="rounded-lg border border-line bg-surface focus-within:border-primary-600" data-testid={testId ?? "rich-editor"} data-toolbar={toolbarOnFocus ? "focus" : undefined} data-value-kind={value.startsWith("<") ? "html" : "plain"}>
+    <div className="rounded-lg border border-line bg-surface focus-within:border-primary-600" data-testid={testId ?? "rich-editor"} data-toolbar={active ? undefined : "focus"} onFocus={active ? undefined : () => setActive(true)} data-value-kind={value.startsWith("<") ? "html" : "plain"}>
       <input ref={hidden} type="hidden" name={name} value={value} readOnly />
       <TipTapEditor
         key={generation}
