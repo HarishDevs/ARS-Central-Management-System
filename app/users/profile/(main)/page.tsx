@@ -1,3 +1,4 @@
+import { TEAM_REPORT_SCOPE_LABEL } from "@/server/admin/team-report-scope";
 import { formatDate } from "@/lib/format/date";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -83,6 +84,8 @@ export default async function ProfilePage() {
         "Nobody"
       ),
     },
+    // v1.113.0 (D-664): set by IT on Admin → Users; read-only here.
+    ...(profile.directReports.length ? [{ label: "Team reports cover", value: <span data-testid="profile-team-report-scope">{TEAM_REPORT_SCOPE_LABEL[profile.teamReportScope]}</span> }] : []),
     { label: "Access", value: accessLabel(profile.roles as RoleCode[]) },
     {
       label: "Modules",

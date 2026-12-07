@@ -1,5 +1,5 @@
 import { APP_BRANDING } from "@/lib/branding";
-import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFImage, type PDFPage, type RGB } from "pdf-lib";
+import { PDFDocument, PDFString, StandardFonts, rgb, type PDFFont, type PDFImage, type PDFPage, type RGB } from "pdf-lib";
 import { flatSteps, type MapStage } from "@/server/approvals/step-map";
 import { isOptionColor, OPTION_COLOR_SWATCH } from "@/server/forms/option-colors";
 
@@ -22,7 +22,7 @@ export interface SummaryInput {
   priority?: { label: string; color: string | null } | null; // v1.47.0: the Priority field (pill in the option's colour)
   requester?: { loginId?: string | null; department?: string | null; designation?: string | null; email?: string | null; manager?: string | null } | null;
   raisedOn?: string | null;
-  fields: { label: string; value: string }[];
+  fields: { label: string; value: string; href?: string }[]; // href: a Link field's safe address (v1.113.0, D-659)
   stages: MapStage[];
   tasks?: { taskNo: string; title: string; assignee: string; due: string | null; status: string }[];
   links?: { requestNo: string; title: string; status: string; relation: string }[];
@@ -96,6 +96,7 @@ const A4: [number, number] = [595.28, 841.89];
 const MARGIN = 36;
 const INK = hex("#1F2937");
 const MUTED = hex("#6B7280");
+const LINK = hex("#1D4ED8"); // v1.113.0: a Link field's value
 const LINE = hex("#E3E8EF");
 const BRAND = hex("#0A72D9");
 const NAVY = hex("#004B8D");
@@ -192,7 +193,12 @@ export async function buildRequestSummaryPdf(input: SummaryInput): Promise<Uint8
   const rule = () => page.drawLine({ start: { x: MARGIN, y: y + 3 }, end: { x: A4[0] - MARGIN, y: y + 3 }, thickness: 0.5, color: LINE });
 
   // Two label/value pairs per row, like the screen's grid.
-  const pairs = (rows: { label: string; value: string }[]) => {
+  // v1.113.0 (D-659): a clickable area over a Link field's value (only safe http / https addresses reach here).
+  const linkArea = (url: string, x: number, top: number, w: number, h: number) => {
+    const annotation = doc.context.obj({ Type: "Annot", Subtype: "Link", Rect: [x, top - h, x + w, top], Border: [0, 0, 0], A: { Type: "Action", S: "URI", URI: PDFString.of(url) } });
+    page.node.addAnnot(doc.context.register(annotation));
+  };
+  const pairs = (rows: { label: string; value: string; href?: string }[]) => {
     const column = (width - 12) / 2;
     const labelWidth = 92;
     const valueWidth = column - labelWidth - 6;
@@ -204,7 +210,9 @@ export async function buildRequestSummaryPdf(input: SummaryInput): Promise<Uint8
       cells.forEach((cell, at) => {
         const left = MARGIN + 6 + at * (column + 12);
         cell.label.forEach((line, n) => page.drawText(line, { x: left, y: y - 9 - n * 12.5, size: 8.5, font: regular, color: MUTED }));
-        cell.value.forEach((line, n) => page.drawText(line, { x: left + labelWidth + 6, y: y - 9.5 - n * 12.5, size: 9.5, font: regular, color: INK }));
+        const href = rows[index + at]?.href;
+        cell.value.forEach((line, n) => page.drawText(line, { x: left + labelWidth + 6, y: y - 9.5 - n * 12.5, size: 9.5, font: regular, color: href ? LINK : INK }));
+        if (href) linkArea(href, left + labelWidth + 6, y, valueWidth, cell.value.length * 12.5 + 2);
       });
       y -= height;
       rule();

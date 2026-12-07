@@ -32,6 +32,7 @@ import { EXPORT_MAX_ROWS } from "@/server/analytics/core/export";
 import type { AnalyticsView } from "@/lib/db/repositories/analytics-views.repository";
 import type { ApprovalRegisterRow } from "@/lib/db/repositories/analytics-approvals.repository";
 import { DECISION_BANDS } from "@/server/analytics/modules/approvals/rules";
+import { priorityLabel } from "@/server/approvals/pending-matrix";
 import { personNameInScope } from "@/lib/db/repositories/analytics-information.repository";
 import { approvalContext, loadApprovers, loadChoices, loadOverview, loadRegister, loadResponse, loadWaiting, type ApprovalContext } from "@/server/analytics/modules/approvals/data";
 import { APPROVAL_REGISTER_SORTS, APPROVAL_TABS, APPROVAL_VIEW_KEYS, APPROVAL_VIEW_LABEL, PERIOD_VIEWS, type ApprovalRegisterSort, type ApprovalTab, type ApprovalView } from "@/server/analytics/modules/approvals/spec";
@@ -93,7 +94,9 @@ export async function ApprovalAnalytics({ base, boards, soon, query, viewer, can
   const typeName = (id: string) => (id === "-1" ? "Custom approvals" : (choices.types.find((type) => String(type.id) === id)?.name ?? id));
   const chipList: (FilterChip | null)[] = [
     carried.type ? { key: "type", label: `Approval type: ${typeName(carried.type)}`, removeHref: href({ type: undefined, page: undefined }) } : null,
-    carried.department ? { key: "department", label: `Raiser's department: ${choices.departments.find((item) => String(item.id) === carried.department)?.name ?? carried.department}`, removeHref: href({ department: undefined, page: undefined }) } : null,
+    carried.department ? { key: "department", label: `Raiser's department: ${carried.department === "none" ? "No department" : (choices.departments.find((item) => String(item.id) === carried.department)?.name ?? carried.department)}`, removeHref: href({ department: undefined, page: undefined }) } : null,
+    // v1.113.0 (D-655): from the pending approvals matrix (Approval Management).
+    carried.priority ? { key: "priority", label: `Priority: ${priorityLabel(carried.priority)}`, removeHref: href({ priority: undefined, page: undefined }) } : null,
     context.filter.status ? { key: "status", label: `Status now: ${STATUS_FILTER_LABEL[context.filter.status]}`, removeHref: href({ status: undefined, page: undefined }) } : null,
     context.filter.requesterId ? { key: "raiser", label: `Raised by: ${raiserName ?? "one person"}`, removeHref: href({ raiser: undefined, page: undefined }) } : null,
     context.filter.approverId ? { key: "approver", label: `Approver: ${filterChoices.approvers.find((person) => person.id === context.filter.approverId)?.name ?? "one approver"}`, removeHref: href({ approver: undefined, page: undefined }) } : null,
@@ -108,7 +111,8 @@ export async function ApprovalAnalytics({ base, boards, soon, query, viewer, can
   const fields: FilterField[] = [
     { id: "af-compare", name: "compare", label: "Compare with", icon: "period", value: context.compare, options: [{ value: "PREVIOUS", label: period.key === "this_month" || period.key === "last_month" ? "Previous month" : "Previous period" }, { value: "LAST_YEAR", label: "Same period last year" }] },
     { id: "af-type", name: "type", label: "Approval type", icon: "form", all: "All types", value: carried.type ?? "", options: [{ value: "-1", label: "Custom approvals" }, ...choices.types.map((type) => ({ value: String(type.id), label: type.name }))] },
-    ...(scope.kind === "ORGANISATION" ? [{ id: "af-department", name: "department", label: "Raiser's department", icon: "department" as const, all: "All departments", value: carried.department ?? "", options: choices.departments.map((item) => ({ value: String(item.id), label: item.name })) }] : []),
+    // v1.113.0 (D-658): the department narrows in every scope; the field shows in the organisation scope or once one is chosen.
+    ...(scope.kind === "ORGANISATION" || carried.department ? [{ id: "af-department", name: "department", label: "Raiser's department", icon: "department" as const, all: "All departments", value: carried.department ?? "", options: [...choices.departments.map((item) => ({ value: String(item.id), label: item.name })), { value: "none", label: "No department" }] }] : []),
     { id: "af-status", name: "status", label: "Status now", icon: "status", all: "Any", value: carried.status ?? "", options: Object.entries(STATUS_FILTER_LABEL).map(([value, label]) => ({ value, label })) },
     { id: "af-approver", name: "approver", label: "Approver", icon: "person", all: "Anyone", value: carried.approver ?? "", options: filterChoices.approvers.map((person) => ({ value: String(person.id), label: person.departmentName ? `${person.name} - ${person.loginId} (${person.departmentName})` : `${person.name} - ${person.loginId}` })) },
     { id: "af-step", name: "step", label: "Step", icon: "group", all: "Any", value: carried.step ?? "", options: filterChoices.steps.map((step) => ({ value: step, label: step })) },
@@ -160,7 +164,7 @@ export async function ApprovalAnalytics({ base, boards, soon, query, viewer, can
             id="approval-filters"
             label="Filter approval analytics"
             action={path}
-            keep={{ tab: tab === "overview" ? undefined : tab, view: listPart.view, size: global.size }}
+            keep={{ tab: tab === "overview" ? undefined : tab, view: listPart.view, size: global.size, priority: carried.priority }}
             scopes={scopeChoices}
             scope={scope.kind}
             periods={periods}

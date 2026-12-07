@@ -4,7 +4,9 @@ import { getDbPool, type Queryable } from "@/lib/db/client";
 import { TASK_STATUS_LABEL } from "@/server/modules/task-rules";
 import { TICKET_STATUS_LABEL } from "@/server/tickets/rules";
 import { STATUS_LABEL as MEETING_STATUS_LABEL } from "@/server/meetings/rules";
-import { indiaDay, type OverdueItem } from "@/server/reports/overdue/model";
+import { loadWorkingCalendar } from "@/lib/db/repositories/calendar.repository";
+import { getNumberSetting } from "@/server/settings/values";
+import { indiaDay, SENT_BACK_DAYS_DEFAULT, sentBackIsOverdue, sentBackRespondBy, type OverdueItem } from "@/server/reports/overdue/model";
 
 // v1.100.0 (D-521, D-522): every overdue record in the CMS, read from the
 // real fields (owner's brief §12: "do not invent fields"), each with the CMS
@@ -37,6 +39,14 @@ import { indiaDay, type OverdueItem } from "@/server/reports/overdue/model";
 //   Meetings C     Missed follow-ups: open points (meeting_open_points) OPEN with
 //                  owner_id = the person and review_on before today; one carried
 //                  forward to a follow-up meeting counts only in its latest copy.
+//   Sent Back      v1.113.0 (D-660, D-661): approval_requests CHANGES_REQUIRED
+//                  (an approver asked for changes; now with the requester), not
+//                  binned or archived; owner = the requester. Sent back = the
+//                  request's state (changesRequested: at, by, step), else its
+//                  latest CHANGES_REQUESTED step; a request the requester
+//                  recalled themselves (by = requester) is not listed. Due =
+//                  the respond-by India day (sentBackRespondBy: N working days
+//                  after the day sent back); listed after that day.
 // Anything in the Super Admin bin (deleted_at) is left out everywhere.
 
 type Row = RowDataPacket & Record<string, unknown>;
@@ -51,9 +61,16 @@ function scope(column: string, userIds: readonly number[] | null): { sql: string
   return userIds.length ? { sql: ` AND ${column} IN (?)`, params: [[...userIds]] } : { sql: " AND FALSE", params: [] };
 }
 
-export async function collectOverdue(now: Date, userIds: readonly number[] | null = null, db: Queryable = getDbPool()): Promise<OverdueItem[]> {
+export interface CollectOptions {
+  // v1.113.0 (D-662): Executive → Management Attention reads without the Sent Back section.
+  sentBack?: boolean;
+  sentBackDays?: number; // the setting, read when not given
+}
+
+export async function collectOverdue(now: Date, userIds: readonly number[] | null = null, db: Queryable = getDbPool(), options: CollectOptions = {}): Promise<OverdueItem[]> {
   const items: OverdueItem[] = [];
   const today = indiaDay(now);
+  if (options.sentBack !== false) items.push(...(await collectSentBack(now, userIds, db, options.sentBackDays)));
 
   // ---- My Approvals (with active delegates) ---------------------------------
   const [delegations] = await db.query<Row[]>("SELECT user_id, delegate_id FROM delegations WHERE delegate_id IS NOT NULL AND ended_at IS NULL AND ? BETWEEN starts_on AND ends_on", [today]);
@@ -259,4 +276,63 @@ export async function collectOverdue(now: Date, userIds: readonly number[] | nul
     });
   }
   return items;
+}
+
+// ---- Sent back for changes (v1.113.0, D-660, D-661) ---------------------------------------
+export async function collectSentBack(now: Date, userIds: readonly number[] | null, db: Queryable = getDbPool(), days?: number): Promise<OverdueItem[]> {
+  const s = scope("r.requester_id", userIds);
+  const [rows] = await db.query<Row[]>(
+    `SELECT r.id, r.request_no, r.title, r.requester_id, r.submitted_at,
+            JSON_UNQUOTE(JSON_EXTRACT(r.state_json, '$.changesRequested.at')) AS state_at,
+            JSON_EXTRACT(r.state_json, '$.changesRequested.by') AS state_by,
+            JSON_UNQUOTE(JSON_EXTRACT(r.state_json, '$.changesRequested.nodeId')) AS state_node,
+            lt.decided_at AS task_at, COALESCE(lt.decided_by, lt.approver_id) AS task_by, lt.node_id AS task_node
+     FROM approval_requests r
+     LEFT JOIN approval_tasks lt ON lt.id = (SELECT x.id FROM approval_tasks x WHERE x.request_id = r.id AND x.status = 'CHANGES_REQUESTED' ORDER BY x.decided_at DESC, x.id DESC LIMIT 1)
+     WHERE r.status = 'CHANGES_REQUIRED' AND r.deleted_at IS NULL AND r.archived_at IS NULL${s.sql}
+     ORDER BY r.id`,
+    [...s.params],
+  );
+  if (rows.length === 0) return [];
+  const facts = rows
+    .map((row) => {
+      const stateAt = row.state_at ? new Date(str(row.state_at)) : null;
+      const at = stateAt && !Number.isNaN(stateAt.getTime()) ? stateAt : row.task_at ? date(row.task_at) : null;
+      const by = row.state_by !== null && row.state_by !== undefined && stateAt ? num(row.state_by) : row.task_by ? num(row.task_by) : null;
+      const node = (stateAt ? str(row.state_node) : "") || str(row.task_node);
+      return { row, at, by, node };
+    })
+    // A request the requester recalled to edit (by = themselves) is not "sent back".
+    .filter((fact): fact is typeof fact & { at: Date } => fact.at !== null && !Number.isNaN(fact.at.getTime()) && fact.by !== num(fact.row.requester_id));
+  if (facts.length === 0) return [];
+  const n = days ?? (await getNumberSetting("general.overdue_report_sent_back_days").catch(() => SENT_BACK_DAYS_DEFAULT));
+  const since = facts.reduce((min, fact) => (indiaDay(fact.at) < min ? indiaDay(fact.at) : min), indiaDay(now));
+  const calendar = await loadWorkingCalendar(db, since);
+  const due = facts.map((fact) => ({ ...fact, respondBy: sentBackRespondBy(fact.at, n, calendar) })).filter((fact) => sentBackIsOverdue(fact.respondBy, now));
+  if (due.length === 0) return [];
+  const ids = [...new Set(due.map((fact) => fact.by).filter((id): id is number => id !== null))];
+  const names = new Map<number, string>();
+  if (ids.length) {
+    const [people] = await db.query<Row[]>("SELECT id, name FROM users WHERE id IN (?)", [ids]);
+    for (const person of people) names.set(num(person.id), str(person.name));
+  }
+  const requestIds = due.map((fact) => num(fact.row.id));
+  const [steps] = await db.query<Row[]>("SELECT request_id, node_id, node_label FROM approval_tasks WHERE request_id IN (?) ORDER BY id", [requestIds]);
+  const labels = new Map<string, string>();
+  for (const step of steps) labels.set(`${num(step.request_id)}:${str(step.node_id)}`, str(step.node_label));
+  return due.map((fact) => ({
+    key: `SENT_BACK:${num(fact.row.id)}`,
+    module: "SENT_BACK" as const,
+    ownerIds: [num(fact.row.requester_id)],
+    ref: str(fact.row.request_no),
+    title: str(fact.row.title),
+    dueAt: new Date(`${fact.respondBy}T00:00:00Z`),
+    dueIsDay: true,
+    path: `/users/requests/${num(fact.row.id)}`,
+    status: "Changes required",
+    level: labels.get(`${num(fact.row.id)}:${fact.node}`) ?? "-",
+    sentBackAt: fact.at,
+    sentBackBy: fact.by !== null ? (names.get(fact.by) ?? "-") : "-",
+    createdAt: fact.at,
+  }));
 }

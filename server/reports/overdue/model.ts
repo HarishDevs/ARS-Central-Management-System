@@ -1,5 +1,7 @@
+import type { TeamReportScope } from "@/server/admin/team-report-scope";
 import { createHash } from "node:crypto";
 import { formatDate, formatDateTime, formatTime } from "@/lib/format/date";
+import { addWorkingDays, type WorkingCalendar } from "@/server/workflows/calendar";
 
 // v1.100.0 (D-519..D-529, owner's brief "Personalised Consolidated Overdue
 // Escalation Report", 1 Dec 2026; one level only with the manager in CC,
@@ -10,12 +12,14 @@ import { formatDate, formatDateTime, formatTime } from "@/lib/format/date";
 // the PDF (render-pdf.ts) are both drawn from the same snapshot, so they
 // always hold the same records (D-523).
 
-export const MODULES = ["APPROVALS", "TASKS", "PROJECTS", "TICKETS", "MEETINGS"] as const;
+// v1.113.0 (D-660): SENT_BACK = approval requests an approver sent back for
+// changes, now waiting on the requester (their own section, after My Approvals).
+export const MODULES = ["APPROVALS", "SENT_BACK", "TASKS", "PROJECTS", "TICKETS", "MEETINGS"] as const;
 export type OverdueModule = (typeof MODULES)[number];
 export const MEETING_PARTS = ["MOM_ACTIONS", "SCHEDULE", "FOLLOW_UPS"] as const;
 export type MeetingPart = (typeof MEETING_PARTS)[number];
 
-export const MODULE_TITLE: Record<OverdueModule, string> = { APPROVALS: "My Approvals", TASKS: "Tasks", PROJECTS: "Projects", TICKETS: "Tickets", MEETINGS: "Meetings" };
+export const MODULE_TITLE: Record<OverdueModule, string> = { APPROVALS: "My Approvals", SENT_BACK: "Sent Back for Changes", TASKS: "Tasks", PROJECTS: "Projects", TICKETS: "Tickets", MEETINGS: "Meetings" };
 export const PART_TITLE: Record<MeetingPart, string> = { MOM_ACTIONS: "Pending MOM Actions", SCHEDULE: "Overdue Meeting Schedule", FOLLOW_UPS: "Missed Follow-ups" };
 // D-524: at most this many rows per module; the rest is "+N more, open ARS CMS".
 export const MAX_ROWS_PER_MODULE = 200;
@@ -23,7 +27,7 @@ export const MAX_ROWS_PER_MODULE = 200;
 // One overdue record, as the collector reads it (server/reports/overdue/collect.ts).
 // `ownerIds` are the CMS user IDs it belongs to (D-521: never names or emails).
 export interface OverdueItem {
-  key: string; // unique per record: APPROVAL:<step id>, TASK:<id>, TICKET:<id>, MEETING:<id>, POINT:<id>
+  key: string; // unique per record: APPROVAL:<step id>, SENT_BACK:<request id>, TASK:<id>, TICKET:<id>, MEETING:<id>, POINT:<id>
   module: OverdueModule;
   part?: MeetingPart; // Meetings only
   ownerIds: number[];
@@ -53,6 +57,10 @@ export interface OverdueItem {
   // Management-only meetings stay hidden from people not on them).
   createdAt?: Date;
   meetingId?: number;
+  // v1.113.0 (D-660): a request sent back for changes: when, and by whom (the
+  // approver who asked). dueAt is then the respond-by India day (dueIsDay).
+  sentBackAt?: Date;
+  sentBackBy?: string;
 }
 
 export type CellKind = "id" | "priority" | "overdue" | "status" | "text";
@@ -115,6 +123,27 @@ export function overdueDays(dueAt: Date, now: Date, dueIsDay = false): number {
   return Math.max(0, Math.round((Date.parse(`${indiaDay(now)}T00:00:00Z`) - Date.parse(`${dueDay}T00:00:00Z`)) / DAY_MS));
 }
 
+// v1.113.0 (D-661): how long a sent-back request has waited with the requester,
+// in India calendar days (0 = sent back today).
+export function daysWaiting(sentBackAt: Date, now: Date): number {
+  return Math.max(0, Math.round((Date.parse(`${indiaDay(now)}T00:00:00Z`) - Date.parse(`${indiaDay(sentBackAt)}T00:00:00Z`)) / DAY_MS));
+}
+const daysText = (days: number) => (days === 0 ? "Today" : `${days} day${days === 1 ? "" : "s"}`);
+
+// v1.113.0 (D-661): when a request sent back for changes counts as overdue.
+// It has no due date of its own, so the rule is the report's own one (a due
+// that has passed) with a due made from the working calendar: the requester
+// has N working days after the India day it was sent back (Super Admin →
+// General: general.overdue_report_sent_back_days, default 2; weekly offs and
+// holidays skipped, the same calendar as approval response times). It is
+// listed from the day after that respond-by day, like the day-based items
+// (meeting follow-ups): overdue days = India days past the respond-by day.
+export const SENT_BACK_DAYS_DEFAULT = 2;
+export function sentBackRespondBy(sentBackAt: Date, days: number, calendar: WorkingCalendar): string {
+  return addWorkingDays(indiaDay(sentBackAt), Math.max(1, Math.floor(days)), calendar);
+}
+export const sentBackIsOverdue = (respondBy: string, now: Date) => indiaDay(now) > respondBy;
+
 export function overdueText(item: Pick<OverdueItem, "dueAt" | "dueIsDay" | "part">, now: Date): string {
   const days = overdueDays(item.dueAt, now, item.dueIsDay);
   if (days >= 1) return `${days} day${days === 1 ? "" : "s"}`;
@@ -137,6 +166,7 @@ const day = (value: Date, isDay = false) => (isDay ? formatDate(value.toISOStrin
 // The record's link is the Open button at the end of every row.
 export const COLUMNS: Record<OverdueModule | MeetingPart, string[]> = {
   APPROVALS: ["Approval ID", "Subject", "Raised By", "Department", "Current Approver", "Approval Level", "Due Date", "Overdue"],
+  SENT_BACK: ["Approval ID", "Subject", "Sent Back By", "Approval Level", "Sent Back On", "Days Waiting", "Respond By", "Overdue"],
   TASKS: ["Task ID", "Task Title", "Priority", "Department", "Due Date", "Overdue", "Status"],
   PROJECTS: ["Task ID", "Task Title", "Priority", "Assigned To", "Due Date", "Overdue", "Status"],
   TICKETS: ["Ticket ID", "Category", "Subject", "Priority", "Assigned To", "Target Date", "Overdue", "Status"],
@@ -160,6 +190,17 @@ export function rowCells(item: OverdueItem, now: Date): Cell[] {
         { text: item.department ?? "-" },
         { text: item.delegateFor ? `${item.approver ?? "-"} (you as delegate)` : (item.approver ?? "-") },
         { text: item.level ?? "-" },
+        due,
+        overdue,
+      ];
+    case "SENT_BACK":
+      return [
+        { text: item.ref, kind: "id" },
+        { text: item.title },
+        { text: item.sentBackBy ?? "-" },
+        { text: item.level ?? "-" },
+        { text: item.sentBackAt ? formatDate(item.sentBackAt) : "-" },
+        { text: item.sentBackAt ? daysText(daysWaiting(item.sentBackAt, now)) : "-" },
         due,
         overdue,
       ];
@@ -264,7 +305,7 @@ export function buildSnapshot(input: SnapshotInput): OverdueSnapshot | null {
   };
 }
 
-const TILE_WORD: Record<OverdueModule, [string, string]> = { APPROVALS: ["Approval", "Approvals"], TASKS: ["Task", "Tasks"], PROJECTS: ["Project", "Projects"], TICKETS: ["Ticket", "Tickets"], MEETINGS: ["Meetings", "Meetings"] };
+const TILE_WORD: Record<OverdueModule, [string, string]> = { APPROVALS: ["Approval", "Approvals"], SENT_BACK: ["Sent back", "Sent back"], TASKS: ["Task", "Tasks"], PROJECTS: ["Project", "Projects"], TICKETS: ["Ticket", "Tickets"], MEETINGS: ["Meetings", "Meetings"] };
 const tileLabel = (module: OverdueModule, count: number) => TILE_WORD[module][count === 1 ? 0 : 1];
 
 function tileSub(module: OverdueModule, items: OverdueItem[], projects: number): string | null {
@@ -329,6 +370,8 @@ export interface PersonFacts {
   active: boolean;
   manager: { id: number; name: string; email: string | null; active: boolean } | null;
   hod: { id: number; name: string; email: string | null; active: boolean } | null;
+  // v1.113.0 (D-664): who a team report to this person covers (users.team_report_scope); absent = DIRECT.
+  teamReportScope?: TeamReportScope;
 }
 // The active reporting manager; with none, the active head of the person's
 // department; with neither, nobody. Never the person themselves.

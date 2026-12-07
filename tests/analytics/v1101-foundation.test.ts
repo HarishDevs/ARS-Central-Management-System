@@ -151,7 +151,8 @@ describe("metric dictionary v2 (D-539)", () => {
     // v1.106.0 (D-600, D-604, intended change): Trends (+11) and Data Quality (+22: one per check, 8 issue figures): 209 in all.
     expect(DICTIONARY.slice(0, 91).map((metric) => metric.key)).toContain("k_rating");
     // v1.112.0 (D-649, intended change): Ticket Analytics → Time Analysis adds 23 (tt_*): 232 in all.
-    expect(DICTIONARY).toHaveLength(232);
+    // v1.113.0 (D-655..D-657, D-661, intended change): + a_pending_matrix, a_pending_trend, overdue_sent_back.
+    expect(DICTIONARY).toHaveLength(235);
     expect(DICTIONARY).toHaveLength(ALL_METRICS.length);
     for (const [index, metric] of ALL_METRICS.entries()) {
       const v2 = DICTIONARY[index]!;

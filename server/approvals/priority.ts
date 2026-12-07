@@ -75,3 +75,27 @@ export function priorityRankSql(r = "r", v = "v"): string {
   const place = `JSON_UNQUOTE(JSON_SEARCH(JSON_EXTRACT(${v}.form_json, CONCAT(${path}, '.options')), 'one', ${value}))`;
   return `(CASE WHEN ${path} IS NULL OR ${value} IS NULL OR JSON_EXTRACT(${v}.form_json, CONCAT(${path}, '.confidential')) = CAST('true' AS JSON) THEN NULL ELSE CAST(SUBSTRING_INDEX(SUBSTRING_INDEX(${place}, '[', -1), ']', 1) AS UNSIGNED) END)`;
 }
+
+// v1.113.0 (D-655): SQL for the label of a request's priority as the matrix
+// and the register's ?priority= filter count it: the first value picked in the
+// form's "priority" choice field (Dropdown, Radio buttons or Multi-select);
+// NULL when the form has no such field or no value; '__hidden' when the field
+// is confidential and the viewer may not see it (IT / Super Admin, the
+// requester, anyone who holds or decided a step; the list rule of
+// priority-lookup.ts). Self-contained: it reads the request's own form
+// version, so it works in any query that has the request as `r`.
+export function priorityLabelSql(viewer: { id: number; roles?: readonly string[] }, r = "r"): { sql: string; params: unknown[] } {
+  const form = "pv.form_json";
+  const path = `SUBSTRING_INDEX(JSON_UNQUOTE(JSON_SEARCH(${form}, 'one', '${PRIORITY_KEY}', NULL, '$[*].key')), '.', 1)`;
+  const first = `JSON_EXTRACT(${r}.form_data_json, '$.${PRIORITY_KEY}[0]')`;
+  const value = `(CASE WHEN JSON_TYPE(${first}) = 'STRING' THEN NULLIF(TRIM(JSON_UNQUOTE(${first})), '') END)`;
+  const type = `JSON_UNQUOTE(JSON_EXTRACT(${form}, CONCAT(${path}, '.type')))`;
+  const secret = `JSON_EXTRACT(${form}, CONCAT(${path}, '.confidential')) = CAST('true' AS JSON)`;
+  const admin = (viewer.roles ?? []).includes("IT_ADMIN") || (viewer.roles ?? []).includes("SUPER_ADMIN");
+  const sees = admin ? "TRUE" : `(${r}.requester_id = ? OR EXISTS (SELECT 1 FROM approval_tasks pc WHERE pc.request_id = ${r}.id AND (pc.approver_id = ? OR pc.decided_by = ?)))`;
+  const types = OPTION_TYPES.map((item) => `'${item}'`).join(", ");
+  return {
+    sql: `(SELECT CASE WHEN ${path} IS NULL OR ${type} NOT IN (${types}) OR ${value} IS NULL THEN NULL WHEN ${secret} AND NOT ${sees} THEN '__hidden' ELSE ${value} END FROM workflow_versions pv WHERE pv.id = ${r}.workflow_version_id)`,
+    params: admin ? [] : [viewer.id, viewer.id, viewer.id],
+  };
+}

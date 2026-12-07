@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FieldLink } from "@/features/ui/FieldLink";
 import {
   AtSign,
   Briefcase,
@@ -129,6 +130,8 @@ function FieldValue({ field, view, files }: { field: Field; view: RequestView; f
     );
   }
   if (field.pills) return <ChoicePills values={field.pills} />;
+  // v1.113.0 (D-659): a Link (URL) field opens as a safe link (http / https only); "—" when empty.
+  if (view.form.find((item) => item.key === field.key)?.type === "URL") return <FieldLink value={field.value} />;
   if (!field.value.trim()) return <span className="text-ink-muted">—</span>;
   // v1.54.7 (owner): long text keeps its formatting (bold, lists…), like an email.
   if (view.form.find((item) => item.key === field.key)?.type === "LONG_TEXT") return <RichText text={field.value} className="font-normal" />;

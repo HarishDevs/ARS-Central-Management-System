@@ -18,6 +18,11 @@ The number of levels and how they combine is unlimited. There are no fixed "Leve
 | ID | Flow | Status |
 |---|---|---|
 | A-01…A-12 | Asana reference flows | Reference |
+| F-PENDING-MATRIX | Approval Management: pending approvals by priority and department, daily trend | In progress 7 Dec 2026 (v1.113.0) |
+| F-LINK-FIELD | Link fields open as safe links | In progress 7 Dec 2026 (v1.113.0) |
+| F-OVERDUE-SENT-BACK | Sent back for changes in the daily overdue report | In progress 7 Dec 2026 (v1.113.0) |
+| F-OVERDUE-TEAM-DIRECT | Team overdue report: direct reports only; Whole team as a page toggle | Superseded in part 7 Dec 2026 by F-TEAM-REPORT-SCOPE (v1.113.0) |
+| F-TEAM-REPORT-SCOPE | Team reports cover (per person: Direct reports only / Whole team) for every team report sent | In progress 7 Dec 2026 (v1.113.0) |
 | F-NEXT-WAITING | Next waiting for you after a decision from Waiting for me | Built 23 Nov 2026 (v1.80.0) |
 | F-MOTION | Page changes: pending feedback, skeletons, place memory, toasts vs inline errors, page transitions (switch) | Built 23 Nov 2026 (v1.80.0); page transitions on by default and the WebKit hold fixed 24 Nov 2026 (v1.89.0, D-420); no transition between areas (users / admin / superadmin), entry motion never leaves a transform behind (v1.89.0, D-424) |
 | F-212 | Meeting Management: schedule, points and MOM approval, action tasks, follow-ups | Built 10 Nov 2026 (v1.51.0) |
@@ -704,6 +709,46 @@ flowchart TD
   PG2 -->|no| PG4[own items with a note]
   SA[Super Admin preview] --> SA2[Download their team PDF · WhatsApp it to me: own number only, audited]
 ```
+- **Superseded in part by F-OVERDUE-TEAM-DIRECT (v1.113.0, D-663):** `managersAbove` (every level) → `directManagers`; the team is the manager's direct reports, not everyone below.
+
+## F-OVERDUE-TEAM-DIRECT The manager's team overdue report covers direct reports only (v1.113.0, D-663; supersedes D-538 for this report only)
+```mermaid
+flowchart TD
+  O[active people with overdue items today, incl. Sent Back] --> DM[directManagers: each person's own reporting manager, one level; manager map]
+  DM --> M{manager active?}
+  M -->|no| X[nothing]
+  M -->|yes| DR[directReports: users whose reporting_manager_id = manager; active only]
+  DR --> TS{buildTeamSnapshot reach DIRECT: only people with items}
+  TS -->|none| NO[nothing sent: a skip-level manager gets nothing for that person]
+  TS -->|team| T[team PDF: "N people in your team (your direct reports)…"; summary Employee · Approvals · Sent Back · Tasks · Projects · Tickets · Meetings · Total, no Reports To] --> WA[WhatsApp team summary: people · items · most-overdue person = the PDF exactly]
+  PG[/users/overdue?scope=team] --> R{&team=whole?}
+  R -->|no, default| PD[Direct reports: the same snapshot as the WhatsApp PDF; Download team PDF ?scope=team]
+  R -->|yes| PW[Whole team: teamBelow, every level (D-538), with Reports To; PDF ?scope=team&team=whole]
+```
+- Access unchanged: only the viewer's own team; `?for=` is never combined with it; someone with nobody reporting to them sees their own items. Every other module keeps "My team = whole reporting line" (D-538).
+- **Superseded in part by F-TEAM-REPORT-SCOPE (v1.113.0, D-664):** DIRECT is now the per-person default, not a fixed rule; the candidates are every manager above someone with overdue items (`managersAbove`), each built with their own setting, and the page opens on the viewer's setting (`&team=direct|whole` toggles).
+
+## F-TEAM-REPORT-SCOPE Team reports cover: per person, for every team report sent (v1.113.0, D-664, D-665)
+```mermaid
+flowchart TD
+  AD[Admin → Users: form select / detail page / bulk Team reports / users import column team_report_scope] --> CK{checkCanEdit: may edit this user?}
+  CK -->|no| RF[refused, counted; nothing written]
+  CK -->|yes| W[users.team_report_scope = DIRECT or WHOLE_TEAM; empty import cell keeps it] --> AU[audit USER_UPDATED changes.teamReportScope before/after]
+  RUN[daily overdue run, WhatsApp channel] --> MA[managersAbove: every manager above someone with overdue items]
+  MA --> S{manager's team_report_scope}
+  S -->|DIRECT default| DR[directReports: reporting_manager_id = manager]
+  S -->|WHOLE_TEAM| TB[teamBelow: every level]
+  DR --> TS{buildTeamSnapshot reach: only people with items}
+  TB --> TS
+  TS -->|none| NO[nothing sent]
+  TS -->|team| PDF[team PDF: wording by reach; Reports To only for WHOLE_TEAM] --> WA[WhatsApp values people · items · top = the PDF]
+  SCH[Report Centre schedule / alert rule, scope My team] --> ST[sentTo recipient: Viewer.teamReach = their setting] --> SC[availableScopes TEAM: DIRECT = them + direct reports; WHOLE_TEAM = whole line]
+  PG[/users/overdue?scope=team] --> DF{&team=?}
+  DF -->|absent| OWN[the viewer's own setting]
+  DF -->|direct / whole| OTH[that view; PDF link carries it]
+  AN[interactive Analytics pages] --> WL[My team = whole line, setting not read, D-538]
+```
+- Default DIRECT for everyone (owner). Only people who may already edit users change it; the person sees it read-only on their Profile.
 
 ## F-ANALYTICS-FOUNDATION Analytics modules on the shared foundation (v1.101.0, D-532..D-541)
 ```mermaid
@@ -965,6 +1010,38 @@ flowchart TD
 ```
 - Missing moments: that stage is N/A (never 0). Reopened: raised → latest completion; IT work = sum of rounds; the first completion is in the register file.
 - Pending (07) ignores the period, like Live Operations; every other section counts tickets raised in the period.
+
+## F-PENDING-MATRIX Approval Management: pending approvals by priority and department, and the daily trend (v1.113.0, D-655..D-658)
+Owner (7 Dec 2026): a matrix under the three count cards of Approval Management (`/users/menu/approvals`, Classic view), and "a report of all pendings day to day with Critical / Most Important / Important / Normal & Total, department-wise, and a daily line chart for monitoring".
+```mermaid
+flowchart TD
+  P[/users/menu/approvals?pscope=KIND/] --> S[availableScopes: the viewer's own analytics scopes; request scopes only (Mine, My approvals, My team with reports, My department, Whole organisation); default = widest the viewer has]
+  S --> W[where(scope): the same SQL as Approval Analytics; deleted requests never counted]
+  W --> M[pendingMatrix: status IN_PROGRESS or ON_HOLD; row = priority label (form field "priority", first pick; confidential and not visible = Hidden; none = No priority); column = raiser's department now]
+  M --> T[table: Critical, Most Important, Important, Normal always; other labels found; Total row and column]
+  T --> L[each number → /users/analytics/approvals?tab=register&view=pending_all&scope&department&priority]
+  L --> R[Request Register: the same where() + priority SQL → the same requests and count]
+  W --> H[pendingTrend: the scope's requests open at any time in the last 30 India days + their approval_events]
+  H --> E[per request: open from submitted; CHANGES_REQUESTED / RECALLED → sent back; RESUBMITTED / REOPENED → open; INSTANCE_APPROVED / INSTANCE_REJECTED / WITHDRAWN → closed]
+  E --> D[pending at the end of each India day (23:59:59 IST), by priority; today = the matrix]
+  D --> C[line chart: Total + each priority, numbers in a table under it]
+```
+- Pending = in progress or on hold (waiting for an approver's decision); sent back for changes is with the requester and is not pending (it has its own card and the overdue report section).
+- Priority and department are today's values for every day of the trend.
+
+## F-LINK-FIELD Link fields open as links (v1.113.0, D-659)
+A form field of type Web link (URL) in view mode → `safeHref(value)`: http / https only (mailto only where a field allows it) → `<a target="_blank" rel="noopener noreferrer">`; anything else (javascript:, data:, a bare word) → plain text; empty → "—". Used by the request page, task / information / ticket field values, the task list's custom columns and the request PDF (a link annotation over the value).
+
+## F-OVERDUE-SENT-BACK Sent back for changes in the daily overdue report (v1.113.0, D-660..D-662)
+```mermaid
+flowchart TD
+  R[approval_requests CHANGES_REQUIRED, not binned or archived] --> W[state_json.changesRequested: at, by, nodeId; by ≠ requester]
+  W --> DUE[respond-by day = addWorkingDays(India day sent back, N); N = general.overdue_report_sent_back_days, default 2]
+  DUE -->|today after the respond-by day| I[OverdueItem SENT_BACK, owner = requester; ref, subject, sent back by, step, sent back on, days waiting, overdue]
+  I --> SN[buildSnapshot: section "Sent Back for Changes" after My Approvals; tile; counts]
+  SN --> EM[email + text + PDF] & WA[WhatsApp: items and oldest-overdue days include it] & PG[/users/overdue] & TM[team view, team PDF: a Sent Back column]
+```
+- Executive → Management Attention keeps its five modules (the sent-back items are filtered out there; TD-126).
 
 ## F-27 On Hold / resume
 Approver puts the request on hold (reason) → state On Hold, stays open, counts as pending, SLA paused → the approver resumes → back to Pending at the same level.

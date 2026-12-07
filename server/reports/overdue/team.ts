@@ -1,5 +1,6 @@
 import { formatDate } from "@/lib/format/date";
-import { chainAbove } from "@/server/work/hierarchy";
+import { chainAbove, directReports } from "@/server/work/hierarchy";
+import type { TeamReportScope } from "@/server/admin/team-report-scope";
 import { whatsappValue } from "@/server/notifications/templates";
 import { buildSnapshot, dedupe, generatedLabel, indiaDay, itemsFor, MODULES, overdueDays, snapshotHash, type OverdueItem, type OverdueModule, type OverdueSnapshot } from "@/server/reports/overdue/model";
 
@@ -12,6 +13,15 @@ import { buildSnapshot, dedupe, generatedLabel, indiaDay, itemsFor, MODULES, ove
 // every level (the "My team" rule, D-538, without the manager: their own items
 // are in their own report), listing ONLY the people who have something
 // overdue, by name; each person's part is their own report's sections.
+// v1.113.0 (D-663, D-664, owner 7 Dec 2026): who the team is follows the
+// recipient's own setting "Team reports cover" (Admin → Users): DIRECT = the
+// people whose reporting manager is the recipient (one level, the default);
+// WHOLE_TEAM = the whole line below (D-538). /users/overdue?scope=team opens
+// on the viewer's setting with a toggle to the other.
+
+// v1.113.0 (D-664): the recipient's own setting (users.team_report_scope) decides:
+// DIRECT = their direct reports (D-663, the default); WHOLE_TEAM = everyone below (D-538).
+export type TeamReach = TeamReportScope;
 
 export interface TeamMember {
   id: number;
@@ -34,17 +44,19 @@ export interface TeamSnapshot {
   generatedAt: string;
   generatedLabel: string;
   manager: { id: number; name: string };
+  reach: TeamReach; // D-664: DIRECT or WHOLE_TEAM (the recipient's setting, or the page's toggle)
   people: TeamPerson[]; // only people with overdue items, by name
   totals: Record<OverdueModule, number>;
   total: number;
   top: { id: number; name: string; total: number } | null; // the person with the most items (ties: by name)
 }
 
-const zero = (): Record<OverdueModule, number> => ({ APPROVALS: 0, TASKS: 0, PROJECTS: 0, TICKETS: 0, MEETINGS: 0 });
+const zero = (): Record<OverdueModule, number> => ({ APPROVALS: 0, SENT_BACK: 0, TASKS: 0, PROJECTS: 0, TICKETS: 0, MEETINGS: 0 });
 
 export interface TeamInput {
   manager: { id: number; name: string };
-  members: readonly TeamMember[]; // everyone below the manager (any order; active people only)
+  members: readonly TeamMember[]; // the manager's team for `reach` (any order; active people only)
+  reach?: TeamReach; // default DIRECT (D-663)
   items: readonly OverdueItem[]; // collected for (at least) these members
   now: Date;
   baseUrl: string;
@@ -72,6 +84,7 @@ export function buildTeamSnapshot(input: TeamInput): TeamSnapshot | null {
     generatedAt: input.now.toISOString(),
     generatedLabel: generatedLabel(input.now),
     manager: input.manager,
+    reach: input.reach ?? "DIRECT",
     people,
     totals,
     total: people.reduce((sum, person) => sum + person.total, 0),
@@ -113,7 +126,23 @@ export function teamVariables(team: TeamSnapshot): string[] {
 export const SELF_BUTTON = "users/overdue";
 export const TEAM_BUTTON = "users/overdue?scope=team";
 
-// Who gets a team summary: every manager above someone with overdue items (all levels).
+// v1.113.0 (D-663): a manager's direct reports (server/work/hierarchy.ts).
+export { directReports };
+
+// v1.113.0 (D-663): the reporting manager of each person with overdue items
+// (one level up only). Every DIRECT manager who gets a summary is among them.
+export function directManagers(owners: readonly number[], managerOf: ReadonlyMap<number, number | null>): number[] {
+  const out = new Set<number>();
+  for (const owner of owners) {
+    const manager = managerOf.get(owner) ?? null;
+    if (manager !== null && manager !== owner) out.add(manager);
+  }
+  return [...out].sort((a, b) => a - b);
+}
+
+// Every manager above someone (all levels): the candidates for a team summary
+// (D-641). Since D-664 each candidate's team follows their own setting, so a
+// DIRECT manager whose direct reports have nothing overdue gets nothing.
 export function managersAbove(owners: readonly number[], managerOf: ReadonlyMap<number, number | null>): number[] {
   const out = new Set<number>();
   for (const owner of owners) for (const manager of chainAbove(managerOf, owner)) out.add(manager);

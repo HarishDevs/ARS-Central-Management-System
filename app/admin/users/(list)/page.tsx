@@ -23,6 +23,7 @@ import { groupRows, departmentBucket, pickGroup } from "@/server/lists/group-row
 import { groupMenu, keepListState, USER_GROUPS, USER_SORT_COLUMNS, type UserGroup } from "@/server/admin/lists";
 import { accessLabel } from "@/features/ui/labels";
 import { ListPage } from "@/features/ui/ListPage";
+import { isTeamReportScope, TEAM_REPORT_SCOPE_LABEL, TEAM_REPORT_SCOPES } from "@/server/admin/team-report-scope";
 
 // WEB-05 (v1.10.0): a plain, non-confidential browser title.
 export const metadata: Metadata = { title: "Users & roles" };
@@ -30,7 +31,7 @@ export const metadata: Metadata = { title: "Users & roles" };
 const PAGE_SIZE = 50;
 
 // F-06 user list. Search and filter are plain GET parameters.
-export default async function UsersPage({ searchParams }: { searchParams: Promise<{ q?: string; status?: string; page?: string; module?: string; dept?: string; sortBy?: string; dir?: string; group?: string }> }) {
+export default async function UsersPage({ searchParams }: { searchParams: Promise<{ q?: string; status?: string; page?: string; module?: string; dept?: string; team?: string; sortBy?: string; dir?: string; group?: string }> }) {
   const { user: actor } = await requireArea("admin");
   const params = await searchParams;
   // v1.58.0 (D-354, owner): your default saved view when the address is bare;
@@ -47,9 +48,11 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
   const departments = await listDepartments();
   const deptParam = params.dept ?? "";
   const departmentFilter = deptParam === "none" ? null : departments.some((item) => String(item.id) === deptParam) ? Number(deptParam) : undefined;
-  const { items, total } = await listUsersForAdmin({ search: search || undefined, status, module: moduleFilter, departmentId: departmentFilter }, { limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE }, undefined, { sort, group });
+  // v1.113.0 (D-664): by "Team reports cover".
+  const teamFilter = isTeamReportScope(params.team) ? params.team : undefined;
+  const { items, total } = await listUsersForAdmin({ search: search || undefined, status, module: moduleFilter, departmentId: departmentFilter, teamReportScope: teamFilter }, { limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE }, undefined, { sort, group });
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  const link = (next: number) => `/admin/users?${new URLSearchParams({ ...(search ? { q: search } : {}), status, ...(moduleFilter ? { module: moduleFilter } : {}), ...(departmentFilter !== undefined ? { dept: deptParam } : {}), ...(sort.sortBy ? { sortBy: sort.sortBy, dir: sort.dir } : {}), ...(group ? { group } : {}), page: String(next) })}`;
+  const link = (next: number) => `/admin/users?${new URLSearchParams({ ...(search ? { q: search } : {}), status, ...(moduleFilter ? { module: moduleFilter } : {}), ...(departmentFilter !== undefined ? { dept: deptParam } : {}), ...(teamFilter ? { team: teamFilter } : {}), ...(sort.sortBy ? { sortBy: sort.sortBy, dir: sort.dir } : {}), ...(group ? { group } : {}), page: String(next) })}`;
   const groups = group
     ? groupRows(items, (user) =>
         group === "department" ? departmentBucket(user.departmentName) : group === "status" ? (user.active ? ["Active", 0] : ["Inactive", 1]) : group === "role" ? [accessLabel(user.roles), user.roles.includes("SUPER_ADMIN") ? 0 : user.roles.includes("IT_ADMIN") ? 1 : user.roles.length > 1 ? 2 : 3] : [SIGN_IN_LABEL[user.signInMethod], 0],
@@ -80,8 +83,8 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
         keep={keepListState(params)}
         search={{ name: "q", value: search, placeholder: "Name, email or User ID" }}
         group={groupMenu("/admin/users", params, USER_GROUPS, group)}
-        filterCount={[status !== "active", moduleFilter, departmentFilter !== undefined].filter(Boolean).length}
-        clearHref={search || status !== "active" || moduleFilter || departmentFilter !== undefined ? "/admin/users" : null}
+        filterCount={[status !== "active", moduleFilter, departmentFilter !== undefined, teamFilter].filter(Boolean).length}
+        clearHref={search || status !== "active" || moduleFilter || departmentFilter !== undefined || teamFilter ? "/admin/users" : null}
         filters={
           <>
             <div>
@@ -122,6 +125,19 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                 <option value="none">No department</option>
               </select>
             </div>
+            <div>
+              <label htmlFor="team" className="field-label">
+                Team reports cover
+              </label>
+              <select id="team" name="team" defaultValue={teamFilter ?? ""} className="field-input field-compact">
+                <option value="">Any</option>
+                {TEAM_REPORT_SCOPES.map((scope) => (
+                  <option key={scope} value={scope}>
+                    {TEAM_REPORT_SCOPE_LABEL[scope]}
+                  </option>
+                ))}
+              </select>
+            </div>
           </>
         }
       />
@@ -143,6 +159,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
           { key: "signIn", header: "Sign-in", sortable: true, optional: true },
           { key: "roles", header: "Roles", sortable: true, optional: true },
           { key: "modules", header: "Modules", sortable: true, optional: true },
+          { key: "teamReports", header: "Team reports", optional: true },
           { key: "status", header: "Status", sortable: true },
           { key: "actions", header: "Actions" },
         ]}
@@ -172,6 +189,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
             signIn: SIGN_IN_LABEL[user.signInMethod],
             roles: user.roles.filter((role) => role !== "USER").map((role) => ROLE_LABEL[role]).join(", ") || "User",
             modules: user.roles.includes("SUPER_ADMIN") ? "All" : user.modules.map((module) => MODULE_LABEL[module]).join(", ") || <span className="text-ink-faint">None</span>,
+            teamReports: <span data-testid="user-team-reports">{TEAM_REPORT_SCOPE_LABEL[user.teamReportScope]}</span>,
             status: (
               <span className="inline-flex flex-wrap gap-1">
                 <Badge tone={user.active ? "success" : "neutral"}>{user.active ? "Active" : "Inactive"}</Badge>

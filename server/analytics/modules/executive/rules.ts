@@ -46,7 +46,7 @@ export function attentionRow(item: OverdueItem, now: Date, people: ReadonlyMap<n
   const delayDays = overdueDays(item.dueAt, now, item.dueIsDay);
   return {
     key: item.key,
-    module: item.module,
+    module: item.module as AttentionModule, // SENT_BACK items are filtered out before (data.ts, D-662)
     part: item.part ?? null,
     ref: item.ref,
     title: item.title,

@@ -73,6 +73,7 @@ const user = (over: Partial<SnapshotUser>): SnapshotUser => ({
   googleLinked: false,
   hasPassword: false,
   modules: ["APPROVAL", "TASK", "INFORMATION"],
+  teamReportScope: "DIRECT",
   ...over,
 });
 
@@ -153,6 +154,42 @@ describe("planImport: users' module access (v1.49.2)", () => {
     // Not your own (the actor is elena), and another IT Admin's only by the Super Admin.
     const own = planImport("users", [WITH_MODULES, "elena,Elena Admin,elena@example.com,919000000002,,,,GOOGLE,ALL,USER;IT_ADMIN"].join("\n"), snapshot());
     expect(own.rows[0]!.problems[0]!.message).toMatch(/your own module access/);
+  });
+});
+
+// v1.113.0 (D-664): the optional team_report_scope column.
+const WITH_TEAM = `${WITH_MODULES},team_report_scope`;
+describe("planImport: users' team reports cover (v1.113.0, D-664)", () => {
+  it("a new person: as written, DIRECT when empty; anything else is refused", () => {
+    const plan = planImport(
+      "users",
+      [WITH_TEAM, "new1,New One,new1@example.com,,,,,GOOGLE,,USER,WHOLE_TEAM", "new2,New Two,new2@example.com,,,,,GOOGLE,,USER,", "new3,New Three,new3@example.com,,,,,GOOGLE,,USER,whole team"].join("\n"),
+      snapshot(),
+    );
+    expect(plan.ops.map((op) => (op.kind === "user-create" ? op.value.teamReportScope : null))).toEqual(["WHOLE_TEAM", "DIRECT", "WHOLE_TEAM"]);
+    const bad = planImport("users", [WITH_TEAM, "new4,New Four,new4@example.com,,,,,GOOGLE,,USER,EVERYONE"].join("\n"), snapshot());
+    expect(bad.rows[0]!.problems[0]).toMatchObject({ column: "team_report_scope", message: "Write DIRECT or WHOLE_TEAM, or leave it empty." });
+    expect(bad.ops).toEqual([]);
+  });
+  it("an existing person: empty keeps their value; a new value is a change with before / after (audited)", () => {
+    const base = snapshot();
+    base.users = base.users.map((item) => (item.loginId === "ravi" ? { ...item, teamReportScope: "WHOLE_TEAM" as const } : item));
+    const keep = planImport("users", [WITH_TEAM, "ravi,Ravi Kumar,ravi@example.com,,FIN,,oldmgr,GOOGLE,,USER,"].join("\n"), base);
+    expect(keep.summary.update).toBe(0);
+    const change = planImport("users", [WITH_TEAM, "ravi,Ravi Kumar,ravi@example.com,,FIN,,oldmgr,GOOGLE,,USER,DIRECT"].join("\n"), base);
+    const op = change.ops[0]!;
+    expect(op.kind).toBe("user-update");
+    if (op.kind === "user-update") {
+      expect(op.value.teamReportScope).toBe("DIRECT");
+      expect(op.changes.teamReportScope).toEqual({ before: "WHOLE_TEAM", after: "DIRECT" });
+    }
+    expect(change.rows[0]!.changes).toEqual(["teamReportScope"]);
+    // A file without the column (older template) keeps it too.
+    expect(planImport("users", usersFile("ravi,Ravi Kumar,ravi@example.com,,FIN,,oldmgr,GOOGLE,USER"), base).summary.update).toBe(0);
+  });
+  it("the template documents the column, last and optional", () => {
+    const column = IMPORT_SPECS.users.columns.at(-1)!;
+    expect(column).toMatchObject({ name: "team_report_scope", required: false, optional: true });
   });
 });
 

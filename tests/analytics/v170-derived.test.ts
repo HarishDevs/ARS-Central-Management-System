@@ -90,9 +90,23 @@ describe("B01/B02 readFilter", () => {
     expect(read.compare).toBe("LAST_YEAR");
     expect(withParams("/users/analytics/list", read.carried, { kind: "open", step: null })).toBe("/users/analytics/list?scope=ORGANISATION&period=30d&type=7&department=3&status=APPROVED&approver=12&sla=BREACHED&aging=3to7d&compare=LAST_YEAR&kind=open");
   });
-  it("drops unknown values; the department only counts in the organisation scope", () => {
-    const read = readFilter({ type: "99", department: "3", status: "NOPE", approver: "x", sla: "SOON", aging: "old" }, { scope: { kind: "MINE", label: "Mine" }, period, typeIds: [7], departmentIds: [3] });
-    expect(read.filter).toMatchObject({ workflowId: null, departmentId: null, status: null, approverId: null, sla: null, aging: null });
+  it("drops unknown values (an unknown department too)", () => {
+    const read = readFilter({ type: "99", department: "4", status: "NOPE", approver: "x", sla: "SOON", aging: "old" }, { scope: { kind: "MINE", label: "Mine" }, period, typeIds: [7], departmentIds: [3] });
+    expect(read.filter).toMatchObject({ workflowId: null, departmentId: null, status: null, approverId: null, sla: null, aging: null, priority: null });
     expect(read.carried).toEqual({ scope: "MINE", period: "30d" });
+  });
+  // v1.113.0 (D-658, supersedes "the department only counts in the organisation scope"):
+  // the department narrows in every request scope (it never widens what the scope shows);
+  // "none" = raisers with no department; TASKS has no requests, so nothing.
+  it("the department narrows in every request scope; none = no department; priority is carried (D-655, D-658)", () => {
+    for (const kind of ["MINE", "APPROVALS", "TEAM", "DEPARTMENT", "ORGANISATION"] as const) {
+      const read = readFilter({ department: "3", priority: "Critical" }, { scope: { kind, label: kind }, period, typeIds: [], departmentIds: [3] });
+      expect(read.filter).toMatchObject({ departmentId: 3, priority: "Critical" });
+      expect(read.carried).toMatchObject({ department: "3", priority: "Critical" });
+    }
+    expect(readFilter({ department: "none" }, { scope: { kind: "TEAM", label: "Team" }, period, typeIds: [], departmentIds: [3] }).filter.departmentId).toBe(-1);
+    expect(readFilter({ department: "none" }, { scope: { kind: "TEAM", label: "Team" }, period, typeIds: [], departmentIds: [3] }).carried.department).toBe("none");
+    expect(readFilter({ department: "3" }, { scope: { kind: "TASKS", label: "Tasks" }, period, typeIds: [], departmentIds: [3] }).filter.departmentId).toBeNull();
+    expect(readFilter({ priority: "x".repeat(101) }, { scope: { kind: "MINE", label: "Mine" }, period, typeIds: [], departmentIds: [] }).filter.priority).toBeNull();
   });
 });

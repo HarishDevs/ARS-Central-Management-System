@@ -73,6 +73,7 @@ erDiagram
         set module_access
         set chat_modes
         enum salesforce_scope
+        enum team_report_scope "DIRECT WHOLE_TEAM"
         boolean is_break_glass
         boolean is_demo
         boolean active
@@ -1283,3 +1284,9 @@ Read only, no schema change: the 14 checks read `approval_requests`, `approval_t
 - `tickets`: index `idx_tickets_submitted` (`submitted_at`): tickets raised in a period.
 - Indexes only: no column, data or trigger change; no table added (118 stay). Chosen by EXPLAIN on the loaders' own SQL (`docs/PERFORMANCE_ANALYTICS.md`, v1.109.0 section).
 - Recovery: in the migration file's header (DROP INDEX in phpMyAdmin's SQL tab, never Database Manager → Import).
+
+## Team reports cover (v1.113.0, D-664, D-665; migration 202612071000_user_team_report_scope.sql)
+- `users.team_report_scope` ENUM('DIRECT','WHOLE_TEAM') NOT NULL DEFAULT 'DIRECT': who a TEAM report **sent** to this person covers. DIRECT = the people whose `reporting_manager_id` is them (one level); WHOLE_TEAM = everyone below them at every level (`teamBelow`, D-538).
+- Read by: the daily overdue team summary (WhatsApp, its PDF, `overdue_whatsapp_runs.people_count` / `item_count`), the page's team PDF default (`/api/overdue-report/pdf?scope=team`), Report Centre scheduled reports and alert rules (the TEAM scope of `server/analytics/scope.ts` with `Viewer.teamReach`). Interactive Analytics never reads it.
+- Written by: Admin → Users (form, bulk change; audited as USER_UPDATED with before / after) and the users import (`team_report_scope` column; empty keeps the value). Exported in the users data file.
+- Default DIRECT for everyone (owner). No index (never filtered at volume), no trigger, no data change. Recovery in the migration header.

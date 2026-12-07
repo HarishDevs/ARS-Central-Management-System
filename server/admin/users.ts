@@ -8,6 +8,7 @@ import {
   replaceUserRoles,
   setUserModules,
   setUserChatAccess,
+  setUserTeamReportScope,
   setUserActive,
   unlockUser,
   updateUserRecord,
@@ -20,6 +21,7 @@ import { signInMethodChangedMessage, whatsappChangedMessage } from "@/server/not
 import { checkCanEdit, checkContactChange, checkDeactivate, checkManager, checkModuleChange, checkRoleChange, type Actor, type TargetUser } from "@/server/admin/user-rules";
 import { applyModuleChange, modulesProblem, sameModules, type ModuleChange, type ModuleCode } from "@/server/modules/modules";
 import { diffFields, type ParsedUserInput } from "@/server/admin/user-input";
+import { DEFAULT_TEAM_REPORT_SCOPE, type TeamReportScope } from "@/server/admin/team-report-scope";
 import { logError } from "@/lib/logging/logger";
 import { countPendingTasks } from "@/server/approvals/service";
 import { checkChosenApprover } from "@/server/approvals/approver-check";
@@ -61,6 +63,8 @@ function record(input: ParsedUserInput) {
     designationId: input.designationId,
     reportingManagerId: input.reportingManagerId,
     signInMethod: input.signInMethod,
+    // v1.113.0 (D-664): what team reports sent to them cover (DIRECT when not given).
+    teamReportScope: input.teamReportScope ?? DEFAULT_TEAM_REPORT_SCOPE,
   };
 }
 
@@ -126,8 +130,10 @@ export async function updateUser(id: number, input: ParsedUserInput, actor: Admi
     designationId: existing.designationId,
     reportingManagerId: existing.reportingManagerId,
     signInMethod: existing.signInMethod,
+    teamReportScope: existing.teamReportScope,
   };
-  const after = record(input);
+  // D-664: a form without the field keeps the person's setting.
+  const after = { ...record(input), teamReportScope: input.teamReportScope ?? existing.teamReportScope };
   const changes = diffFields(before, after);
   const contact = checkContactChange(actor, target, { email: before.email !== after.email, whatsappNumber: before.whatsappNumber !== after.whatsappNumber, signInMethod: before.signInMethod !== after.signInMethod });
   if (!contact.ok) return { ok: false, message: contact.message };
@@ -261,6 +267,42 @@ export async function forceSignOut(id: number, actor: AdminActor): Promise<Servi
     return ended;
   });
   return { ok: true, value: count };
+}
+
+// v1.113.0 (D-664): "Team reports cover" for several people at once (Users &
+// roles, ticked rows). The same rule as editing the person (checkCanEdit: the
+// Super Admin's and break-glass accounts only by the Super Admin); audited as USER_UPDATED
+// with before / after; people already on that value are counted, not changed.
+export async function bulkSetTeamReportScope(ids: readonly number[], scope: TeamReportScope, actor: AdminActor): Promise<{ changed: number; unchanged: number; refused: Map<string, number> }> {
+  let changed = 0;
+  let unchanged = 0;
+  const refused = new Map<string, number>();
+  const refuse = (message: string) => refused.set(message, (refused.get(message) ?? 0) + 1);
+  for (const id of ids) {
+    const existing = await getUserForAdmin(id);
+    if (!existing) {
+      refuse("User not found.");
+      continue;
+    }
+    const check = checkCanEdit(actor, toTarget(existing));
+    if (!check.ok) {
+      refuse(check.message);
+      continue;
+    }
+    if (existing.teamReportScope === scope) {
+      unchanged += 1;
+      continue;
+    }
+    await withTransaction(async (connection) => {
+      await setUserTeamReportScope(id, scope, actor.id, connection);
+      await recordAudit(
+        { actorUserId: actor.id, action: "USER_UPDATED", entityType: "USER", entityId: id, sessionId: actor.sessionId, ipAddress: actor.ipAddress, metadata: { source: "BULK_TEAM_REPORT_SCOPE", changes: { teamReportScope: { before: existing.teamReportScope, after: scope } } } },
+        connection,
+      );
+    });
+    changed += 1;
+  }
+  return { changed, unchanged, refused };
 }
 
 // v1.51.1 (owner): module access for several people at once (Users & roles,

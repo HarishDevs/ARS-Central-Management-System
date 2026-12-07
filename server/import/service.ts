@@ -275,6 +275,7 @@ async function currentDataRows(kind: ImportKind): Promise<(string | number | nul
             user.signInMethod,
             user.modules.join(";"),
             user.roles.join(";"),
+            user.teamReportScope,
           ]);
     }
     case "departments":

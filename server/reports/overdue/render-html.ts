@@ -9,6 +9,7 @@ export const esc = (value: string) => value.replace(/&/g, "&amp;").replace(/</g,
 
 export const MODULE_COLOUR: Record<OverdueModule, { bg: string; border: string; fg: string; bar: string }> = {
   APPROVALS: { bg: "#FDEDED", border: "#F6C9C9", fg: "#B91C1C", bar: "#7C3AED" },
+  SENT_BACK: { bg: "#FFF1E6", border: "#F8D3B0", fg: "#C2410C", bar: "#EA580C" }, // v1.113.0 (D-660)
   TASKS: { bg: "#EAF3FF", border: "#C7DDFB", fg: "#1D4ED8", bar: "#2563EB" },
   PROJECTS: { bg: "#F1EDFF", border: "#D9CFFB", fg: "#6D28D9", bar: "#7C3AED" },
   TICKETS: { bg: "#FFF6E5", border: "#F6DDB0", fg: "#B45309", bar: "#D97706" },

@@ -18,6 +18,15 @@ export function teamBelow(managerOf: ReadonlyMap<number, number | null>, manager
   return out;
 }
 
+// v1.113.0 (D-663, D-664): a person's direct reports in the manager map (one
+// level; nobody is their own report). Sorted by id. Used by TEAM reports whose
+// recipient's "Team reports cover" setting is DIRECT.
+export function directReports(managerOf: ReadonlyMap<number, number | null>, managerId: number): number[] {
+  const out: number[] = [];
+  for (const [person, manager] of managerOf) if (manager === managerId && person !== managerId) out.push(person);
+  return out.sort((a, b) => a - b);
+}
+
 // The chain above a person (their manager, the manager's manager, …).
 export function chainAbove(managerOf: ReadonlyMap<number, number | null>, personId: number): number[] {
   const out: number[] = [];

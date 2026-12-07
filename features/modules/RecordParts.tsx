@@ -1,3 +1,4 @@
+import { FieldLink } from "@/features/ui/FieldLink";
 import { displayValue, OPTION_TYPES, type FormField } from "@/server/forms/fields";
 import { optionColor } from "@/server/forms/option-colors";
 import { ChoicePills } from "@/features/ui/ChoicePill";
@@ -15,10 +16,9 @@ export function FieldValues({ form, data, names, lookupNames }: { form: readonly
         <div key={field.key} className="min-w-0">
           <dt className="text-caption font-semibold text-ink-faint">{field.label}</dt>
           <dd className="break-words">
-            {field.type === "URL" && typeof data[field.key] === "string" ? (
-              <a href={String(data[field.key])} target="_blank" rel="noopener noreferrer nofollow" className="link">
-                {String(data[field.key])}
-              </a>
+            {field.type === "URL" ? (
+              // v1.113.0 (D-659): only a safe http / https value becomes a link (never javascript: etc.).
+              <FieldLink value={data[field.key]} />
             ) : OPTION_TYPES.includes(field.type) && field.optionColors ? (
               // v1.47.0: coloured choice values (Form Designer option colours).
               <ChoicePills values={choiceValues(field, data[field.key])} />

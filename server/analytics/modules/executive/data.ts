@@ -224,8 +224,9 @@ export interface AttentionData {
 
 export async function attentionRows(context: ExecutiveContext): Promise<AttentionRow[]> {
   const owners = await attentionOwners(context);
-  const collected = owners && owners.length === 0 ? [] : await collectOverdue(context.now, owners);
-  const allowed = withoutDelegateCopies(collected.filter((item) => context.access[MODULE_NEEDS[item.module]]));
+  const collected = owners && owners.length === 0 ? [] : await collectOverdue(context.now, owners, undefined, { sentBack: false });
+  // v1.113.0 (D-662, TD-126): the overdue report's Sent Back for Changes items stay out of Management Attention (its five modules unchanged).
+  const allowed = withoutDelegateCopies(collected.filter((item): item is OverdueItem & { module: AttentionModule } => item.module !== "SENT_BACK" && context.access[MODULE_NEEDS[item.module as AttentionModule]]));
   const visible = await withoutHiddenMeetings(context, allowed);
   const ids = [...new Set(visible.flatMap((item) => item.ownerIds))];
   const people = new Map<number, { name: string; department: string | null }>();

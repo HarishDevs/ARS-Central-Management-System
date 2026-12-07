@@ -41,6 +41,11 @@ describe("onboarding tour steps", () => {
     expect(tourStepsFor((path) => !path.startsWith("/users/analytics")).map((item) => item.id)).not.toContain("analytics");
   });
 
+  it("v1.113.0: the pending matrix (D-655) and sent back in the overdue report (D-661)", () => {
+    expect(TOUR_STEPS.find((step) => step.id === "queue")!.points.join(" ")).toMatch(/pending by priority and department, with totals and a 30-day trend; every number opens those requests/);
+    expect(TOUR_STEPS.find((step) => step.id === "my-requests")!.points.join(" ")).toMatch(/2 working days of being sent back.*Sent Back for Changes/);
+  });
+
   it("the Task Summary step names the range, My sections, Customise and the CSV (v1.76.0, D-401)", () => {
     const text = TOUR_STEPS.find((step) => step.id === "tasks")!.points.join(" ");
     for (const words of ["All my open tasks", "My sections", "Customise", "CSV"]) expect(text).toContain(words);

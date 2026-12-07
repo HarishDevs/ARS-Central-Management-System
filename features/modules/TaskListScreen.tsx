@@ -1,3 +1,4 @@
+import { FieldLink } from "@/features/ui/FieldLink";
 import { requireFeature } from "@/server/settings/feature-guard";
 import { RecordNo } from "@/features/ui/RecordNo";
 import { ListChecks, Plus } from "lucide-react";
@@ -338,7 +339,7 @@ export async function TaskListScreen({ base, query }: { base: TaskBase; query: R
                         {columns.map((field) => (
                           <td key={field.key} className="text-label" data-label={field.label}>
                             {/* v1.47.0: coloured choice values. */}
-                            {OPTION_TYPES.includes(field.type) && field.optionColors ? <ChoicePills values={choiceValues(field, task.formData[field.key])} /> : displayValue(field, task.formData[field.key], names)}
+                            {field.type === "URL" ? <FieldLink value={task.formData[field.key]} /> : OPTION_TYPES.includes(field.type) && field.optionColors ? <ChoicePills values={choiceValues(field, task.formData[field.key])} /> : displayValue(field, task.formData[field.key], names)}
                           </td>
                         ))}
                       </tr>

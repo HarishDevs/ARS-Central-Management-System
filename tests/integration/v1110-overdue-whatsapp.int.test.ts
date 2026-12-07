@@ -173,14 +173,17 @@ describe("channel WhatsApp", () => {
     expect(delivery!.provider_reference).toMatch(/^wamid\.T/);
   });
 
-  it("managers get ONE team summary of everyone below them (all levels) with overdue items", async () => {
+  // v1.113.0 (D-663, supersedes D-538 for this report): DIRECT reports only.
+  it("managers get ONE team summary of their DIRECT reports with overdue items (a skip-level person is not in it)", async () => {
     const mgr = sentTo("mgr").filter((input) => input.templateName === "ars_overdue_team_summary_v1");
     expect(mgr).toHaveLength(1);
-    // a (2) + b (1) + c (3, level 2) = 3 people, 6 items; c has the most
-    expect(mgr[0]).toMatchObject({ templateVariables: ["Suresh", "8 Dec 2026", "3", "6", "Chitra Sample V1110", "3"], buttonVariables: ["users/overdue?scope=team"] });
+    // a (2) + b (1) = 2 people, 3 items; a has the most. c (3 items) reports to a, so c is NOT in mgr's report.
+    expect(mgr[0]).toMatchObject({ templateVariables: ["Suresh", "8 Dec 2026", "2", "3", "Arjun Sample V1110", "2"], buttonVariables: ["users/overdue?scope=team"] });
     expect(mgr[0]!.headerDocument!.filename).toBe("Team_Overdue_Report_2026-12-08.pdf");
-    // the boss (two levels up) gets the same people; a gets a team of one (c)
-    expect(sentTo("boss")[0]?.templateVariables.slice(2, 4)).toEqual(["3", "6"]);
+    // the boss: their only direct report (mgr) has nothing overdue, so no team summary at all
+    expect(sentTo("boss")).toEqual([]);
+    expect(await q("SELECT 1 FROM overdue_whatsapp_runs WHERE user_id = ? AND kind = 'TEAM'", [u.boss])).toEqual([]);
+    // a gets a team of one (c, their direct report)
     expect(sentTo("a").find((input) => input.templateName === "ars_overdue_team_summary_v1")?.templateVariables.slice(2, 6)).toEqual(["1", "3", "Chitra Sample V1110", "3"]);
   });
 
@@ -207,7 +210,15 @@ describe("channel WhatsApp", () => {
   it("the team loader = the daily run = SQL (one loader)", async () => {
     const { team } = await buildTeamReport(u.mgr, D2);
     const members = (await loadTeamMembers(u.mgr)).map((member) => member.id).sort((x, y) => x - y);
-    expect(members).toEqual([u.a, u.b, u.c, u.clean].sort((x, y) => x - y));
+    expect(members).toEqual([u.a, u.b, u.clean].sort((x, y) => x - y)); // D-663: direct reports; c (skip-level) is not in
+    expect(team!.reach).toBe("DIRECT");
+    expect(team!.people.map((person) => person.id)).not.toContain(u.c);
+    // the page's secondary "Whole team" view keeps D-538 (every level)
+    const whole = (await loadTeamMembers(u.mgr, undefined, undefined, "WHOLE_TEAM")).map((member) => member.id).sort((x, y) => x - y);
+    expect(whole).toEqual([u.a, u.b, u.c, u.clean].sort((x, y) => x - y));
+    const wholeTeam = (await buildTeamReport(u.mgr, D2, "WHOLE_TEAM")).team!;
+    expect(wholeTeam.people.map((person) => person.id)).toContain(u.c);
+    expect(wholeTeam.total).toBe(6);
     const [sql] = await q<{ n: number }>(
       `SELECT (SELECT COUNT(*) FROM tasks WHERE assignee_id IN (?) AND status IN ('OPEN','IN_PROGRESS','BLOCKED') AND deleted_at IS NULL AND due_at < ?)
             + (SELECT COUNT(*) FROM tickets WHERE assignee_id IN (?) AND status IN ('NEW','ASSIGNED','IN_PROGRESS','REOPENED') AND deleted_at IS NULL AND due_at < ?) AS n`,
@@ -226,7 +237,9 @@ describe("channel WhatsApp", () => {
     expect(ok.headers.get("content-type")).toBe("application/pdf");
     const texts = pdfTexts(new Uint8Array(await ok.arrayBuffer()));
     expect(texts).toContain("Team Overdue Report");
-    expect(texts.join(" ")).toContain("Chitra Sample V1110");
+    expect(texts.join(" ")).toContain("Arjun Sample V1110");
+    expect(texts.join(" ")).toContain("your direct reports");
+    expect(texts.join(" ")).not.toContain("Chitra Sample V1110"); // skip-level (D-663)
     expect(texts.join(" ")).not.toContain("Clean Sample V1110");
 
     // v1.110.2 (D-647): the link as sent (…/<token>/<file name>) serves the same PDF
@@ -251,6 +264,10 @@ describe("channel WhatsApp", () => {
     asUser(u.mgr);
     const team = await pdfRoute.GET(new NextRequest("http://localhost/api/overdue-report/pdf?scope=team"));
     expect(team.status).toBe(200);
+    expect(pdfTexts(new Uint8Array(await team.arrayBuffer())).join(" ")).not.toContain("Chitra Sample V1110");
+    const whole = await pdfRoute.GET(new NextRequest("http://localhost/api/overdue-report/pdf?scope=team&team=whole"));
+    expect(whole.status).toBe(200);
+    expect(pdfTexts(new Uint8Array(await whole.arrayBuffer())).join(" ")).toContain("Chitra Sample V1110");
     asUser(u.loner);
     expect((await pdfRoute.GET(new NextRequest("http://localhost/api/overdue-report/pdf?scope=team"))).status).toBe(404);
     state.user = null;
@@ -267,5 +284,51 @@ describe("channel Both, template names from settings", () => {
     expect(mail.sent.some((input) => myEmails.has(input.to))).toBe(true);
     expect(sentTo("loner")[0]?.templateName).toBe("ars_overdue_report_pdf_v9");
     expect(sentTo("mgr")[0]?.templateName).toBe("ars_overdue_team_summary_v1");
+  });
+});
+
+// v1.113.0 (D-664): the boss's "Team reports cover" is WHOLE_TEAM: their team
+// summary covers every level (mgr's reports and c, a skip-level person); the
+// WhatsApp values match the PDF they get. Thu 10 Dec 2026 (channel Both).
+describe("Team reports cover = Whole team (D-664)", () => {
+  const D4 = new Date("2026-12-10T04:30:00Z");
+  beforeAll(async () => {
+    await db().query("UPDATE users SET team_report_scope = 'WHOLE_TEAM' WHERE id = ?", [u.boss]);
+    wa.sent.length = 0;
+    await runOverdueReport(D4);
+  });
+  afterAll(async () => {
+    await db().query("UPDATE users SET team_report_scope = 'DIRECT' WHERE id = ?", [u.boss]);
+  });
+
+  it("the boss gets a whole-team summary (3 people, 6 items, c included); mgr's stays direct", async () => {
+    const boss = sentTo("boss").filter((input) => input.templateName === "ars_overdue_team_summary_v1");
+    expect(boss).toHaveLength(1);
+    expect(boss[0]!.templateVariables).toEqual(["Bina", "10 Dec 2026", "3", "6", "Chitra Sample V1110", "3"]);
+    const mgr = sentTo("mgr").find((input) => input.templateName === "ars_overdue_team_summary_v1")!;
+    expect(mgr.templateVariables.slice(2, 4)).toEqual(["2", "3"]);
+  });
+
+  it("the WhatsApp values match the PDF sent with them", async () => {
+    const boss = sentTo("boss").find((input) => input.templateName === "ars_overdue_team_summary_v1")!;
+    const file = await fetchFile(tokenOf(boss.headerDocument!.link));
+    expect(file.status).toBe(200);
+    const text = pdfTexts(new Uint8Array(await file.arrayBuffer())).join(" ");
+    const [, , people, items] = boss.templateVariables;
+    expect(text).toContain(`${people} people in your team (everyone who reports to you, at every level) have ${items} overdue items`);
+    expect(text).toContain("Chitra Sample V1110");
+    expect(text).toContain("Reports To");
+    const { team } = await buildTeamReport(u.boss, D4);
+    expect(team!.reach).toBe("WHOLE_TEAM");
+    expect([String(team!.people.length), String(team!.total)]).toEqual([people, items]);
+  });
+
+  it("the team page / PDF default follows the setting; team=direct overrides it", async () => {
+    asUser(u.boss);
+    const own = await pdfRoute.GET(new NextRequest("http://localhost/api/overdue-report/pdf?scope=team"));
+    expect(pdfTexts(new Uint8Array(await own.arrayBuffer())).join(" ")).toContain("Chitra Sample V1110");
+    // direct: boss's only direct report (mgr) has nothing overdue → no team report
+    expect((await pdfRoute.GET(new NextRequest("http://localhost/api/overdue-report/pdf?scope=team&team=direct"))).status).toBe(404);
+    state.user = null;
   });
 });

@@ -103,6 +103,8 @@ export const TOUR_STEPS: readonly TourStep[] = [
       "A To do badge means a step to do rather than decide (for example raise a PO): open it and Mark as done.",
       // v1.96.0 (D-481): approvers manage a request's collaborators too.
       "As an approver (now, or after you decided) you can add and remove collaborators in the request's Collaborators card; it never changes who approves.",
+      // v1.113.0 (D-655..D-657): the pending approvals matrix on Approval Management.
+      "Approval Management (Classic view) shows what is pending by priority and department, with totals and a 30-day trend; every number opens those requests.",
     ],
     path: "/users/queue",
     // v1.91.1 (D-435): this page has no visible title bar; the step points at the list.
@@ -117,6 +119,8 @@ export const TOUR_STEPS: readonly TourStep[] = [
       "Each row shows who it's waiting on and its progress; ⋮ has the row's actions. Search, Filter, Sort, Group and Columns are above the list.",
       "On a request, the journey shows where it is: the ARS van waits beside the level deciding now, with the request out for review; each approval stamps it and the van drives on to the flag.",
       "Changes required: edit and resubmit. You can withdraw a request before it finishes. On a request: comments, files, history and Download PDF.",
+      // v1.113.0 (D-660, D-661): sent back and not answered = overdue for the requester.
+      "Not answered within 2 working days of being sent back (IT can change the number), it is in your daily overdue report under Sent Back for Changes.",
       // v1.94.0 (D-456, D-457, D-458): what the Super Admin may do to a request shows on it.
       "Archived requests are read-only and listed under Archived. A change made by the Super Admin shows in the history as Changed by Super Admin, with the reason, and a request the Super Admin raised for you says Created by Super Admin on behalf of you.",
     ],

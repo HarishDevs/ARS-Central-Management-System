@@ -7,6 +7,7 @@ import { requireArea } from "@/server/authorization/guards";
 import { OverdueReportView } from "@/features/reports/OverdueReportView";
 import { TeamOverdueView } from "@/features/reports/TeamOverdueView";
 import { buildPersonReport, buildTeamReport, hasReports, mayViewReportOf } from "@/server/reports/overdue/service";
+import type { TeamReach } from "@/server/reports/overdue/team";
 
 export const metadata: Metadata = { title: "Overdue report" };
 export const dynamic = "force-dynamic";
@@ -18,10 +19,28 @@ export const dynamic = "force-dynamic";
 // copies (their reporting manager, their department's head); anyone else gets
 // a plain 404 (checked on the server).
 // v1.110.0 (D-641): ?scope=team (the WhatsApp team summary's button) shows
-// everyone below the signed-in person in the reporting line, at every level
-// (D-538), grouped by employee, only people with overdue items: the same team
-// snapshot as the team PDF. Only ever the viewer's own team (no ?for= with it);
-// someone with nobody reporting to them sees their own items.
+// the signed-in person's team, grouped by employee, only people with overdue
+// items: the same team snapshot as the team PDF. Only ever the viewer's own
+// team (no ?for= with it); someone with nobody reporting to them sees their
+// own items.
+// v1.113.0 (D-663, D-664): the team opens on the viewer's own "Team reports
+// cover" setting (Admin → Users; the same as their daily team summary):
+// DIRECT = their direct reports, WHOLE_TEAM = everyone below at every level
+// (D-538); &team=direct / &team=whole shows the other. Access unchanged.
+function ReachTabs({ reach, setting }: { reach: TeamReach; setting: TeamReach }) {
+  const tab = (href: string, label: string, current: boolean) => (
+    <Link href={href} className={`rounded-full border px-3 py-1 text-label ${current ? "border-primary-600 bg-primary-50 font-semibold text-primary-700" : "border-line text-ink-muted hover:bg-surface-muted"}`} aria-current={current ? "page" : undefined}>
+      {label}
+    </Link>
+  );
+  return (
+    <nav aria-label="Which team" className="flex flex-wrap gap-1.5" data-testid="overdue-team-reach">
+      {tab("/users/overdue?scope=team&team=direct", `Direct reports${setting === "DIRECT" ? " (your setting)" : ""}`, reach === "DIRECT")}
+      {tab("/users/overdue?scope=team&team=whole", `Whole team${setting === "WHOLE_TEAM" ? " (your setting)" : ""}`, reach === "WHOLE_TEAM")}
+    </nav>
+  );
+}
+
 function ScopeTabs({ scope }: { scope: "own" | "team" }) {
   const tab = (href: string, label: string, current: boolean) => (
     <Link href={href} className={`rounded-md px-3 py-1.5 text-label font-medium ${current ? "bg-surface-muted text-ink" : "text-ink-muted hover:text-ink"}`} aria-current={current ? "page" : undefined}>
@@ -41,21 +60,46 @@ export default async function OverdueReportPage({ searchParams }: { searchParams
   const params = await searchParams;
 
   if (params.scope === "team" && !params.for) {
-    const { manager, members, team } = await buildTeamReport(session.user.id);
+    const asked: TeamReach | undefined = params.team === "whole" ? "WHOLE_TEAM" : params.team === "direct" ? "DIRECT" : undefined;
+    const { manager, members, team, reach } = await buildTeamReport(session.user.id, new Date(), asked);
     if (!manager) notFound();
+    const setting: TeamReach = manager.teamReportScope ?? "DIRECT";
     if (members.length > 0) {
+      const whole = reach === "WHOLE_TEAM";
+      const daily = `Your daily WhatsApp team summary covers ${setting === "WHOLE_TEAM" ? "everyone below you, at every level" : "your direct reports"} (IT sets this on your user record).`;
       return (
         <>
-          <PageHeader title="My team's overdue items" description="Everyone below you in the reporting line, at every level, who has something overdue, as in the daily WhatsApp team summary: approvals, tasks, project tasks, tickets and meeting items, grouped by employee.">
+          <PageHeader
+            title="My team's overdue items"
+            description={
+              whole
+                ? `Everyone below you in the reporting line, at every level, who has something overdue: approvals, requests sent back for changes, tasks, project tasks, tickets and meeting items, grouped by employee. ${daily}`
+                : `Your direct reports who have something overdue: approvals, requests sent back for changes, tasks, project tasks, tickets and meeting items, grouped by employee. ${daily}`
+            }
+          >
             {team ? (
-              <a className="btn-secondary btn-compact" href="/api/overdue-report/pdf?scope=team" data-testid="overdue-team-pdf">
+              <a className="btn-secondary btn-compact" href={`/api/overdue-report/pdf?scope=team&team=${whole ? "whole" : "direct"}`} data-testid="overdue-team-pdf">
                 Download team PDF
               </a>
             ) : null}
           </PageHeader>
           <div className="space-y-6">
-            <ScopeTabs scope="team" />
-            {team ? <TeamOverdueView team={team} /> : <EmptyState title="Nobody in your team has anything overdue" body={`None of the ${members.length} ${members.length === 1 ? "person" : "people"} below you in the reporting line has an overdue approval, task, project task, ticket or meeting item. No team summary is sent on a day like this.`} />}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <ScopeTabs scope="team" />
+              <ReachTabs reach={reach} setting={setting} />
+            </div>
+            {team ? (
+              <TeamOverdueView team={team} />
+            ) : (
+              <EmptyState
+                title="Nobody in your team has anything overdue"
+                body={
+                  whole
+                    ? `None of the ${members.length} ${members.length === 1 ? "person" : "people"} below you in the reporting line has an overdue approval, request sent back for changes, task, project task, ticket or meeting item.`
+                    : `None of your ${members.length} direct ${members.length === 1 ? "report" : "reports"} has an overdue approval, request sent back for changes, task, project task, ticket or meeting item.`
+                }
+              />
+            )}
           </div>
         </>
       );
@@ -73,7 +117,7 @@ export default async function OverdueReportPage({ searchParams }: { searchParams
   const pdfHref = `/api/overdue-report/pdf${own ? "" : `?for=${forId}`}`;
   return (
     <>
-      <PageHeader title={title} description="Everything overdue that is assigned to you, as in the daily overdue email: approvals waiting for your decision, tasks, project tasks, tickets and meeting items. Complete or update an item in ARS CMS and it drops out of the next report.">
+      <PageHeader title={title} description="Everything overdue that is assigned to you, as in the daily overdue email: approvals waiting for your decision, your requests sent back for changes and not yet answered, tasks, project tasks, tickets and meeting items. Complete or update an item in ARS CMS and it drops out of the next report.">
         {snapshot ? (
           <a className="btn-secondary btn-compact" href={pdfHref} data-testid="overdue-pdf">
             Download PDF
@@ -90,7 +134,7 @@ export default async function OverdueReportPage({ searchParams }: { searchParams
         {snapshot ? (
           <OverdueReportView snapshot={snapshot} />
         ) : (
-          <EmptyState title="Nothing is overdue" body={own ? "You have no overdue approvals, tasks, project tasks, tickets or meeting items. No report is sent on a day like this." : `${person.name} has nothing overdue now.`} />
+          <EmptyState title="Nothing is overdue" body={own ? "You have no overdue approvals, unanswered requests sent back for changes, tasks, project tasks, tickets or meeting items. No report is sent on a day like this." : `${person.name} has nothing overdue now.`} />
         )}
       </div>
     </>

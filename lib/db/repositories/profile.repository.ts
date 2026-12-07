@@ -1,3 +1,4 @@
+import { teamReportScopeOf, type TeamReportScope } from "@/server/admin/team-report-scope";
 import "server-only";
 import type { ResultSetHeader, RowDataPacket } from "mysql2/promise";
 import { getDbPool, type Queryable } from "@/lib/db/client";
@@ -21,6 +22,7 @@ export interface PersonProfile {
   managerDesignation: string | null;
   signInMethod: string;
   moduleAccess: string;
+  teamReportScope: TeamReportScope; // v1.113.0 (D-664), shown read-only on My profile
   roles: string[];
   createdAt: Date;
   lastLoginAt: Date | null;
@@ -32,7 +34,7 @@ export interface PersonProfile {
 
 export async function personProfile(userId: number, db: Queryable = getDbPool()): Promise<PersonProfile | null> {
   const [rows] = await db.query<RowDataPacket[]>(
-    `SELECT u.id, u.name, u.login_id, u.email, u.whatsapp_number, u.active, u.sign_in_method, u.module_access, u.created_at, u.last_login_at,
+    `SELECT u.id, u.name, u.login_id, u.email, u.whatsapp_number, u.active, u.sign_in_method, u.module_access, u.team_report_scope, u.created_at, u.last_login_at,
             u.photo_updated_at, u.about_me, u.reporting_manager_id,
             d.name AS department_name, h.name AS hod_name, g.name AS designation_name, COALESCE(g.is_approver, FALSE) AS designation_is_approver, m.name AS manager_name, mg.name AS manager_designation
      FROM users u
@@ -75,6 +77,7 @@ export async function personProfile(userId: number, db: Queryable = getDbPool())
     managerDesignation: row.manager_designation ?? null,
     signInMethod: String(row.sign_in_method),
     moduleAccess: String(row.module_access ?? ""),
+    teamReportScope: teamReportScopeOf(row.team_report_scope),
     roles: roles.map((role) => String(role.code)),
     createdAt: row.created_at,
     lastLoginAt: row.last_login_at ?? null,

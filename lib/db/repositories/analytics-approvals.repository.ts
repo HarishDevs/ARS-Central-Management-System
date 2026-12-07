@@ -50,6 +50,9 @@ export function viewCondition(view: ApprovalView, scope: Scope, viewer: Viewer, 
       return { sql: `${decidedIn} AND (r.round > 1 OR EXISTS (SELECT 1 FROM approval_tasks x WHERE x.request_id = r.id AND x.status = 'CHANGES_REQUESTED'))`, params: [...w.params, ...period] };
     case "all":
       return w;
+    // v1.113.0 (D-656): the pending approvals matrix (Approval Management): in progress or on hold now.
+    case "pending_all":
+      return { sql: `${w.sql} AND r.status IN ('IN_PROGRESS', 'ON_HOLD')`, params: w.params };
     default:
       return drillCondition(view as DrillKind, scope, viewer, filter);
   }

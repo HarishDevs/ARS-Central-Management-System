@@ -4,7 +4,8 @@ import { getDbPool } from "@/lib/db/client";
 import { runReport, cleanQuery, reportMeta } from "@/server/reports/run";
 import { exportReport, fileName, type ExportFormat } from "@/server/reports/export";
 import { nextRunAt, describeSchedule, alertDecision, inQuietHours, type Frequency } from "@/server/reports/schedule-time";
-import { resolveScope, taskScopeSql, type ScopeKind } from "@/server/analytics/scope";
+import { resolveScope, taskScopeSql, type ScopeKind, type Viewer } from "@/server/analytics/scope";
+import { teamReportScopeOf, type TeamReportScope } from "@/server/admin/team-report-scope";
 import { loadNow, type AnalyticsFilter } from "@/lib/db/repositories/analytics.repository";
 import { indiaToday, resolvePeriod } from "@/server/analytics/periods";
 import { findStuckRequests } from "@/server/ops/stuck";
@@ -36,14 +37,15 @@ interface Owner {
   email: string;
   active: boolean;
   roles: string[];
+  teamReportScope: TeamReportScope; // v1.113.0 (D-664): My team in what is sent to them
 }
 
 async function owner(userId: number): Promise<Owner | null> {
   const db = getDbPool();
-  const [users] = await db.query<(RowDataPacket & { id: number; name: string; email: string; active: number })[]>("SELECT id, name, email, active FROM users WHERE id = ?", [userId]);
+  const [users] = await db.query<(RowDataPacket & { id: number; name: string; email: string; active: number; team_report_scope: string })[]>("SELECT id, name, email, active, team_report_scope FROM users WHERE id = ?", [userId]);
   if (!users[0]) return null;
   const [roles] = await db.query<(RowDataPacket & { code: string })[]>("SELECT r.code FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = ? AND r.active = TRUE", [userId]);
-  return { id: users[0].id, name: users[0].name, email: users[0].email, active: Boolean(users[0].active), roles: roles.map((row) => row.code) };
+  return { id: users[0].id, name: users[0].name, email: users[0].email, active: Boolean(users[0].active), roles: roles.map((row) => row.code), teamReportScope: teamReportScopeOf(users[0].team_report_scope) };
 }
 
 export interface ScheduleRow {
@@ -150,7 +152,7 @@ export async function scheduleAudience(row: Pick<ScheduleRow, "reportKey" | "que
       skippedPeople += 1;
       continue;
     }
-    const theirs = await runReport(row.reportKey, cleanQuery({ ...row.query, scope: wantedScope }), { id: other.id, roles: other.roles }, now);
+    const theirs = await runReport(row.reportKey, cleanQuery({ ...row.query, scope: wantedScope }), sentTo(other), now);
     if (!theirs || theirs.scope.kind !== wantedScope) {
       skippedPeople += 1;
       continue;
@@ -159,6 +161,11 @@ export async function scheduleAudience(row: Pick<ScheduleRow, "reportKey" | "que
   }
   return { audience, skippedPeople };
 }
+
+// v1.113.0 (D-664): a report or alert SENT to someone counts My team by their
+// own "Team reports cover" setting (DIRECT: them and their direct reports;
+// WHOLE_TEAM: the whole line, D-538). The pages are never narrowed.
+export const sentTo = (person: Pick<Owner, "id" | "roles" | "teamReportScope">) => ({ id: person.id, roles: person.roles, teamReach: person.teamReportScope });
 
 export async function ownerOf(userId: number) {
   return owner(userId);
@@ -256,7 +263,7 @@ async function deliverRun(row: ScheduleRow, runId: number, attempt: number, now:
       await finish("SKIPPED", "Downloads are limited to the Can export permission, which the owner doesn't have.");
       return;
     }
-    const ran = await runReport(row.reportKey, cleanQuery(row.query), { id: person.id, roles: person.roles }, now);
+    const ran = await runReport(row.reportKey, cleanQuery(row.query), sentTo(person), now);
     if (!ran) {
       await db.query("UPDATE report_schedules SET active = FALSE WHERE id = ?", [row.id]);
       await finish("SKIPPED", "The owner can no longer run this report; the schedule is paused.");
@@ -385,7 +392,7 @@ export async function setAlertActive(userId: number, id: number, active: boolean
   return result.affectedRows === 1;
 }
 
-export async function alertValue(rule: Pick<AlertRule, "metric" | "scopeKind" | "param">, viewer: { id: number; roles: readonly string[] }): Promise<number | null> {
+export async function alertValue(rule: Pick<AlertRule, "metric" | "scopeKind" | "param">, viewer: Viewer): Promise<number | null> {
   const { scopes } = await resolveScope(undefined, viewer);
   const scope = scopes.find((item) => item.kind === rule.scopeKind);
   if (!scope || !ALERT_METRICS[rule.metric]?.scopes.includes(scope.kind)) return null;
@@ -438,7 +445,7 @@ export async function evaluateAlerts(limit = 200): Promise<{ alertsChecked: numb
         await db.query("UPDATE alert_rules SET active = FALSE WHERE id = ?", [rule.id]);
         continue;
       }
-      const value = await alertValue(rule, { id: person.id, roles: person.roles });
+      const value = await alertValue(rule, sentTo(person));
       if (value === null) {
         await db.query("UPDATE alert_rules SET active = FALSE WHERE id = ?", [rule.id]); // the scope is no longer theirs
         continue;

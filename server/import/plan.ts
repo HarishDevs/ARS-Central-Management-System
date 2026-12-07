@@ -4,6 +4,7 @@ import { IMPORT_LIMITS, IMPORT_SPECS, type ImportKind } from "@/server/import/ki
 import { checkCanEdit, checkContactChange, checkModuleChange, checkRoleChange, isValidWhatsAppNumber, normaliseRoles, normaliseWhatsAppNumber, ASSIGNABLE_ROLES } from "@/server/admin/user-rules";
 import { DEFAULT_MODULES, MODULES, modulesProblem, normaliseModules, sameModules, type ModuleCode } from "@/server/modules/modules";
 import { allowsGoogle, allowsPassword, type RoleCode, type SignInMethod } from "@/types/auth";
+import { DEFAULT_TEAM_REPORT_SCOPE, parseTeamReportScope, type TeamReportScope } from "@/server/admin/team-report-scope";
 
 // Bulk import planner (S10-03, F-59). Pure: given the file and a snapshot
 // of what is in the database, it decides for every row whether it creates,
@@ -28,6 +29,7 @@ export interface SnapshotUser {
   googleLinked: boolean;
   hasPassword: boolean;
   modules: ModuleCode[]; // D-168 module access
+  teamReportScope: TeamReportScope; // v1.113.0 (D-664)
 }
 
 export interface Snapshot {
@@ -62,6 +64,7 @@ export interface UserValue {
   departmentId: number | null;
   designationId: number | null;
   signInMethod: SignInMethod;
+  teamReportScope: TeamReportScope; // v1.113.0 (D-664): as written, else kept (existing) or DIRECT (new)
 }
 
 // A manager is an existing person (id) or a row of this file (loginId).
@@ -346,6 +349,9 @@ function planUsers(rows: Row[], snapshot: Snapshot): { planned: PlannedRow[]; op
     const { modules, unknown: unknownModules } = parseModules(row.get("modules"));
     if (unknownModules.length) check.add("modules", `Unknown module${unknownModules.length === 1 ? "" : "s"}: ${unknownModules.join(", ")}. Use APPROVAL, TASK, PROJECT, INFORMATION, MEETING, TICKET, AI or ALL, separated by ;.`);
     else if (modules && modulesProblem(modules)) check.add("modules", modulesProblem(modules)!);
+    // v1.113.0 (D-664): empty keeps an existing person's value (DIRECT for a new one).
+    const teamReportScope = parseTeamReportScope(row.get("team_report_scope"));
+    if (teamReportScope === undefined) check.add("team_report_scope", "Write DIRECT or WHOLE_TEAM, or leave it empty.");
 
     const value: UserValue = {
       loginId,
@@ -355,6 +361,7 @@ function planUsers(rows: Row[], snapshot: Snapshot): { planned: PlannedRow[]; op
       departmentId: department?.id ?? null,
       designationId: designation?.id ?? null,
       signInMethod: signInMethod ?? "GOOGLE",
+      teamReportScope: teamReportScope ?? existing?.teamReportScope ?? DEFAULT_TEAM_REPORT_SCOPE,
     };
     const managerLoginAfter = manager === null ? null : "id" in manager ? (loginOfId.get(manager.id) ?? null) : manager.loginId;
 
@@ -374,6 +381,7 @@ function planUsers(rows: Row[], snapshot: Snapshot): { planned: PlannedRow[]; op
       departmentId: existing.departmentId,
       designationId: existing.designationId,
       signInMethod: existing.signInMethod,
+      teamReportScope: existing.teamReportScope,
       manager: existing.reportingManagerId ? (loginOfId.get(existing.reportingManagerId) ?? null) : null,
     };
     // The User ID is the match key; its spelling (case) is kept as it is.

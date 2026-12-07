@@ -145,3 +145,62 @@ export const APPROVAL_METRICS_V1102: readonly Metric[] = [
     drill: "approvals:register:pending",
   },
 ];
+
+// v1.113.0 (D-655..D-657, D-660..D-662): the pending approvals matrix and its
+// trend on Approval Management, and the "sent back for changes" overdue rule
+// of the daily overdue report.
+const MATRIX_SCOPES = "The viewer's own Approval Analytics scopes only (Whole organisation, My department(s), My team when someone reports to them, My approvals, My requests); never wider";
+export const APPROVAL_METRICS_V1113: readonly Metric[] = [
+  {
+    key: "a_pending_matrix",
+    board: "Approval Management",
+    reliability: "Reliable",
+    name: "Pending approvals by priority and department",
+    meaning: "Requests waiting for an approver right now, counted by the request's priority (rows: Critical, Most Important, Important, Normal, then any other label and No priority) and the raiser's department (columns, then No department), with a Total row and a Total column. Every number opens the same requests in the Request Register (view pending_all).",
+    formula: "COUNT(requests) with status IN_PROGRESS or ON_HOLD, grouped by users.department_id of the requester and the first value of the form field \"priority\"",
+    includes: "In progress and on hold (on hold, including a question to the requester, still waits for a decision); predefined and custom approvals",
+    excludes: "Sent back for changes (with the requester, not an approver); approved, rejected, withdrawn and expired requests; deleted requests. A confidential priority the viewer may not see counts as \"Hidden\"",
+    timing: "Now",
+    unit: "count",
+    source: "approval_requests.status, form_data_json.priority; users.department_id",
+    scopes: MATRIX_SCOPES,
+    direction: "down_good",
+    timeBasis: "n/a",
+    drill: "approvals:register:pending_all",
+  },
+  {
+    key: "a_pending_trend",
+    board: "Approval Management",
+    reliability: "Partial",
+    name: "Pending at the end of each day (last 30 days)",
+    meaning: "For each of the last 30 India days, how many requests were waiting for an approver at the end of the day (today: now), in total and by priority.",
+    formula: "For each day d: COUNT(requests) submitted by end of d whose status at end of d, rebuilt from approval_events (CHANGES_REQUESTED/RECALLED → with the requester; RESUBMITTED/REOPENED → open; INSTANCE_APPROVED/INSTANCE_REJECTED/WITHDRAWN → closed), was open",
+    includes: "As the matrix, on each day; time on hold counts as pending",
+    excludes: "Deleted requests (on every day, also before they were deleted); requests sent back at the end of the day. Priority and department are today's values (history of a changed priority or a moved person is not kept)",
+    timing: "Period",
+    unit: "count",
+    source: "approval_requests.submitted_at, closed_at; approval_events.event_type, created_at",
+    scopes: MATRIX_SCOPES,
+    direction: "down_good",
+    timeBasis: "calendar",
+    drill: "none",
+    limits: "Rebuilt from each request's status history: priority and department are today's values, not those of each past day; deleted requests are left out of every day; at most 20,000 requests are read (the chart says so when the limit is reached).",
+  },
+  {
+    key: "overdue_sent_back",
+    board: "Overdue report",
+    reliability: "Reliable",
+    name: "Sent back for changes, overdue",
+    meaning: "A request an approver sent back for changes is overdue for the requester when the requester has not resubmitted (or withdrawn) it by the respond-by day: N working days after the India day it was sent back (N = Security → General setting, default 2). Listed in the requester's daily overdue report, its PDF, the WhatsApp counts, /users/overdue and the manager's team report.",
+    formula: "status = CHANGES_REQUIRED AND India today > addWorkingDays(India day of the send-back, N); days waiting = India days since the send-back",
+    includes: "The latest send-back of each request (state_json.changesRequested, else the latest CHANGES_REQUESTED task), with who sent it back and the step",
+    excludes: "Recalls by the requester themselves; resubmitted, withdrawn, deleted or archived requests; Executive → Management Attention (TD-126)",
+    timing: "Now",
+    unit: "count",
+    source: "approval_requests.status, state_json; approval_tasks (CHANGES_REQUESTED); the working calendar",
+    scopes: "The requester (their own report); a manager's team report (their direct reports or whole line, per their Team reports cover setting, D-664)",
+    direction: "down_good",
+    timeBasis: "working",
+    drill: "none",
+  },
+];

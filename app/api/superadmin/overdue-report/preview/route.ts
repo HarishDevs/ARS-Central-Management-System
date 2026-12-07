@@ -18,12 +18,12 @@ export async function GET(request: NextRequest) {
     const format = request.nextUrl.searchParams.get("format") === "pdf" ? "pdf" : "html";
     if (!/^\d{1,12}$/.test(raw)) return apiError("NOT_FOUND", "Not found.", 404);
     const userId = Number(raw);
-    // v1.110.0 (D-641): the person's team PDF (everyone below them), as the WhatsApp team summary carries it.
+    // v1.110.0 (D-641): the person's team PDF (their team as their own "Team reports cover" setting says, D-664), as the WhatsApp team summary carries it.
     if (request.nextUrl.searchParams.get("format") === "team-pdf") {
       const { manager, team } = await buildTeamReport(userId);
       if (!manager) return apiError("NOT_FOUND", "Not found.", 404);
       await recordAudit({ actorUserId: session.user.id, action: "OVERDUE_REPORT_PREVIEW", entityType: "USER", entityId: userId, sessionId: session.sessionId, metadata: { channel: "TEAM_PDF", items: team?.total ?? 0 } });
-      if (!team) return new Response(`Nobody below ${manager.name} has anything overdue now, so no team summary would be sent.`, { status: 200, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" } });
+      if (!team) return new Response(`Nobody in ${manager.name}'s team has anything overdue now, so no team summary would be sent.`, { status: 200, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" } });
       return new Response(new Uint8Array(await renderTeamReportPdf(team)), {
         status: 200,
         headers: { "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename="${teamPdfFileName(team)}"`, "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'; sandbox" },

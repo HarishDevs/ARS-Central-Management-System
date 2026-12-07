@@ -9,6 +9,7 @@ import { MODULE_HELP, MODULE_LABEL, MODULES } from "@/server/modules/modules";
 import { CHAT_MODES, MODE_HELP, MODE_LABEL, type ChatMode, type SalesforceScope } from "@/server/ai/chat-access";
 import { UnsavedGuard } from "@/features/ui/UnsavedGuard";
 import { PersonSelect } from "@/features/ui/PersonSelect";
+import { TEAM_REPORT_SCOPE_LABEL, TEAM_REPORT_SCOPES, type TeamReportScope } from "@/server/admin/team-report-scope";
 
 export interface Option {
   id: number;
@@ -30,6 +31,7 @@ export interface UserFormValues {
   modules: ModuleCode[];
   chatModes: ChatMode[];
   salesforceScope: SalesforceScope;
+  teamReportScope: TeamReportScope; // v1.113.0 (D-664)
 }
 
 const ROLE_INFO: { role: RoleCode; label: string; body: string }[] = [
@@ -100,6 +102,27 @@ export function UserForm({
         <Select label="Department" name="departmentId" options={departments} defaultValue={values.departmentId} result={result} />
         <Select label="Designation" name="designationId" options={designations} defaultValue={values.designationId} result={result} />
         <Select label="Reports to" name="reportingManagerId" options={managers} defaultValue={values.reportingManagerId} result={result} emptyLabel="Nobody" person />
+        {/* v1.113.0 (D-664, owner): who the team reports sent to this person (email, WhatsApp) cover. */}
+        <div>
+          <div className="flex items-center gap-1">
+            <label htmlFor="teamReportScope" className="field-label">
+              Team reports cover
+            </label>
+            <Hint
+              text="For the team reports sent to this person by email or WhatsApp (the daily overdue team summary, scheduled reports and alerts about My team): their direct reports, or everyone below them at every level. Analytics pages are not changed."
+              align="start"
+              className="mb-1.5"
+            />
+          </div>
+          <select id="teamReportScope" name="teamReportScope" defaultValue={values.teamReportScope} className="field-input" data-testid="team-report-scope">
+            {TEAM_REPORT_SCOPES.map((scope) => (
+              <option key={scope} value={scope}>
+                {TEAM_REPORT_SCOPE_LABEL[scope]}
+              </option>
+            ))}
+          </select>
+          <FieldError result={result} name="teamReportScope" />
+        </div>
 
         <div className="sm:col-span-2">
           <p className="field-label">Roles</p>

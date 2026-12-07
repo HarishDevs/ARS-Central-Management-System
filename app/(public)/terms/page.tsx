@@ -20,7 +20,7 @@ export default function TermsPage() {
       <Prose>
         <h1>Terms of use</h1>
         {/* v1.109.0: reviewed, no change (final QA of Analytics; Reports links shown only to the people who may use them) */}
-        <p className="text-label text-ink-muted">Effective 4 December 2026 · approved by the head of IT, 2 November 2026</p>
+        <p className="text-label text-ink-muted">Effective 7 December 2026 · approved by the head of IT, 2 November 2026</p>
         <p>
           ARS CMS (approval.arssteels.net) is provided by {COMPANY} (&ldquo;ARS&rdquo;) for its employees to carry out company work. By signing in you agree to these terms and to ARS&apos;s
           policies that apply to company systems.
@@ -32,9 +32,10 @@ export default function TermsPage() {
           <li>Use it for genuine company work, and enter accurate information.</li>
           <li>Approve, decide or acknowledge only what you have actually reviewed. Your decisions are recorded under your name.</li>
           <li>
-            Keep the status of your approvals, tasks, tickets and meeting items up to date in ARS CMS. When IT switches on the daily overdue report, the work assigned to you that is past its
+            Keep the status of your approvals, tasks, tickets and meeting items up to date in ARS CMS, and answer a request sent back to you for changes (resubmit or withdraw it): one not
+            answered within the working days IT sets is overdue too. When IT switches on the daily overdue report, the work assigned to you that is past its
             due date is emailed to you each working day and copied to your reporting manager (or head of department); it lists what ARS CMS records, and it never changes who an item is assigned to.
-            IT may send it on WhatsApp instead or as well; a manager then also gets one team summary of everyone below them who has overdue work. Use a team summary only to follow up on that
+            IT may send it on WhatsApp instead or as well; a manager then also gets one team summary of the people in their team who have overdue work (their direct reports, or everyone below them, as IT sets on their user record). Use a team summary only to follow up on that
             work, and don&apos;t forward its PDF outside ARS.
           </li>
           <li>

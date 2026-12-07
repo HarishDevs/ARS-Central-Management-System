@@ -3,7 +3,8 @@ import type { RowDataPacket } from "mysql2/promise";
 import { cache } from "react";
 import { getDbPool } from "@/lib/db/client";
 import { getManagerMap } from "@/lib/db/repositories/admin-users.repository";
-import { teamPeople } from "@/server/analytics/core/team";
+import { directTeamPeople, teamPeople } from "@/server/analytics/core/team";
+import type { TeamReportScope } from "@/server/admin/team-report-scope";
 
 // Who may see which numbers (Addendum A role analytics, D-122). Checked on
 // the server for every query; the page only offers the scopes returned here.
@@ -31,17 +32,21 @@ export interface Scope {
 export interface Viewer {
   id: number;
   roles: readonly string[];
+  // v1.113.0 (D-664): only for a report SENT to the viewer (a scheduled report,
+  // an alert): their "Team reports cover" setting. DIRECT narrows My team to
+  // them and their direct reports. Absent (every page): the whole line (D-538).
+  teamReach?: TeamReportScope;
 }
 
 export const isAdmin = (viewer: Viewer) => viewer.roles.includes("IT_ADMIN") || viewer.roles.includes("SUPER_ADMIN");
 
 export async function availableScopes(viewer: Viewer): Promise<Scope[]> {
-  return scopesOf(viewer.id, viewer.roles.join(","));
+  return scopesOf(viewer.id, viewer.roles.join(","), viewer.teamReach === "DIRECT" ? "DIRECT" : "WHOLE_TEAM");
 }
 
 // One lookup per person per request (React cache): every loader of a page
 // resolves the scope, and the team needs the whole reporting map.
-const scopesOf = cache(async (viewerId: number, roles: string): Promise<Scope[]> => {
+const scopesOf = cache(async (viewerId: number, roles: string, reach: TeamReportScope): Promise<Scope[]> => {
   const viewer: Viewer = { id: viewerId, roles: roles ? roles.split(",") : [] };
   const db = getDbPool();
   const scopes: Scope[] = [{ kind: "MINE", label: "My requests" }];
@@ -50,8 +55,10 @@ const scopesOf = cache(async (viewerId: number, roles: string): Promise<Scope[]>
   const [[work]] = await db.query<RowDataPacket[]>("SELECT EXISTS(SELECT 1 FROM tasks WHERE assignee_id = ? AND deleted_at IS NULL) AS has_work", [viewer.id]);
   if (Number(work?.has_work)) scopes.push({ kind: "TASKS", label: "My tasks" });
   // D-538 (owner): My team for everyone; the whole reporting line below, or just the person.
-  const teamIds = teamPeople(await getManagerMap(db), viewer.id);
-  scopes.push({ kind: "TEAM", label: "My team", teamIds, hasReports: teamIds.length > 1 });
+  // v1.113.0 (D-664): a sent report to someone whose setting is DIRECT: them and their direct reports.
+  const managerOf = await getManagerMap(db);
+  const teamIds = reach === "DIRECT" ? directTeamPeople(managerOf, viewer.id) : teamPeople(managerOf, viewer.id);
+  scopes.push({ kind: "TEAM", label: reach === "DIRECT" ? "My team (direct reports)" : "My team", teamIds, hasReports: teamIds.length > 1 });
   const [departments] = await db.query<(RowDataPacket & { id: number })[]>("SELECT id FROM departments WHERE hod_user_id = ? AND active = TRUE", [viewer.id]);
   if (departments.length) scopes.push({ kind: "DEPARTMENT", label: departments.length === 1 ? "My department" : "My departments", departmentIds: departments.map((row) => row.id) });
   if (isAdmin(viewer)) scopes.push({ kind: "ORGANISATION", label: "Whole organisation" });

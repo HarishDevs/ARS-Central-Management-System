@@ -32,9 +32,10 @@ import { renderReportHtml, renderReportText } from "@/server/reports/overdue/ren
 import { renderReportPdf } from "@/server/reports/overdue/render-pdf";
 import { renderTeamPdf } from "@/server/reports/overdue/render-team-pdf";
 import { createReportLink, purgeExpiredReportLinks } from "@/server/reports/overdue/links";
-import { buildTeamSnapshot, individualVariables, managersAbove, SELF_BUTTON, TEAM_BUTTON, teamPdfFileName, teamSnapshotHash, teamVariables, type TeamMember, type TeamSnapshot } from "@/server/reports/overdue/team";
+import { buildTeamSnapshot, directReports, individualVariables, managersAbove, SELF_BUTTON, TEAM_BUTTON, teamPdfFileName, teamSnapshotHash, teamVariables, type TeamMember, type TeamReach, type TeamSnapshot } from "@/server/reports/overdue/team";
 import { getManagerMap } from "@/lib/db/repositories/admin-users.repository";
 import { teamBelow } from "@/server/work/hierarchy";
+import { TEAM_REPORT_SCOPE_WORDS, teamReportScopeOf } from "@/server/admin/team-report-scope";
 import { getWhatsAppConfig } from "@/server/settings/values";
 import { sendTemplateMessage } from "@/server/integrations/ceoitbox/client";
 import { tryConsumeWhatsAppRateLimit } from "@/lib/db/repositories/whatsapp.repository";
@@ -106,7 +107,7 @@ export async function loadPeople(ids: readonly number[]): Promise<Map<number, Pe
   const out = new Map<number, PersonFacts>();
   if (ids.length === 0) return out;
   const [rows] = await getDbPool().query<Row[]>(
-    `SELECT u.id, u.name, u.email, u.active,
+    `SELECT u.id, u.name, u.email, u.active, u.team_report_scope,
             m.id AS m_id, m.name AS m_name, m.email AS m_email, m.active AS m_active,
             h.id AS h_id, h.name AS h_name, h.email AS h_email, h.active AS h_active
      FROM users u
@@ -118,7 +119,7 @@ export async function loadPeople(ids: readonly number[]): Promise<Map<number, Pe
   );
   for (const row of rows) {
     const who = (prefix: "m" | "h") => (row[`${prefix}_id`] ? { id: Number(row[`${prefix}_id`]), name: String(row[`${prefix}_name`]), email: row[`${prefix}_email`] ? String(row[`${prefix}_email`]) : null, active: Boolean(row[`${prefix}_active`]) } : null);
-    out.set(Number(row.id), { id: Number(row.id), name: String(row.name), email: row.email ? String(row.email) : null, active: Boolean(row.active), manager: who("m"), hod: who("h") });
+    out.set(Number(row.id), { id: Number(row.id), name: String(row.name), email: row.email ? String(row.email) : null, active: Boolean(row.active), manager: who("m"), hod: who("h"), teamReportScope: teamReportScopeOf(row.team_report_scope) });
   }
   return out;
 }
@@ -135,13 +136,16 @@ export async function buildPersonReport(userId: number, now = new Date(), settin
   return { person, snapshot: snapshot ? freeze(snapshot) : null };
 }
 
-// ---- the team report (v1.110.0, D-641) -------------------------------------------------------
-// A manager's whole reporting line below them, at every level (D-538, the
-// same teamBelow as Analytics "My team"), active people only, each with their
-// reporting manager's name. The manager is not in it (their own items are in
-// their own report).
-export async function loadTeamMembers(managerId: number, managerOf?: ReadonlyMap<number, number | null>, known?: ReadonlyMap<number, PersonFacts>): Promise<TeamMember[]> {
-  const ids = teamBelow(managerOf ?? (await getManagerMap()), managerId);
+// ---- the team report (v1.110.0, D-641; per-person scope since v1.113.0, D-663, D-664) -------
+// The recipient's setting "Team reports cover" (users.team_report_scope):
+// DIRECT (the default): the manager's direct reports, the people whose
+// reporting manager is them (one level). WHOLE_TEAM: everyone below them at
+// every level (D-538, the same teamBelow as Analytics "My team"). Active
+// people only, each with their reporting manager's name. The manager is not
+// in it (their own items are in their own report).
+export async function loadTeamMembers(managerId: number, managerOf?: ReadonlyMap<number, number | null>, known?: ReadonlyMap<number, PersonFacts>, reach: TeamReach = "DIRECT"): Promise<TeamMember[]> {
+  const map = managerOf ?? (await getManagerMap());
+  const ids = reach === "WHOLE_TEAM" ? teamBelow(map, managerId) : directReports(map, managerId);
   if (ids.length === 0) return [];
   const missing = ids.filter((id) => !known?.has(id));
   const loaded = missing.length ? await loadPeople(missing) : new Map<number, PersonFacts>();
@@ -155,15 +159,17 @@ export async function loadTeamMembers(managerId: number, managerOf?: ReadonlyMap
 }
 
 // The team report now (the page and the previews): the same collector, rules
-// and per-person snapshots as the daily run. Null = nobody below has anything overdue.
-export async function buildTeamReport(managerId: number, now = new Date()): Promise<{ manager: PersonFacts | null; members: TeamMember[]; team: TeamSnapshot | null }> {
+// and per-person snapshots as the daily run. Null = nobody in the team has anything overdue.
+// `reach` omitted = the manager's own setting (D-664), as the daily run uses.
+export async function buildTeamReport(managerId: number, now = new Date(), requested?: TeamReach): Promise<{ manager: PersonFacts | null; members: TeamMember[]; team: TeamSnapshot | null; reach: TeamReach }> {
   const manager = (await loadPeople([managerId])).get(managerId) ?? null;
-  if (!manager) return { manager: null, members: [], team: null };
-  const members = await loadTeamMembers(managerId);
-  if (members.length === 0) return { manager, members, team: null };
+  const reach: TeamReach = requested ?? manager?.teamReportScope ?? "DIRECT";
+  if (!manager) return { manager: null, members: [], team: null, reach };
+  const members = await loadTeamMembers(managerId, undefined, undefined, reach);
+  if (members.length === 0) return { manager, members, team: null, reach };
   const items = await collectOverdue(now, members.map((member) => member.id));
-  const team = buildTeamSnapshot({ manager: { id: manager.id, name: manager.name }, members, items, now, baseUrl: appBaseUrl() });
-  return { manager, members, team: team ? freeze(team) : null };
+  const team = buildTeamSnapshot({ manager: { id: manager.id, name: manager.name }, members, items, now, baseUrl: appBaseUrl(), reach });
+  return { manager, members, team: team ? freeze(team) : null, reach };
 }
 
 // Does anyone (active) report to this person? (Shows the "My team" tab.)
@@ -395,7 +401,7 @@ export async function teamWhatsAppReport(team: TeamSnapshot, settings: OverdueSe
     button: TEAM_BUTTON,
     template: settings.teamTemplate ?? DEFAULT_TEAM_TEMPLATE,
     title: `Your team's overdue items: ${count} ${count === 1 ? "person" : "people"}, ${team.total} item${team.total === 1 ? "" : "s"}`,
-    message: `${count === 1 ? "One person" : `${count} people`} below you in the reporting line ${count === 1 ? "has" : "have"} overdue items; ${team.top?.name ?? "-"} has the most (${team.top?.total ?? 0}). Open the team view to follow up.`,
+    message: `${count === 1 ? "One person" : `${count} people`} in your team (${TEAM_REPORT_SCOPE_WORDS[team.reach]}) ${count === 1 ? "has" : "have"} overdue items; ${team.top?.name ?? "-"} has the most (${team.top?.total ?? 0}). Open the team view to follow up.`,
   };
 }
 
@@ -448,15 +454,19 @@ export async function runOverdueWhatsApp(now: Date, day: string, all: readonly O
     else if (outcome === "SKIPPED") out.waSkipped += 1;
   }
   const managerOf = await getManagerMap();
+  // D-664: every manager above someone with items is a candidate; each one's team follows their
+  // own setting (DIRECT: direct reports, D-663; WHOLE_TEAM: the whole line, D-538), so a DIRECT
+  // manager whose direct reports have nothing overdue gets no summary.
   const managers = managersAbove(activeOwners, managerOf);
   const managerFacts = await loadPeople(managers.filter((id) => !people.has(id)));
   const known = new Map<number, PersonFacts>([...people, ...managerFacts]);
   for (const managerId of managers) {
     const manager = known.get(managerId);
     if (!manager || !manager.active) continue;
-    const members = await loadTeamMembers(managerId, managerOf, known);
-    const team = buildTeamSnapshot({ manager: { id: manager.id, name: manager.name }, members, items: all, now, baseUrl: base });
-    if (!team) continue; // D-641: nothing is sent when nobody below has anything overdue
+    const reach: TeamReach = manager.teamReportScope ?? "DIRECT";
+    const members = await loadTeamMembers(managerId, managerOf, known, reach);
+    const team = buildTeamSnapshot({ manager: { id: manager.id, name: manager.name }, members, items: all, now, baseUrl: base, reach });
+    if (!team) continue; // D-641/D-664: nothing is sent when nobody in their team has anything overdue
     out.waTeams += 1;
     const outcome = await sendWhatsAppReport(await teamWhatsAppReport(freeze(team), settings), now);
     if (outcome === "SENT") out.waTeamSent += 1;
@@ -487,7 +497,7 @@ export async function sendWhatsAppPreviewToSelf(superAdmin: { id: number; whatsa
     if (team) report = await teamWhatsAppReport(team, settings);
   }
   await recordAudit({ actorUserId: superAdmin.id, action: "OVERDUE_REPORT_PREVIEW", entityType: "USER", entityId: personId, sessionId: superAdmin.sessionId ?? null, metadata: { channel: "WHATSAPP", kind, items: report?.items ?? 0 } });
-  if (!report) return { ok: false, message: kind === "SELF" ? `${who} has nothing overdue now, so no message would be sent.` : `Nobody below ${who} has anything overdue now, so no team summary would be sent.` };
+  if (!report) return { ok: false, message: kind === "SELF" ? `${who} has nothing overdue now, so no message would be sent.` : `Nobody in ${who}'s team has anything overdue now, so no team summary would be sent.` };
   if (!superAdmin.whatsappNumber) return { ok: false, message: "Your account has no WhatsApp number. Add it to your profile first." };
   const message = await whatsAppMessageFor({ ...report, userId: superAdmin.id }, now);
   await sendTemplateMessage(await getWhatsAppConfig(), directSendInput(superAdmin.whatsappNumber, message, `ars-owp-${Date.now().toString(36)}`), { fetch, tryConsumeRateLimit: tryConsumeWhatsAppRateLimit });

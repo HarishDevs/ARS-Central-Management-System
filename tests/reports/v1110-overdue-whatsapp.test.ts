@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import { sendTemplateMessage, templateMessagePayload, type SendTemplateInput } from "@/server/integrations/ceoitbox/client";
 import type { WhatsAppConfig } from "@/server/settings/values";
 import { buildSnapshot, type OverdueItem } from "@/server/reports/overdue/model";
-import { buildTeamSnapshot, firstName, individualVariables, managersAbove, NAME_MAX, oldestOverdueDays, SELF_BUTTON, TEAM_BUTTON, teamVariables, type TeamMember } from "@/server/reports/overdue/team";
-import { renderTeamPdf, teamSummaryTable } from "@/server/reports/overdue/render-team-pdf";
+import { buildTeamSnapshot, directManagers, directReports, firstName, individualVariables, managersAbove, NAME_MAX, oldestOverdueDays, SELF_BUTTON, TEAM_BUTTON, teamVariables, type TeamMember } from "@/server/reports/overdue/team";
+import { renderTeamPdf, teamIntro, teamSummaryTable } from "@/server/reports/overdue/render-team-pdf";
 import { notifyWithDeps, directSendInput, type NotifyDeps, type NotifyInput } from "@/server/notifications/notify";
 import { runDeliveryRetriesWithDeps, type RetryDeps } from "@/server/jobs/retry-deliveries";
 import { pdfTexts } from "@/tests/helpers/pdf-text";
@@ -122,7 +122,10 @@ describe("template values (D-642)", () => {
   });
 });
 
-describe("team snapshot (D-641, D-538 whole line below)", () => {
+// v1.113.0 (D-663): the daily report's team is the direct reports (DIRECT, the
+// default); these fixtures pass the members in, so they still hold a level-2
+// person; the WHOLE reach (the page's "Whole team") keeps "Reports To".
+describe("team snapshot (D-641; D-663 direct reports, WHOLE = D-538)", () => {
   const members: TeamMember[] = [
     { id: 11, name: "Ravi Kumar", reportsTo: "Suresh Babu" },
     { id: 12, name: "Meena Iyer", reportsTo: "Suresh Babu" },
@@ -144,13 +147,21 @@ describe("team snapshot (D-641, D-538 whole line below)", () => {
     const team = buildTeamSnapshot({ manager: { id: 10, name: "Suresh Babu" }, members: [...members, { id: 10, name: "Suresh Babu", reportsTo: null }], items, now: NOW, baseUrl: BASE })!;
     expect(team.people.map((person) => person.name)).toEqual(["Arjun Nair", "Meena Iyer", "Ravi Kumar"]);
     expect(team.total).toBe(6);
-    expect(team.totals).toEqual({ APPROVALS: 1, TASKS: 4, PROJECTS: 1, TICKETS: 0, MEETINGS: 0 });
+    expect(team.totals).toEqual({ APPROVALS: 1, SENT_BACK: 0, TASKS: 4, PROJECTS: 1, TICKETS: 0, MEETINGS: 0 }); // v1.113.0: SENT_BACK added (D-660)
     expect(team.people.find((person) => person.id === 13)?.counts.PROJECTS).toBe(1);
     // ties at 2 items: by name
     expect(team.top).toEqual({ id: 13, name: "Arjun Nair", total: 2 });
     expect(teamVariables(team)).toEqual(["Suresh", "4 Dec 2026", "3", "6", "Arjun Nair", "2"]);
     const summary = teamSummaryTable(team);
-    expect(summary.rows.at(-1)?.cells.map((cell) => cell.text)).toEqual(["Total", "3 people", "1", "4", "1", "0", "0", "6"]);
+    // v1.113.0: the Sent Back column (D-660); no Reports To in the direct-reports report (D-663)
+    expect(team.reach).toBe("DIRECT");
+    expect(summary.columns).toEqual(["Employee", "Approvals", "Sent Back", "Tasks", "Projects", "Tickets", "Meetings", "Total"]);
+    expect(summary.rows.at(-1)?.cells.map((cell) => cell.text)).toEqual(["Total (3 people)", "1", "0", "4", "1", "0", "0", "6"]);
+    expect(teamIntro(team)).toContain("(your direct reports)");
+    expect(teamIntro(team)).not.toContain("at every level");
+    const whole = buildTeamSnapshot({ manager: { id: 10, name: "Suresh Babu" }, members, items, now: NOW, baseUrl: BASE, reach: "WHOLE_TEAM" })!;
+    expect(teamSummaryTable(whole).rows.at(-1)?.cells.map((cell) => cell.text)).toEqual(["Total", "3 people", "1", "0", "4", "1", "0", "0", "6"]);
+    expect(teamIntro(whole)).toContain("everyone who reports to you, at every level");
   });
 
   it("nobody below with anything overdue: nothing (no message)", () => {
@@ -163,6 +174,27 @@ describe("team snapshot (D-641, D-538 whole line below)", () => {
     const ravi = team.people.find((person) => person.id === 11)!;
     const own = buildSnapshot({ recipient: { id: 11, name: "Ravi Kumar" }, cc: null, items: items.filter((each) => each.ownerIds.includes(11)), now: NOW, baseUrl: BASE })!;
     expect(ravi.snapshot.sections).toEqual(own.sections);
+  });
+
+  it("D-663: direct reports and direct managers are one level only (a skip-level manager gets nothing)", () => {
+    const managerOf = new Map<number, number | null>([
+      [13, 12],
+      [12, 10],
+      [11, 10],
+      [10, 1],
+      [1, null],
+      [20, 21],
+      [21, 20],
+      [30, 30], // their own manager in bad data
+    ]);
+    expect(directReports(managerOf, 10)).toEqual([11, 12]); // 13 (Meena's report) is skip-level: not in
+    expect(directReports(managerOf, 12)).toEqual([13]);
+    expect(directReports(managerOf, 1)).toEqual([10]);
+    expect(directReports(managerOf, 13)).toEqual([]);
+    expect(directReports(managerOf, 30)).toEqual([]);
+    expect(directManagers([13], managerOf)).toEqual([12]); // not 10, not 1
+    expect(directManagers([11, 13, 20], managerOf)).toEqual([10, 12, 21]);
+    expect(directManagers([1, 30], managerOf)).toEqual([]);
   });
 
   it("managers above everyone with items, every level, a loop cut", () => {
@@ -187,9 +219,12 @@ describe("team snapshot (D-641, D-538 whole line below)", () => {
     expect(texts).toContain("Dear Suresh,");
     expect(texts).toContain("Summary by employee");
     expect(texts).toContain("Arjun Nair (2)");
-    expect(texts).toContain("Reports to Meena Iyer");
+    expect(texts.join(" ")).not.toContain("Reports to Meena Iyer"); // D-663: always the recipient, so not shown
+    expect(texts.join(" ")).toContain("your direct reports");
     expect(texts.join(" ")).not.toContain("Clean Person");
     expect(texts).toContain("Approvals (1)");
+    const whole = pdfTexts(await renderTeamPdf(buildTeamSnapshot({ manager: { id: 10, name: "Suresh Babu" }, members, items, now: NOW, baseUrl: BASE, reach: "WHOLE_TEAM" })!, null));
+    expect(whole).toContain("Reports to Meena Iyer");
   });
 });
 

@@ -226,8 +226,18 @@ describe("scheduled reports run with the owner's permissions at run time (D-625)
       const content = mail.attachments?.[0]?.content;
       return typeof content === "string" ? content : Buffer.from(content ?? "").toString("utf8");
     };
+    // v1.113.0 (D-664, D-665): a sent report follows the owner's "Team reports
+    // cover". DIRECT (everyone's default): the owner and their direct reports only.
     await due();
     sent.mails.length = 0;
+    await runDueSchedules();
+    const [[direct]] = await db().query<RowDataPacket[]>("SELECT status FROM report_runs WHERE schedule_id = ? ORDER BY id DESC LIMIT 1", [id]);
+    expect(direct!.status).toBe("SENT");
+    expect(lastMail()).toContain(`${tag} mid task`);
+    expect(lastMail()).not.toContain(`${tag} leaf task`);
+    // WHOLE_TEAM: the whole line, as before v1.113.0.
+    await db().query("UPDATE users SET team_report_scope = 'WHOLE_TEAM' WHERE id = ?", [ids.itTop]);
+    await due();
     await runDueSchedules();
     const [[first]] = await db().query<RowDataPacket[]>("SELECT status FROM report_runs WHERE schedule_id = ? ORDER BY id DESC LIMIT 1", [id]);
     expect(first!.status).toBe("SENT");

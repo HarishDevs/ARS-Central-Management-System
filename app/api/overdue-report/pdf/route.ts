@@ -15,9 +15,11 @@ export async function GET(request: NextRequest) {
   try {
     const session = await requireApiArea("users");
     if (await overLimit(`pdf:${session.user.id}`, LIMITS.pdf)) return tooManyResponse("Too many PDFs in a minute. Wait a minute and try again.");
-    // v1.110.0 (D-641): ?scope=team = the viewer's own team PDF (everyone below them), as the WhatsApp team summary.
+    // v1.110.0 (D-641): ?scope=team = the viewer's own team PDF, as the WhatsApp team summary:
+    // their own "Team reports cover" setting (D-664); &team=direct or &team=whole picks the other, as the page's toggle.
     if (request.nextUrl.searchParams.get("scope") === "team") {
-      const { team } = await buildTeamReport(session.user.id);
+      const asked = request.nextUrl.searchParams.get("team");
+      const { team } = await buildTeamReport(session.user.id, new Date(), asked === "whole" ? "WHOLE_TEAM" : asked === "direct" ? "DIRECT" : undefined);
       if (!team) return apiError("NOT_FOUND", "Nobody in your team has anything overdue.", 404);
       return pdfResponse(await renderTeamReportPdf(team), teamPdfFileName(team));
     }

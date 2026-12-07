@@ -2,6 +2,7 @@ import "server-only";
 import type { RowDataPacket } from "mysql2/promise";
 import { getDbPool, type Queryable } from "@/lib/db/client";
 import { requestScopeSql, taskScopeSql, type Scope, type Viewer } from "@/server/analytics/scope";
+import { priorityLabelSql } from "@/server/approvals/priority";
 import { AGING_BUCKETS, APPROACHING_SHARE, type AgingKey, type SlaStatus, agingBucket } from "@/server/analytics/semantics";
 import { bucketKey, buckets, grainFor, type Grain, type Period } from "@/server/analytics/periods";
 
@@ -12,7 +13,9 @@ import { bucketKey, buckets, grainFor, type Grain, type Period } from "@/server/
 export interface AnalyticsFilter {
   period: Period;
   workflowId: number | null; // -1 = custom approvals
-  departmentId: number | null; // raiser's department (organisation scope only)
+  // The raiser's department. v1.113.0 (D-658): narrows in every request scope
+  // (it was organisation only); -1 = raisers with no department.
+  departmentId: number | null;
   // v1.7.0 (B02): narrow to requests with this status, a task held or decided
   // by this person, a task at this step, a pending task in this response-time
   // state, or open requests of this age. Each is a condition on the request.
@@ -24,6 +27,10 @@ export interface AnalyticsFilter {
   // v1.105.0 (D-580): requests raised by this person (People & Departments opens the
   // Request Register with it). Only narrows; the scope still decides what is visible.
   requesterId?: number | null;
+  // v1.113.0 (D-655): requests whose priority (server/approvals/priority.ts
+  // priorityLabelSql, as this viewer sees it) is this label; "__none" = no
+  // priority, "__hidden" = a confidential priority the viewer may not see.
+  priority?: string | null;
 }
 
 export type RequestStatusFilter = "IN_PROGRESS" | "ON_HOLD" | "CHANGES_REQUIRED" | "APPROVED" | "REJECTED" | "CANCELLED";
@@ -48,9 +55,19 @@ export function where(scope: Scope, viewer: Viewer, filter: AnalyticsFilter, lev
     parts.push("w.id = ?");
     params.push(filter.workflowId);
   }
-  if (filter.departmentId !== null && scope.kind === "ORGANISATION") {
+  if (filter.departmentId === -1) parts.push("rq.department_id IS NULL");
+  else if (filter.departmentId !== null) {
     parts.push("rq.department_id = ?");
     params.push(filter.departmentId);
+  }
+  if (filter.priority) {
+    const label = priorityLabelSql(viewer);
+    if (filter.priority === "__none") parts.push(`${label.sql} IS NULL`);
+    else {
+      parts.push(`${label.sql} = ?`);
+      params.push(...label.params, filter.priority);
+    }
+    if (filter.priority === "__none") params.push(...label.params);
   }
   if (filter.status) {
     parts.push("r.status = ?");

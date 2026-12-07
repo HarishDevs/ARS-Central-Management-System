@@ -20,7 +20,7 @@ export const APPROVAL_TABS: { key: ApprovalTab; label: string }[] = [
 ];
 
 // The register's lists: the drill-down kinds of v1.7.0 plus decided, reworked and all.
-export const APPROVAL_VIEW_KEYS = ["raised", "approved", "rejected", "withdrawn", "decided", "reworked", "sent_back", "open", "pending", "overdue", "awaiting", "paused", "due_today", "due_week", "all"] as const;
+export const APPROVAL_VIEW_KEYS = ["raised", "approved", "rejected", "withdrawn", "decided", "reworked", "sent_back", "open", "pending", "pending_all", "overdue", "awaiting", "paused", "due_today", "due_week", "all"] as const;
 export type ApprovalView = (typeof APPROVAL_VIEW_KEYS)[number];
 export const APPROVAL_VIEW_LABEL: Record<ApprovalView, string> = {
   raised: "Raised in the period",
@@ -32,6 +32,8 @@ export const APPROVAL_VIEW_LABEL: Record<ApprovalView, string> = {
   sent_back: "Sent back for changes in the period",
   open: "Open now",
   pending: "Waiting for approvers now",
+  // v1.113.0 (D-656): the pending approvals matrix's own list (in progress or on hold now).
+  pending_all: "Pending a decision now (in progress or on hold)",
   overdue: "With an overdue task now",
   awaiting: "Back with the requester now",
   paused: "On hold now",

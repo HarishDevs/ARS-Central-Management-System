@@ -6,12 +6,13 @@ import { bulkUserCommandAction } from "@/app/admin/users/actions";
 import { ResultMessage, useActionForm } from "@/features/ui/form";
 import { Spinner } from "@/features/ui/Spinner";
 import { clearTicks, SelectAllBox, useTickedCount } from "@/features/ui/BulkSelect";
+import { TEAM_REPORT_SCOPE_LABEL, TEAM_REPORT_SCOPES } from "@/server/admin/team-report-scope";
 
 // v1.49.6 (owner: "multiselect and action should be needed in user page as
 // well"): tick users in the list, then one action for all of them. Each asks
 // first; the server checks every person as for the row menu.
 export const USERS_BULK_FORM = "bulk-users";
-type BulkCommand = "invite" | "set-password-link" | "deactivate" | "reactivate" | "modules";
+type BulkCommand = "invite" | "set-password-link" | "deactivate" | "reactivate" | "modules" | "team-report-scope";
 const ACTIONS: {
   command: BulkCommand;
   label: string;
@@ -82,6 +83,9 @@ export function UsersBulkActions({ modules = [] }: { modules?: { code: string; l
                 Modules
               </button>
             )}
+            <button type="button" onClick={() => setAsking("team-report-scope")} className="btn-secondary btn-compact" data-testid="bulk-team-reports">
+              Team reports
+            </button>
             {ACTIONS.map((action) => (
               <button key={action.command} type="button" onClick={() => setAsking(action.command)} className={action.danger ? "btn-danger-quiet btn-compact" : "btn-secondary btn-compact"}>
                 {action.label}
@@ -117,6 +121,32 @@ export function UsersBulkActions({ modules = [] }: { modules?: { code: string; l
             </div>
           </fieldset>
           <p className="text-caption text-ink-muted">Your own access and other IT Admins&apos; (unless you are the Super Admin) are left as they are.</p>
+          <div className="flex flex-wrap gap-2">
+            <button type="submit" disabled={pending} className="btn-primary btn-compact inline-flex items-center gap-2">
+              {pending && <Spinner />}
+              {pending ? "Working…" : `Apply to ${count}`}
+            </button>
+            <button type="button" disabled={pending} onClick={() => setAsking(null)} className="btn-secondary btn-compact">
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+      {/* v1.113.0 (D-664): "Team reports cover" for the ticked users. */}
+      {asking === "team-report-scope" && count > 0 && (
+        <div className="space-y-3 rounded-md border border-line bg-surface-muted p-3" role="group" aria-label="Team reports for the selected users">
+          <input type="hidden" name="command" value="team-report-scope" />
+          <fieldset>
+            <legend className="mb-1 text-label font-semibold">Team reports sent to the {count} selected user{count === 1 ? "" : "s"} cover</legend>
+            <div className="flex flex-wrap gap-x-4 gap-y-1">
+              {TEAM_REPORT_SCOPES.map((scope, index) => (
+                <label key={scope} className="flex items-center gap-1.5 text-label">
+                  <input type="radio" name="teamReportScope" value={scope} defaultChecked={index === 0} /> {TEAM_REPORT_SCOPE_LABEL[scope]}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <p className="text-caption text-ink-muted">The daily overdue team summary, scheduled reports and alerts about My team follow it. Analytics pages are not changed. The Super Admin&apos;s account is left as it is unless you are the Super Admin.</p>
           <div className="flex flex-wrap gap-2">
             <button type="submit" disabled={pending} className="btn-primary btn-compact inline-flex items-center gap-2">
               {pending && <Spinner />}

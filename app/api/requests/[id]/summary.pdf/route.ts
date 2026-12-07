@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { requireApiArea } from "@/server/authorization/guards";
 import { loadRequestView } from "@/server/approvals/view";
 import { buildRequestSummaryPdf } from "@/server/pdf/request-summary";
+import { safeHref } from "@/server/forms/links";
 import { formatIndiaTime } from "@/server/notifications/security-messages";
 import { formatPaise } from "@/server/forms/dynamic";
 import { recordAudit } from "@/lib/db/repositories/audit.repository";
@@ -32,6 +33,7 @@ const STATUS: Record<string, string> = {
   CANCELLED: "Withdrawn",
 };
 
+const linkOf = (href: string | null) => (href ? { href } : {});
 const india = (value: string | undefined) => (value ? formatIndiaTime(new Date(value)) : undefined);
 const withIndiaTimes = (stages: MapStage[]): MapStage[] =>
   stages.map((stage) => ({
@@ -76,6 +78,8 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
       fields: view.fields.map((field) => ({
         label: field.label,
         value: field.lines?.length ? [field.value, ...field.lines.map((line) => `${line.description}: ${line.quantity} × Rs. ${line.rate}${Number(line.gst) ? ` + ${line.gst}% GST` : ""} = ${formatPaise(line.totalPaise).replace("₹", "Rs. ")}`)].join("\n") : field.value,
+        // v1.113.0 (D-659): a Link field's safe address becomes a link in the PDF.
+        ...linkOf(view.form.find((item) => item.key === field.key)?.type === "URL" ? safeHref(field.value) : null),
       })),
       stages: withIndiaTimes(view.stages),
       timeline: view.timeline.map((entry) => ({ at: formatIndiaTime(entry.at), text: entry.text })),

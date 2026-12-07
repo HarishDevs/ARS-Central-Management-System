@@ -47,6 +47,14 @@ export const IMPORT_SPECS: Record<ImportKind, ImportKindSpec> = {
         example: "APPROVAL;TASK;INFORMATION",
       },
       { name: "roles", required: false, help: "USER, EXPORTER, IT_ADMIN, SUPER_ADMIN separated by ; (USER is always included; EXPORTER may download reports). Only a Super Admin can grant or remove SUPER_ADMIN.", example: "USER" },
+      // v1.113.0 (D-664): "Team reports cover".
+      {
+        name: "team_report_scope",
+        required: false,
+        optional: true,
+        help: "What the team reports sent to this person by email or WhatsApp cover: DIRECT (direct reports only) or WHOLE_TEAM (everyone below them, every level). Empty: a new person gets DIRECT and an existing person keeps what they have.",
+        example: "DIRECT",
+      },
     ],
   },
   departments: {

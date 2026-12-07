@@ -1033,3 +1033,16 @@ To roll back the code: publish the previous version; leave the three tables (har
 2. Sign in as someone who is not an approver (designation not ticked Approver, nothing waiting, not a HOD / reporting manager / approver-group member) → Profile → **Out of office**: there is no "Who approves while you're away" field; set two days and **Set out of office** → "Saved. You've been told."; **End now** ends it.
 3. As an approver: the field is still there and required.
 4. **Publish to Live**.
+
+## Part AF: v1.113.0 (pending matrix, link fields, sent back, Team reports cover)
+
+### AF1. Migration (runs by itself on start; backward compatible)
+- `202612071000_user_team_report_scope.sql` (v1.113.0, D-664): `users.team_report_scope` ENUM('DIRECT','WHOLE_TEAM') NOT NULL DEFAULT 'DIRECT' is added. Everyone starts on DIRECT (the owner's default); the v1.112 code never reads it, so rolling back the code needs nothing. No trigger, no data change. Recovery SQL at the top of the file. Applied by the start command, **never by Database Manager → Import**.
+- New setting `general.overdue_report_sent_back_days` (default 2; Super Admin → Security → General): no migration.
+
+### AF2. After publishing
+1. GoDaddy → **Update Preview** (the migration runs on start, a second or two).
+2. Admin → Users → open a manager → **Team reports cover**: Direct reports only (default) or Whole team (every level); save. Set Whole team for anyone who should keep the every-level team report (for example the MD). Bulk: tick people → **Team reports**.
+3. Overdue items → **My team** as that manager opens on their setting; the toggle shows the other view; **Download team PDF** matches.
+4. Classic view → **Approvals**: the pending matrix and trend; a Link field on a request; Super Admin → Security → General → **Send me a preview** (Sent Back for Changes part, team PDF).
+5. **Publish to Live**.

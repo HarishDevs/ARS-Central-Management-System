@@ -37,7 +37,11 @@ export function readFilter(
   context: { scope: Scope; period: Period; typeIds: readonly number[]; departmentIds: readonly number[] },
 ): ReadFilter {
   const workflowId = query.type === "-1" ? -1 : context.typeIds.some((id) => String(id) === query.type) ? Number(query.type) : null;
-  const departmentId = context.scope.kind === "ORGANISATION" && context.departmentIds.some((id) => String(id) === query.department) ? Number(query.department) : null;
+  // v1.113.0 (D-658): the raiser's department narrows in every request scope (it
+  // only narrows: the scope still decides what is visible); "none" = no department.
+  const departmentId = context.scope.kind === "TASKS" ? null : query.department === "none" ? -1 : context.departmentIds.some((id) => String(id) === query.department) ? Number(query.department) : null;
+  // v1.113.0 (D-655): the request's priority label (the pending matrix's rows); "__none" / "__hidden" as there.
+  const priority = typeof query.priority === "string" && query.priority.trim() !== "" && query.priority.length <= 100 ? query.priority.trim() : null;
   const status = STATUSES.includes(query.status as RequestStatusFilter) ? (query.status as RequestStatusFilter) : null;
   const approverId = /^\d{1,10}$/.test(query.approver ?? "") ? Number(query.approver) : null;
   // v1.105.0 (D-580): requests raised by one person (People & Departments' drill-down).
@@ -52,7 +56,8 @@ export function readFilter(
     if (value !== null && value !== "") carried[key] = String(value);
   };
   add("type", workflowId);
-  add("department", departmentId);
+  add("department", departmentId === -1 ? "none" : departmentId);
+  add("priority", priority);
   add("status", status);
   add("approver", approverId);
   add("raiser", requesterId);
@@ -60,7 +65,7 @@ export function readFilter(
   add("sla", sla);
   add("aging", aging);
   if (compare === "LAST_YEAR") carried.compare = compare;
-  return { filter: { period: context.period, workflowId, departmentId, status, approverId, step, sla, aging, requesterId }, compare, carried };
+  return { filter: { period: context.period, workflowId, departmentId, status, approverId, step, sla, aging, requesterId, priority }, compare, carried };
 }
 
 // An address with the carried filters and some changes (null removes one).

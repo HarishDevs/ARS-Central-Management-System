@@ -1,3 +1,4 @@
+import { TEAM_REPORT_SCOPE_LABEL } from "@/server/admin/team-report-scope";
 import type { Metadata } from "next";
 import { OriginLink } from "@/features/ui/OriginLink";
 import { Breadcrumbs } from "@/features/ui/Display";
@@ -99,6 +100,7 @@ export default async function UserDetailPage({ params, searchParams }: { params:
             modules: user.modules,
             chatModes: user.chatModes,
             salesforceScope: user.salesforceScope,
+            teamReportScope: user.teamReportScope,
           }}
           moduleLock={moduleLock}
           {...options}
@@ -127,6 +129,8 @@ export default async function UserDetailPage({ params, searchParams }: { params:
               <dd data-testid="user-modules">{user.roles.includes("SUPER_ADMIN") ? "All (Super Admin)" : user.modules.map((module) => MODULE_LABEL[module]).join(", ") || "None"}</dd>
               <dt className="text-ink-muted">Pico Bot</dt>
               <dd data-testid="user-chat-modes">{user.chatModes.map((chatMode) => MODE_LABEL[chatMode]).join(", ") || "None"}{user.salesforceScope !== "NONE" ? ` · Salesforce: ${user.salesforceScope === "OWN" ? "own records" : "all allowed"}` : ""}</dd>
+              <dt className="text-ink-muted">Team reports</dt>
+              <dd data-testid="user-team-report-scope">{TEAM_REPORT_SCOPE_LABEL[user.teamReportScope]}</dd>
               <dt className="text-ink-muted">Last sign-in</dt>
               <dd>{user.lastLoginAt ? formatIndiaTime(user.lastLoginAt) : "Never"}</dd>
               <dt className="text-ink-muted">Open sessions</dt>

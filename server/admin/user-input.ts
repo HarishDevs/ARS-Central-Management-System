@@ -3,6 +3,7 @@ import { isValidWhatsAppNumber, normaliseRoles, normaliseWhatsAppNumber } from "
 import { allowsPassword, type ModuleCode, type RoleCode, type SignInMethod } from "@/types/auth";
 import { modulesProblem, normaliseModules } from "@/server/modules/modules";
 import { isSalesforceScope, normaliseChatModes, type ChatMode, type SalesforceScope } from "@/server/ai/chat-access";
+import { parseTeamReportScope, type TeamReportScope } from "@/server/admin/team-report-scope";
 
 // Parses the user form (F-06). Pure and unit-tested.
 export interface ParsedUserInput {
@@ -20,6 +21,8 @@ export interface ParsedUserInput {
   modules?: ModuleCode[] | null;
   // D-172: Pic bot chat access; null when the form didn't send it (left as it is).
   chatAccess?: { chatModes: ChatMode[]; salesforceScope: SalesforceScope } | null;
+  // v1.113.0 (D-664): "Team reports cover"; null when the form didn't send it (left as it is; DIRECT for a new person).
+  teamReportScope?: TeamReportScope | null;
 }
 
 const optionalId = z
@@ -43,6 +46,7 @@ const schema = z.object({
   designationId: optionalId,
   reportingManagerId: optionalId,
   signInMethod: z.enum(["GOOGLE", "PASSWORD", "BOTH"], { message: "Choose how this person signs in." }),
+  teamReportScope: z.string().optional(),
 });
 
 export type ParseResult = { ok: true; value: ParsedUserInput } | { ok: false; fieldErrors: Record<string, string> };
@@ -70,6 +74,8 @@ export function parseUserForm(
   if (allowsPassword(parsed.data.signInMethod) && whatsappNumber === null) {
     fieldErrors.whatsappNumber = "Password sign-in needs a WhatsApp number for the sign-in code.";
   }
+  const teamReportScope = parseTeamReportScope(parsed.data.teamReportScope);
+  if (teamReportScope === undefined) fieldErrors.teamReportScope = "Choose Direct reports only or Whole team.";
   const chosenModules = modules === null ? null : normaliseModules(modules);
   if (chosenModules && !chosenModules.ok) fieldErrors.modules = "Choose modules from the list.";
   else if (chosenModules?.ok && modulesProblem(chosenModules.value)) fieldErrors.modules = modulesProblem(chosenModules.value)!;
@@ -91,6 +97,7 @@ export function parseUserForm(
       roles: normaliseRoles(roles),
       modules: chosenModules && chosenModules.ok ? chosenModules.value : null,
       chatAccess: chat && chosenChat && chosenChat.ok && isSalesforceScope(chat.salesforceScope) ? { chatModes: chosenChat.value, salesforceScope: chat.salesforceScope } : null,
+      teamReportScope: teamReportScope ?? null,
     },
   };
 }

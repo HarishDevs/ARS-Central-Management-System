@@ -7,8 +7,9 @@ import { createTryAsLink } from "@/server/auth/try-as";
 import { redirect } from "next/navigation";
 import { formFields, getAdminActor, parseId } from "@/server/admin/actor";
 import { parseUserForm } from "@/server/admin/user-input";
-import { bulkChangeModules, createUser, forceSignOut, setActive, unlock, updateUser } from "@/server/admin/users";
+import { bulkChangeModules, bulkSetTeamReportScope, createUser, forceSignOut, setActive, unlock, updateUser } from "@/server/admin/users";
 import { normaliseModules } from "@/server/modules/modules";
+import { isTeamReportScope, TEAM_REPORT_SCOPE_LABEL } from "@/server/admin/team-report-scope";
 import { sendInvitation, sendSetPasswordLink } from "@/server/auth/set-password";
 import { handOverPendingTasks } from "@/server/approvals/service";
 import { logError } from "@/lib/logging/logger";
@@ -16,7 +17,7 @@ import type { ActionResult } from "@/lib/http/action-result";
 
 // Server Actions for /admin/users (F-06, D-047, D-048).
 const NOT_FOUND: ActionResult = { ok: false, message: "Not found." };
-const USER_FIELDS = ["loginId", "name", "email", "whatsappNumber", "departmentId", "designationId", "reportingManagerId", "signInMethod"] as const;
+const USER_FIELDS = ["loginId", "name", "email", "whatsappNumber", "departmentId", "designationId", "reportingManagerId", "signInMethod", "teamReportScope"] as const;
 
 // D-168: module access is saved only when the form carried the module
 // check boxes (marked by "modulesShown"); otherwise it is left as it is.
@@ -146,6 +147,7 @@ export async function bulkUserCommandAction(_previous: ActionResult | null, form
   if (!actor) return NOT_FOUND;
   // v1.51.1: "Modules" shares the ticked rows of the same form.
   if (formData.get("command") === "modules") return bulkModulesAction(_previous, formData);
+  if (formData.get("command") === "team-report-scope") return bulkTeamReportScopeAction(_previous, formData);
   const command = String(formData.get("command") ?? "") as (typeof BULK_COMMANDS)[number];
   if (!BULK_COMMANDS.includes(command)) return NOT_FOUND;
   const ids = [...new Set(formData.getAll("ids").map((value) => parseId(value)))].filter((id): id is number => id !== null);
@@ -179,6 +181,27 @@ export async function bulkUserCommandAction(_previous: ActionResult | null, form
   const head = `${verb} ${done} of ${ids.length} user${ids.length === 1 ? "" : "s"}.`;
   const tail = [...reasons].map(([message, count]) => `${count} not done: ${message}`).join(" ");
   return { ok: done > 0, message: tail ? `${head} ${tail}` : head, data: { done } };
+}
+
+// v1.113.0 (D-664): "Team reports cover" for the ticked users (bulkSetTeamReportScope: checked and audited per person).
+export async function bulkTeamReportScopeAction(_previous: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  const actor = await getAdminActor("admin.users");
+  if (!actor) return NOT_FOUND;
+  const scope = String(formData.get("teamReportScope") ?? "");
+  if (!isTeamReportScope(scope)) return { ok: false, message: "Choose Direct reports only or Whole team." };
+  const ids = [...new Set(formData.getAll("ids").map((value) => parseId(value)))].filter((id): id is number => id !== null);
+  if (ids.length === 0) return { ok: false, message: "Tick at least one user." };
+  if (ids.length > BULK_LIMIT) return { ok: false, message: `Act on up to ${BULK_LIMIT} users at a time.` };
+  try {
+    const result = await bulkSetTeamReportScope(ids, scope, actor);
+    revalidatePath("/admin/users");
+    const head = `Team reports now cover "${TEAM_REPORT_SCOPE_LABEL[scope]}" for ${result.changed} of ${ids.length} user${ids.length === 1 ? "" : "s"}.${result.unchanged ? ` ${result.unchanged} already had it.` : ""}`;
+    const tail = [...result.refused].map(([message, count]) => `${count} not changed: ${message}`).join(" ");
+    return { ok: result.changed > 0 || result.unchanged > 0, message: tail ? `${head} ${tail}` : head, data: { done: result.changed + result.unchanged } };
+  } catch (error) {
+    logError("bulkTeamReportScopeAction failed", error);
+    return { ok: false, message: "Something went wrong. Please try again." };
+  }
 }
 
 // v1.51.1 (owner: "multi select the employees and assign modules"): Add,

@@ -24,7 +24,7 @@ const one = async <T extends RowDataPacket>(sql: string, params: unknown[]) => (
 
 describe("bulk import (F-59)", () => {
   it("templates are the header row only", () => {
-    expect(parseCsv(templateCsv("users")).header).toEqual(["login_id", "name", "email", "whatsapp_number", "department_code", "designation_code", "manager_login_id", "sign_in_method", "modules", "roles"]);
+    expect(parseCsv(templateCsv("users")).header).toEqual(["login_id", "name", "email", "whatsapp_number", "department_code", "designation_code", "manager_login_id", "sign_in_method", "modules", "roles", "team_report_scope"]);
     expect(parseCsv(templateCsv("holidays")).rows).toEqual([]);
   });
 

@@ -1,3 +1,4 @@
+import { DEFAULT_TEAM_REPORT_SCOPE } from "@/server/admin/team-report-scope";
 import type { Metadata } from "next";
 import { DEFAULT_MODULES } from "@/server/modules/modules";
 import { DEFAULT_CHAT_MODES } from "@/server/ai/chat-access";
@@ -30,7 +31,7 @@ export default async function NewUserPage() {
       <div className="max-w-3xl">
         <UserForm
           mode="create"
-          values={{ loginId: "", name: "", email: "", whatsappNumber: null, departmentId: null, designationId: null, reportingManagerId: null, signInMethod: "GOOGLE", roles: ["USER"], modules: [...DEFAULT_MODULES], chatModes: [...DEFAULT_CHAT_MODES], salesforceScope: "NONE" }}
+          values={{ loginId: "", name: "", email: "", whatsappNumber: null, departmentId: null, designationId: null, reportingManagerId: null, signInMethod: "GOOGLE", roles: ["USER"], modules: [...DEFAULT_MODULES], chatModes: [...DEFAULT_CHAT_MODES], salesforceScope: "NONE", teamReportScope: DEFAULT_TEAM_REPORT_SCOPE }}
           {...options}
           canGrantSuperAdmin={user.roles.includes("SUPER_ADMIN")}
           readOnly={false}

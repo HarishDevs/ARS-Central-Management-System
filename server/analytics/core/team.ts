@@ -1,4 +1,4 @@
-import { teamBelow } from "@/server/work/hierarchy";
+import { directReports, teamBelow } from "@/server/work/hierarchy";
 
 // v1.101.0 (D-538, owner 1 Dec 2026, supersedes the per-module definitions;
 // closes Q-xxx "My team" of the Stage 1 audit): "My team" in EVERY Analytics
@@ -17,3 +17,10 @@ export function teamPeople(managerOf: ReadonlyMap<number, number | null>, viewer
 
 export const TEAM_RULE =
   "My team: you and everyone below you in the reporting line, at every level (your direct reports, their reports, and so on). With nobody reporting to you, your own records only.";
+
+// v1.113.0 (D-664): the team of a report SENT to someone whose "Team reports
+// cover" setting is DIRECT (a scheduled report, an alert): the viewer and
+// their direct reports only. Interactive Analytics never uses it (D-538).
+export function directTeamPeople(managerOf: ReadonlyMap<number, number | null>, viewerId: number): number[] {
+  return [viewerId, ...directReports(managerOf, viewerId)];
+}

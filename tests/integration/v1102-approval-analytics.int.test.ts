@@ -229,7 +229,11 @@ describe("scope on the server: My team is the whole reporting line (D-538)", () 
     // Not IT: ORGANISATION isn't theirs, so the fallback scope applies (their department).
     const forged = await ctx(p.hod, { scope: "ORGANISATION", department: "1" });
     expect(forged.scope.kind).toBe("DEPARTMENT");
-    expect(forged.filter.departmentId).toBeNull();
+    // v1.113.0 (D-658): a department now narrows in every request scope; it still never widens:
+    // the forged department's list is inside the HOD's own department list.
+    const own = (await registerIds(p.hod, "all", { scope: "DEPARTMENT" })).ids;
+    const narrowed = (await registerIds(p.hod, "all", { scope: "ORGANISATION", department: "1" })).ids;
+    expect(narrowed.every((id) => own.includes(id))).toBe(true);
     const outsider = await ctx(p.outsider, { scope: "ORGANISATION" });
     expect(outsider.scope.kind).not.toBe("ORGANISATION");
     const mine = await registerIds(p.outsider, "all", { scope: "MINE" });
