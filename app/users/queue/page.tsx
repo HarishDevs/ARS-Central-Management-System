@@ -23,6 +23,7 @@ import { nextDir } from "@/server/lists/sorting";
 import { QUEUE_GROUP_LABEL, QUEUE_GROUPS, QUEUE_SORT_COLUMNS, QUEUE_SHOW_LABEL, QUEUE_SHOWS, QUEUE_SIZES, QUEUE_SORT_LABEL, QUEUE_SORTS, parseQueueFilter, queueFiltered, queueHref, type QueueFilter } from "@/server/approvals/queue-filters";
 import type { QueueItem } from "@/lib/db/repositories/approvals.repository";
 import { ListPage } from "@/features/ui/ListPage";
+import { priorityLabel } from "@/server/approvals/pending-matrix";
 import { DateRangeField } from "@/features/ui/DateRangeField";
 
 // WEB-05 (v1.10.0): a plain, non-confidential browser title.
@@ -36,7 +37,8 @@ export default async function QueuePage({ searchParams }: { searchParams: Promis
   // D-234 (Default effect): no filters in the address → your default view, as on the other lists.
   // v1.72.1 (D-395): not when the person pressed Clear on this list (the shared check).
   await applyDefaultListView(user.id, "queue", "/users/queue", params);
-  const filter = parseQueueFilter(params);
+  // v1.115.0: the viewer's roles decide who sees a confidential priority (?priority=, as the matrix counts it).
+  const filter: QueueFilter = { ...parseQueueFilter(params), roles: user.roles };
   const PAGE_SIZE = filter.size ?? 25;
   const [total, everything, types, choices, views] = await Promise.all([
     countPendingTasksFor(user.id, filter),
@@ -64,6 +66,8 @@ export default async function QueuePage({ searchParams }: { searchParams: Promis
     filter.q ? { label: `Search: ${filter.q}`, href: without({ q: "" }) } : null,
     filter.requesterId ? { label: `Raised by: ${nameOf(choices.requesters, filter.requesterId)}`, href: without({ requesterId: null }) } : null,
     filter.departmentId ? { label: `Department: ${nameOf(choices.departments, filter.departmentId)}`, href: without({ departmentId: null }) } : null,
+    filter.noDepartment ? { label: "Department: none", href: without({ noDepartment: false }) } : null,
+    filter.priority ? { label: `Priority: ${priorityLabel(filter.priority)}`, href: without({ priority: null }) } : null,
     filter.step ? { label: `Step: ${filter.step}`, href: without({ step: null }) } : null,
     filter.forWhom ? { label: filter.forWhom === "me" ? "Mine only" : "Covering for others", href: without({ forWhom: null }) } : null,
     filter.dueWithinDays ? { label: `Due within ${filter.dueWithinDays} day${filter.dueWithinDays === 1 ? "" : "s"}`, href: without({ dueWithinDays: null }) } : null,
@@ -128,7 +132,7 @@ export default async function QueuePage({ searchParams }: { searchParams: Promis
           id="queue-filters"
           path="/users/queue"
           label="Filter what is waiting"
-          keep={{ sort: filter.sort !== "oldest" ? filter.sort : undefined, sortBy: filter.sortBy ?? undefined, dir: filter.sortBy ? (filter.dir ?? "asc") : undefined, size: filter.size && filter.size !== 25 ? String(filter.size) : undefined, group: filter.group ?? undefined }}
+          keep={{ priority: filter.priority ?? undefined, sort: filter.sort !== "oldest" ? filter.sort : undefined, sortBy: filter.sortBy ?? undefined, dir: filter.sortBy ? (filter.dir ?? "asc") : undefined, size: filter.size && filter.size !== 25 ? String(filter.size) : undefined, group: filter.group ?? undefined }}
           search={{ name: "q", value: filter.q ?? "", placeholder: "Number, title or who raised it" }}
           filterCount={chips.length - (filter.q ? 1 : 0)}
           clearHref={filtered ? queueHref({ sort: filter.sort, sortBy: filter.sortBy, dir: filter.dir, size: filter.size }) : null}
@@ -176,8 +180,9 @@ export default async function QueuePage({ searchParams }: { searchParams: Promis
                 <label htmlFor="q-dept" className="field-label">
                   Their department
                 </label>
-                <select id="q-dept" name="dept" defaultValue={filter.departmentId ?? ""} className={select}>
+                <select id="q-dept" name="dept" defaultValue={filter.noDepartment ? "none" : (filter.departmentId ?? "")} className={select}>
                   <option value="">Any</option>
+                  <option value="none">No department</option>
                   {choices.departments.map((department) => (
                     <option key={department.id} value={department.id}>
                       {department.name}

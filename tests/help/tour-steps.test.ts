@@ -41,8 +41,8 @@ describe("onboarding tour steps", () => {
     expect(tourStepsFor((path) => !path.startsWith("/users/analytics")).map((item) => item.id)).not.toContain("analytics");
   });
 
-  it("v1.113.0: the pending matrix (D-655) and sent back in the overdue report (D-661)", () => {
-    expect(TOUR_STEPS.find((step) => step.id === "queue")!.points.join(" ")).toMatch(/pending by priority and department, with totals and a 30-day trend; every number opens those requests/);
+  it("v1.115.0: Waiting at my end (D-675; replaced the v1.113 pending matrix) and sent back in the overdue report (D-661)", () => {
+    expect(TOUR_STEPS.find((step) => step.id === "queue")!.points.join(" ")).toMatch(/waits at your end: Pending, Hold and Changes requested, by department and priority, and by due date; every number opens those requests/);
     expect(TOUR_STEPS.find((step) => step.id === "my-requests")!.points.join(" ")).toMatch(/2 working days of being sent back.*Sent Back for Changes/);
   });
 

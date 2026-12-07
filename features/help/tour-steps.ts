@@ -105,8 +105,8 @@ export const TOUR_STEPS: readonly TourStep[] = [
       "A To do badge means a step to do rather than decide (for example raise a PO): open it and Mark as done.",
       // v1.96.0 (D-481): approvers manage a request's collaborators too.
       "As an approver (now, or after you decided) you can add and remove collaborators in the request's Collaborators card; it never changes who approves.",
-      // v1.113.0 (D-655..D-657): the pending approvals matrix on Approval Management.
-      "Approval Management (Classic view) shows what is pending by priority and department, with totals and a 30-day trend; every number opens those requests.",
+      // v1.113.0 (D-655..D-657) → v1.115.0 (D-675): what waits at your end on Approval Management.
+      "Approval Management (Classic view) shows what waits at your end: Pending, Hold and Changes requested, by department and priority, and by due date; every number opens those requests.",
     ],
     path: "/users/queue",
     // v1.91.1 (D-435): this page has no visible title bar; the step points at the list.

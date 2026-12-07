@@ -4,10 +4,8 @@ import type { RowDataPacket } from "mysql2/promise";
 import { db, raisePurchase, sessionCookie, userIdByLogin } from "./db";
 
 // v1.113.0 (owner, 7 Dec 2026):
-// - D-655..D-658: Approval Management (Classic) shows pending approvals by
-//   priority (rows) and the raiser's department (columns) with totals; every
-//   number opens the Request Register with exactly those requests; a 30-day
-//   trend; empty-free here (a seeded Critical request), dark mode, phone.
+// - D-655..D-658: the pending approvals matrix was replaced in v1.115.0 by
+//   "Waiting at my end" (D-675; tests/e2e/v1115-waiting-at-my-end.spec.ts).
 // - D-659: a Link (URL) field is a safe link (new tab, noopener noreferrer);
 //   a javascript: value stays plain text.
 // - D-660..D-662: a request sent back for changes and not answered for more
@@ -19,8 +17,6 @@ const tag = Date.now().toString(36).toUpperCase();
 const SHOTS = process.env.E2E_SHOTS_DIR ?? null;
 const titles = { matrix: `Sample pending matrix ${tag}`, sent: `Sample sent back ${tag}` };
 const requestIds: number[] = [];
-let superId = 0;
-let classicBefore: string | null = null;
 
 async function as(context: BrowserContext, loginId: string) {
   await context.clearCookies();
@@ -30,10 +26,6 @@ async function axe(page: Page) {
   await page.waitForLoadState("networkidle");
   const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
   return result.violations.filter((violation) => violation.impact === "serious" || violation.impact === "critical").map((violation) => `${violation.id}: ${violation.nodes.slice(0, 3).map((node) => node.target.join(" ")).join(" | ")}`);
-}
-async function noSidewaysScroll(page: Page) {
-  const { scroll, client } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth }));
-  expect(scroll, "the page scrolls sideways").toBeLessThanOrEqual(client + 1);
 }
 async function shot(page: Page, name: string, fullPage = true) {
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage });
@@ -53,10 +45,6 @@ test.beforeAll(async ({ browser }) => {
 
   const connection = await db();
   try {
-    superId = await userIdByLogin("E2E_SUPER");
-    const [before] = await connection.query<RowDataPacket[]>("SELECT value FROM user_settings WHERE user_id = ? AND setting_key = 'ui.workspace_view'", [superId]);
-    classicBefore = before[0] ? String(before[0].value) : null;
-    await connection.query("INSERT INTO user_settings (user_id, setting_key, value) VALUES (?, 'ui.workspace_view', 'CLASSIC') ON DUPLICATE KEY UPDATE value = 'CLASSIC'", [superId]);
     // A priority, a link and a would-be script link on the first request's own form version.
     const fields = [
       { key: "priority", label: "Priority", type: "CHOICE", required: false, options: ["Critical", "Most Important", "Important", "Normal"] },
@@ -87,65 +75,9 @@ test.afterAll(async () => {
   const connection = await db();
   try {
     if (requestIds.length) await connection.query("UPDATE approval_requests SET deleted_at = CURRENT_TIMESTAMP WHERE id IN (?)", [requestIds]);
-    if (classicBefore === null) await connection.query("DELETE FROM user_settings WHERE user_id = ? AND setting_key = 'ui.workspace_view'", [superId]);
-    else await connection.query("UPDATE user_settings SET value = ? WHERE user_id = ? AND setting_key = 'ui.workspace_view'", [classicBefore, superId]);
   } finally {
     await connection.end();
   }
-});
-
-test("the matrix: priority rows × the raiser's department, totals, and each number opens exactly those requests", async ({ page, context }) => {
-  await as(context, "E2E_SUPER");
-  await page.setViewportSize({ width: 1366, height: 1000 });
-  await page.goto("/users/menu/approvals?scope=ORGANISATION");
-  const matrix = page.getByTestId("pending-matrix");
-  await expect(matrix.getByRole("heading", { name: "Pending approvals by priority and department" })).toBeVisible();
-  const table = matrix.getByTestId("pending-matrix-table");
-  for (const row of ["Critical", "Most Important", "Important", "Normal", "Total"]) await expect(table.getByRole("rowheader", { name: row, exact: true })).toBeVisible();
-  await expect(table.getByRole("columnheader", { name: "Total", exact: true })).toBeVisible();
-  await expect(matrix.getByTestId("pending-matrix-scopes").getByRole("link", { name: /organisation/i })).toHaveAttribute("aria-current", "page");
-
-  // The Critical total opens the register with view=pending_all and priority=Critical; its count = the cell.
-  const critical = table.locator('tr[data-priority="Critical"] td').last();
-  const value = Number((await critical.innerText()).replace(/\D/g, ""));
-  expect(value).toBeGreaterThanOrEqual(1);
-  const link = critical.getByTestId("pending-matrix-link");
-  await expect(link).toHaveAttribute("href", /view=pending_all/);
-  await expect(link).toHaveAttribute("href", /priority=Critical/);
-  await expect(page.getByTestId("pending-trend")).toBeVisible();
-  expect(await axe(page)).toEqual([]);
-  await shot(page, "pending-matrix-light");
-
-  await link.click();
-  await expect(page).toHaveURL(/tab=register.*view=pending_all|view=pending_all.*tab=register/);
-  await expect(page.getByTestId("register-total")).toContainText(`${value} request`);
-  await expect(page.getByTestId("approval-register")).toContainText(titles.matrix);
-  await expect(page.getByTestId("approval-register")).not.toContainText(titles.sent);
-
-  // The grand total opens every pending request in the scope, and the counts agree.
-  await page.goto("/users/menu/approvals?scope=ORGANISATION");
-  const total = page.getByTestId("pending-matrix-table").locator('tr[data-priority="total"] td').last();
-  const all = Number((await total.innerText()).replace(/\D/g, ""));
-  await total.getByTestId("pending-matrix-link").click();
-  await expect(page.getByTestId("register-total")).toContainText(`${all} request`);
-});
-
-test("the matrix in dark mode and on a phone: the table scrolls inside its box, the priority column stays", async ({ page, context }) => {
-  await as(context, "E2E_SUPER");
-  await page.emulateMedia({ colorScheme: "dark" });
-  await page.setViewportSize({ width: 1366, height: 1000 });
-  await page.goto("/users/menu/approvals?scope=ORGANISATION");
-  await expect(page.getByTestId("pending-matrix-table")).toBeVisible();
-  expect(await axe(page)).toEqual([]);
-  await shot(page, "pending-matrix-dark");
-  await page.emulateMedia({ colorScheme: "light" });
-  await page.setViewportSize({ width: 375, height: 812 });
-  await page.goto("/users/menu/approvals?scope=ORGANISATION");
-  const first = page.getByTestId("pending-matrix-table").getByRole("rowheader", { name: "Critical", exact: true });
-  await expect(first).toBeVisible();
-  await expect(first).toHaveCSS("position", "sticky");
-  await noSidewaysScroll(page);
-  await shot(page, "pending-matrix-375");
 });
 
 test("a Link field is a safe link; a javascript: value stays plain text", async ({ page, context }) => {

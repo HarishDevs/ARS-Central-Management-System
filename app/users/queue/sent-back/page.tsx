@@ -17,6 +17,7 @@ import { groupRows } from "@/server/lists/group-rows";
 import { listHref } from "@/server/lists/superadmin-lists";
 import { applySentBack, daysWaiting, filterCount, parseSentBackFilter, sentBackBucket, sentBackChoices, SENT_BACK_GROUP_LABEL, SENT_BACK_GROUPS, SENT_BACK_PAGE_SIZE, type SentBackRow } from "@/server/lists/sent-back";
 import { ListPage } from "@/features/ui/ListPage";
+import { priorityLabel } from "@/server/approvals/pending-matrix";
 import { ListFooter } from "@/features/ui/ListFooter";
 import { DateRangeField } from "@/features/ui/DateRangeField";
 
@@ -38,7 +39,7 @@ export default async function SentBackPage({ searchParams }: { searchParams: Pro
   const query = await searchParams;
   await applyDefaultListView(user.id, TARGET, PATH, query);
   const filter = parseSentBackFilter(query);
-  const all = await listSentBackFor(user.id);
+  const all = await listSentBackFor(user.id, 500, undefined, user.roles);
   const priority = await priorityRecord(all.map((row) => row.requestId), user);
   const now = new Date();
   const rows = applySentBack(all, filter, priority, now);
@@ -49,7 +50,7 @@ export default async function SentBackPage({ searchParams }: { searchParams: Pro
   const shown = filter.group ? rows : rows.slice((page - 1) * SENT_BACK_PAGE_SIZE, page * SENT_BACK_PAGE_SIZE);
   const head = sortHeads(PATH, query, filter.sort);
   const count = filterCount(filter);
-  const keep = { group: filter.group ?? undefined, sortBy: typeof query.sortBy === "string" ? query.sortBy : undefined, dir: typeof query.dir === "string" ? query.dir : undefined };
+  const keep = { deptId: filter.deptId || undefined, priority: filter.priority || undefined, group: filter.group ?? undefined, sortBy: typeof query.sortBy === "string" ? query.sortBy : undefined, dir: typeof query.dir === "string" ? query.dir : undefined };
   const select = (name: string, label: string, value: string, options: string[]) => (
     <div>
       <label htmlFor={`sb-${name}`} className="field-label">
@@ -105,7 +106,7 @@ export default async function SentBackPage({ searchParams }: { searchParams: Pro
         keep={keep}
         search={{ name: "q", value: filter.q, placeholder: "Search number, title, requester or reason" }}
         filterCount={count}
-        clearHref={count || filter.q ? listHref(PATH, query, { q: null, type: null, requester: null, dept: null, step: null, from: null, to: null }) : null}
+        clearHref={count || filter.q ? listHref(PATH, query, { q: null, type: null, requester: null, dept: null, deptId: null, priority: null, step: null, from: null, to: null }) : null}
         group={groupMenu(PATH, query, filter.group, SENT_BACK_GROUPS, SENT_BACK_GROUP_LABEL)}
         filters={
           <>
@@ -119,6 +120,21 @@ export default async function SentBackPage({ searchParams }: { searchParams: Pro
           </>
         }
       />
+      {/* v1.115.0 (D-679): the Waiting at my end matrix's department and priority, removable. */}
+      {(filter.deptId || filter.priority) && (
+        <div className="mb-3 flex flex-wrap items-center gap-2 text-label" data-testid="sent-back-chips">
+          {filter.deptId && (
+            <Link href={listHref(PATH, query, { deptId: null, page: null })} className="inline-flex items-center gap-1 rounded-full border border-line bg-surface px-2.5 py-0.5 text-caption font-medium hover:bg-surface-muted" aria-label="Remove filter: department">
+              Department: {filter.deptId === "none" ? "none" : (all.find((row) => String(row.departmentId) === filter.deptId)?.departmentName ?? "chosen")} ×
+            </Link>
+          )}
+          {filter.priority && (
+            <Link href={listHref(PATH, query, { priority: null, page: null })} className="inline-flex items-center gap-1 rounded-full border border-line bg-surface px-2.5 py-0.5 text-caption font-medium hover:bg-surface-muted" aria-label="Remove filter: priority">
+              Priority: {priorityLabel(filter.priority)} ×
+            </Link>
+          )}
+        </div>
+      )}
       <ListViews userId={user.id} target={TARGET} path={PATH} query={query} />
       {all.length === 0 ? (
         <EmptyState title="Nothing sent back" body="Requests you send back for changes are listed here until the requester resubmits them." />

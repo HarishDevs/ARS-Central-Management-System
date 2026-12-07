@@ -102,13 +102,16 @@ The search bar in the middle of the top bar finds requests, tasks, projects, peo
 - **Long lists:** a list that shows only the latest entries says so (e.g. "Showing the latest 200 conversations") with **Show more**. On a phone, the Approvals lists link to the full list when there are more.
 - **Old links:** an old link to a task in Task home opens the task itself. **Project templates** always opens the same place (the template gallery when IT has it on).
 
-### Pending approvals by priority and department (v1.113.0)
-In the **Classic** view, **Approvals** (Approval Management) shows, below the three counts, a table of the requests **waiting for an approver now** (in progress or on hold; a request sent back for changes is with the requester and is not counted):
-- **Rows:** the request's priority (Critical, Most Important, Important, Normal; then any other label the form uses, and **No priority**). **Columns:** the department of the person who raised it (**No department** last). A **Total** row and a **Total** column.
-- **Every number** opens those requests in **Approval Analytics → Request Register** (view *Pending a decision now*), with the same department and priority; the list holds exactly the requests counted.
-- **Whose requests** (the pills): Whole organisation (IT), My department(s), My team (when someone reports to you), My approvals or My requests: never more than Approval Analytics already shows you. A confidential priority you may not see is counted as **Hidden**.
-- **Trend:** a line chart of how many were pending at the end of each of the last 30 days (today: now), in total and by priority; **Show as a table** gives the numbers. It is rebuilt from each request's history (sent back, resubmitted, reopened, approved, rejected, withdrawn), with today's priority and department.
-- On a phone the table scrolls sideways and the priority column stays in view.
+### Waiting at my end (v1.115.0; replaced "Pending approvals by priority and department" of v1.113.0)
+In the **Classic** view, **Approvals** (Approval Management) shows, below the three counts, what waits **at your end as an approver**:
+- **Pending:** waiting for your decision now: the same requests as **Waiting for me** without the on-hold ones, including steps you cover for someone as their delegate.
+- **Hold:** on hold at your step: you put it on hold (or asked the requester a question), or the person you cover did, or your delegate did on your step. A hold put by another approver at their own step is not counted (it stays in Waiting for me under On hold).
+- **Changes requested:** you sent it back for changes and the requester has not resubmitted or withdrawn it yet. When they resubmit, it is Pending again.
+- **Chips:** **All**, **Pending**, **Hold** and **Changes requested**, each with its count. The table opens on **Pending**; the address keeps your choice, so Back works.
+- **The table:** rows are the requester's department (**No department** last), columns the priority (Critical, Most Important, Important, Normal; then any other label, **Hidden** for a confidential one you may not see, and **No priority**), with a **Total** row and a **Total** column. A request counts once per kind.
+- **Every number** opens the list that holds exactly those requests, filtered to the department and priority: Pending → Waiting for me (Show: *Waiting (not on hold)*), Hold → Waiting for me (Show: *Put on hold at my step*), Changes requested → **Sent back for changes**. Under **All** the numbers are not links (no single list holds the three kinds).
+- **By due date:** a line chart of the same items by the India day they fall due, one line per kind (All shows the three). Pending and Hold use the **Due date** Waiting for me shows (the request's own Due date, else the step's due time from its response time on working hours). Changes requested uses the day the requester should answer: 2 working days after it was sent back (the overdue report's rule; IT can change the number). It runs from the oldest overdue day (at most 30 days back) to 14 days ahead; **Today** is marked and overdue days are shaded. Items with no due date, or outside the range, are counted under the chart. **Show as a table** gives the numbers.
+- Nothing waiting: "Nothing is waiting at your end". People who don't approve don't see the block. On a phone the table scrolls sideways and the department column stays in view.
 
 ### Link fields (v1.113.0)
 A form field of type **Link** (URL) shows as a link on requests, tasks, information, tickets, task lists and the request PDF, and opens in a new tab. Only addresses starting with `http://` or `https://` become links; anything else is shown as plain text, and an empty field shows **—**.

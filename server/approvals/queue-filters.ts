@@ -2,10 +2,13 @@
 // v1.7.2: the full filter set (search, raised by, department, step, mine or
 // covering, due within N days, files, raised and waiting-since dates, rows
 // per page). Filters only narrow what already waits for the person.
-import { priorityRankSql } from "@/server/approvals/priority";
+import { priorityLabelSql, priorityRankSql } from "@/server/approvals/priority";
+import { DESK_PENDING_SQL, deskHoldSql } from "@/server/approvals/desk";
 import { parseColumnSort, sqlDir, type SortDir } from "@/server/lists/sorting";
 
-export const QUEUE_SHOWS = ["all", "overdue", "soon", "approvals", "work", "held"] as const;
+// v1.115.0 (D-679): + waiting (not on hold) and myhold (put on hold at my step), the
+// "Waiting at my end" matrix's Pending and Hold.
+export const QUEUE_SHOWS = ["all", "overdue", "soon", "approvals", "work", "held", "waiting", "myhold"] as const;
 export const QUEUE_SORTS = ["oldest", "newest", "due", "raised", "number", "priority"] as const; // v1.47.0: + priority
 export const QUEUE_SIZES = [25, 50, 100] as const;
 export const QUEUE_FOR = ["me", "covering"] as const;
@@ -31,6 +34,9 @@ export interface QueueFilter {
   q?: string;
   requesterId?: number | null;
   departmentId?: number | null;
+  noDepartment?: boolean; // v1.115.0: ?dept=none (the raiser has no department)
+  priority?: string | null; // v1.115.0: ?priority= a label, __none or __hidden (as the matrix counts it)
+  roles?: readonly string[]; // the viewer's roles (set by the page, never from the address): who sees a confidential priority
   step?: string | null;
   forWhom?: (typeof QUEUE_FOR)[number] | null;
   dueWithinDays?: number | null;
@@ -50,6 +56,8 @@ export const QUEUE_SHOW_LABEL: Record<QueueShow, string> = {
   approvals: "Approvals",
   work: "Work tasks (To do)",
   held: "On hold",
+  waiting: "Waiting (not on hold)",
+  myhold: "Put on hold at my step",
 };
 export const QUEUE_SORT_LABEL: Record<QueueSort, string> = { oldest: "Oldest first", newest: "Newest first", due: "Due soonest", raised: "Raised most recently", number: "Request number", priority: "Priority (highest first)" };
 
@@ -76,6 +84,8 @@ export function parseQueueFilter(params: Record<string, unknown>): QueueFilter {
     q: (str(params.q) ?? "").replace(/\s+/g, " ").trim().slice(0, 100),
     requesterId: id(params.raisedBy),
     departmentId: id(params.dept),
+    noDepartment: str(params.dept) === "none",
+    priority: str(params.priority)?.trim().slice(0, 100) || null,
     step: str(params.step)?.trim().slice(0, 200) || null,
     forWhom: (QUEUE_FOR as readonly string[]).includes(str(params.for) ?? "") ? (str(params.for) as "me" | "covering") : null,
     dueWithinDays: due !== null && due <= 90 ? due : null,
@@ -91,7 +101,7 @@ export function parseQueueFilter(params: Record<string, unknown>): QueueFilter {
 
 // Is anything beyond the default view chosen? (Bulk approval hides then.)
 export function queueFiltered(filter: QueueFilter): boolean {
-  return filter.show !== "all" || filter.typeId !== null || Boolean(filter.q) || [filter.requesterId, filter.departmentId, filter.step, filter.forWhom, filter.dueWithinDays, filter.hasFiles, filter.raisedFrom, filter.raisedTo, filter.waitingFrom, filter.waitingTo].some((value) => value !== null && value !== undefined);
+  return filter.show !== "all" || filter.typeId !== null || Boolean(filter.q) || [filter.requesterId, filter.departmentId, filter.priority, filter.noDepartment || null, filter.step, filter.forWhom, filter.dueWithinDays, filter.hasFiles, filter.raisedFrom, filter.raisedTo, filter.waitingFrom, filter.waitingTo].some((value) => value !== null && value !== undefined);
 }
 
 const INDIA = (column: string) => `DATE(DATE_ADD(${column}, INTERVAL 330 MINUTE))`;
@@ -108,6 +118,12 @@ export function queueFilterSql(filter: QueueFilter, userId?: number): { where: s
   if (filter.show === "approvals") where.push("t.task_type = 'APPROVAL'");
   if (filter.show === "work") where.push("t.task_type = 'WORK'");
   if (filter.show === "held") where.push("r.status = 'ON_HOLD'");
+  if (filter.show === "waiting") where.push(DESK_PENDING_SQL);
+  if (filter.show === "myhold" && userId !== undefined) {
+    const hold = deskHoldSql(userId);
+    where.push(hold.sql);
+    params.push(...hold.params);
+  }
   if (filter.typeId !== null) {
     where.push("v.workflow_id = ?");
     params.push(filter.typeId);
@@ -124,6 +140,11 @@ export function queueFilterSql(filter: QueueFilter, userId?: number): { where: s
   if (filter.departmentId) {
     where.push("u.department_id = ?");
     params.push(filter.departmentId);
+  } else if (filter.noDepartment) where.push("u.department_id IS NULL");
+  if (filter.priority && userId !== undefined) {
+    const label = priorityLabelSql({ id: userId, roles: filter.roles ?? [] });
+    where.push(filter.priority === "__none" ? `${label.sql} IS NULL` : `${label.sql} = ?`);
+    params.push(...label.params, ...(filter.priority === "__none" ? [] : [filter.priority]));
   }
   if (filter.step) {
     where.push("t.node_label = ?");
@@ -173,6 +194,8 @@ export function queueHref(filter: Partial<QueueFilter>, page?: number): string {
   if (filter.q) query.set("q", filter.q);
   if (filter.requesterId) query.set("raisedBy", String(filter.requesterId));
   if (filter.departmentId) query.set("dept", String(filter.departmentId));
+  else if (filter.noDepartment) query.set("dept", "none");
+  if (filter.priority) query.set("priority", filter.priority);
   if (filter.step) query.set("step", filter.step);
   if (filter.forWhom) query.set("for", filter.forWhom);
   if (filter.dueWithinDays) query.set("due", String(filter.dueWithinDays));

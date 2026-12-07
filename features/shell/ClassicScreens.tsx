@@ -12,6 +12,7 @@ import { classicCounts, type ClassicCounts } from "@/lib/db/repositories/classic
 import { isHiddenHref, navAccess } from "@/server/authorization/page-access";
 import { PendingMatrix } from "@/features/requests/PendingMatrix";
 import { loadPendingOverview, type PendingOverview } from "@/server/approvals/pending-overview";
+import { parseDeskChip } from "@/server/approvals/desk";
 import { logError } from "@/lib/logging/logger";
 
 // D-210 (owner sketch, Tally as reference): the Classic view's Gateway (the
@@ -104,14 +105,15 @@ export async function ClassicGateway({ user }: { user: AuthenticatedUser }) {
 
 // Page 3 of the sketch: the module (its pages are the tabs above, from
 // ClassicBar) and its boxes.
-export async function ClassicModuleMenu({ user, moduleKey, scope }: { user: AuthenticatedUser; moduleKey: string; scope?: string }) {
+export async function ClassicModuleMenu({ user, moduleKey, kind }: { user: AuthenticatedUser; moduleKey: string; kind?: string }) {
   const { modules, counts, approver } = await load(user);
   const entry = modules.find((item) => item.key === moduleKey && item.pages.length > 1);
   if (!entry) return null;
-  // v1.113.0 (D-655): Approval Management also shows the pending approvals matrix and its daily trend.
+  // v1.113.0 (D-655) → v1.115.0 (D-675): Approval Management also shows what is waiting at the
+  // person's end as an approver (Pending / Hold / Changes requested) and its due-date chart.
   let pending: PendingOverview | "failed" | null = null;
   if (entry.key === "approvals")
-    pending = await loadPendingOverview(user, scope).catch((error) => {
+    pending = await loadPendingOverview(user, parseDeskChip(kind)).catch((error) => {
       logError("pending matrix failed", error, { userId: user.id });
       return "failed" as const;
     });
@@ -120,7 +122,7 @@ export async function ClassicModuleMenu({ user, moduleKey, scope }: { user: Auth
       {/* eslint-disable-next-line ars-ui/type-scale -- the Classic view keeps its own title bar (D-421, Q-UI-3) */}
       <h1 className="text-title font-semibold">{entry.label}</h1>
       <Boxes boxes={boxesFor(entry.key, counts, approver)} />
-      {pending === "failed" ? <p className="card px-4 py-3 text-label text-ink-muted">The pending approvals table could not be loaded just now. Refresh the page to try again.</p> : pending ? <PendingMatrix data={pending} basePath={`/users/menu/${entry.key}`} /> : null}
+      {pending === "failed" ? <p className="card px-4 py-3 text-label text-ink-muted">What is waiting at your end could not be loaded just now. Refresh the page to try again.</p> : pending && pending.visible ? <PendingMatrix data={pending} basePath={`/users/menu/${entry.key}`} /> : null}
       <p className="text-caption text-ink-faint">Choose a page above, or press its highlighted letter. Esc goes back.</p>
     </div>
   );

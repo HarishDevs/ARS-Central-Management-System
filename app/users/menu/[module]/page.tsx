@@ -16,9 +16,9 @@ export default async function ModuleMenuPage({ params, searchParams }: { params:
   const { module } = await params;
   if (!/^[a-z-]{1,40}$/.test(module)) notFound();
   if (parseWorkspaceView(await getUserSetting(user.id, WORKSPACE_VIEW_SETTING).catch(() => null)) !== "CLASSIC") redirect("/users");
-  // v1.113.0 (D-655): ?scope= picks among the viewer's own scopes for the pending approvals matrix.
-  const scope = (await searchParams).scope;
-  const menu = await ClassicModuleMenu({ user, moduleKey: module, scope: typeof scope === "string" ? scope : undefined });
+  // v1.115.0 (D-677): ?kind= picks the Waiting at my end chip (all, pending, hold, changes).
+  const kind = (await searchParams).kind;
+  const menu = await ClassicModuleMenu({ user, moduleKey: module, kind: typeof kind === "string" ? kind : undefined });
   if (!menu) notFound();
   return menu;
 }

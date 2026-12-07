@@ -19,7 +19,8 @@ The number of levels and how they combine is unlimited. There are no fixed "Leve
 |---|---|---|
 | A-01…A-12 | Asana reference flows | Reference |
 | F-RICH-TEXT | Every long text: formatting toolbar and formatted view | Built 8 Dec 2026 (v1.114.0..v1.114.2) |
-| F-PENDING-MATRIX | Approval Management: pending approvals by priority and department, daily trend | In progress 7 Dec 2026 (v1.113.0) |
+| F-WAITING-AT-MY-END | Approval Management: what waits at my end as an approver (Pending / Hold / Changes requested), department × priority, by due date | Built 7 Dec 2026 (v1.115.0) |
+| F-PENDING-MATRIX | Approval Management: pending approvals by priority and department, daily trend | Superseded 7 Dec 2026 by F-WAITING-AT-MY-END (v1.115.0) |
 | F-LINK-FIELD | Link fields open as safe links | In progress 7 Dec 2026 (v1.113.0) |
 | F-OVERDUE-SENT-BACK | Sent back for changes in the daily overdue report | In progress 7 Dec 2026 (v1.113.0) |
 | F-OVERDUE-TEAM-DIRECT | Team overdue report: direct reports only; Whole team as a page toggle | Superseded in part 7 Dec 2026 by F-TEAM-REPORT-SCOPE (v1.113.0) |
@@ -1034,7 +1035,30 @@ flowchart TD
 - Phone: the toolbar shows the basics; "All formatting options" opens the rest. The task pane's pinned comment box and the actions card's Remarks box show their toolbar from the first time you click into them until the text is sent or the action taken (v1.114.1, D-673; kept open since v1.114.2, D-674). Classic view: Enter-to-next-field treats the box as one field (its editable area); Enter inside it is a new line. Escape still closes the dialog or drawer the editor is in (only an open @mention list keeps it).
 - Short reasons, titles and calendar notes stay plain by design (TD-132).
 
-## F-PENDING-MATRIX Approval Management: pending approvals by priority and department, and the daily trend (v1.113.0, D-655..D-658)
+## F-WAITING-AT-MY-END Approval Management: what waits at my end (v1.115.0, D-675..D-682; supersedes F-PENDING-MATRIX)
+Owner (7 Dec 2026): transpose the matrix (department rows, priority columns), count only what waits at the viewer's end as an approver (Pending, Hold, Changes requested) with chips, and draw the line chart by the approval's Due Date.
+```mermaid
+flowchart TD
+  P[/users/menu/approvals?kind=all|pending|hold|changes (default pending)/] --> V{may open Waiting for me, or has an item?}
+  V -->|no| X[no block]
+  V -->|yes| Q[deskRows(me)]
+  Q --> PE[Pending: PENDING_FOR rows (mine + covered today) AND request IN_PROGRESS]
+  Q --> HO[Hold: PENDING_FOR rows AND request ON_HOLD AND step = hold.nodeId AND held by me / the step's approver / my delegate]
+  Q --> CH[Changes requested: SENT_BACK_WHERE: CHANGES_REQUESTED task, current round, request CHANGES_REQUIRED, decided by me]
+  PE & HO & CH --> I[items: one per request and kind; requester's department; priorityLabelSql; due day]
+  I --> C[chips: All / Pending / Hold / Changes requested with counts]
+  I --> M[matrix for the chip: rows department, columns priority, Total row + column]
+  M -->|Pending| L1[/users/queue?show=waiting&dept&priority/]
+  M -->|Hold| L2[/users/queue?show=myhold&dept&priority/]
+  M -->|Changes requested| L3[/users/queue/sent-back?deptId&priority/]
+  M -->|All| NL[numbers not links]
+  I --> D[due day: Pending / Hold = form Due date else step due_at (IST); Changes = respond-by (N working days after sent back)]
+  D --> G[line chart: oldest overdue (≤ 30 days back) .. today + 14; Today rule; overdue shaded; notes: no due date, older, later; Show as a table]
+```
+- A request counts once per kind; the kinds are exclusive by status; Pending + Hold = the Waiting for me count (when no request holds two of my steps and no co-approver's hold is in my list).
+- Resubmitting a sent-back request moves it from Changes requested to Pending; resuming moves Hold to Pending; deciding, withdrawing or deleting removes it.
+
+## F-PENDING-MATRIX Approval Management: pending approvals by priority and department, and the daily trend (v1.113.0, D-655..D-658; superseded 7 Dec 2026 by F-WAITING-AT-MY-END, D-675)
 Owner (7 Dec 2026): a matrix under the three count cards of Approval Management (`/users/menu/approvals`, Classic view), and "a report of all pendings day to day with Critical / Most Important / Important / Normal & Total, department-wise, and a daily line chart for monitoring".
 ```mermaid
 flowchart TD

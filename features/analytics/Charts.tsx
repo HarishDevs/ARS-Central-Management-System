@@ -168,9 +168,19 @@ export function LineChart({
   values,
   help,
   empty = "Nothing raised or decided in this period.",
+  band,
+  rule,
+  tableLabels,
+  periodHeader = "Period",
 }: {
   title: string;
   labels: string[];
+  // v1.115.0 (D-681): an optional shaded run of points (e.g. overdue days) and a
+  // vertical marker line (e.g. Today), both labelled; the table may name rows its own way.
+  band?: { from: number; to: number; label: string };
+  rule?: { index: number; label: string };
+  tableLabels?: string[];
+  periodHeader?: string;
   series: Series[];
   // v1.104.0 (D-573): null = no data for that point (before the module's first
   // record): the line breaks there and the table says "—", never 0.
@@ -237,6 +247,23 @@ export function LineChart({
           role="img"
           aria-label={`${title}. Table below.`}
         >
+          {band && band.to >= band.from && (
+            <g data-testid="line-band">
+              <rect
+                x={x(band.from) - (labels.length > 1 ? (x(1) - x(0)) / 2 : 0)}
+                y={pad.top}
+                width={Math.max(0, x(band.to) - x(band.from) + (labels.length > 1 ? x(1) - x(0) : 0))}
+                height={height - pad.top - pad.bottom}
+                fill="var(--color-surface-muted)"
+              />
+              {/* The label only where it fits before the marker line. */}
+              {x(band.to) - x(band.from) >= 56 && (
+                <text x={x(band.from) + 2} y={pad.top + 10} fontSize="10" fill="var(--color-text-secondary)">
+                  {band.label}
+                </text>
+              )}
+            </g>
+          )}
           {[...new Set(ticks)].map((tick) => (
             <g key={tick}>
               <line
@@ -271,6 +298,14 @@ export function LineChart({
               {labels[index]}
             </text>
           ))}
+          {rule && (
+            <g data-testid="line-rule">
+              <line x1={x(rule.index)} x2={x(rule.index)} y1={pad.top} y2={height - pad.bottom} stroke="var(--color-text-secondary)" strokeWidth="1" strokeDasharray="4 3" />
+              <text x={x(rule.index) + 4} y={pad.top + 10} fontSize="10" fill="var(--color-text-secondary)">
+                {rule.label}
+              </text>
+            </g>
+          )}
           {series.flatMap((item) =>
             lineSegments(values[item.key] ?? []).map((segment) => (
               <polyline
@@ -309,7 +344,7 @@ export function LineChart({
             <caption className="sr-only">{title}</caption>
             <thead>
               <tr>
-                <th scope="col">Period</th>
+                <th scope="col">{periodHeader}</th>
                 {series.map((item) => (
                   <th key={item.key} scope="col" className="text-right">
                     {item.label}
@@ -321,7 +356,7 @@ export function LineChart({
               {labels.map((label, index) => (
                 <tr key={label + index}>
                   <th scope="row" className="font-normal">
-                    {label}
+                    {tableLabels?.[index] ?? label}
                   </th>
                   {series.map((item) => (
                     <td key={item.key} className="text-right tabular-nums">

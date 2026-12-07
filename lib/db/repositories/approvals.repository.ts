@@ -10,6 +10,7 @@ import { parseTypeSettings, type TypeSettings } from "@/server/workflows/type-se
 import { addWorkingHours, type WorkingCalendar } from "@/server/workflows/calendar";
 import { fitLongText } from "@/lib/richtext/field";
 import { plainText } from "@/lib/richtext/text";
+import { priorityLabelSql } from "@/server/approvals/priority";
 
 // v1.50.0 (owner): a work step with a due date is due at the end of that day in India.
 export const endOfIndiaDay = (day: string) => new Date(`${day}T23:59:59+05:30`);
@@ -550,7 +551,7 @@ export interface QueueItem {
 // What waits for a person: their approvals (never on their own requests)
 // and their work tasks (which may be on their own, D-097), plus those of
 // anyone who named them their delegate today. Oldest first, a page at a time.
-const PENDING_FOR = `
+export const PENDING_FOR = `
      FROM approval_tasks t
      JOIN approval_requests r ON r.id = t.request_id
      JOIN users u ON u.id = r.requester_id
@@ -658,12 +659,20 @@ export interface SentBackItem {
   typeName: string;
   forName: string | null; // sent back as a delegate for this person
   departmentName: string | null; // v1.59.1: the requester's department (filter, group)
+  departmentId?: number | null; // v1.115.0: ?deptId= (the "Waiting at my end" matrix's rows)
+  priorityKey?: string | null; // v1.115.0: the priority as the matrix counts it (priorityLabelSql): a label, "__hidden" or null
 }
-export async function listSentBackFor(userId: number, limit = 500, db: Queryable = getDbPool()): Promise<SentBackItem[]> {
+// v1.115.0 (D-676): also the "Changes requested" kind of the Waiting at my end
+// matrix (lib/db/repositories/desk.repository.ts uses the same WHERE).
+export const SENT_BACK_WHERE = `t.status = 'CHANGES_REQUESTED' AND t.round = r.round AND r.status = 'CHANGES_REQUIRED' AND r.deleted_at IS NULL
+       AND (t.decided_by = ? OR (t.decided_by IS NULL AND t.approver_id = ?))`;
+export async function listSentBackFor(userId: number, limit = 500, db: Queryable = getDbPool(), roles: readonly string[] = []): Promise<SentBackItem[]> {
+  const label = priorityLabelSql({ id: userId, roles });
   const [rows] = await db.query<
-    (RowDataPacket & { request_id: number; request_no: string; title: string; requester_name: string; node_label: string; decided_at: Date; comment: string | null; type_name: string; approver_id: number; approver_name: string; department_name: string | null })[]
+    (RowDataPacket & { request_id: number; request_no: string; title: string; requester_name: string; node_label: string; decided_at: Date; comment: string | null; type_name: string; approver_id: number; approver_name: string; department_name: string | null; department_id: number | null; priority_key: string | null })[]
   >(
     `SELECT t.request_id, r.request_no, r.title, u.name AS requester_name, t.node_label, t.decided_at, t.comment, w.name AS type_name, t.approver_id, a.name AS approver_name,
+            u.department_id, ${label.sql} AS priority_key,
             (SELECT dq.name FROM departments dq WHERE dq.id = u.department_id) AS department_name
      FROM approval_tasks t
      JOIN approval_requests r ON r.id = t.request_id
@@ -671,10 +680,9 @@ export async function listSentBackFor(userId: number, limit = 500, db: Queryable
      JOIN users a ON a.id = t.approver_id
      JOIN workflow_versions v ON v.id = r.workflow_version_id
      JOIN workflow_definitions w ON w.id = v.workflow_id
-     WHERE t.status = 'CHANGES_REQUESTED' AND t.round = r.round AND r.status = 'CHANGES_REQUIRED' AND r.deleted_at IS NULL
-       AND (t.decided_by = ? OR (t.decided_by IS NULL AND t.approver_id = ?))
+     WHERE ${SENT_BACK_WHERE}
      ORDER BY t.decided_at DESC, t.id DESC LIMIT ?`,
-    [userId, userId, limit],
+    [...label.params, userId, userId, limit],
   );
   return rows.map((row) => ({
     requestId: row.request_id,
@@ -687,6 +695,8 @@ export async function listSentBackFor(userId: number, limit = 500, db: Queryable
     typeName: row.type_name,
     forName: row.approver_id === userId ? null : row.approver_name,
     departmentName: row.department_name ?? null,
+    departmentId: row.department_id === null || row.department_id === undefined ? null : Number(row.department_id),
+    priorityKey: row.priority_key === null || row.priority_key === undefined ? null : String(row.priority_key),
   }));
 }
 

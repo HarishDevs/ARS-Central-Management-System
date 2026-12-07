@@ -1058,3 +1058,15 @@ To roll back the code: publish the previous version; leave the three tables (har
 3. Switch to dark mode, and open the same request on a phone: the toolbar shows the basics; **All formatting options** opens the rest.
 4. Raise a test ticket with a heading and a numbered list; open your email: the comment / ticket shows formatted, and WhatsApp (if on) shows the words only.
 5. **Publish to Live**.
+
+## Part AH: v1.115.0 (Waiting at my end on Approval Management)
+
+### AH1. Migration
+- None. No new environment variable, cron job, setting or provider. Reads only (`approval_tasks`, `approval_requests`, `delegations`, `users`, `departments`, the working calendar).
+
+### AH2. After publishing
+1. GoDaddy → **Update Preview** (nothing to migrate).
+2. As an approver in the Classic view → **Approvals**: **Waiting at my end** with the chips **All / Pending / Hold / Changes requested** and their counts; Pending + Hold = the Waiting for me list's count.
+3. Click a number under Pending: Waiting for me opens filtered (Show: Waiting (not on hold), the department and priority); under Hold: Show: Put on hold at my step; under Changes requested: Sent back for changes.
+4. **By due date:** Today marked, overdue days shaded, Show as a table; switch to dark mode and check on a phone.
+5. **Publish to Live**.

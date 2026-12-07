@@ -1,26 +1,28 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import type { RowDataPacket } from "mysql2/promise";
 import { getDbPool } from "@/lib/db/client";
 import { createWorkflow, decideTask, holdTask, publishVersion, submitRequest, withdrawRequest, type Actor } from "@/server/approvals/service";
 import type { FormField } from "@/server/forms/fields";
 import { createDepartment, createUser, pendingTaskKey } from "./helpers";
 
-// v1.113.0 (D-655..D-658; governance D-432 §4.1): the pending approvals matrix
-// on real MySQL. Every cell equals the Request Register it links to (the same
-// address, read by the same approvalContext), the scope never widens (My team =
-// the whole line below; the address can't ask for Whole organisation), a
-// confidential priority is "Hidden" to people not on the request, the sent-back,
-// approved and withdrawn requests are not pending, on hold is, and the trend's
-// today equals the matrix.
+// v1.113.0 (D-658; governance D-432 §4.1): the Approval Analytics Request
+// Register's department / priority filters and view pending_all on real MySQL
+// (they narrow, never widen; a confidential priority is "Hidden" to people not
+// on the request). v1.115.0 (D-675): the v1.113 pending matrix and its trend
+// these served were replaced by "Waiting at my end"
+// (v1115-waiting-at-my-end.int.test.ts); the register filters stay.
 //
 //   boss ← lead ← leaf (dept B)      boss ← peer (dept A)      outsider (dept A)
 vi.mock("next/headers", () => ({ headers: async () => new Headers(), cookies: async () => ({ get: () => undefined }) }));
 
 const { approvalContext, loadRegister } = await import("@/server/analytics/modules/approvals/data");
-const { pendingMatrixCounts, pendingTrendRequests } = await import("@/lib/db/repositories/pending-approvals.repository");
-const { buildMatrix, pendingTrend, PRIORITY_HIDDEN } = await import("@/server/approvals/pending-matrix");
-const { availableScopes } = await import("@/server/analytics/scope");
-const { pickMatrixScope, registerHref } = await import("@/server/approvals/pending-overview");
+const { PRIORITY_HIDDEN } = await import("@/server/approvals/pending-matrix");
+// The register address the v1.113 matrix linked to (kept for the filters' own tests).
+function registerHref(scope: string, department: string | null, priority: string | null): string {
+  const params = new URLSearchParams({ scope, tab: "register", view: "pending_all" });
+  if (department) params.set("department", department);
+  if (priority) params.set("priority", priority);
+  return `/users/analytics/approvals?${params.toString()}`;
+}
 
 const db = () => getDbPool();
 const tag = Date.now().toString(36).toUpperCase();
@@ -112,49 +114,7 @@ beforeAll(async () => {
   await db().query("UPDATE approval_requests SET deleted_at = CURRENT_TIMESTAMP WHERE id = ?", [ids.deleted]);
 });
 
-describe("the pending approvals matrix (My team = the whole line below)", () => {
-  it("counts in-progress and on-hold requests by priority and the raiser's department; never sent back, closed or deleted", async () => {
-    const scopes = await availableScopes(viewerOf(p.boss));
-    const scope = pickMatrixScope(scopes, undefined);
-    expect(scope.kind).toBe("TEAM");
-    const matrix = buildMatrix(await pendingMatrixCounts(scope, viewerOf(p.boss)));
-    const row = (key: string) => matrix.rows.find((item) => item.key === key)!;
-    expect(matrix.total).toBe(6); // leafCritical, leafNormal, peerMost, leadNone, leafSecret, held
-    expect(row("Critical").cells).toEqual({ [String(dept.B)]: 1, [String(dept.A)]: 1 });
-    expect(row("Most Important").cells).toEqual({ [String(dept.A)]: 1 });
-    expect(row("Normal").cells).toEqual({ [String(dept.B)]: 1 });
-    expect(row("__none").cells).toEqual({ [String(dept.A)]: 1 });
-    // The boss is not on the confidential request: its priority is Hidden.
-    expect(row(PRIORITY_HIDDEN).cells).toEqual({ [String(dept.B)]: 1 });
-    expect(matrix.rows.some((item) => item.key === "Important" && item.total > 0)).toBe(false);
-  });
-  it("IT see the confidential priority; the address can't widen a team scope to the organisation", async () => {
-    const org = pickMatrixScope(await availableScopes(viewerOf(p.admin)), "ORGANISATION");
-    expect(org.kind).toBe("ORGANISATION");
-    const counts = await pendingMatrixCounts(org, viewerOf(p.admin));
-    expect(counts.some((item) => item.priority === PRIORITY_HIDDEN && item.departmentId === dept.B)).toBe(false);
-    expect(counts.find((item) => item.priority === "Important" && item.departmentId === dept.B)?.count).toBeGreaterThanOrEqual(1);
-    expect(pickMatrixScope(await availableScopes(viewerOf(p.boss)), "ORGANISATION").kind).toBe("TEAM");
-    // The requester sees their own confidential priority.
-    const mine = await pendingMatrixCounts(pickMatrixScope(await availableScopes(viewerOf(p.leaf)), "MINE"), viewerOf(p.leaf));
-    expect(mine.find((item) => item.priority === "Important")?.count).toBe(1);
-  });
-  it("every cell, row and column total equals the Request Register it opens (same scope, department and priority)", async () => {
-    for (const who of [p.boss, p.admin, p.leaf]) {
-      const scope = pickMatrixScope(await availableScopes(viewerOf(who)), undefined);
-      const matrix = buildMatrix(await pendingMatrixCounts(scope, viewerOf(who)));
-      const checks: [string | null, string | null, number][] = [[null, null, matrix.total]];
-      for (const row of matrix.rows) {
-        checks.push([null, row.key, row.total]);
-        for (const column of matrix.columns) checks.push([column.key, row.key, row.cells[column.key] ?? 0]);
-      }
-      for (const column of matrix.columns) checks.push([column.key, null, matrix.columnTotals[column.key] ?? 0]);
-      for (const [department, priority, expected] of checks) {
-        const register = await registerFor(who, registerHref(scope.kind, department, priority));
-        expect({ who: who.id, department, priority, total: register.total }).toEqual({ who: who.id, department, priority, total: expected });
-      }
-    }
-  });
+describe("the register filters (My team = the whole line below)", () => {
   it("the register's department and priority narrow (and only narrow) in the team scope", async () => {
     const register = await registerFor(p.boss, registerHref("TEAM", String(dept.B), "Critical"));
     expect(register.ids).toEqual([ids.leafCritical]);
@@ -166,34 +126,20 @@ describe("the pending approvals matrix (My team = the whole line below)", () => 
     expect(deptA.ids).not.toContain(ids.outsiderCritical);
   });
 });
-
-describe("the daily trend", () => {
-  it("today's point equals the matrix; days before a request was raised don't count it", async () => {
-    const now = new Date();
-    for (const who of [p.boss, p.admin]) {
-      const scope = pickMatrixScope(await availableScopes(viewerOf(who)), undefined);
-      const matrix = buildMatrix(await pendingMatrixCounts(scope, viewerOf(who)));
-      const { requests, truncated } = await pendingTrendRequests(scope, viewerOf(who), now, 30);
-      expect(truncated).toBe(false);
-      const trend = pendingTrend(requests, now, 30);
-      expect(trend).toHaveLength(30);
-      const today = trend.at(-1)!;
-      expect(today.total).toBe(matrix.total);
-      for (const row of matrix.rows) expect(today.byPriority[row.key] ?? 0).toBe(row.total);
-    }
+describe("confidential priority and the scope", () => {
+  it("Hidden to someone not on the request; IT and the requester see it; the address can't widen", async () => {
+    const hidden = await registerFor(p.boss, registerHref("TEAM", String(dept.B), PRIORITY_HIDDEN));
+    expect(hidden.ids).toEqual([ids.leafSecret]);
+    const it_ = await registerFor(p.admin, registerHref("ORGANISATION", String(dept.B), "Important"));
+    expect(it_.ids).toContain(ids.leafSecret);
+    const mine = await registerFor(p.leaf, registerHref("MINE", null, "Important"));
+    expect(mine.ids).toEqual([ids.leafSecret]);
+    // The boss asks for the whole organisation: still only their team.
+    const wide = await registerFor(p.boss, registerHref("ORGANISATION", null, "Critical"));
+    expect(wide.ids).not.toContain(ids.outsiderCritical);
   });
-  it("a request raised five days ago counts from that day; the sent-back one counted until it was sent back", async () => {
-    const fiveDays = new Date(Date.now() - 5 * 86_400_000);
-    await db().query("UPDATE approval_requests SET submitted_at = ? WHERE id IN (?)", [fiveDays, [ids.leafNormal, ids.sentBack]]);
-    const scope = pickMatrixScope(await availableScopes(viewerOf(p.boss)), "TEAM");
-    const now = new Date();
-    const trend = pendingTrend((await pendingTrendRequests(scope, viewerOf(p.boss), now, 30)).requests, now, 30);
-    const [[events]] = await db().query<RowDataPacket[]>("SELECT COUNT(*) AS n FROM approval_events WHERE request_id = ? AND event_type = 'CHANGES_REQUESTED'", [ids.sentBack]);
-    expect(Number(events?.n)).toBe(1);
-    // Six days ago: nothing of this test's team; five days ago .. yesterday: leafNormal and sentBack (sent back today).
-    expect(trend.at(-7)!.total).toBe(0);
-    expect(trend.at(-6)!.total).toBe(2);
-    expect(trend.at(-2)!.total).toBe(2);
-    expect(trend.at(-1)!.total).toBe(6);
+  it("pending_all = in progress or on hold: never sent back, approved, withdrawn or deleted", async () => {
+    const all = await registerFor(p.boss, registerHref("TEAM", null, null));
+    expect(all.ids).toEqual([ids.leafCritical, ids.leafNormal, ids.peerMost, ids.leadNone, ids.leafSecret, ids.held].sort((a, b) => a! - b!));
   });
 });

@@ -20,6 +20,8 @@ export interface SentBackRow {
   typeName: string;
   forName: string | null;
   departmentName: string | null;
+  departmentId?: number | null; // v1.115.0
+  priorityKey?: string | null; // v1.115.0: as the matrix counts it (a label, "__hidden" or null)
 }
 
 export const SENT_BACK_COLUMNS = ["request", "type", "priority", "requester", "department", "step", "sent", "waiting", "reason"] as const;
@@ -34,6 +36,10 @@ export interface SentBackFilter {
   type: string;
   requester: string;
   dept: string;
+  // v1.115.0 (D-679): from the Waiting at my end matrix: the department id ("none" =
+  // no department) and the priority key (a label, __none or __hidden). Only narrow.
+  deptId: string;
+  priority: string;
   step: string;
   from: string; // sent back on or after (India day, YYYY-MM-DD)
   to: string;
@@ -52,6 +58,8 @@ export function parseSentBackFilter(query: Record<string, unknown>): SentBackFil
     type: text(query.type, 150),
     requester: text(query.requester, 150),
     dept: text(query.dept, 150),
+    deptId: /^(\d{1,10}|none)$/.test(text(query.deptId, 10)) ? text(query.deptId, 10) : "",
+    priority: text(query.priority, 100),
     step: text(query.step, 200),
     from: day("from"),
     to: day("to"),
@@ -62,7 +70,7 @@ export function parseSentBackFilter(query: Record<string, unknown>): SentBackFil
   };
 }
 
-export const filterCount = (filter: SentBackFilter) => [filter.type, filter.requester, filter.dept, filter.step, filter.from || filter.to].filter(Boolean).length;
+export const filterCount = (filter: SentBackFilter) => [filter.type, filter.requester, filter.dept, filter.deptId, filter.priority, filter.step, filter.from || filter.to].filter(Boolean).length;
 
 // Whole days the request has been back with the requester.
 export const daysWaiting = (row: SentBackRow, now: Date) => Math.max(0, Math.floor((now.getTime() - row.sentAt.getTime()) / 86_400_000));
@@ -77,6 +85,8 @@ export function applySentBack(rows: readonly SentBackRow[], filter: SentBackFilt
     if (filter.requester && row.requesterName !== filter.requester) return false;
     if (filter.dept && (row.departmentName ?? "") !== filter.dept) return false;
     if (filter.step && row.nodeLabel !== filter.step) return false;
+    if (filter.deptId && (filter.deptId === "none" ? (row.departmentId ?? null) !== null : String(row.departmentId ?? "") !== filter.deptId)) return false;
+    if (filter.priority && (filter.priority === "__none" ? (row.priorityKey ?? null) !== null : row.priorityKey !== filter.priority)) return false;
     const day = indiaDayOf(row.sentAt);
     if (filter.from && day < filter.from) return false;
     if (filter.to && day > filter.to) return false;

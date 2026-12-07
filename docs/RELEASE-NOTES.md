@@ -1,5 +1,17 @@
 # Release notes
 
+## v1.115.0 (7 Dec 2026): Waiting at my end on Approval Management
+Owner, 7 Dec 2026: rework the v1.113 "Pending approvals by priority and department" block (D-675..D-682). **No migration, no new setting.**
+
+- **What it counts:** only what waits at **your** end as an approver. **Pending:** waiting for your decision (Waiting for me without the on-hold ones, including steps you cover as a delegate). **Hold:** on hold at your step (put on hold by you, by the person you cover, or by your delegate on your step). **Changes requested:** you sent it back and the requester has not resubmitted or withdrawn it. A request counts once per kind.
+- **Chips:** All, Pending, Hold and Changes requested, each with its count; the table opens on **Pending** and the address keeps your choice (`?kind=`). The Whole organisation / My requests switch is gone from here (an organisation view stays in Approval Analytics → Request Register).
+- **The table is turned round:** rows are the requester's department, columns the priority (Critical, Most Important, Important, Normal, then others, Hidden, No priority), with a Total row and a Total column.
+- **Every number opens its list:** Pending → Waiting for me (new Show: *Waiting (not on hold)*), Hold → Waiting for me (new Show: *Put on hold at my step*), Changes requested → Sent back for changes, each filtered to the department and priority (new `priority` and "No department" filters on both lists; they only narrow). Under All the numbers are not links.
+- **By due date** replaces the 30-day history chart: your items by the India day they fall due (Pending and Hold: the Due date Waiting for me shows; Changes requested: the requester's respond-by day, 2 working days after it was sent back), from the oldest overdue day (at most 30 days back) to 14 days ahead, Today marked, overdue days shaded, a note for items with no due date; Show as a table. TD-127 closed.
+- **Definitions:** `a_desk_pending`, `a_desk_hold`, `a_desk_changes`, `a_desk_due` replace `a_pending_matrix` and `a_pending_trend` (237 in all).
+
+**Owner steps:** GoDaddy → **Update Preview** (nothing to migrate) → Classic view → **Approvals** as an approver: the chips and counts, click a number under each kind, the chart in dark mode and on a phone → **Publish to Live**.
+
 ## v1.114.2 (8 Dec 2026): CI fix forward (Remarks toolbar stays once opened)
 CI on v1.114.1 (run 47893142174) failed one e2e test on both attempts, a real regression from v1.114.1 (D-674): with the Remarks box's toolbar hidden again when the box lost focus, pressing an action button under it (Start, Complete…) hid the toolbar, the button moved up and the press missed it, so the action and its remark didn't happen. The pane's comment box and the Remarks box now open their toolbar the first time you click into them and keep it until the text is sent or the action is taken (a new, compact box). Nothing moves under the pointer.
 - Also in that run: one integration test about "today" failed when CI ran just after midnight India time (test data timing, KF-80, TD-135), and the known Create-menu timing test passed on retry (KF-77).

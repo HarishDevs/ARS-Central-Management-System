@@ -1,66 +1,57 @@
 import "server-only";
-import { availableScopes, type Scope, type ScopeKind, type Viewer } from "@/server/analytics/scope";
-import { featureOn } from "@/server/settings/features";
 import { navAccess, isHiddenHref } from "@/server/authorization/page-access";
-import { pendingMatrixCounts, pendingTrendRequests } from "@/lib/db/repositories/pending-approvals.repository";
-import { buildMatrix, pendingTrend, type PendingMatrix, type TrendPoint } from "@/server/approvals/pending-matrix";
-import { logError } from "@/lib/logging/logger";
+import { deskRows } from "@/lib/db/repositories/desk.repository";
+import { loadWorkingCalendar } from "@/lib/db/repositories/calendar.repository";
+import { getNumberSetting } from "@/server/settings/values";
+import { SENT_BACK_DAYS_DEFAULT, sentBackRespondBy } from "@/server/reports/overdue/model";
+import { buildDeskMatrix, deskChart, deskCounts, deskDueDay, indiaDayOf, type DeskChart, type DeskChip, type DeskItem, type DeskMatrix } from "@/server/approvals/desk";
 import type { AuthenticatedUser } from "@/types/auth";
 
-// v1.113.0 (D-655..D-658): what the pending approvals part of Approval
-// Management loads. The scope is one of the viewer's own analytics scopes
-// (availableScopes: never wider than Approval Analytics gives them); the
-// address may only pick among those. Request-level scopes only (Mine, My
-// approvals, My team when someone reports to them, My department(s), Whole
-// organisation); the default is the widest the viewer has.
-export const MATRIX_SCOPE_ORDER: readonly ScopeKind[] = ["ORGANISATION", "DEPARTMENT", "TEAM", "APPROVALS", "MINE"];
-export const TREND_DAYS = 30;
-
-export function matrixScopes(scopes: readonly Scope[]): Scope[] {
-  return MATRIX_SCOPE_ORDER.map((kind) => scopes.find((scope) => scope.kind === kind)).filter((scope): scope is Scope => Boolean(scope) && !(scope!.kind === "TEAM" && scope!.hasReports === false));
-}
-
-export function pickMatrixScope(scopes: readonly Scope[], requested: string | undefined): Scope {
-  const usable = matrixScopes(scopes);
-  return usable.find((scope) => scope.kind === requested) ?? usable[0] ?? { kind: "MINE", label: "My requests" };
-}
-
-// The Request Register behind a cell (department / priority keys from the matrix; null = all).
-export function registerHref(scope: ScopeKind, department: string | null, priority: string | null): string {
-  const params = new URLSearchParams({ scope, tab: "register", view: "pending_all" });
-  if (department) params.set("department", department);
-  if (priority) params.set("priority", priority);
-  return `/users/analytics/approvals?${params.toString()}`;
-}
-
+// v1.115.0 (D-675..D-682): what "Waiting at my end" on Approval Management
+// loads for the signed-in person: their Pending, Hold and Changes requested
+// items (server/approvals/desk.ts), the matrix for the chosen chip, each
+// chip's count and the due-date chart. Replaces the v1.113 scope-based
+// pending matrix and its daily history (D-655..D-658, D-666).
 export interface PendingOverview {
-  scope: Scope;
-  scopes: Scope[];
-  matrix: PendingMatrix;
-  trend: TrendPoint[] | null; // null: could not be worked out (logged)
-  trendTruncated: boolean;
-  linked: boolean; // the viewer may open Approval Analytics (feature on, page not hidden)
+  chip: DeskChip;
+  counts: Record<DeskChip, number>;
+  matrix: DeskMatrix;
+  chart: DeskChart;
+  truncated: boolean;
+  // D-680: shown to people who may open Waiting for me (approvers), or anyone with an item.
+  visible: boolean;
 }
 
-export async function loadPendingOverview(user: AuthenticatedUser, requested: string | undefined, now = new Date()): Promise<PendingOverview> {
-  const viewer: Viewer = { id: user.id, roles: user.roles };
-  const all = await availableScopes(viewer);
-  const scope = pickMatrixScope(all, requested);
-  const [counts, trendData, analytics, access] = await Promise.all([
-    pendingMatrixCounts(scope, viewer),
-    pendingTrendRequests(scope, viewer, now, TREND_DAYS).catch((error) => {
-      logError("pending trend failed", error, { userId: user.id });
-      return null;
-    }),
-    featureOn("analytics", user).catch(() => false),
-    navAccess(user),
-  ]);
+export async function deskItems(user: { id: number; roles?: readonly string[] }, now = new Date()): Promise<{ items: DeskItem[]; truncated: boolean }> {
+  const { rows, truncated } = await deskRows({ id: user.id, roles: user.roles ?? [] });
+  const sent = rows.filter((row) => row.kind === "changes" && row.sentBackAt);
+  let respondBy = new Map<number, string>();
+  if (sent.length) {
+    const n = await getNumberSetting("general.overdue_report_sent_back_days").catch(() => SENT_BACK_DAYS_DEFAULT);
+    const since = sent.reduce((min, row) => (indiaDayOf(row.sentBackAt!) < min ? indiaDayOf(row.sentBackAt!) : min), indiaDayOf(now));
+    const calendar = await loadWorkingCalendar(undefined, since);
+    respondBy = new Map(sent.map((row) => [row.requestId, sentBackRespondBy(row.sentBackAt!, n || SENT_BACK_DAYS_DEFAULT, calendar)]));
+  }
+  const items = rows.map((row) => ({
+    kind: row.kind,
+    requestId: row.requestId,
+    departmentId: row.departmentId,
+    departmentName: row.departmentName,
+    priority: row.priority,
+    dueDay: deskDueDay({ kind: row.kind, stepDueAt: row.stepDueAt, formDueDay: row.formDueDay, respondBy: respondBy.get(row.requestId) ?? null }),
+  }));
+  return { items, truncated };
+}
+
+export async function loadPendingOverview(user: AuthenticatedUser, chip: DeskChip, now = new Date()): Promise<PendingOverview> {
+  const [{ items, truncated }, access] = await Promise.all([deskItems(user, now), navAccess(user)]);
+  const counts = deskCounts(items);
   return {
-    scope,
-    scopes: matrixScopes(all),
-    matrix: buildMatrix(counts),
-    trend: trendData ? pendingTrend(trendData.requests, now, TREND_DAYS) : null,
-    trendTruncated: trendData?.truncated ?? false,
-    linked: analytics && !isHiddenHref("/users/analytics/approvals", access.hidden),
+    chip,
+    counts,
+    matrix: buildDeskMatrix(items, chip),
+    chart: deskChart(items, now),
+    truncated,
+    visible: !isHiddenHref("/users/queue", access.hidden) || counts.all > 0,
   };
 }
