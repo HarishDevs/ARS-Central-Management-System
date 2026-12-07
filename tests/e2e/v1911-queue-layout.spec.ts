@@ -27,7 +27,8 @@ async function waitingFor(loginId: string): Promise<number> {
   const conn = await db();
   try {
     const id = await userIdByLogin(loginId);
-    const [rows] = await conn.query("SELECT COUNT(*) AS n FROM approval_tasks WHERE approver_id = ? AND status = 'PENDING'", [id]);
+    // v1.113.1 (KF-72): as the page counts: a request in the bin (deleted_at) is not waiting.
+    const [rows] = await conn.query("SELECT COUNT(*) AS n FROM approval_tasks t JOIN approval_requests r ON r.id = t.request_id WHERE t.approver_id = ? AND t.status = 'PENDING' AND r.deleted_at IS NULL", [id]);
     return Number((rows as { n: number }[])[0]!.n);
   } catch {
     return 0;

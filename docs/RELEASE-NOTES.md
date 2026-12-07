@@ -1,5 +1,8 @@
 # Release notes
 
+## v1.113.1 (7 Dec 2026): CI fix (test only)
+CI on v1.113.0 (run 47779985094) failed one e2e test on both attempts: `v1911-queue-layout` counted waiting approvals of requests in the bin, which the page leaves out, after v1.113.0's new spec binned its two test requests (KF-72). The test now counts as the page does. No app change; the owner publishes v1.113.1 (same migration as v1.113.0).
+
 ## v1.113.0 (7 Dec 2026): pending approvals matrix, safe link fields, sent back in the overdue report, per-person team report scope
 Owner, 7 Dec 2026: four changes (D-655..D-666). **One migration** (`202612071000_user_team_report_scope.sql`: a new `users.team_report_scope` column, DIRECT for everyone; it runs by itself when the app starts) and one new setting with a default (2 working days); no new provider.
 
