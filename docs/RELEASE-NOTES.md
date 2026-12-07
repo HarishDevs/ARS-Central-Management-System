@@ -1,5 +1,13 @@
 # Release notes
 
+## v1.114.1 (7 Dec 2026): CI fix forward (Classic Enter into a formatted box; pane comment toolbar)
+CI on v1.114.0 (run 47817906344) failed two e2e tests on both attempts, both real regressions from the new editor (D-673):
+- **Classic entry forms:** Enter in the field before a formatted box (e.g. Title → Description on a new task) went to the editor's first toolbar list (Paragraph style) instead of into the box. The Classic Enter-to-next-field keys now treat a formatted box as one field: its editable area (labelled by the field's label); its toolbar, table and picture controls are skipped. Enter inside the box is still a new line.
+- **Task side pane:** the comment box pinned at the bottom of the pane showed the whole toolbar (six rows in the narrow pane), and the pane's date picker sat half over its buttons (axe target-size). The pinned comment box, and the optional Remarks box in the task actions card, now show their toolbar only while you're in them, like a chat box; every other formatted box keeps its toolbar. Toolbar buttons are 32 px (above the 24 × 24 minimum).
+- One flaky test passed on retry (v1730-layout-parity Create menu, the known KF-21 timing race; the project page has no formatted box).
+
+**Owner steps:** GoDaddy → **Update Preview** (v1.114.0's migration runs on start if not yet applied; never Database Manager → Import).
+
 ## v1.114.0 (7 Dec 2026): every long text formats like an email
 Owner, 7 Dec 2026: "in description, comments and wherever long text is used it should show all the formatting options while editing, and while viewing it should show like that too" (D-667..D-672). **One migration (backward compatible, runs on start):** eight long-text columns widened to TEXT and one new table, `rich_images`. No new setting or provider.
 

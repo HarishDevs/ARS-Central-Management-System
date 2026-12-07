@@ -38,6 +38,7 @@ export function ActionRemarks({ children }: { children: React.ReactNode }) {
           minHeight={56}
           onText={setValue}
           testId="task-remarks"
+          toolbarOnFocus // v1.114.1 (D-673): a small optional box in the actions card; its toolbar shows while you write in it
         />
       </div>
       {children}

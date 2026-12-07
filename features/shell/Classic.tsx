@@ -294,10 +294,12 @@ export function ClassicBar({ modules }: { modules: ClassicModule[] }) {
 // last moves to the form's button; Enter there submits); Ctrl+A accepts the
 // whole form. Text areas keep Enter for new lines, an open suggestion list
 // keeps it for picking, and search boxes and one-field forms still submit.
+// v1.114.1: a formatted text box is one field: its editable area (Enter there
+// is a new line); its toolbar, table and picture controls are skipped.
 const FIELD = 'input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="submit"]):not([type="button"]), select, textarea, [contenteditable="true"]';
 function fieldsOf(form: HTMLFormElement): HTMLElement[] {
   return [...form.querySelectorAll<HTMLElement>(`${FIELD}, button[type="submit"], button:not([type])`)].filter(
-    (element) => !(element as HTMLInputElement).disabled && !(element as HTMLInputElement).readOnly && element.getClientRects().length > 0 && !element.closest("details:not([open])"),
+    (element) => !(element as HTMLInputElement).disabled && !(element as HTMLInputElement).readOnly && element.getClientRects().length > 0 && !element.closest("details:not([open])") && (!element.closest(".rt-editor") || element.isContentEditable),
   );
 }
 function entryForm(target: EventTarget | null): HTMLFormElement | null {

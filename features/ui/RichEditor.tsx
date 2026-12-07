@@ -166,6 +166,7 @@ export function RichEditor({
   ariaDescribedBy,
   ariaRequired,
   testId,
+  toolbarOnFocus = false,
 }: {
   name: string;
   id?: string;
@@ -183,6 +184,10 @@ export function RichEditor({
   ariaDescribedBy?: string;
   ariaRequired?: boolean;
   testId?: string;
+  // v1.114.1: a small box pinned in a narrow place (the task pane's comment
+  // box) shows its toolbar only while you're in it, so it doesn't take the
+  // pane or sit half under the pane's pop-ups (globals.css [data-toolbar=focus]).
+  toolbarOnFocus?: boolean;
 }) {
   const auto = useId();
   const editorId = id ?? `${auto}-editor`;
@@ -206,7 +211,7 @@ export function RichEditor({
   }, []);
 
   return (
-    <div className="rounded-lg border border-line bg-surface focus-within:border-primary-600" data-testid={testId ?? "rich-editor"} data-value-kind={value.startsWith("<") ? "html" : "plain"}>
+    <div className="rounded-lg border border-line bg-surface focus-within:border-primary-600" data-testid={testId ?? "rich-editor"} data-toolbar={toolbarOnFocus ? "focus" : undefined} data-value-kind={value.startsWith("<") ? "html" : "plain"}>
       <input ref={hidden} type="hidden" name={name} value={value} readOnly />
       <TipTapEditor
         key={generation}
