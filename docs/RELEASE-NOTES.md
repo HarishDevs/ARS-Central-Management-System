@@ -6,6 +6,8 @@ CI on v1.114.1 (run 47893142174) failed one e2e test on both attempts, a real re
 
 **Owner steps:** GoDaddy → **Update Preview** (v1.114.0's migration runs on start if not yet applied; never Database Manager → Import).
 
+Released: CI 47914859310 green on f29be483 (unit 2,536 / 2,536; integration 1,177 / 1,177; e2e 665 passed + 56 skipped, no failed, no flaky; QA 31; origin 1). Publish v1.114.2 (it includes v1.114.0 and v1.114.1).
+
 ## v1.114.1 (7 Dec 2026): CI fix forward (Classic Enter into a formatted box; pane comment toolbar)
 CI on v1.114.0 (run 47817906344) failed two e2e tests on both attempts, both real regressions from the new editor (D-673):
 - **Classic entry forms:** Enter in the field before a formatted box (e.g. Title → Description on a new task) went to the editor's first toolbar list (Paragraph style) instead of into the box. The Classic Enter-to-next-field keys now treat a formatted box as one field: its editable area (labelled by the field's label); its toolbar, table and picture controls are skipped. Enter inside the box is still a new line.

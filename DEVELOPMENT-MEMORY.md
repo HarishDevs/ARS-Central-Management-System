@@ -1074,6 +1074,10 @@
 
 ## 5. Work log (newest first)
 
+### 8 Dec 2026 (v1.114.2 released; CI green)
+- CI 47914859310 green on f29be483 (unit 2,536 / 2,536; integration 1,177 / 1,177; e2e 665 passed + 56 skipped, no failed, no flaky; QA 31; origin 1). v1.114.0 and v1.114.1 tags stay (red CI, superseded by v1.114.2; tags not moved).
+- Owner: GoDaddy → **Update Preview** (the start script applies `202612071400_rich_text.sql`: eight long-text columns to TEXT and `rich_images`; never Database Manager → Import) → format a request comment, check it in dark mode and on a phone, raise a test ticket and check its email; open a task's side pane: the comment box shows its toolbar once you click into it.
+
 ### 8 Dec 2026 (v1.114.2: CI fix forward; D-674)
 - v1.114.1 pushed (7f5a1726, tag v1.114.1); CI 47893142174: lint / typecheck / unit / build green; integration 1,176 / 1,177 (KF-80: v1109-data-vs-sql "today" just after IST midnight, test data timing, TD-135); e2e 663 passed, 1 failed on both attempts (v1523-columns-files remark with an action, KF-79, a real regression from v1.114.1), 1 flaky (v1730-layout-parity Create menu, KF-77).
 - Fixed (D-674): the toolbar of a toolbarOnFocus box stays once opened, so nothing moves under the pointer. Help / User Guide wording ("once you click into it") already matches; FLOWS updated; privacy / terms / tour / checklist: no change.

@@ -18,7 +18,7 @@ The number of levels and how they combine is unlimited. There are no fixed "Leve
 | ID | Flow | Status |
 |---|---|---|
 | A-01…A-12 | Asana reference flows | Reference |
-| F-RICH-TEXT | Every long text: formatting toolbar and formatted view | In progress 7 Dec 2026 (v1.114.0) |
+| F-RICH-TEXT | Every long text: formatting toolbar and formatted view | Built 8 Dec 2026 (v1.114.0..v1.114.2) |
 | F-PENDING-MATRIX | Approval Management: pending approvals by priority and department, daily trend | In progress 7 Dec 2026 (v1.113.0) |
 | F-LINK-FIELD | Link fields open as safe links | In progress 7 Dec 2026 (v1.113.0) |
 | F-OVERDUE-SENT-BACK | Sent back for changes in the daily overdue report | In progress 7 Dec 2026 (v1.113.0) |
