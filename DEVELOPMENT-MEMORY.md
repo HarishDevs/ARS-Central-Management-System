@@ -1066,6 +1066,10 @@
 
 ## 5. Work log (newest first)
 
+### 7 Dec 2026 (v1.113.1 released; CI green)
+- CI 47793840360 green on c1cf854d (unit 2,453 / 2,453; integration 1,165 / 1,165; e2e 656 passed + 59 skipped, 1 flaky: v1730-crawl dark 768 React #418 on `/superadmin/monitoring/audit`, an untouched page, the KF-10 / TD-001 hydration class, passed on retry; QA 31; origin 1). Tags v1.113.0 = 4c75d69f, v1.113.1 = c1cf854d; start script verified; origin/main an ancestor each time; pushes confirmed by `git ls-remote`.
+- Owner: GoDaddy → **Update Preview** (the start script applies `202612071000_user_team_report_scope.sql`; never Database Manager → Import) → Admin → Users: set **Team reports cover** to Whole team for anyone who should keep the every-level team report (for example the MD; also owners of My team scheduled reports / alerts who want the whole line) → Classic → Approvals: matrix, a number's drill, trend, dark, phone → a request with a Link field → Super Admin → Security → General → Send me a preview (Sent Back part, team PDF both ways) → **Publish to Live**.
+
 ### 7 Dec 2026 (v1.113.1: CI fix forward, test only)
 - v1.113.0 pushed (4c75d69f, tag v1.113.0); CI 47779985094: lint / typecheck / unit / build green, integration green, e2e 651 passed, 2 flaky (KF-73 v1125-stale-page banner, KF-74 v135-profile photo message; both passed on retry, unrelated to v1.113), **1 failed on both attempts: KF-72** `v1911-queue-layout` Compact view (footer `24 waiting`, no page 2). Cause: its `waitingFor()` counted pending approval tasks of binned requests; the new v1113 spec bins its two requests (pending with E2E_MGR). Fix: count as the page does (`deleted_at IS NULL`); local run of the spec 4 / 4 on `ars_approvals_test_v1113` (which had the binned requests). No app change.
 
