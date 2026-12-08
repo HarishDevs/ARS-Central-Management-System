@@ -355,7 +355,7 @@ function CreateTaskDialog({
           }}
         >
           <div className="draft-body flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-5 py-4 lg:grid lg:grid-cols-[minmax(0,1fr)_16.5rem] lg:items-start lg:gap-6">
-            <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
+            <div className="flex min-h-0 min-w-0 flex-[1_0_auto] flex-col gap-3">
               <p className="hidden text-caption font-semibold text-ink-faint lg:block">Task details</p>
               <label htmlFor="create-title" className="sr-only">
                 Task name
@@ -469,7 +469,7 @@ function CreateTaskDialog({
               {/* v1.54.7 (owner: "long text formattable and visibly formatted like a mail body"):
                   the description is the formatted editor (bold, italic, underline, lists,
                   links, quote, heading, emoji, @mention); a pasted image is attached. */}
-              <div className="flex min-h-[6rem] flex-1 flex-col" data-testid="create-description-box">
+              <div className="flex min-h-[6rem] flex-[1_0_auto] flex-col" data-testid="create-description-box">
                 <RichEditor
                   key={editorKey}
                   name="description"

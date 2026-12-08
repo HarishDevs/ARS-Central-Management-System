@@ -268,4 +268,11 @@ test("at 375 px every look fits: the toolbar wraps, nothing runs off the screen,
   await fits(field, "B phone");
   await shot("b-field-phone-375.png", field);
   await dropCustomDraft("E2E_REQ");
+  // v1.116.1 (KF-81): on Create task the description box kept shrinking in the phone panel, so the
+  // field's footer (Table, Link) spilled over the settings row below and axe found it obscured.
+  await page.goto("/users/tasks/new");
+  const description = page.getByTestId("create-description-box");
+  await expect(description.getByTestId("rich-footer")).toBeVisible();
+  await fits(description, "B on Create task phone");
+  await axe(page, "[data-testid='create-description-box']", "B on Create task phone");
 });

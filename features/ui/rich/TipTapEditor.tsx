@@ -979,7 +979,7 @@ export default function TipTapEditor(props: TipTapEditorProps) {
       </div>
 
       <div className={`flex items-center gap-1 px-1.5 py-1 ${field ? "border-t border-line" : ""}`} data-testid="rich-footer">
-        <div className="flex items-center gap-0.5" role="group" aria-label={field ? "Insert" : "Add to the comment"}>
+        <div className="flex items-center gap-0.5" role="group" aria-label={field ? "Insert" : "Attach, mention or emoji"}>
           {attachButton}
           {field ? (
             <>

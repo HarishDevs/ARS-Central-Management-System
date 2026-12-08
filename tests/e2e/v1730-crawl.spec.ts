@@ -472,6 +472,9 @@ async function axe(page: Page): Promise<string[]> {
     .map((violation) => `${violation.id}: ${violation.nodes.slice(0, 3).map((node) => node.target.join(" ")).join(" | ")}`);
 }
 
+const blocking = (finding: { kind: string }) =>
+  ["console", "page-error", "hydration", "axe", "server-error", "navigation-failed", "overflow"].includes(finding.kind) || /^status-5/.test(finding.kind);
+
 function watch(page: Page, current: () => { login: string; path: string; mode: string }) {
   const add = (kind: string, detail: string) => findings.push({ kind, ...current(), detail: detail.slice(0, 400) });
   page.on("pageerror", (error) => add(HYDRATION.test(error.message) ? "hydration" : "page-error", error.message));
@@ -505,6 +508,7 @@ for (const mode of MODES) {
     let current = { login: "", path: "", mode: label };
     watch(page, () => current);
     let signedInAs: string | null | undefined;
+    let seen = findings.length;
     for (const route of ROUTES) {
       const path = route.path();
       const login = route.login ?? "public";
@@ -524,17 +528,16 @@ for (const mode of MODES) {
       await page.waitForTimeout(250);
       for (const found of await checkPage(page).catch(() => [])) findings.push({ ...found, ...current });
       for (const violation of await axe(page).catch((error: Error) => [`axe-crashed: ${error.message}`])) findings.push({ kind: "axe", ...current, detail: violation });
+      // v1.116.1: print what will fail the test as it is found, so a job cancelled at its time limit still shows it.
+      for (const found of findings.slice(seen)) if (blocking(found)) console.log(`crawl finding: ${found.kind} ${found.login} ${found.path} ${found.mode}: ${found.detail}`);
+      seen = findings.length;
       const shot = `${SHOTS}/${slug(login)}__${slug(path)}__${mode.width}-${mode.theme}.png`;
       await page.screenshot({ path: shot, fullPage: true }).catch(() => undefined);
       visits.push({ login, path, mode: label, status, landed, shot });
     }
     await context.close();
     writeFileSync(`${DIR}/findings-${mode.theme}-${mode.width}.json`, JSON.stringify({ visits, findings: findings.filter((finding) => finding.mode === label) }, null, 2));
-    const must = findings.filter(
-      (finding) =>
-        finding.mode === label &&
-        (["console", "page-error", "hydration", "axe", "server-error", "navigation-failed"].includes(finding.kind) || /^status-5/.test(finding.kind) || finding.kind === "overflow"),
-    );
+    const must = findings.filter((finding) => finding.mode === label && blocking(finding));
     expect(must.map((finding) => `${finding.kind} ${finding.login} ${finding.path}: ${finding.detail}`)).toEqual([]);
   });
 }

@@ -1,5 +1,13 @@
 # Release notes
 
+## v1.116.1 (8 Dec 2026): CI fix forward (editor footer on a phone's Create task; decision drawer label)
+CI on v1.116.0 (run 47969077886) failed two e2e tests on both attempts, both real regressions from the new editor layouts (D-683), and the job ran out of its 120 minutes on their retries. **No migration, no new setting, no new package.**
+- **Create task on a phone:** the description box could shrink inside the window's scrolling body, so the field's new footer (Attach, Picture, Table, Link) spilled over the settings row below it (Due date, Assignee) and Table and Link were partly covered. The box and its column now keep their full height and the window scrolls instead (KF-81).
+- **Comment box footer:** the group holding Attach, @ and Emoji was named "Add to the comment", which a screen reader (and a test) could mistake for the "Comment" box itself; it is now "Attach, mention or emoji" (KF-82).
+- The site crawl test now prints each problem as it finds it, so a run stopped at its time limit still shows them.
+
+**Owner steps:** GoDaddy → **Update Preview** (nothing to migrate) → on a phone open **New task**: the description's footer sits above Due date and Assignee; then the v1.116.0 checks → **Publish to Live**. Publish v1.116.1 (it includes v1.116.0). Never use Database Manager → Import.
+
 ## v1.116.0 (8 Dec 2026): three editor layouts (owner's mockups)
 Owner, 8 Dec 2026: "redesign the tabs like this", with three mockups of the formatted text box (D-683). **No migration, no new setting, no new package.** Every formatting option of v1.114 is kept; what is not on a toolbar is in **More formatting** (⋯), a real menu (arrow keys, Home / End, Esc).
 - **Comment box (A):** task comments, replies and the task pane's box, project messages, ticket remarks, advice and answers, comment edits, remarks with an action, status updates. Undo, Redo | Bold, Italic, Underline, bullets, numbers, ⋯; under the text Attach (the screen's own attachments), @ and Emoji; where there is a round Send button, **Enter sends and Shift+Enter is a new line** ("Enter to send").
