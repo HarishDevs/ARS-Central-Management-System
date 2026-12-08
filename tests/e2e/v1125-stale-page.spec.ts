@@ -37,7 +37,10 @@ test("the session check notices a new build and shows the banner", async ({ page
     const response = await route.fetch();
     await route.fulfill({ response, json: { ...(await response.json()), build: "a-newer-build" } });
   });
-  // The check runs every minute and when the tab becomes visible again.
+  // The check runs every minute and when the tab becomes visible again. v1.116.0 (KF-73): wait
+  // until the check listens (the page has hydrated, D-424) before the tab "becomes visible";
+  // an event sent before that was lost and the banner never came (CI run 47950861108).
+  await expect(page.locator("html[data-session-watch]")).toHaveCount(1);
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   await expect(page.getByTestId("app-updated")).toBeVisible();
 });
