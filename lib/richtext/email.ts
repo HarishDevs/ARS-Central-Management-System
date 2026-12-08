@@ -1,5 +1,6 @@
 import { isRichHtml } from "@/lib/richtext/detect";
 import { escapeAttr, escapeText, parseHtml, sanitizeRichHtml, type DomNode } from "@/lib/richtext/sanitize";
+import { stripAppDefaultStyles } from "@/lib/richtext/app-styles"; // v1.118.0 (D-691)
 import { plainText } from "@/lib/richtext/text";
 
 // v1.114.0: a long-text value inside an email. Email programs (Gmail,
@@ -103,7 +104,7 @@ export function longTextEmailHtml(value: string | null | undefined, origin = "")
       .join("");
   }
   const out: string[] = [];
-  write(parseHtml(sanitizeRichHtml(value)), origin.replace(/\/+$/, ""), out);
+  write(parseHtml(stripAppDefaultStyles(sanitizeRichHtml(value))), origin.replace(/\/+$/, ""), out);
   return out.join("");
 }
 

@@ -17,6 +17,15 @@ Legend: `[ ]` to do · `[>]` in progress · `[x]` done · `[~]` not applicable (
 **Multi-level approvals in any custom manner.** The engine must support any number of levels in any combination: sequential, parallel, any-one, any-N-of-M, conditional and hybrid. Approvers can come from any source, and levels can be added or skipped by rules. Build the engine for this from the first engine phase (P2). The drag-and-drop designer (P3) is only the screen for building it. Check every task against this.
 
 ## Now / Next
+- **Now (8 Dec 2026): v1.118.0, built and tested; releasing**: formatted text never shows its tags (owner's screenshot: Custom approval summary), pasted app styling, request summary PDF clean-up (D-687..D-692); build status `docs/ops/build-status/v1.118.0.md`
+- [x] V1118-1 (8 Dec 2026) Find the screen (Custom approval form's live / review summary, `CustomApprovalForm.tsx`; not the Records drawer: its columns carry no form field) and sweep every reader of long or rich text (requests, tasks / projects, tickets / information / meetings, exports, PDFs, email, WhatsApp, notifications, audit, AI)
+- [x] V1118-2 (8 Dec 2026) Fix every unsafe reader found (list in DEVELOPMENT-MEMORY D-687); register cell guard (`cellText`)
+- [x] V1118-3 (8 Dec 2026) Pasted app styling: drop on paste, on render, in email and when a stored value opens in the editor (D-691); toolbar colours kept
+- [x] V1118-4 (8 Dec 2026) PDF: root cause of the stray "?" (CR from multipart form posts, D-689); one sanitiser `pdfText` for every pdf-lib output; LF on save; request summary layout and wording (D-690)
+- [x] V1118-5 (8 Dec 2026) Owner decision: card numbers stay as typed, no mask, no warning (D-692)
+- [x] V1118-6 (8 Dec 2026) Tests: unit (pdf-text, v1118-display), e2e `v1118-rich-display`; affected; full unit + integration once; lint, typecheck
+- [x] V1118-7 (8 Dec 2026) Docs and general pages; screenshots and sample PDF `D:\Omniroute\reference-images\v1118\`
+- [ ] V1118-8 Release v1.118.0 after v1.117.0's CI (tag, push main then tag, CI by full SHA), docs follow-up
 - **Now (8 Dec 2026): v1.117.0, built and tested; releasing**: one reason card for every action that asks for a reason (D-685, D-686, Q-043); build status `docs/ops/build-status/v1.117.0.md`
 - [x] V1117-1 (8 Dec 2026) Analyse: every action that asks for a reason or remark (TaskActionButton, DecisionForm and its drawer / dialogs, request Withdraw / Reopen / Recall, ticket reopen / resolve, MeetingButton, InfoActionButton); each server rule and limit; plain vs rich storage
 - [x] V1117-2 (8 Dec 2026) `ReasonCard` / `BackButton` / `useReasonPanel` / `PlainReasonBox`; the editor's layout D `reason` (toolbar groups, boxed ⋯, Emoji, counter, italic placeholder); emoji set shared

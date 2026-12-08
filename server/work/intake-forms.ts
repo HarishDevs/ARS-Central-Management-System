@@ -57,6 +57,7 @@ import { rightsOn, workViewer } from "@/server/work/task-access";
 import { workCalendar } from "@/server/work/schedule-service";
 import { dueFromDay, withProjects } from "@/server/work/service";
 import { cleanLongText } from "@/lib/richtext/field";
+import { plainText } from "@/lib/richtext/text";
 
 // v1.66.0 (D-374, PM phase C): project intake forms for signed-in people.
 // Every operation checks the "pm_forms" switch and who may do it on the
@@ -438,7 +439,8 @@ export async function submitForm(token: string, formData: FormData, actor: TaskA
       const answer = data[qKey];
       if (!def || answer === undefined || answer === null || answer === "") continue; // a field gone from the project: the answer stays in the description
       let value: unknown = answer;
-      if (def.type === "TEXT") value = String(answer).slice(0, 500);
+      // v1.118.0 (D-687): a Long text answer may be formatted; a one-line TEXT field keeps its words only.
+      if (def.type === "TEXT") value = plainText(String(answer)).replace(/\s+/g, " ").trim().slice(0, 500);
       if (def.type === "MULTI_SELECT" && Array.isArray(answer)) value = answer.map((name) => def.options.find((option) => option.name.toLowerCase() === String(name).toLowerCase())?.id ?? -1);
       if (def.type === "SELECT") value = def.options.find((option) => option.name.toLowerCase() === String(answer).toLowerCase())?.name ?? String(answer);
       const checked = checkValue(def, value);

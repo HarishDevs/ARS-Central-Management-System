@@ -12,6 +12,7 @@ import { Hint } from "@/features/ui/Hint";
 import { PersonSelect } from "@/features/ui/PersonSelect";
 import { RichEditor } from "@/features/ui/RichEditor";
 import { RichText } from "@/features/work/RichText";
+import { isRichHtml } from "@/lib/richtext/detect";
 import { BackButton, PlainReasonBox, ReasonCard } from "@/features/ui/ReasonCard";
 
 // What the signed-in person can do on this request right now (F-14). The
@@ -244,7 +245,8 @@ export function ResumeForm({ requestId, reason }: { requestId: number; reason?: 
       <p className="flex items-center gap-2 text-label font-semibold text-warning-600">
         <PauseCircle aria-hidden="true" className="h-4 w-4" /> Paused: on hold
       </p>
-      {reason && <p className="text-label text-ink-muted">“{reason}”</p>}
+      {/* v1.118.0 (D-687): a formatted hold reason is drawn formatted, never as its tags. */}
+      {reason && (isRichHtml(reason) ? <RichText text={reason} className="text-label text-ink-muted" /> : <p className="text-label text-ink-muted">“{reason}”</p>)}
       <p className="text-caption text-ink-muted">Resume it to approve, return or reject it.</p>
       <button type="submit" disabled={pending} className="btn-primary btn-compact">
         <PlayCircle aria-hidden="true" className="h-4 w-4" /> {pending ? "Working…" : "Resume"}

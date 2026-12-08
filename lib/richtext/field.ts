@@ -14,11 +14,15 @@ export const HTML_MAX_BYTES_LARGE = 2_000_000; // MEDIUMTEXT columns (notes, pag
 
 export type LongTextCheck = { ok: true; value: string } | { ok: false; error: string };
 
+// v1.118.0 (D-689): a form posts its fields as multipart data, which writes
+// every line end as CR LF. Kept, the CR printed as "?" in PDFs and counted
+// twice towards the limit; a saved long text now always uses LF only.
+export const oneLineEnd = (raw: string | null | undefined) => (raw ?? "").replace(/\r\n?/g, "\n");
 const bytes = (value: string) => new TextEncoder().encode(value).length;
 const startsWithBlock = (value: string) => isRichHtml(value);
 
 export function cleanLongText(raw: string | null | undefined, limits: { maxText: number; maxHtmlBytes?: number }): LongTextCheck {
-  const value = (raw ?? "").trim();
+  const value = oneLineEnd(raw).trim();
   if (!value) return { ok: true, value: "" };
   if (!isRichHtml(value)) {
     if (value.length > limits.maxText) return { ok: false, error: `Use ${limits.maxText.toLocaleString("en-IN")} characters or fewer.` };
@@ -39,7 +43,7 @@ export function cleanLongText(raw: string | null | undefined, limits: { maxText:
 // never cut HTML part-way through a tag. Rich text that fits is sanitised
 // and kept; too long, it is kept as plain text, cut.
 export function fitLongText(raw: string | null | undefined, maxText: number, maxHtmlBytes = HTML_MAX_BYTES): string {
-  const value = (raw ?? "").trim();
+  const value = oneLineEnd(raw).trim();
   if (!value) return "";
   if (!isRichHtml(value)) return value.slice(0, maxText);
   const checked = cleanLongText(value, { maxText, maxHtmlBytes });

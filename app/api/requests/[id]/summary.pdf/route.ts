@@ -5,6 +5,7 @@ import { buildRequestSummaryPdf } from "@/server/pdf/request-summary";
 import { safeHref } from "@/server/forms/links";
 import { formatIndiaTime } from "@/server/notifications/security-messages";
 import { formatPaise } from "@/server/forms/dynamic";
+import { formatDate } from "@/lib/format/date";
 import { recordAudit } from "@/lib/db/repositories/audit.repository";
 import { LIMITS, overLimit, tooManyResponse } from "@/server/security/limits";
 import { apiError } from "@/lib/http/api-response";
@@ -63,6 +64,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
         ? { loginId: requester.loginId, department: requester.departmentName, designation: requester.designationName, email: requester.email, manager: requester.managerName }
         : null,
       raisedOn: view.timeline.length ? formatIndiaTime(view.timeline[0]!.at) : null, // the timeline is oldest first
+      raisedDay: view.timeline.length ? formatDate(view.timeline[0]!.at) : null, // v1.118.0: the line under the title
       tasks: (journey?.tasks ?? []).map((task) => ({ taskNo: task.taskNo, title: task.title, assignee: task.assignee, due: task.dueAt ? formatIndiaTime(new Date(task.dueAt)) : null, status: task.overdue ? "Overdue" : TASK_STATUS_LABEL[task.status] })),
       links: view.links.map((link) => ({ requestNo: link.requestNo, title: link.title, status: STATUS_WORD[link.status] ?? link.status, relation: link.kind === "RELATED" ? "Related" : link.direction === "to" ? "Follow-up" : "Follow-up of" })),
       logo: logoPng,
@@ -78,6 +80,8 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
       fields: view.fields.map((field) => ({
         label: field.label,
         value: field.lines?.length ? [field.value, ...field.lines.map((line) => `${line.description}: ${line.quantity} × Rs. ${line.rate}${Number(line.gst) ? ` + ${line.gst}% GST` : ""} = ${formatPaise(line.totalPaise).replace("₹", "Rs. ")}`)].join("\n") : field.value,
+        // v1.118.0 (D-690): a long-text, item-list or line-items field takes a full-width row.
+        wide: ["LONG_TEXT", "ITEM_LIST", "LINE_ITEMS"].includes(view.form.find((item) => item.key === field.key)?.type ?? ""),
         // v1.113.0 (D-659): a Link field's safe address becomes a link in the PDF.
         ...linkOf(view.form.find((item) => item.key === field.key)?.type === "URL" ? safeHref(field.value) : null),
       })),

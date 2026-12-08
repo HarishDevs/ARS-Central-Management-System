@@ -9,7 +9,8 @@ import { ConfirmButton } from "@/features/ui/ConfirmButton";
 import { RichEditor, type MentionPerson } from "@/features/ui/RichEditor";
 import { RichText } from "@/features/work/RichText";
 import { useWorkCall } from "@/features/work/client";
-import { PAGE_MAX, PAGE_TITLE_MAX, taskLinkText } from "@/server/work/collab-rules";
+import { PAGE_MAX, PAGE_TITLE_MAX, taskLinkHtml, taskLinkText } from "@/server/work/collab-rules";
+import { isRichHtml } from "@/lib/richtext/detect";
 
 // v1.71.0 (D-384, PM phase E part 2, spec PROJECTS_VIEWS §11): the project's
 // page (its brief): one formatted document (headings, lists, links,
@@ -58,8 +59,8 @@ export function PageTab({ projectId, page, people, tasks, taskHref }: { projectI
   const insertTask = () => {
     const task = tasks.find((item) => String(item.id) === linkTask);
     if (!task) return;
-    const line = taskLinkText(window.location.origin, task);
-    setBody((current) => `${current.replace(/\s+$/, "")}${current.trim() ? "\n" : ""}- ${line}`);
+    // v1.118.0 (D-687): a formatted page gets an HTML link (markdown after HTML would show as text).
+    setBody((current) => (isRichHtml(current) ? `${current.trim()}${taskLinkHtml(window.location.origin, task)}` : `${current.replace(/\s+$/, "")}${current.trim() ? "\n" : ""}- ${taskLinkText(window.location.origin, task)}`));
     setEditorKey((key) => key + 1);
     setLinkTask("");
   };

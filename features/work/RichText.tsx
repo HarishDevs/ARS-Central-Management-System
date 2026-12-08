@@ -2,6 +2,7 @@ import { SafeText } from "@/features/ui/SafeText";
 import { richBlocks, type Inline } from "@/features/work/rich-text";
 import { isRichHtml } from "@/lib/richtext/detect";
 import { sanitizeRichHtml } from "@/lib/richtext/sanitize";
+import { stripAppDefaultStyles } from "@/lib/richtext/app-styles";
 
 // D-238: a task description with its formatting and @mentions (rich-text.ts
 // turns the text into data; nothing typed becomes HTML). Server and client.
@@ -43,9 +44,11 @@ export function RichText({ text, className = "" }: { text: string; className?: s
   // v1.114.0: a value written with the full editor is HTML; it is sanitised
   // again here (lib/richtext/sanitize.ts: allowlist, rebuilt from a parse
   // tree, every value escaped) before it is shown. Plain values (all older
-  // ones) are drawn exactly as before.
+  // ones) are drawn exactly as before. v1.118.0 (D-691): the app's own font,
+  // ink and white background, carried by text copied out of the app, are not
+  // drawn (lib/richtext/app-styles.ts), so dark mode shows no white box.
   if (isRichHtml(text)) {
-    return <div className={`rt-content rt-view break-words ${className}`} data-testid="rich-text" data-rich="html" dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(text) }} />;
+    return <div className={`rt-content rt-view break-words ${className}`} data-testid="rich-text" data-rich="html" dangerouslySetInnerHTML={{ __html: stripAppDefaultStyles(sanitizeRichHtml(text)) }} />;
   }
   return (
     <div className={`break-words ${className}`} data-testid="rich-text">

@@ -9,6 +9,7 @@ import { ConfirmButton } from "@/features/ui/ConfirmButton";
 import { Badge, EmptyState } from "@/features/ui/Display";
 import { useWorkCall } from "@/features/work/client";
 import { summaryLine, type TemplateSummary } from "@/server/work/template-rules";
+import { previewText } from "@/lib/richtext/text";
 
 // v1.70.0 (D-383, "pm_extras"): the template gallery. Tabs: Mine, Organisation
 // (templates IT made available to everyone), Shared with me (through the
@@ -112,7 +113,8 @@ function TemplateCard({ item, isAdmin }: { item: GalleryCard; isAdmin: boolean }
           </Badge>
         )}
       </div>
-      {item.description && <p className="line-clamp-2 text-label text-ink-muted">{item.description}</p>}
+      {/* v1.118.0 (D-687): the project's formatted "What it is for" as words, two lines. */}
+      {item.description && <p className="line-clamp-2 text-label text-ink-muted">{previewText(item.description, 300)}</p>}
       <p className="text-label">{summaryLine(item.summary)}</p>
       <p className="text-caption text-ink-muted [overflow-wrap:anywhere]">Sections: {item.sections.slice(0, 6).join(", ")}{item.sections.length > 6 ? "…" : ""}</p>
       <div className="mt-auto flex flex-wrap gap-2">

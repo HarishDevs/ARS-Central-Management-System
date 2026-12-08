@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { ArrowUpDown, Check, ChevronDown } from "lucide-react";
 import { Menu } from "@/features/ui/Menu";
+import { isRichHtml } from "@/lib/richtext/detect";
 import { RichText } from "@/features/work/RichText";
 import { RelativeTime } from "@/features/ui/RelativeTime";
 
@@ -79,6 +80,18 @@ function Entry({ entry }: { entry: ActivityEntry }) {
       · <RelativeTime at={entry.when} kind="daytime" />
     </span>
   );
+  // v1.118.0 (D-687): a block / reopen / cancel / reassign reason written with
+  // the editor is drawn formatted under the line, never as its tags.
+  if (kind === "update" && entry.detail && isRichHtml(entry.detail))
+    return (
+      <div className="pl-10 text-caption text-ink-muted">
+        <p>
+          <span className="font-semibold text-ink">{entry.who ?? "ARS"}</span> {verb}
+          {time}
+        </p>
+        <RichText text={entry.detail} className="mt-0.5 text-label" />
+      </div>
+    );
   if (kind === "update")
     return (
       <p className="pl-10 text-caption text-ink-muted">

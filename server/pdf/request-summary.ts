@@ -1,7 +1,7 @@
 import { APP_BRANDING } from "@/lib/branding";
 import { PDFDocument, PDFString, StandardFonts, rgb, type PDFFont, type PDFImage, type PDFPage, type RGB } from "pdf-lib";
-import { plainTextAnywhere } from "@/lib/richtext/text";
-import { flatSteps, type MapStage } from "@/server/approvals/step-map";
+import { isLongValue, pdfText } from "@/server/pdf/text";
+import { flatSteps, type MapPerson, type MapStage, type MapStep } from "@/server/approvals/step-map";
 import { isOptionColor, OPTION_COLOR_SWATCH } from "@/server/forms/option-colors";
 
 // #10 PDF summary of a request. v1.50.0 (owner: "for PDF download I want the
@@ -23,7 +23,10 @@ export interface SummaryInput {
   priority?: { label: string; color: string | null } | null; // v1.47.0: the Priority field (pill in the option's colour)
   requester?: { loginId?: string | null; department?: string | null; designation?: string | null; email?: string | null; manager?: string | null } | null;
   raisedOn?: string | null;
-  fields: { label: string; value: string; href?: string }[]; // href: a Link field's safe address (v1.113.0, D-659)
+  raisedDay?: string | null; // v1.118.0: the day only ("3 Dec 2026"), for the line under the title
+  // href: a Link field's safe address (v1.113.0, D-659). wide (v1.118.0): a long-text
+  // field takes a full-width row (also any value over ~60 characters or several lines).
+  fields: { label: string; value: string; href?: string; wide?: boolean }[];
   stages: MapStage[];
   tasks?: { taskNo: string; title: string; assignee: string; due: string | null; status: string }[];
   links?: { requestNo: string; title: string; status: string; relation: string }[];
@@ -53,18 +56,67 @@ const PERSON_LABEL: Record<string, string> = {
   TOLD: "Informed",
 };
 
-// Characters Helvetica (WinAnsi) can draw; the rest become a close stand-in.
+// Characters Helvetica (WinAnsi) can draw; the rest become a close stand-in
+// or are dropped (v1.118.0, D-689: never "?"). One sanitiser for every PDF.
 export function printable(text: string): string {
-  // v1.114.0: a formatted long text prints as its words, never its tags.
-  return plainTextAnywhere(text)
-    .replace(/₹/g, "Rs.")
-    .replace(/[‘’]/g, "'")
-    .replace(/[“”]/g, '"')
-    .replace(/[–—]/g, "-")
-    .replace(/…/g, "...")
-    .replace(/[→]/g, "->")
-    .replace(/\t/g, " ")
-    .replace(/[^\n\x20-\x7E\xA0-\xFF·•]/g, "?");
+  return pdfText(text);
+}
+
+// ---- the summary's text model (v1.118.0, D-690; owner, 8 Dec 2026) ------------
+// Pure, so the PDF's words are unit-tested without reading the PDF back.
+export interface DetailRow {
+  label: string;
+  value: string;
+  href?: string;
+  wide: boolean;
+}
+
+const same = (a: string | null | undefined, b: string | null | undefined) => pdfText(a ?? "").trim().toLowerCase() === pdfText(b ?? "").trim().toLowerCase();
+// "—", "-" or nothing: a field nobody filled.
+export const isEmptyValue = (value: string | null | undefined) => /^[\s—–-]*$/.test(pdfText(value ?? ""));
+
+// Under the title: number, who, the day (the title is not repeated).
+export function metaLine(input: Pick<SummaryInput, "requestNo" | "requesterName" | "raisedDay">): string {
+  return [input.requestNo, `raised by ${input.requesterName}`, input.raisedDay].filter(Boolean).join(" · ");
+}
+
+// Request details: the requester's profile, then the form's filled fields.
+// Empty form fields are left out; a form "Department" equal to the profile's
+// department is shown once; "Subject" is left out when it equals the approval type.
+export function detailRows(input: Pick<SummaryInput, "requesterName" | "requester" | "requestNo" | "raisedOn" | "workflowName" | "title" | "fields">): DetailRow[] {
+  const who = input.requester;
+  const profile: { label: string; value: string }[] = [
+    { label: "Requested by", value: `${input.requesterName}${who?.loginId ? ` (${who.loginId})` : ""}` },
+    { label: "Department", value: who?.department ?? "-" },
+    ...(who ? [
+      { label: "Designation", value: who.designation ?? "-" },
+      { label: "Email", value: who.email ?? "-" },
+      { label: "Reporting manager", value: who.manager ?? "-" },
+    ] : []),
+    { label: "Request no.", value: input.requestNo },
+    ...(input.raisedOn ? [{ label: "Raised on", value: input.raisedOn }] : []),
+    { label: "Approval type", value: input.workflowName },
+    ...(same(input.title, input.workflowName) ? [] : [{ label: "Subject", value: input.title }]),
+  ];
+  const form = input.fields
+    .filter((field) => !isEmptyValue(field.value))
+    .filter((field) => !(/department/i.test(field.label) && who?.department && same(field.value, who.department)));
+  return [
+    ...profile.map((row) => ({ ...row, wide: isLongValue(row.value) })),
+    ...form.map((field) => ({ label: field.label, value: field.value, ...(field.href ? { href: field.href } : {}), wide: Boolean(field.wide) || isLongValue(field.value) })),
+  ];
+}
+
+// A work-task level reads "Marked done", as in History (not "Approved").
+export function stepStatusText(step: Pick<MapStep, "status" | "type">): string {
+  if (step.type === "WORK" && step.status === "APPROVED") return "Done";
+  return STEP_LABEL[step.status] ?? step.status;
+}
+export function personLine(step: Pick<MapStep, "type">, person: MapPerson): string {
+  const word = step.type === "WORK" && person.status === "APPROVED" ? "Marked done" : (PERSON_LABEL[person.status] ?? person.status);
+  const by = person.decidedByName ? ` (by ${person.decidedByName} on their behalf)` : "";
+  const at = person.decidedAt ? ` · ${person.decidedAt}` : "";
+  return `${person.name}: ${word}${by}${at}${person.comment ? `\n"${pdfText(person.comment).trim()}"` : ""}`;
 }
 
 export function wrap(text: string, font: PDFFont, size: number, width: number): string[] {
@@ -172,7 +224,7 @@ export async function buildRequestSummaryPdf(input: SummaryInput): Promise<Uint8
     pill(input.priority.label, x, swatch ? { bg: swatch.bg, fg: swatch.fg } : { bg: "#EEF2F6", fg: "#374151" });
   }
   y -= 20;
-  for (const line of wrap(`${input.requestNo} · ${input.workflowName} · raised by ${input.requesterName}`, regular, 9.5, width)) {
+  for (const line of wrap(metaLine(input), regular, 9.5, width)) {
     ensure(13);
     draw(line, MARGIN, 9.5, regular, MUTED);
     y -= 13;
@@ -200,25 +252,52 @@ export async function buildRequestSummaryPdf(input: SummaryInput): Promise<Uint8
     const annotation = doc.context.obj({ Type: "Annot", Subtype: "Link", Rect: [x, top - h, x + w, top], Border: [0, 0, 0], A: { Type: "Action", S: "URI", URI: PDFString.of(url) } });
     page.node.addAnnot(doc.context.register(annotation));
   };
-  const pairs = (rows: { label: string; value: string; href?: string }[]) => {
+  // v1.118.0 (D-690): short values two to a row; a long value (long text,
+  // several lines, over ~60 characters) takes the whole width, label above.
+  const pairRow = (rows: DetailRow[]) => {
     const column = (width - 12) / 2;
     const labelWidth = 92;
-    const valueWidth = column - labelWidth - 6;
-    for (let index = 0; index < rows.length; index += 2) {
-      const cells = rows.slice(index, index + 2).map((row) => ({ label: wrap(row.label, regular, 8.5, labelWidth), value: wrap(row.value || "-", regular, 9.5, valueWidth) }));
-      const lines = Math.max(...cells.map((cell) => Math.max(cell.label.length, cell.value.length)));
-      const height = lines * 12.5 + 6;
-      ensure(height);
-      cells.forEach((cell, at) => {
-        const left = MARGIN + 6 + at * (column + 12);
-        cell.label.forEach((line, n) => page.drawText(line, { x: left, y: y - 9 - n * 12.5, size: 8.5, font: regular, color: MUTED }));
-        const href = rows[index + at]?.href;
-        cell.value.forEach((line, n) => page.drawText(line, { x: left + labelWidth + 6, y: y - 9.5 - n * 12.5, size: 9.5, font: regular, color: href ? LINK : INK }));
-        if (href) linkArea(href, left + labelWidth + 6, y, valueWidth, cell.value.length * 12.5 + 2);
-      });
-      y -= height;
-      rule();
+    const valueWidth = (rows.length === 1 ? width - 12 : column) - labelWidth - 6;
+    const cells = rows.map((row) => ({ label: wrap(row.label, regular, 8.5, labelWidth), value: wrap(row.value || "-", regular, 9.5, valueWidth) }));
+    const lines = Math.max(...cells.map((cell) => Math.max(cell.label.length, cell.value.length)));
+    const height = lines * 12.5 + 6;
+    ensure(height);
+    cells.forEach((cell, at) => {
+      const left = MARGIN + 6 + at * (column + 12);
+      cell.label.forEach((line, n) => page.drawText(line, { x: left, y: y - 9 - n * 12.5, size: 8.5, font: regular, color: MUTED }));
+      const href = rows[at]?.href;
+      cell.value.forEach((line, n) => page.drawText(line, { x: left + labelWidth + 6, y: y - 9.5 - n * 12.5, size: 9.5, font: regular, color: href ? LINK : INK }));
+      if (href) linkArea(href, left + labelWidth + 6, y, valueWidth, cell.value.length * 12.5 + 2);
+    });
+    y -= height;
+    rule();
+  };
+  const wideRow = (row: DetailRow) => {
+    ensure(30);
+    draw(row.label, MARGIN + 6, 8.5, regular, MUTED);
+    y -= 13;
+    wrap(row.value, regular, 9.5, width - 12).forEach((line, n) => {
+      ensure(12.5);
+      page.drawText(line, { x: MARGIN + 6, y: y - 9.5, size: 9.5, font: regular, color: row.href ? LINK : INK });
+      if (row.href && n === 0) linkArea(row.href, MARGIN + 6, y, width - 12, 12.5);
+      y -= 12.5;
+    });
+    y -= 6;
+    rule();
+  };
+  const details = (rows: DetailRow[]) => {
+    let pending: DetailRow[] = [];
+    const flush = () => {
+      for (let index = 0; index < pending.length; index += 2) pairRow(pending.slice(index, index + 2));
+      pending = [];
+    };
+    for (const row of rows) {
+      if (row.wide) {
+        flush();
+        wideRow(row);
+      } else pending.push(row);
     }
+    flush();
   };
 
   // A simple table: header row, then wrapped cells; repeats the header on a new page.
@@ -253,21 +332,7 @@ export async function buildRequestSummaryPdf(input: SummaryInput): Promise<Uint8
   };
 
   section("Request details");
-  const who = input.requester;
-  pairs([
-    { label: "Requested by", value: `${input.requesterName}${who?.loginId ? ` (${who.loginId})` : ""}` },
-    { label: "Department", value: who?.department ?? "-" },
-    ...(who ? [
-      { label: "Designation", value: who.designation ?? "-" },
-      { label: "Email", value: who.email ?? "-" },
-      { label: "Reporting manager", value: who.manager ?? "-" },
-    ] : []),
-    { label: "Request no.", value: input.requestNo },
-    ...(input.raisedOn ? [{ label: "Raised on", value: input.raisedOn }] : []),
-    { label: "Approval type", value: input.workflowName },
-    { label: "Subject", value: input.title },
-    ...input.fields,
-  ]);
+  details(detailRows(input));
 
   section("Approval levels");
   const steps = flatSteps(input.stages).filter((step) => !step.notTaken && step.type !== "NOTIFY");
@@ -286,14 +351,10 @@ export async function buildRequestSummaryPdf(input: SummaryInput): Promise<Uint8
         cells: [
           `${index + 1}. ${step.label}${step.type === "WORK" ? " (work task)" : ""}${step.rule ? `\n${step.rule}` : ""}`,
           [
-            ...step.people.map((person) => {
-              const by = person.decidedByName ? ` (by ${person.decidedByName} on their behalf)` : "";
-              const at = person.decidedAt ? ` · ${person.decidedAt}` : "";
-              return `${person.name}: ${PERSON_LABEL[person.status] ?? person.status}${by}${at}${person.comment ? `\n"${person.comment}"` : ""}`;
-            }),
+            ...step.people.map((person) => personLine(step, person)),
             ...(step.reason ? [step.reason] : []),
           ].join("\n") || "-",
-          STEP_LABEL[step.status] ?? step.status,
+          stepStatusText(step),
         ],
         tones: [null, null, STEP_TONE[step.status] ? hex(STEP_TONE[step.status]!) : MUTED],
         bold: [true, false, true],

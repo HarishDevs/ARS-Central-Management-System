@@ -15,6 +15,7 @@ import { DEFAULT_STEP_POLICY, stepDefaults, type StepPolicy } from "@/server/wor
 import { actionErrorMessage, FieldError, ResultMessage, SubmitButton, useActionForm } from "@/features/ui/form";
 import { Hint } from "@/features/ui/Hint";
 import { ChoicePills } from "@/features/ui/ChoicePill";
+import { RichText } from "@/features/work/RichText";
 import type { BuilderInnerStage, BuilderStage } from "@/server/workflows/builder";
 import { NO_LOOKUPS, type FieldLookups, type FormField } from "@/server/forms/fields";
 import { PeoplePicker, type PersonOption } from "@/features/ui/PeoplePicker";
@@ -208,6 +209,17 @@ export function CustomApprovalForm({
   useEffect(() => {
     refresh();
   }, [refresh, stages]);
+  // v1.118.0 (D-687): a formatted box (contenteditable) doesn't raise React's
+  // onChange, so the summary went stale until another field changed; the
+  // native input event (it bubbles to the form) refreshes it after the box
+  // has written its hidden value.
+  useEffect(() => {
+    const form = autosave.formRef.current;
+    if (!form) return;
+    const later = () => window.setTimeout(refresh, 0);
+    form.addEventListener("input", later);
+    return () => form.removeEventListener("input", later);
+  }, [refresh, autosave.formRef]);
   const facts = routeFacts(stages);
   const title = (snapshot.values.title ?? "").trim();
   const missing = [...(title ? [] : ["a title"]), ...facts.needs];
@@ -250,6 +262,8 @@ export function CustomApprovalForm({
     .map((field) => ({
       label: field.label,
       value: field.type === "CURRENCY" ? formatAmount(field.value) : (field.options?.find((option) => option.value === field.value)?.label ?? field.value),
+      // v1.118.0 (D-687): a Long text answer may be the editor's formatted HTML; it is drawn formatted, never as its tags.
+      long: field.type === "LONG_TEXT",
       // v1.47.0: a choice with option colours shows as coloured pills.
       pills: field.colors ? summaryChoices(field.type, field.value).map((item) => ({ label: item, color: field.colors?.[item] ?? null })) : null,
     }));
@@ -261,9 +275,9 @@ export function CustomApprovalForm({
         <dd className={`font-medium ${title ? "" : "text-ink-faint"}`}>{title || "Not given yet"}</dd>
       </div>
       {summaryFields.map((field) => (
-        <div key={field.label}>
+        <div key={field.label} className={field.long ? "sm:col-span-2" : undefined}>
           <dt className="text-caption text-ink-muted">{field.label}</dt>
-          <dd className="break-words font-medium">{field.pills?.length ? <ChoicePills values={field.pills} /> : field.value}</dd>
+          <dd className={`break-words ${field.long ? "font-normal" : "font-medium"}`}>{field.pills?.length ? <ChoicePills values={field.pills} /> : field.long ? <RichText text={field.value} /> : field.value}</dd>
         </div>
       ))}
       <div className="grid grid-cols-2 gap-3 sm:col-span-2">

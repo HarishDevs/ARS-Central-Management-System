@@ -136,10 +136,11 @@ export function htmlToText(html: string, options: TextOptions = {}): string {
   return tidy(out.join(""));
 }
 
-// A stored long-text value as plain text: rich → text; plain stays exactly as it was.
+// A stored long-text value as plain text: rich → text; plain stays as it was (line ends made LF).
 export function plainText(value: string | null | undefined, options: TextOptions = {}): string {
   if (!value) return "";
-  return isRichHtml(value) ? htmlToText(value, options) : value;
+  // v1.118.0 (D-689): older plain values were saved with CR LF line ends.
+  return isRichHtml(value) ? htmlToText(value, options) : value.replace(/\r\n?/g, "\n");
 }
 
 // A composed line that may carry a rich value part-way through (a safety net
@@ -147,7 +148,7 @@ export function plainText(value: string | null | undefined, options: TextOptions
 export function plainTextAnywhere(value: string | null | undefined): string {
   if (!value) return "";
   if (isRichHtml(value)) return htmlToText(value);
-  return containsEditorHtml(value) ? htmlToText(value) : value;
+  return containsEditorHtml(value) ? htmlToText(value) : value.replace(/\r\n?/g, "\n");
 }
 
 // Where the app's mention parsers read a value: tokens kept.

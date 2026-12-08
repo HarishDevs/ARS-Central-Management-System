@@ -34,7 +34,7 @@ export async function applyTicketWork(ticketId: number, taskStatus: string, acto
     Object.assign(changes, { resolved_at: now, confirmation_requested_at: now, confirm_due_on: confirmBy, resolution_text: fitLongText(remarks, 4000) || null });
   }
   if (!(await updateTicket(ticket.id, ticket.rowVersion, changes, db))) return null;
-  await appendTicketEvent(ticket.id, { actorId: actor.id, action: next === "IN_PROGRESS" ? "WORK_STARTED" : "WORK_COMPLETED", from: ticket.status, to: next, detail: next === "AWAITING_CONFIRMATION" ? { remarks: remarks.trim().slice(0, 4000), confirmBy } : null }, db);
+  await appendTicketEvent(ticket.id, { actorId: actor.id, action: next === "IN_PROGRESS" ? "WORK_STARTED" : "WORK_COMPLETED", from: ticket.status, to: next, detail: next === "AWAITING_CONFIRMATION" ? { remarks: fitLongText(remarks, 4000), confirmBy } /* v1.118.0: never cut formatted remarks mid-tag */ : null }, db);
   const info = { id: ticket.id, ticketNo: ticket.ticketNo, title: ticket.title };
   // v1.92.0 (D-440): the ticket's collaborators hear both steps too.
   if (next === "IN_PROGRESS") return [ticketMessages.updated(info, ticket.requesterId, `${actor.name} started work on it`), ...(await forCollaborators(ticket.id, [ticket.requesterId], actor.id, (id) => ticketMessages.updated(info, id, `${actor.name} started work on it`), db))];

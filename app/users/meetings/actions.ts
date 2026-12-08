@@ -7,6 +7,7 @@ import { getActionContext } from "@/lib/http/request-context";
 import { actOnMeeting, closeOpenPointFor, reviewAction, scheduleMeeting, type ActOnMeetingInput, type MeetingActor, type MomInput, type PointInput } from "@/server/meetings/service";
 import { logError } from "@/lib/logging/logger";
 import type { ActionResult } from "@/lib/http/action-result";
+import { HTML_MAX_BYTES } from "@/lib/richtext/field";
 
 // v1.51.0 (D-300): Meeting actions. Session and page access are checked
 // first; the service checks the meeting rules for this person under a lock.
@@ -36,6 +37,9 @@ const ids = (formData: FormData, name: string) =>
   ].slice(0, 500);
 const idOrNull = (value: unknown) => (typeof value === "number" && Number.isInteger(value) && value > 0 ? value : null);
 const strOf = (value: unknown, max: number) => (typeof value === "string" ? value.slice(0, max) : "");
+// v1.118.0 (D-687): a formatted text is only size-capped here (cutting HTML by characters broke it mid-tag and counted tags);
+// the service's fitLongText applies the word limit (8,000 / 2,000) and sanitises.
+const richOf = (value: unknown) => (typeof value === "string" ? value.slice(0, HTML_MAX_BYTES) : "");
 
 function parseJson(raw: string): unknown {
   if (!raw || raw.length > 500_000) return null;
@@ -57,11 +61,11 @@ function parseMom(raw: string): MomInput | null {
   if (!value || typeof value !== "object") return null;
   const list = (key: string) => (Array.isArray(value[key]) ? (value[key] as Record<string, unknown>[]).slice(0, 500) : []);
   return {
-    discussions: list("discussions").flatMap((row) => (idOrNull(row?.pointId) ? [{ pointId: idOrNull(row.pointId)!, text: strOf(row.text, 8000) }] : [])),
+    discussions: list("discussions").flatMap((row) => (idOrNull(row?.pointId) ? [{ pointId: idOrNull(row.pointId)!, text: richOf(row.text) }] : [])),
     decisions: (Array.isArray(value.decisions) ? (value.decisions as unknown[]) : []).slice(0, 200).map((row) => strOf(row, 1000)),
     actions: list("actions").map((row) => ({
       title: strOf(row?.title, 200),
-      description: strOf(row?.description, 2000),
+      description: richOf(row?.description),
       ownerId: idOrNull(row?.ownerId),
       priority: strOf(row?.priority, 20),
       dueOn: strOf(row?.dueOn, 10),

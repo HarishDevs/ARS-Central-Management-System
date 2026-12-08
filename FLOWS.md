@@ -88,7 +88,7 @@ The number of levels and how they combine is unlimited. There are no fixed "Leve
 | F-88 | Mentions in comments | Built 9 Oct 2026 (v1.5.0) |
 | F-89 | Notification choices | Built 9 Oct 2026 (v1.5.0) |
 | F-91 | Due soon, workload and handover suggestions | Built 9 Oct 2026 (v1.5.0) |
-| F-92 | Request summary PDF | Built 9 Oct 2026 (v1.5.0) |
+| F-92 | Request summary PDF | Built 9 Oct 2026 (v1.5.0); text model and layout refined 8 Dec 2026 (v1.118.0, D-689, D-690) |
 | F-93 | Request ids and Super Admin failure alerts | Built 9 Oct 2026 (v1.5.0) |
 | F-84 | Custom approval → approval type (IT) | Built 9 Oct 2026 (v1.4.0) |
 | F-83 | Backups and restore | Built 9 Oct 2026 (v1.4.0) |
@@ -1060,6 +1060,22 @@ flowchart TD
 - Links: http, https and mailto only, always `rel="noopener noreferrer nofollow"`. Pictures: only this app's `/api/rich-images/<token>`; the Content Security Policy is unchanged.
 - Phone: the toolbar shows the basics; "All formatting options" opens the rest. The task pane's pinned comment box and the actions card's Remarks box show their toolbar from the first time you click into them until the text is sent or the action taken (v1.114.1, D-673; kept open since v1.114.2, D-674). Classic view: Enter-to-next-field treats the box as one field (its editable area); Enter inside it is a new line. Escape still closes the dialog or drawer the editor is in (only an open @mention list keeps it).
 - Short reasons, titles and calendar notes stay plain by design (TD-132).
+
+### v1.118.0 refinements (8 Dec 2026, D-687..D-691)
+```mermaid
+flowchart TD
+  C[copy text out of ARS-CMS] --> PA[paste into a formatted box]
+  PA --> TP[TipTap transformPastedHTML: stripAppDefaultStylesInDom drops the app's font stack, ink and white / dark-card background; mark and table cells untouched]
+  TP --> ED[editor] --> SV[save: oneLineEnd CR LF → LF, then cleanLongText / fitLongText as before]
+  SV --> DB[(column)]
+  DB --> RD{reader}
+  RD -->|detail view, drawer, review summary| RT[RichText: sanitize → stripAppDefaultStyles → formatted, no white box in dark]
+  RD -->|editor opens a stored value| LH[legacyToHtml → stripAppDefaultStyles, so a re-save is clean]
+  RD -->|cell, card, preview, register CSV| PT[plainText / previewText / cellText: one line of words, LF only]
+  RD -->|email| EM[longTextEmailHtml: sanitize → stripAppDefaultStyles → inline styles]
+  RD -->|PDF: request summary, overdue, team, Report Centre| PDF[pdfText: words, • bullets, LF, no-break / zero-width / control characters cleaned, stand-ins, unknown glyphs dropped, never ?]
+```
+- Request summary PDF (D-690): the line under the title is number · raised by · day; Request details lists filled fields only, long values (Long text, item lists, over ~60 characters or several lines) on a full-width row with the label above; a form Department equal to the requester's and a Subject equal to the approval type show once; a work-task level says Marked done (step Done), as in History. Card numbers print as typed (D-692).
 
 ### Three layouts (v1.116.0, D-683; owner's mockups, 8 Dec 2026)
 ```mermaid

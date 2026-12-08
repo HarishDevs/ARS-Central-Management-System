@@ -1,6 +1,7 @@
 import { richBlocks, type Inline } from "@/features/work/rich-text";
 import { isRichHtml } from "@/lib/richtext/detect";
 import { escapeAttr, escapeText } from "@/lib/richtext/sanitize";
+import { stripAppDefaultStyles } from "@/lib/richtext/app-styles";
 
 // v1.114.0: an older (plain) value opened in the full editor. The app's own
 // marks (**bold**, _italic_, lists, quotes, # headings, links, @mentions)
@@ -31,7 +32,8 @@ function inline(parts: Inline[]): string {
 
 export function legacyToHtml(text: string): string {
   if (!text) return "";
-  if (isRichHtml(text)) return text;
+  // v1.118.0 (D-691): a stored value opens without the app's own pasted look, so a re-save is clean.
+  if (isRichHtml(text)) return stripAppDefaultStyles(text);
   return richBlocks(text)
     .map((block) => {
       if (block.kind === "bullets" || block.kind === "numbers") {

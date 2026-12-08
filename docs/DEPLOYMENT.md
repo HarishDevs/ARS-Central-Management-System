@@ -1059,6 +1059,19 @@ To roll back the code: publish the previous version; leave the three tables (har
 4. Raise a test ticket with a heading and a numbered list; open your email: the comment / ticket shows formatted, and WhatsApp (if on) shows the words only.
 5. **Publish to Live**.
 
+## Part AK: v1.118.0 (formatted text never shows its tags; cleaner request PDF)
+
+### AK1. Migration
+- None. No new environment variable, cron job, setting, provider or npm package. Render and export time only: stored values are not rewritten (a long text saved from now on uses LF line ends; older values are cleaned when read).
+
+### AK2. After publishing
+1. GoDaddy → **Update Preview** (nothing to migrate).
+2. **Custom approval:** copy a formatted line from another request, paste it into **Details**; the summary (Review & submit) shows it formatted, never `<p>`.
+3. Open that request in **dark** mode: no white box behind the text.
+4. **Download PDF** on a request whose long answer has several lines: no "?" at line ends or on blank lines; the answer spans the page; empty fields are not listed.
+5. Admin → Records → open the request beside the table: words only.
+6. **Publish to Live**. Never Database Manager → Import.
+
 ## Part AJ: v1.117.0 (one reason card)
 
 ### AJ1. Migration

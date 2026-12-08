@@ -34,6 +34,7 @@ import { daysBetween, shiftDays } from "@/server/work/more-rules";
 import { allowedView } from "@/server/work/view-tabs";
 import { isAdminRoles, workViewer } from "@/server/work/task-access";
 import * as work from "@/server/work/service";
+import { fitLongText } from "@/lib/richtext/field";
 import {
   allTasks,
   applyChoice,
@@ -112,7 +113,8 @@ export async function captureProject(projectId: number, switches: Switches, conn
   const keyOf = new Map<number, string>();
   ids.forEach((id, index) => keyOf.set(id, `t${index + 1}`));
   const [extra] = ids.length ? await connection.query<Row[]>("SELECT id, description, starts_on FROM tasks WHERE id IN (?)", [ids]) : [[] as Row[]];
-  const details = new Map(extra.map((row) => [Number(row.id), { description: row.description === null ? null : String(row.description).slice(0, 4000), startsOn: row.starts_on ? (row.starts_on instanceof Date ? row.starts_on.toISOString().slice(0, 10) : String(row.starts_on).slice(0, 10)) : null }]));
+  const details = new Map(extra.map((row) => [Number(row.id), { description: row.description === null ? null : fitLongText(String(row.description), 4000), // v1.118.0: never cut formatted text mid-tag
+ startsOn: row.starts_on ? (row.starts_on instanceof Date ? row.starts_on.toISOString().slice(0, 10) : String(row.starts_on).slice(0, 10)) : null }]));
   const [tagRows] = ids.length ? await connection.query<Row[]>("SELECT tt.task_id, wt.name FROM task_tags tt JOIN work_tags wt ON wt.id = tt.tag_id WHERE tt.task_id IN (?)", [ids]) : [[] as Row[]];
   const tags = new Map<number, string[]>();
   for (const row of tagRows) tags.set(Number(row.task_id), [...(tags.get(Number(row.task_id)) ?? []), String(row.name)].slice(0, 20));

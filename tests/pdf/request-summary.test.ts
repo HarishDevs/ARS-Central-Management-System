@@ -5,7 +5,7 @@ import { buildRequestSummaryPdf, printable, wrap } from "@/server/pdf/request-su
 describe("request summary PDF (#10)", () => {
   it("replaces characters the built-in font can't draw", () => {
     expect(printable("₹ 5,000 – “ok” → done…")).toBe('Rs. 5,000 - "ok" -> done...');
-    expect(printable("नमस्ते Asha")).toBe("?????? Asha");
+    expect(printable("नमस्ते Asha")).toBe(" Asha"); // v1.118.0 (D-689): dropped, never "?"
   });
 
   it("wraps long text, cutting a word too long for a line", async () => {

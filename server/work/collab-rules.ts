@@ -3,6 +3,7 @@
 // tests/work/collab-rules.test.ts). No database here.
 import { mentionIds } from "@/features/work/rich-text";
 import { isRichHtml } from "@/lib/richtext/detect";
+import { escapeAttr, escapeText } from "@/lib/richtext/sanitize";
 import { cleanLongText, HTML_MAX_BYTES_LARGE } from "@/lib/richtext/field";
 
 // ---- files --------------------------------------------------------------------------------
@@ -146,7 +147,8 @@ export function newMentions(before: string, after: string): number[] {
 // Tasks linked from the text: links to …/users/tasks/<id> (in order, each once, at most 50).
 export function taskLinkIds(text: string): number[] {
   const out: number[] = [];
-  for (const match of text.matchAll(/\]\((?:https?:\/\/[^\s)/]+)?\/users\/tasks\/(\d{1,10})(?:[?#][^\s)]*)?\)/g)) {
+  // v1.118.0 (D-687): a formatted page links a task with <a href="…/users/tasks/N">, a plain page with [label](…/users/tasks/N).
+  for (const match of text.matchAll(/(?:\]\(|href="|href=&quot;)(?:https?:\/\/[^\s)/"&]+)?\/users\/tasks\/(\d{1,10})(?:[?#][^\s)"&]*)?(?:\)|"|&quot;)/g)) {
     const id = Number(match[1]);
     if (id > 0 && !out.includes(id)) out.push(id);
     if (out.length >= 50) break;
@@ -158,6 +160,11 @@ export function versionsToDrop(versionNos: readonly number[], keep = PAGE_VERSIO
   return [...versionNos].sort((a, b) => b - a).slice(keep);
 }
 // The text that links a task into the page: "[TSK-…: title](origin/users/tasks/id)".
+// v1.118.0 (D-687): the same link as a list item for a formatted (rich) page.
+export function taskLinkHtml(origin: string, task: { id: number; taskNo: string; title: string }): string {
+  const label = `${task.taskNo}: ${task.title}`.replace(/\n/g, " ").slice(0, 190);
+  return `<ul><li><p><a href="${escapeAttr(`${origin.replace(/\/+$/, "")}/users/tasks/${task.id}`)}" target="_blank">${escapeText(label)}</a></p></li></ul>`;
+}
 export function taskLinkText(origin: string, task: { id: number; taskNo: string; title: string }): string {
   const label = `${task.taskNo}: ${task.title}`.replace(/[[\]\n]/g, " ").slice(0, 190);
   return `[${label}](${origin.replace(/\/+$/, "")}/users/tasks/${task.id})`;

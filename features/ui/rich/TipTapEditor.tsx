@@ -7,6 +7,7 @@ import { Extension } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import { BackgroundColor, Color, FontFamily, FontSize, TextStyle } from "@tiptap/extension-text-style";
 import Highlight from "@tiptap/extension-highlight";
+import { stripAppDefaultStylesInDom } from "@/lib/richtext/app-styles";
 import TextAlign from "@tiptap/extension-text-align";
 import Subscript from "@tiptap/extension-subscript";
 import Superscript from "@tiptap/extension-superscript";
@@ -565,6 +566,15 @@ export default function TipTapEditor(props: TipTapEditorProps) {
       // closes) unless the mention list is open: the editor never takes it.
       handleDOMEvents: {
         keydown: (_view, event) => event.key === "Escape" && !mentionRef.current,
+      },
+      // v1.118.0 (D-691): text copied out of ARS-CMS brings the app's font,
+      // ink colour and white background as inline styles; they are dropped on
+      // paste (a colour picked from the toolbar is never touched).
+      transformPastedHTML: (html) => {
+        if (typeof DOMParser === "undefined" || !html.includes("style")) return html;
+        const parsed = new DOMParser().parseFromString(html, "text/html");
+        stripAppDefaultStylesInDom(parsed.body);
+        return parsed.body.innerHTML;
       },
       handlePaste: (view, event) => {
         const files = Array.from(event.clipboardData?.files ?? []);

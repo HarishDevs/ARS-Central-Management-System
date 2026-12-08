@@ -1,4 +1,6 @@
 import { formatDateTime } from "@/lib/format/date";
+import { isRichHtml } from "@/lib/richtext/detect";
+import { plainText } from "@/lib/richtext/text";
 import type { InfoRecord, RequestRecord, TaskRecord } from "@/lib/db/repositories/records.repository";
 import type { RecordKind } from "@/server/records/filters";
 import { amountText } from "@/server/records/amount";
@@ -99,8 +101,15 @@ export const INFO_COLUMNS: RecordColumn<InfoRecord>[] = [
   { key: "ack", label: "Acknowledged", sort: "ack", value: (row) => (row.ackRequired ? String(row.acknowledged) : "Not asked") },
 ];
 
+// v1.118.0 (D-687): a register cell (table, drawer, CSV) is always one line of
+// words: a value written with the formatting editor never shows its tags.
+export function cellText(value: string): string {
+  return isRichHtml(value) ? plainText(value).replace(/\s+/g, " ").trim() : value;
+}
+const asCells = <Row,>(columns: RecordColumn<Row>[]): RecordColumn<Row>[] => columns.map((column) => ({ ...column, value: (row: Row) => cellText(column.value(row)) }));
+
 export function columnsFor(kind: RecordKind, viewer: { seeConfidential: boolean } = { seeConfidential: false }): RecordColumn<RequestRecord>[] | RecordColumn<TaskRecord>[] | RecordColumn<InfoRecord>[] {
-  return kind === "requests" ? requestColumns(viewer.seeConfidential) : kind === "tasks" ? TASK_COLUMNS : INFO_COLUMNS;
+  return kind === "requests" ? asCells(requestColumns(viewer.seeConfidential)) : kind === "tasks" ? asCells(TASK_COLUMNS) : asCells(INFO_COLUMNS);
 }
 
 export const RECORD_HREF: Record<RecordKind, (id: number) => string> = {
