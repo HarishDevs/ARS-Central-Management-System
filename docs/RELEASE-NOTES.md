@@ -18,6 +18,8 @@ Owner, 8 Dec 2026: the mockup of the "Why cancel it?" panel, applied to every ac
 
 **Owner steps:** GoDaddy → **Update Preview** (nothing to migrate) → a task: **Cancel task** and **Mark blocked** (light and dark); on a phone an approval's **Reject** (Back is the blue button); a request's **Withdraw** → **Publish to Live**. Never use Database Manager → Import.
 
+Released: CI 48010025164 green on cba69d85 (unit 2,549 / 2,549; integration 1,182 / 1,182; e2e 673 passed + 56 skipped, no failed, no flaky; QA 31; origin 1).
+
 ## v1.116.1 (8 Dec 2026): CI fix forward (editor footer on a phone's Create task; decision drawer label)
 CI on v1.116.0 (run 47969077886) failed two e2e tests on both attempts, both real regressions from the new editor layouts (D-683), and the job ran out of its 120 minutes on their retries. **No migration, no new setting, no new package.**
 - **Create task on a phone:** the description box could shrink inside the window's scrolling body, so the field's new footer (Attach, Picture, Table, Link) spilled over the settings row below it (Due date, Assignee) and Table and Link were partly covered. The box and its column now keep their full height and the window scrolls instead (KF-81).
