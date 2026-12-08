@@ -14,6 +14,8 @@ import { TICKET_PRIORITIES, TICKET_PRIORITY_LABEL, type TicketPriority } from "@
 // v1.55.0 (owner's ticketing brief): the forms of the ticket pages.
 import { ACCEPT_ATTRIBUTE as ACCEPT } from "@/server/attachments/files";
 import { DateField } from "@/features/ui/DateField";
+import { BackButton, PlainReasonBox, ReasonCard, useReasonPanel } from "@/features/ui/ReasonCard";
+import { CircleCheckBig, RotateCcw } from "lucide-react";
 
 export function RaiseTicketForm({
   typeId,
@@ -192,20 +194,32 @@ export function ConfirmTicketForms({ ticketId }: { ticketId: number }) {
         </SubmitButton>
         <ResultMessage result={accept.result} />
       </form>
-      <form onSubmit={reopen.onSubmit} className="space-y-3 rounded-md border border-line p-4" aria-label="Reopen the ticket">
+      {/* v1.117.0 (D-685): the reason card. The server keeps the reason as plain text, 3 to 2,000 characters (server/tickets/service.ts). */}
+      <form onSubmit={reopen.onSubmit} aria-label="Reopen the ticket">
         <input type="hidden" name="ticketId" value={ticketId} />
-        <h3 className="font-semibold">Not solved?</h3>
-        <div>
-          <label htmlFor="reopen-reason" className="field-label">
-            Reason <span className="text-danger-600" aria-hidden="true">*</span>
-          </label>
-          <textarea id="reopen-reason" name="reason" rows={3} required minLength={3} maxLength={2000} className="field-input" />
-          <FieldError result={reopen.result} name="reason" />
-        </div>
-        <SubmitButton pending={reopen.pending} variant="secondary" className="btn-compact">
-          Reopen ticket
-        </SubmitButton>
-        <ResultMessage result={reopen.result} />
+        <ReasonCard
+          icon={RotateCcw}
+          title="Not solved?"
+          subtitle="Say why it isn't solved (3 characters or more); it goes back to the assignee."
+          testId="reason-card-reopen-ticket"
+          actions={
+            <SubmitButton pending={reopen.pending} variant="secondary" className="btn-compact">
+              <span className="inline-flex items-center gap-1.5">
+                <RotateCcw aria-hidden="true" className="h-4 w-4" />
+                Reopen ticket
+              </span>
+            </SubmitButton>
+          }
+        >
+          <div>
+            <label htmlFor="reopen-reason" className="sr-only">
+              Reason
+            </label>
+            <PlainReasonBox id="reopen-reason" name="reason" label="Reason" placeholder="Enter why it isn't solved..." maxLength={2000} rows={3} required minLength={3} invalid={Boolean(reopen.result && !reopen.result.ok && reopen.result.fieldErrors?.reason)} />
+            <FieldError result={reopen.result} name="reason" />
+          </div>
+          <ResultMessage result={reopen.result} />
+        </ReasonCard>
       </form>
     </div>
   );
@@ -251,7 +265,7 @@ export function TicketRemarkForm({ ticketId, canInternal, canAttach = true }: { 
 export function TicketWorkForm({ ticketId, rowVersion = null, canStart, canResolve, compact = false }: { ticketId: number; rowVersion?: number | null; canStart: boolean; canResolve: boolean; compact?: boolean }) {
   const start = useActionForm(ticketWorkAction);
   const resolve = useActionForm(ticketWorkAction);
-  const [resolving, setResolving] = useState(!compact);
+  const resolving = useReasonPanel(!compact);
   if (!canStart && !canResolve) return null;
   const hidden = (step: "START" | "RESOLVE") => (
     <>
@@ -272,34 +286,42 @@ export function TicketWorkForm({ ticketId, rowVersion = null, canStart, canResol
           <ResultMessage result={start.result} />
         </form>
       )}
-      {canResolve && compact && !resolving && (
-        <button type="button" className="btn-secondary btn-compact ml-2" onClick={() => setResolving(true)}>
+      {canResolve && compact && !resolving.open && (
+        <button ref={resolving.opener} type="button" className="btn-secondary btn-compact ml-2" onClick={resolving.show}>
           Mark resolved
         </button>
       )}
-      {canResolve && resolving && (
-        <form onSubmit={resolve.onSubmit} className={compact ? "space-y-2" : "space-y-3 rounded-md border border-line p-4"} aria-label="Mark resolved">
+      {canResolve && resolving.open && (
+        // v1.117.0 (D-685): the reason card. The server keeps what was done as rich text, 3 to 4,000 characters (server/tickets/service.ts).
+        <form onSubmit={resolve.onSubmit} aria-label="Mark resolved">
           {hidden("RESOLVE")}
-          {!compact && <h3 className="font-semibold">Mark resolved</h3>}
-          <div>
-            <label htmlFor={`resolve-${ticketId}${compact ? "-row" : ""}`} className={compact ? "sr-only" : "field-label"}>
-              What was done <span className="text-danger-600" aria-hidden="true">*</span>
-            </label>
-            <RichEditor id={`resolve-${ticketId}${compact ? "-row" : ""}`} name="remarks" label="What was done" variant="composer" placeholder="What was done" ariaRequired maxLength={4000} minHeight={compact ? 56 : 80} />
-            <FieldError result={resolve.result} name="remarks" />
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <SubmitButton pending={resolve.pending} className="btn-compact">
-              Mark resolved
-            </SubmitButton>
-            {compact && (
-              <button type="button" className="btn-secondary btn-compact" onClick={() => setResolving(false)}>
-                Cancel
-              </button>
-            )}
-          </div>
-          {!compact && <p className="text-caption text-ink-muted">The requester is asked to confirm (or reopen it) within 4 working days.</p>}
-          <ResultMessage result={resolve.result} />
+          <ReasonCard
+            icon={CircleCheckBig}
+            title="Mark resolved"
+            subtitle={compact ? "Say what was done (3 characters or more)." : "Say what was done (3 characters or more). The requester is asked to confirm (or reopen it) within 4 working days."}
+            onBack={compact ? resolving.back : undefined}
+            testId="reason-card-resolve"
+            actions={
+              <>
+                {compact && <BackButton onBack={resolving.back} primary={false} />}
+                <SubmitButton pending={resolve.pending} className="btn-compact">
+                  <span className="inline-flex items-center gap-1.5">
+                    <CircleCheckBig aria-hidden="true" className="h-4 w-4" />
+                    Mark resolved
+                  </span>
+                </SubmitButton>
+              </>
+            }
+          >
+            <div>
+              <label htmlFor={`resolve-${ticketId}${compact ? "-row" : ""}`} className="sr-only">
+                What was done
+              </label>
+              <RichEditor id={`resolve-${ticketId}${compact ? "-row" : ""}`} name="remarks" label="What was done" variant="reason" placeholder="Enter what was done..." ariaRequired maxLength={4000} minHeight={compact ? 72 : 120} autoFocus={compact} />
+              <FieldError result={resolve.result} name="remarks" />
+            </div>
+            <ResultMessage result={resolve.result} />
+          </ReasonCard>
         </form>
       )}
     </div>

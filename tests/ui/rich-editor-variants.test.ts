@@ -20,7 +20,7 @@ describe("v1.116 rich editor variants", () => {
   });
 
   it("has the three looks, a real menu and Enter-to-send only with a Send button", () => {
-    expect(editor).toContain('export type RichVariant = "composer" | "field" | "discussion"');
+    expect(editor).toContain('export type RichVariant = "composer" | "field" | "discussion" | "reason"');
     expect(editor).toContain('role="menu"');
     expect(editor).toContain('role="menuitem"');
     expect(editor).toContain('aria-haspopup="menu"');

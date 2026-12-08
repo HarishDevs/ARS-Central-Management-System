@@ -15,6 +15,8 @@ import { PersonSelect } from "@/features/ui/PersonSelect";
 import { FileListInput } from "@/features/ui/FileListInput";
 import { openFilePicker, RichEditor } from "@/features/ui/RichEditor";
 import { DateField } from "@/features/ui/DateField";
+import { BackButton, ReasonCard, useReasonPanel } from "@/features/ui/ReasonCard";
+import { Ban, CircleCheckBig, OctagonPause, RotateCcw, XCircle, type LucideIcon } from "lucide-react";
 
 type Option = { id: number; label: string; detail?: string };
 
@@ -146,6 +148,17 @@ const ACTION_LABEL: Partial<Record<TaskAction, string>> = {
 };
 
 // One lifecycle action. Actions that need a reason or evidence open a small form first.
+// v1.117.0 (owner's mockup, D-685): each action that asks for a reason opens a reason card.
+// The server's rules stay (server/modules/task-rules.ts needsReason: Block, Reopen and Cancel need
+// 3 characters, or the Remarks above; the completion note follows the task type) and so does its
+// limit (2,000 characters of text, server/modules/tasks.ts), which the counter shows.
+const REASON_CARD: Partial<Record<TaskAction, { icon: LucideIcon; title: string; subtitle: string; placeholder: string }>> = {
+  CANCEL: { icon: Ban, title: "Why cancel it?", subtitle: "Please give a reason for cancelling (3 characters or more). It goes into the task's history.", placeholder: "Enter reason for cancellation..." },
+  BLOCK: { icon: OctagonPause, title: "What is blocking it?", subtitle: "Say what is holding it up (3 characters or more), so others know what is needed.", placeholder: "Enter what is blocking the task..." },
+  REOPEN: { icon: RotateCcw, title: "Why reopen it?", subtitle: "Please give a reason for reopening (3 characters or more). It goes into the task's history.", placeholder: "Enter reason for reopening..." },
+  COMPLETE: { icon: CircleCheckBig, title: "Completion note", subtitle: "", placeholder: "Enter what was done..." },
+};
+
 export function TaskActionButton({
   taskId,
   rowVersion,
@@ -165,7 +178,7 @@ export function TaskActionButton({
   danger?: boolean;
   confirm?: string;
 }) {
-  const [open, setOpen] = useState(false);
+  const panel = useReasonPanel();
   const { result, pending, onSubmit, confirmBar } = useActionForm(taskAction, confirm ? { confirm, confirmTitle: `${ACTION_LABEL[action]}?`, confirmLabel: ACTION_LABEL[action], confirmTone: danger ? "danger" : "primary" } : {});
   const label = ACTION_LABEL[action] ?? action;
   const remarks = useRemarks();
@@ -173,40 +186,78 @@ export function TaskActionButton({
     if (result?.ok) remarks?.clear();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [result]);
-  if ((needsText || allowFiles) && !open) {
+  const asks = needsText || allowFiles;
+  if (asks && !panel.open) {
     return (
-      <button type="button" className={danger ? "btn-danger-quiet btn-compact" : action === "COMPLETE" ? "btn-primary btn-compact" : "btn-secondary btn-compact"} onClick={() => setOpen(true)}>
+      <button ref={panel.opener} type="button" className={danger ? "btn-danger-quiet btn-compact" : action === "COMPLETE" ? "btn-primary btn-compact" : "btn-secondary btn-compact"} onClick={panel.show}>
         {label}
       </button>
     );
   }
+  if (!asks) {
+    return (
+      <form onSubmit={onSubmit} encType="multipart/form-data" aria-label={label}>
+        <input type="hidden" name="taskId" value={taskId} />
+        <input type="hidden" name="rowVersion" value={rowVersion} />
+        <input type="hidden" name="action" value={action} />
+        <RemarksField />
+        <SubmitButton pending={pending} variant={action === "COMPLETE" ? "primary" : "secondary"} className="btn-compact">
+          {label}
+        </SubmitButton>
+        <ResultMessage result={result} />
+        {confirmBar}
+      </form>
+    );
+  }
+  const card = REASON_CARD[action] ?? { icon: CircleCheckBig, title: textLabel ?? label, subtitle: "", placeholder: "Enter a reason..." };
+  const optional = /\(optional\)/.test(textLabel ?? "");
+  const title = action === "COMPLETE" ? (textLabel ?? card.title).replace(/\s*\(optional\)$/, "") : card.title;
+  const subtitle =
+    action === "COMPLETE"
+      ? needsText
+        ? optional
+          ? "Say what was done (optional)."
+          : "Say what was done (3 characters or more); the task type asks for a note."
+        : "Attach the evidence the task type asks for. A note is optional."
+      : card.subtitle;
+  const ActionIcon = danger ? XCircle : card.icon;
   return (
-    <form onSubmit={onSubmit} encType="multipart/form-data" className={needsText || allowFiles ? "w-full space-y-2 rounded-md border border-line p-3" : ""} aria-label={label}>
+    <form onSubmit={onSubmit} encType="multipart/form-data" className="w-full" aria-label={label}>
       <input type="hidden" name="taskId" value={taskId} />
       <input type="hidden" name="rowVersion" value={rowVersion} />
       <input type="hidden" name="action" value={action} />
       <RemarksField />
-      {(needsText || allowFiles) && textLabel && (
-        <div>
-          <label htmlFor={`text-${action}`} className="field-label">
-            {textLabel}
-          </label>
-          <RichEditor id={`text-${action}`} name="reason" variant="composer" label={textLabel} placeholder="" maxLength={2000} minHeight={64} />
-          <FieldError result={result} name="reason" />
-        </div>
-      )}
-      {allowFiles && <FileListInput name="attachments" accept={ACCEPT_ATTRIBUTE} ariaLabel="Evidence files" maxFiles={10} />}
-      <div className="flex flex-wrap items-center gap-2">
-        <SubmitButton pending={pending} variant={action === "COMPLETE" ? "primary" : "secondary"} className="btn-compact">
-          {label}
-        </SubmitButton>
-        {(needsText || allowFiles) && (
-          <button type="button" className="btn-secondary btn-compact" onClick={() => setOpen(false)}>
-            Back
-          </button>
+      <ReasonCard
+        icon={card.icon}
+        title={title}
+        subtitle={subtitle}
+        onBack={panel.back}
+        testId={`reason-card-${action.toLowerCase()}`}
+        actions={
+          <>
+            {!danger && <BackButton onBack={panel.back} primary={false} />}
+            <SubmitButton pending={pending} variant={danger ? "secondary" : "primary"} className={`btn-compact ${danger ? "text-danger-600" : ""}`}>
+              <span className="inline-flex items-center gap-1.5">
+                <ActionIcon aria-hidden="true" className={`h-4 w-4 ${danger ? "text-danger-600" : ""}`} />
+                {label}
+              </span>
+            </SubmitButton>
+            {danger && <BackButton onBack={panel.back} primary />}
+          </>
+        }
+      >
+        {(needsText || allowFiles) && textLabel && (
+          <div>
+            <label htmlFor={`text-${action}`} className="sr-only">
+              {textLabel}
+            </label>
+            <RichEditor id={`text-${action}`} name="reason" variant="reason" label={textLabel} placeholder={card.placeholder} maxLength={2000} minHeight={120} autoFocus ariaRequired={needsText && !optional} />
+            <FieldError result={result} name="reason" />
+          </div>
         )}
-      </div>
-      <ResultMessage result={result} />
+        {allowFiles && <FileListInput name="attachments" accept={ACCEPT_ATTRIBUTE} ariaLabel="Evidence files" maxFiles={10} />}
+        <ResultMessage result={result} />
+      </ReasonCard>
       {confirmBar}
     </form>
   );

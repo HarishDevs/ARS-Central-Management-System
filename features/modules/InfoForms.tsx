@@ -1,5 +1,7 @@
 "use client";
 
+import { MegaphoneOff, XCircle } from "lucide-react";
+import { BackButton, PlainReasonBox, ReasonCard, useReasonPanel } from "@/features/ui/ReasonCard";
 import { useState } from "react";
 import { informationAction, saveInformationAction } from "@/app/users/information/actions";
 import { DynamicFields } from "@/features/requests/DynamicFields";
@@ -176,33 +178,61 @@ function CheckGroup({ name, label, options, initial }: { name: string; label: st
 const LABEL: Partial<Record<InfoAction, string>> = { PUBLISH: "Publish", DELETE_DRAFT: "Delete draft", WITHDRAW: "Withdraw", ARCHIVE: "Archive", ACKNOWLEDGE: "Acknowledge" };
 
 export function InfoActionButton({ infoId, rowVersion, action, needsReason = false, confirm, danger = false }: { infoId: number; rowVersion: number; action: InfoAction; needsReason?: boolean; confirm?: string; danger?: boolean }) {
-  const [open, setOpen] = useState(false);
+  const panel = useReasonPanel();
   const label = LABEL[action] ?? action;
   const { result, pending, onSubmit, confirmBar } = useActionForm(informationAction, confirm ? { confirm, confirmTitle: `${label}?`, confirmLabel: label, confirmTone: danger ? "danger" : "primary" } : {});
-  if (needsReason && !open)
+  if (needsReason && !panel.open)
     return (
-      <button type="button" className={`btn-secondary btn-compact ${danger ? "text-danger-600" : ""}`} onClick={() => setOpen(true)}>
+      <button ref={panel.opener} type="button" className={`btn-secondary btn-compact ${danger ? "text-danger-600" : ""}`} onClick={panel.show}>
         {label}
       </button>
     );
+  if (!needsReason)
+    return (
+      <form onSubmit={onSubmit} aria-label={label}>
+        <input type="hidden" name="infoId" value={infoId} />
+        <input type="hidden" name="rowVersion" value={rowVersion} />
+        <input type="hidden" name="action" value={action} />
+        <SubmitButton pending={pending} variant={action === "ACKNOWLEDGE" || action === "PUBLISH" ? "primary" : "secondary"} className="btn-compact">
+          {label}
+        </SubmitButton>
+        <ResultMessage result={result} />
+        {confirmBar}
+      </form>
+    );
+  // v1.117.0 (D-685): the reason card. The server keeps the reason as plain text, 3 to 500 characters for Withdraw (server/modules/information.ts).
   return (
-    <form onSubmit={onSubmit} className={needsReason ? "w-full space-y-2 rounded-md border border-line p-3" : ""} aria-label={label}>
+    <form onSubmit={onSubmit} className="w-full" aria-label={label}>
       <input type="hidden" name="infoId" value={infoId} />
       <input type="hidden" name="rowVersion" value={rowVersion} />
       <input type="hidden" name="action" value={action} />
-      {needsReason && (
+      <ReasonCard
+        icon={MegaphoneOff}
+        title="Why withdraw it?"
+        subtitle="Please give a reason for withdrawing (3 characters or more). Recipients see it was withdrawn."
+        onBack={panel.back}
+        testId={`reason-card-${action.toLowerCase()}`}
+        actions={
+          <>
+            <SubmitButton pending={pending} variant="secondary" className="btn-compact text-danger-600">
+              <span className="inline-flex items-center gap-1.5">
+                <XCircle aria-hidden="true" className="h-4 w-4 text-danger-600" />
+                {label}
+              </span>
+            </SubmitButton>
+            <BackButton onBack={panel.back} primary />
+          </>
+        }
+      >
         <div>
-          <label htmlFor={`reason-${action}`} className="field-label">
+          <label htmlFor={`reason-${action}`} className="sr-only">
             Reason
           </label>
-          <textarea id={`reason-${action}`} name="reason" rows={2} maxLength={500} className="field-input h-auto py-2" />
+          <PlainReasonBox id={`reason-${action}`} name="reason" label="Reason" placeholder="Enter reason for withdrawing..." maxLength={500} required minLength={3} autoFocus />
           <FieldError result={result} name="reason" />
         </div>
-      )}
-      <SubmitButton pending={pending} variant={action === "ACKNOWLEDGE" || action === "PUBLISH" ? "primary" : "secondary"} className="btn-compact">
-        {label}
-      </SubmitButton>
-      <ResultMessage result={result} />
+        <ResultMessage result={result} />
+      </ReasonCard>
       {confirmBar}
     </form>
   );

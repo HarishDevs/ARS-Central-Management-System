@@ -1,5 +1,14 @@
 # Release notes
 
+## v1.117.0 (8 Dec 2026): one reason card for every action that asks for a reason
+Owner, 8 Dec 2026: the mockup of the "Why cancel it?" panel, applied to every action that asks for a reason or a remark (D-685). **No migration, no new setting, no new package.** The rules about when a reason is needed, and how long it may be, are unchanged.
+- **The card:** a round icon, a bold title, a line saying what the reason is for and whether it is required (*(optional)* only where it is), the reason box, then the buttons on the right. The safe choice is the main button: for something that can't be undone (Cancel task, Reject, Withdraw, Cancel meeting, Return) the action is the outlined button with a red icon and **Back** is the blue one. **Back** or **Esc** closes the card and puts you back on the button you pressed.
+- **The box:** Undo, Redo | Bold, Italic, Underline | bullets, numbers | ⋯ (every other option), the hint in italics, Emoji under the text and a counter of the real limit (for example *0 / 2000* for a task or an approval decision, *0 / 500* for a request's reason). Where a reason is kept as plain text (a request's, a ticket's reopen, a meeting's, a notice's) the box has Emoji and the counter only. Enter is a new line.
+- **Where:** a task's Cancel task, Mark blocked, Reopen and Complete; an approval's decision opened on its own (the phone's decision bar, A / C on a computer); a request's Withdraw, Reopen and *Need to change something?*; a ticket's *Not solved?* and Mark resolved; a meeting's Cancel meeting, Return and Approve MOM; a notice's Withdraw. The decision panel beside a request keeps its one Comment box for all decisions, now with the counter.
+- **Question for the owner (Q-043):** the mockup shows a task's cancel reason as optional; today it is required (3 characters, or the Remarks above), so it stays required until you decide.
+
+**Owner steps:** GoDaddy → **Update Preview** (nothing to migrate) → a task: **Cancel task** and **Mark blocked** (light and dark); on a phone an approval's **Reject** (Back is the blue button); a request's **Withdraw** → **Publish to Live**. Never use Database Manager → Import.
+
 ## v1.116.1 (8 Dec 2026): CI fix forward (editor footer on a phone's Create task; decision drawer label)
 CI on v1.116.0 (run 47969077886) failed two e2e tests on both attempts, both real regressions from the new editor layouts (D-683), and the job ran out of its 120 minutes on their retries. **No migration, no new setting, no new package.**
 - **Create task on a phone:** the description box could shrink inside the window's scrolling body, so the field's new footer (Attach, Picture, Table, Link) spilled over the settings row below it (Due date, Assignee) and Table and Link were partly covered. The box and its column now keep their full height and the window scrolls instead (KF-81).

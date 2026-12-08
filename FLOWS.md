@@ -18,6 +18,7 @@ The number of levels and how they combine is unlimited. There are no fixed "Leve
 | ID | Flow | Status |
 |---|---|---|
 | A-01…A-12 | Asana reference flows | Reference |
+| F-REASON-CARD | Every action that asks for a reason or remark: one reason card | Built 8 Dec 2026 (v1.117.0, D-685) |
 | F-RICH-TEXT | Every long text: formatting toolbar and formatted view | Built 8 Dec 2026 (v1.114.0..v1.114.2); three layouts v1.116.0 (D-683) |
 | F-WAITING-AT-MY-END | Approval Management: what waits at my end as an approver (Pending / Hold / Changes requested), department × priority, by due date | Built 7 Dec 2026 (v1.115.0) |
 | F-PENDING-MATRIX | Approval Management: pending approvals by priority and department, daily trend | Superseded 7 Dec 2026 by F-WAITING-AT-MY-END (v1.115.0) |
@@ -1012,6 +1013,31 @@ flowchart TD
 ```
 - Missing moments: that stage is N/A (never 0). Reopened: raised → latest completion; IT work = sum of rounds; the first completion is in the register file.
 - Pending (07) ignores the period, like Live Operations; every other section counts tickets raised in the period.
+
+## F-REASON-CARD One reason card for every action that asks for a reason (v1.117.0, D-685, D-686)
+Owner's mockup (8 Dec 2026): "Why cancel it?" as one card; the same pattern for every action that asks for a reason or remark.
+```mermaid
+flowchart TD
+  B[action button: Cancel task, Mark blocked, Reopen, Complete, Cancel meeting, Return, Approve MOM, Withdraw notice, Mark resolved row] -->|press| C[reason card opens in place; focus in the reason box]
+  P[phone decision bar / A or C on a computer] -->|press| D[drawer or dialog: embedded reason card under the dialog's title]
+  S[request Withdraw / Reopen / Recall, ticket Not solved?, ticket Mark resolved on its page] --> O[reason card always open in its side panel, no Back]
+  C --> R{box}
+  D --> R
+  O --> R
+  R -->|rich storage: task, decision, ticket resolve| E[editor layout D: Undo Redo · B I U · lists · boxed ⋯ / text / Emoji · n / server limit]
+  R -->|plain storage: request, ticket reopen, meeting, notice| T[PlainReasonBox: text / Emoji · n / server limit]
+  E --> A{buttons, right}
+  T --> A
+  A -->|destructive: Cancel task, Reject, Withdraw, Cancel meeting, Return| X[action secondary with danger icon and text · Back primary]
+  A -->|otherwise| Y[Back secondary · action primary]
+  X -->|submit| SV[server action: same rules and limits as before]
+  Y -->|submit| SV
+  C -->|Back or Esc outside the box's menus| F[card closes; focus back on the button]
+  D -->|Back or Esc| G[dialog closes; focus back on the bar button]
+```
+- Required or optional comes from the server rule and is said in the subtitle; "(optional)" shows only where it is optional. A task's Cancel stays required (Q-043).
+- The counter is the server's limit (D-686); the box stops at it. Enter is a new line in a reason.
+- Not changed: the task's Remarks box (D-673, KF-79), Reassign, the meeting RSVP note, admin tools; the desktop decision panel keeps one Comment (reason layout with the counter) for its five decisions.
 
 ## F-RICH-TEXT Every long text: formatting toolbar while writing, formatted view while reading (v1.114.0, D-667..D-672)
 Owner (7 Dec 2026): description, comments and every long text get the full formatting options while editing, and show formatted while viewing.

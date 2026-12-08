@@ -98,7 +98,7 @@ test("a task is created, started and completed with its note; the assignee hears
   await page.getByRole("button", { name: "Start", exact: true }).click();
   await expect(page.getByTestId("record-history")).toContainText(/started/i); // v1.52.2: Asana-style "Name started"
   await page.getByRole("button", { name: "Complete" }).click();
-  await page.getByLabel("Completion note").fill("Replaced the seal");
+  await page.getByRole("textbox", { name: "Completion note" }).fill("Replaced the seal");
   await page.getByRole("form", { name: "Complete" }).getByRole("button", { name: "Complete" }).click();
   await expect(page.getByTestId("record-history")).toContainText(/completed/i);
   await expect(page.getByText("Replaced the seal").first()).toBeVisible();

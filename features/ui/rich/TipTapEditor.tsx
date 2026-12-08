@@ -20,6 +20,7 @@ import {
 import { ParagraphFormat, RichImage, StyledBulletList, StyledCell, StyledHeader, StyledOrderedList, StyledRule, StyledTable, TokenMention } from "@/features/ui/rich/extensions";
 import { convertCase, editorValue, type CaseMode, type DocNode } from "@/features/ui/rich/serialize";
 import { RICH_TEMPLATES } from "@/features/ui/rich/templates";
+import { EMOJI } from "@/features/ui/rich/emoji";
 import { RichText } from "@/features/work/RichText";
 import type { MentionPerson } from "@/features/ui/RichEditor";
 
@@ -29,7 +30,8 @@ import type { MentionPerson } from "@/features/ui/RichEditor";
 //   composer   (A) inline comments: Undo Redo | B I U lists … ⋯; footer Attach @ Emoji, "Enter to send" and a round Send
 //   field      (B) long-text form fields: Undo Redo | B I U lists Align ⋯; chips Normal / font / size / line spacing; footer Attach Image Table Link, "Rich text enabled"
 //   discussion (C) the approval Discussion: B I U list ⋯; footer Attach @ Emoji and a square Send
-export type RichVariant = "composer" | "field" | "discussion";
+//   reason     (D, v1.117.0) an action's reason in a reason card: Undo Redo | B I U | lists | ⋯ (boxed); footer Emoji and "n / max"
+export type RichVariant = "composer" | "field" | "discussion" | "reason";
 export interface RichSend {
   label: string; // the Send button's accessible name (the host's old button text, e.g. "Post comment")
   pending?: boolean;
@@ -81,7 +83,6 @@ const PALETTE = [
   "#ffcdd2", "#ffe0b2", "#fff9c4", "#c8e6c9", "#b2ebf2", "#bbdefb",
   "#e1bee7", "#f8bbd0", "#d7ccc8", "#f1f8e9", "#e3f2fd", "#ede7f6",
 ];
-const EMOJI = ["👍", "👏", "🙏", "✅", "❌", "⚠️", "🔥", "🎉", "😊", "🙂", "😀", "🤔", "👀", "📌", "📎", "⏰", "📅", "💡", "❗", "➡️", "⭐", "📈", "📉", "💰", "🏭", "🚚", "🛠️", "📞", "✉️", "🔒"];
 const SPECIAL = ["©", "®", "™", "₹", "€", "£", "$", "°", "±", "×", "÷", "≤", "≥", "≠", "≈", "∞", "→", "←", "↑", "↓", "✓", "✗", "•", "…", "§", "¶", "µ", "½", "¼", "¾", "²", "³", "α", "β", "Δ", "Ω"];
 const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
 const SAFE_LINK = /^(?:https?:\/\/[^\s<>"']+|mailto:[^\s<>"']+)$/i;
@@ -193,7 +194,7 @@ export interface MoreItem {
   run?: () => void;
   panel?: (close: () => void) => ReactNode;
 }
-function MoreMenu({ items }: { items: MoreItem[] }) {
+function MoreMenu({ items, boxed = false }: { items: MoreItem[]; boxed?: boolean }) {
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<string | null>(null);
   const [up, setUp] = useState(false);
@@ -269,7 +270,7 @@ function MoreMenu({ items }: { items: MoreItem[] }) {
             show();
           }
         }}
-        className={`grid h-8 w-8 place-items-center rounded-md ${open ? "bg-surface-muted text-ink" : "text-ink-muted hover:bg-surface-muted hover:text-ink"}`}
+        className={`grid h-8 w-8 place-items-center rounded-md ${boxed ? "border border-line" : ""} ${open ? "bg-surface-muted text-ink" : "text-ink-muted hover:bg-surface-muted hover:text-ink"}`}
       >
         <MoreHorizontal aria-hidden="true" className={icon} />
       </button>
@@ -610,6 +611,7 @@ export default function TipTapEditor(props: TipTapEditorProps) {
   };
   const field = variant === "field";
   const discussion = variant === "discussion";
+  const reason = variant === "reason";
   const align = (["left", "center", "right", "justify"] as const).find((value) => editor.isActive({ textAlign: value })) ?? "left";
   const AlignIcon = { left: AlignLeft, center: AlignCenter, right: AlignRight, justify: AlignJustify }[align];
   const left = words > maxLength - 200 ? `${Math.max(0, maxLength - words)} left` : "";
@@ -908,6 +910,7 @@ export default function TipTapEditor(props: TipTapEditorProps) {
         <Btn label="Underline (Ctrl+U)" active={editor.isActive("underline")} onRun={() => chain().toggleUnderline().run()}>
           <Underline aria-hidden="true" className={icon} />
         </Btn>
+        {reason && sep}
         <Btn label="Bulleted list" active={editor.isActive("bulletList")} onRun={() => chain().toggleBulletList().run()}>
           <List aria-hidden="true" className={icon} />
         </Btn>
@@ -921,7 +924,7 @@ export default function TipTapEditor(props: TipTapEditorProps) {
             {alignPanel}
           </Pop>
         )}
-        <MoreMenu items={more} />
+        <MoreMenu items={more} boxed={reason} />
       </div>
 
       {field && (
@@ -978,6 +981,20 @@ export default function TipTapEditor(props: TipTapEditorProps) {
         )}
       </div>
 
+      {reason ? (
+        <div className="flex items-center gap-1 px-1.5 py-1" data-testid="rich-footer">
+          <Pop label="Emoji" icon={<Smile aria-hidden="true" className={icon} />} side="up" testId="rt-emoji">
+            {emojiPanel}
+          </Pop>
+          <span role="status" className="min-w-0 flex-1 truncate px-1 text-caption text-ink-muted">
+            {status}
+          </span>
+          {/* v1.117.0: the real limit the server keeps (characters of text, as the server counts them). */}
+          <span className={`shrink-0 px-1 text-caption tabular-nums ${words >= maxLength ? "text-danger-600" : "text-ink-faint"}`} data-testid="rt-counter" aria-label={`${words} of ${maxLength} characters used`}>
+            {words} / {maxLength}
+          </span>
+        </div>
+      ) : (
       <div className={`flex items-center gap-1 px-1.5 py-1 ${field ? "border-t border-line" : ""}`} data-testid="rich-footer">
         <div className="flex items-center gap-0.5" role="group" aria-label={field ? "Insert" : "Attach, mention or emoji"}>
           {attachButton}
@@ -1012,6 +1029,7 @@ export default function TipTapEditor(props: TipTapEditorProps) {
         <span className="shrink-0 text-caption text-ink-faint">{left || (field ? "Rich text enabled" : enterSends && !discussion ? "Enter to send" : "")}</span>
         {sendButton}
       </div>
+      )}
     </div>
   );
 }

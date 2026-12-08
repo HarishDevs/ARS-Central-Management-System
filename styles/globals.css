@@ -2577,6 +2577,8 @@ html:has(.picbot-launcher) .queue-bulk-sticky {
 /* The editor itself. */
 .rt-editor .ProseMirror { outline: none; }
 .rt-editor .ProseMirror p.is-editor-empty:first-child::before { content: attr(data-placeholder); color: var(--color-text-placeholder); float: left; height: 0; pointer-events: none; }
+/* v1.117.0 (owner's reason-card mockup): the reason box's hint is in italics. */
+.rt-editor[data-variant="reason"] .ProseMirror p.is-editor-empty:first-child::before { font-style: italic; }
 .rt-editor .ProseMirror .selectedCell::after { content: ""; position: absolute; inset: 0; background: rgba(42, 111, 181, 0.18); pointer-events: none; }
 .rt-editor .ProseMirror td, .rt-editor .ProseMirror th { position: relative; }
 .rt-editor .ProseMirror .column-resize-handle { position: absolute; right: -2px; top: 0; bottom: 0; width: 4px; background: var(--color-primary-600); pointer-events: none; }

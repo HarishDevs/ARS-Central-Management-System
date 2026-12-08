@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Plus, Trash2, ArrowUp, ArrowDown } from "lucide-react";
+import { Plus, Trash2, ArrowUp, ArrowDown, CalendarX, CircleCheckBig, MessageSquareText, Undo2, XCircle, type LucideIcon } from "lucide-react";
+import { BackButton, PlainReasonBox, ReasonCard, useReasonPanel } from "@/features/ui/ReasonCard";
 import { closeOpenPointAction, meetingAction, reviewMeetingAction, scheduleMeetingAction } from "@/app/users/meetings/actions";
 import { PeoplePicker, type PersonOption } from "@/features/ui/PeoplePicker";
 import { FieldError, ResultMessage, SubmitButton, useActionForm } from "@/features/ui/form";
@@ -464,46 +465,79 @@ export function MeetingButton({
   remarksRequired?: boolean;
   danger?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
+  const panel = useReasonPanel();
   const { result, pending, onSubmit, confirmBar } = useActionForm(
     meetingAction,
     confirm ? { confirm, confirmTitle: `${label}?`, confirmLabel: label, confirmTone: danger ? "danger" : "primary" } : {},
   );
-  if (remarks && !open)
+  if (remarks && !panel.open)
     return (
-      <button type="button" className={`${variant === "primary" ? "btn-primary" : "btn-secondary"} btn-compact ${danger ? "text-danger-600" : ""}`} onClick={() => setOpen(true)}>
+      <button ref={panel.opener} type="button" className={`${variant === "primary" ? "btn-primary" : "btn-secondary"} btn-compact ${danger ? "text-danger-600" : ""}`} onClick={panel.show}>
         {label}
       </button>
     );
-  return (
-    <form onSubmit={onSubmit} className={remarks ? "w-full space-y-2 rounded-md border border-line p-3" : "inline-block"} aria-label={label}>
-      <input type="hidden" name="meetingId" value={meetingId} />
-      <input type="hidden" name="rowVersion" value={rowVersion} />
-      <input type="hidden" name="action" value={action} />
-      {remarks && (
-        <div>
-          <label htmlFor={`remarks-${action}`} className="field-label">
-            {remarksLabel ?? "Remarks"}
-            {!remarksRequired && " (optional)"}
-          </label>
-          <textarea id={`remarks-${action}`} name="remarks" rows={2} maxLength={1000} required={remarksRequired} className="field-input h-auto py-2" />
-        </div>
-      )}
-      <div className="flex flex-wrap items-center gap-2">
+  if (!remarks)
+    return (
+      <form onSubmit={onSubmit} className="inline-block" aria-label={label}>
+        <input type="hidden" name="meetingId" value={meetingId} />
+        <input type="hidden" name="rowVersion" value={rowVersion} />
+        <input type="hidden" name="action" value={action} />
         <SubmitButton pending={pending} variant={variant} className="btn-compact">
           {label}
         </SubmitButton>
-        {remarks && (
-          <button type="button" className="btn-secondary btn-compact" onClick={() => setOpen(false)}>
-            Cancel
-          </button>
-        )}
-      </div>
-      <ResultMessage result={result} />
+        <ResultMessage result={result} />
+        {confirmBar}
+      </form>
+    );
+  // v1.117.0 (D-685): the reason card. The server keeps the remarks as plain text, up to 1,000 characters,
+  // and asks for 3 or more to cancel or to return points / MOM (server/meetings/service.ts).
+  const card = MEETING_REASON[action] ?? { icon: MessageSquareText, title: remarksLabel ?? "Remarks", subtitle: "", placeholder: "Enter remarks..." };
+  const subtitle = card.subtitle || (remarksRequired ? "Please give a reason (3 characters or more)." : "Add a remark if you like (optional).");
+  const ActionIcon = danger ? XCircle : card.icon;
+  return (
+    <form onSubmit={onSubmit} className="w-full" aria-label={label}>
+      <input type="hidden" name="meetingId" value={meetingId} />
+      <input type="hidden" name="rowVersion" value={rowVersion} />
+      <input type="hidden" name="action" value={action} />
+      <ReasonCard
+        icon={card.icon}
+        title={card.title}
+        subtitle={subtitle}
+        onBack={panel.back}
+        testId={`reason-card-${action.toLowerCase()}`}
+        actions={
+          <>
+            {!danger && <BackButton onBack={panel.back} primary={false} />}
+            <SubmitButton pending={pending} variant={danger ? "secondary" : "primary"} className={`btn-compact ${danger ? "text-danger-600" : ""}`}>
+              <span className="inline-flex items-center gap-1.5">
+                <ActionIcon aria-hidden="true" className={`h-4 w-4 ${danger ? "text-danger-600" : ""}`} />
+                {label}
+              </span>
+            </SubmitButton>
+            {danger && <BackButton onBack={panel.back} primary />}
+          </>
+        }
+      >
+        <div>
+          <label htmlFor={`remarks-${action}`} className="sr-only">
+            {remarksLabel ?? "Remarks"}
+            {!remarksRequired && " (optional)"}
+          </label>
+          <PlainReasonBox id={`remarks-${action}`} name="remarks" label={`${remarksLabel ?? "Remarks"}${remarksRequired ? "" : " (optional)"}`} placeholder={card.placeholder} maxLength={1000} required={remarksRequired} minLength={remarksRequired ? 3 : undefined} autoFocus />
+        </div>
+        <ResultMessage result={result} />
+      </ReasonCard>
       {confirmBar}
     </form>
   );
 }
+
+const MEETING_REASON: Record<string, { icon: LucideIcon; title: string; subtitle: string; placeholder: string }> = {
+  CANCEL: { icon: CalendarX, title: "Why cancel the meeting?", subtitle: "Please give a reason for cancelling (3 characters or more). Everyone invited is told.", placeholder: "Enter reason for cancellation..." },
+  RETURN_POINTS: { icon: Undo2, title: "What should change?", subtitle: "Say what to change in the points (3 characters or more). They go back to the coordinator.", placeholder: "Enter what to change..." },
+  RETURN_MOM: { icon: Undo2, title: "What should change?", subtitle: "Say what to change in the minutes (3 characters or more). They go back to the coordinator.", placeholder: "Enter what to change..." },
+  APPROVE_MOM: { icon: CircleCheckBig, title: "Approve the minutes", subtitle: "Add a remark if you like (optional).", placeholder: "Enter remarks..." },
+};
 
 export function RespondForm({ meetingId, current }: { meetingId: number; current: string }) {
   const { result, pending, onSubmit } = useActionForm(meetingAction);

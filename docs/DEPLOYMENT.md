@@ -1059,6 +1059,18 @@ To roll back the code: publish the previous version; leave the three tables (har
 4. Raise a test ticket with a heading and a numbered list; open your email: the comment / ticket shows formatted, and WhatsApp (if on) shows the words only.
 5. **Publish to Live**.
 
+## Part AJ: v1.117.0 (one reason card)
+
+### AJ1. Migration
+- None. No new environment variable, cron job, setting, provider or npm package. Client-side only (`features/ui/ReasonCard.tsx`, the editor's `reason` layout and the hosts); every server action, rule and limit is unchanged.
+
+### AJ2. After publishing
+1. GoDaddy → **Update Preview** (nothing to migrate).
+2. A task: **Cancel task** opens *Why cancel it?* (icon, subtitle, box with Emoji and *0 / 2000*, Cancel task outlined in red, Back blue); Esc closes it. **Mark blocked**: Back outlined, Mark blocked blue.
+3. On a phone, an approval waiting for you: **Reject** in the bottom bar opens the drawer with the card.
+4. A request you raised: the **Withdraw** card (*0 / 500*).
+5. Check light and dark, then **Publish to Live**. Never Database Manager → Import.
+
 ## Part AI: v1.116.0 (three editor layouts)
 
 ### AI1. Migration

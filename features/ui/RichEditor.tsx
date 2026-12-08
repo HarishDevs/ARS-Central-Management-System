@@ -226,7 +226,7 @@ export function RichEditor({
   const mentions = people.length > 0;
   const shown =
     placeholder ||
-    (variant === "composer" ? (mentions ? "Write a comment or use @ to mention someone..." : "Write a comment...") : variant === "discussion" ? (mentions ? "Add a comment or @mention someone..." : "Add a comment...") : `Enter ${label.replace(/[:?(].*$/, "").split("/").pop()!.trim().toLowerCase()} here...`);
+    (variant === "composer" ? (mentions ? "Write a comment or use @ to mention someone..." : "Write a comment...") : variant === "discussion" ? (mentions ? "Add a comment or @mention someone..." : "Add a comment...") : variant === "reason" ? "Enter a reason..." : `Enter ${label.replace(/[:?(].*$/, "").split("/").pop()!.trim().toLowerCase()} here...`);
 
   useEffect(() => {
     const form = hidden.current?.form;
@@ -242,7 +242,7 @@ export function RichEditor({
   }, []);
 
   return (
-    <div className={`rt-card border border-line bg-surface focus-within:border-primary-600 ${variant === "field" ? "rounded-lg" : "rounded-xl"}`} data-testid={testId ?? "rich-editor"} data-variant={variant} data-toolbar={active ? undefined : "focus"} onFocus={active ? undefined : () => setActive(true)} data-value-kind={value.startsWith("<") ? "html" : "plain"}>
+    <div className={`rt-card border border-line bg-surface focus-within:border-primary-600 ${variant === "reason" ? "rounded-lg focus-within:ring-1 focus-within:ring-primary-600" : variant === "field" ? "rounded-lg" : "rounded-xl"}`} data-testid={testId ?? "rich-editor"} data-variant={variant} data-toolbar={active ? undefined : "focus"} onFocus={active ? undefined : () => setActive(true)} data-value-kind={value.startsWith("<") ? "html" : "plain"}>
       <input ref={hidden} type="hidden" name={name} value={value} readOnly />
       <TipTapEditor
         key={generation}

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { isTyping } from "@/features/shell/shortcuts";
-import { Check, MessageSquareWarning, PauseCircle, PencilLine, PlayCircle, Power, RotateCcw, Trash2, XCircle } from "lucide-react";
+import { Check, CircleHelp, MessageSquareWarning, PauseCircle, PencilLine, PlayCircle, Power, RotateCcw, Trash2, XCircle, type LucideIcon } from "lucide-react";
 import { ConfirmDialog, Dialog } from "@/features/ui/Dialog";
 import { answerInfoAction, decideAction, delegateTaskAction, recallAction, reopenAction, resolveBlockedAction, resumeAction, withdrawAction } from "@/app/users/actions";
 import { FieldError, ResultMessage, useActionForm } from "@/features/ui/form";
@@ -12,13 +12,22 @@ import { Hint } from "@/features/ui/Hint";
 import { PersonSelect } from "@/features/ui/PersonSelect";
 import { RichEditor } from "@/features/ui/RichEditor";
 import { RichText } from "@/features/work/RichText";
+import { BackButton, PlainReasonBox, ReasonCard } from "@/features/ui/ReasonCard";
 
 // What the signed-in person can do on this request right now (F-14). The
 // server decides again on every press (F-12).
 // A work task (D-097) is marked done, or sent back; it can't be rejected.
 export type DecisionKind = "APPROVE" | "REQUEST_CHANGES" | "HOLD" | "REJECT" | "INFO";
 
-export function DecisionForm({ requestId, taskKey, label, work = false, only, idPrefix = "comment" }: { requestId: number; taskKey: string; label: string; work?: boolean; only?: DecisionKind; idPrefix?: string }) {
+const DECISION_CARD: Record<DecisionKind, { icon: LucideIcon; title: (work: boolean) => string; subtitle: (work: boolean) => string; placeholder: string }> = {
+  APPROVE: { icon: Check, title: (work) => (work ? "Mark as done" : "Approve"), subtitle: (work) => (work ? "Say what you did (optional)." : "Add a comment for the requester (optional)."), placeholder: "Enter a comment..." },
+  REQUEST_CHANGES: { icon: MessageSquareWarning, title: () => "Ask for changes", subtitle: () => "Say what should change; the requester sees it. A reason is required.", placeholder: "Enter what should change..." },
+  HOLD: { icon: PauseCircle, title: () => "Put on hold", subtitle: () => "Say why it waits (optional). The response time stops until it is resumed.", placeholder: "Enter reason for holding..." },
+  REJECT: { icon: XCircle, title: () => "Reject", subtitle: () => "Say why it is rejected; the requester sees it. A reason is required, and this can't be undone.", placeholder: "Enter reason for rejection..." },
+  INFO: { icon: CircleHelp, title: () => "Ask a question", subtitle: () => "Ask the requester; they answer on the request. A question is required.", placeholder: "Enter your question..." },
+};
+
+export function DecisionForm({ requestId, taskKey, label, work = false, only, idPrefix = "comment", onBack }: { requestId: number; taskKey: string; label: string; work?: boolean; only?: DecisionKind; idPrefix?: string; onBack?: () => void }) {
   // D-234 (Peak-end): once the decision is saved, the page itself says what is
   // next (the decision panel goes away as the page refreshes).
   // v1.80.0 (D-407, point 13): opened from Waiting for me, a decision moves on
@@ -26,7 +35,6 @@ export function DecisionForm({ requestId, taskKey, label, work = false, only, id
   const [flow, setFlow] = useState(false);
   useEffect(() => setFlow(openedFromQueue(requestId)), [requestId]);
   const { result, pending, onSubmit } = useActionForm(decideAction, { successHref: `/users/requests/${requestId}?decided=1${flow ? "&flow=next" : ""}` });
-  const shows = (kind: DecisionKind) => !only || only === kind;
   // D-234 (Fitts, Von Restorff): Reject is apart from the rest, in the
   // danger style, and asks first (it can't be undone). An empty reason goes
   // straight to the server, which asks for one.
@@ -37,6 +45,27 @@ export function DecisionForm({ requestId, taskKey, label, work = false, only, id
   // D-234 (Doherty): the pressed button says "Working…".
   const [pressed, setPressed] = useState<DecisionKind | null>(null);
   const working = (kind: DecisionKind) => pending && (only === kind || pressed === kind);
+  const text: Record<DecisionKind, string> = { APPROVE: work ? "Mark as done" : "Approve", REQUEST_CHANGES: "Ask for changes", HOLD: "Put on hold", INFO: "Ask a question", REJECT: "Reject" };
+  const decisionButton = (kind: DecisionKind) => {
+    const Icon = DECISION_CARD[kind].icon;
+    // In a reason card the action is the primary button, except Reject: the destructive choice is
+    // secondary with a danger icon and text, and Back is primary (the safe choice).
+    const style = only
+      ? kind === "REJECT"
+        ? "btn-secondary btn-compact text-danger-600"
+        : "btn-primary btn-compact"
+      : kind === "APPROVE"
+        ? "btn-primary btn-compact"
+        : kind === "REJECT"
+          ? "btn-danger-quiet btn-compact"
+          : "btn-secondary btn-compact";
+    return (
+      <button key={kind} ref={kind === "REJECT" ? rejectButton : undefined} type="submit" name="decision" value={kind} disabled={pending} className={`${style} ${only ? "inline-flex items-center gap-1.5" : ""}`}>
+        {only && <Icon aria-hidden="true" className={`h-4 w-4 ${kind === "REJECT" ? "text-danger-600" : ""}`} />}
+        {working(kind) ? "Working…" : text[kind]}
+      </button>
+    );
+  };
   return (
     <form
       ref={form}
@@ -57,49 +86,56 @@ export function DecisionForm({ requestId, taskKey, label, work = false, only, id
       <input type="hidden" name="requestId" value={requestId} />
       <input type="hidden" name="taskKey" value={taskKey} />
       {work && <input type="hidden" name="work" value="1" />}
-      <p className="font-medium">
-        {work ? "Your task" : "Your decision"}: {label}
-      </p>
-      <div>
-        <div className="flex items-center gap-1">
-          <label htmlFor={`${idPrefix}-${taskKey}`} className="field-label">
-            {only === "INFO" ? "Your question for the requester" : "Comment"}
-          </label>
-          {only !== "INFO" && <Hint text={work ? "Say what you did. Required to ask for changes or a question." : "Required to reject, ask for changes or ask a question."} align="start" className="mb-1.5" />}
-        </div>
-        {/* v1.114.0 (owner): the comment formats like an email (the full editor). */}
-        <RichEditor id={`${idPrefix}-${taskKey}`} name="comment" variant="composer" label={only === "INFO" ? "Your question for the requester" : "Comment"} placeholder="" maxLength={2000} minHeight={72} autoFocus={Boolean(only)} testId="decision-comment" />
-        <FieldError result={result} name="comment" />
-      </div>
-      {/* v1.42.1 (owner's sketch): the decisions as a grid of equal buttons; a single one keeps its own size.
-          v1.49.5 (owner's screenshot): as many columns as fit with each label on one line, so "Ask for changes" doesn't break in the narrow side column. */}
-      <div className={only ? "flex flex-wrap items-center gap-2" : "grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-2 [&>button]:h-auto [&>button]:min-h-control-md [&>button]:w-full [&>button]:justify-center [&>button]:whitespace-normal [&>button]:leading-tight"} data-testid="decision-buttons">
-        {shows("APPROVE") && (
-          <button type="submit" name="decision" value="APPROVE" disabled={pending} className="btn-primary btn-compact">
-            {working("APPROVE") ? "Working…" : work ? "Mark as done" : "Approve"}
-          </button>
-        )}
-        {shows("REQUEST_CHANGES") && (
-          <button type="submit" name="decision" value="REQUEST_CHANGES" disabled={pending} className={only ? "btn-primary btn-compact" : "btn-secondary btn-compact"}>
-            {working("REQUEST_CHANGES") ? "Working…" : "Ask for changes"}
-          </button>
-        )}
-        {shows("HOLD") && (
-          <button type="submit" name="decision" value="HOLD" disabled={pending} className={only ? "btn-primary btn-compact" : "btn-secondary btn-compact"}>
-            {working("HOLD") ? "Working…" : "Put on hold"}
-          </button>
-        )}
-        {shows("INFO") && (
-          <button type="submit" name="decision" value="INFO" disabled={pending} className={only ? "btn-primary btn-compact" : "btn-secondary btn-compact"}>
-            {working("INFO") ? "Working…" : "Ask a question"}
-          </button>
-        )}
-        {!work && shows("REJECT") && (
-          <button ref={rejectButton} type="submit" name="decision" value="REJECT" disabled={pending} className={only ? "btn-danger btn-compact" : "btn-danger-quiet btn-compact"}>
-            {working("REJECT") ? "Working…" : "Reject"}
-          </button>
-        )}
-      </div>
+      {only ? (
+        // v1.117.0 (owner's reason-card mockup, D-685): one decision in its drawer or dialog is a reason card
+        // (the dialog's own title is the card's title). The server's rules stay (app/users/actions.ts
+        // decideAction): a reason is required to reject, ask for changes or ask a question; up to 2,000
+        // characters of text, which the counter shows.
+        <ReasonCard
+          embedded
+          icon={DECISION_CARD[only].icon}
+          title={DECISION_CARD[only].title(work)}
+          subtitle={DECISION_CARD[only].subtitle(work)}
+          testId={`reason-card-${only.toLowerCase()}`}
+          actions={
+            <>
+              {only !== "REJECT" && onBack && <BackButton onBack={onBack} primary={false} />}
+              {decisionButton(only)}
+              {only === "REJECT" && onBack && <BackButton onBack={onBack} primary />}
+            </>
+          }
+        >
+          <div>
+            <label htmlFor={`${idPrefix}-${taskKey}`} className="sr-only">
+              {only === "INFO" ? "Your question for the requester" : "Comment"}
+            </label>
+            <RichEditor id={`${idPrefix}-${taskKey}`} name="comment" variant="reason" label={only === "INFO" ? "Your question for the requester" : "Comment"} placeholder={DECISION_CARD[only].placeholder} maxLength={2000} minHeight={120} autoFocus ariaRequired={only === "REJECT" || only === "REQUEST_CHANGES" || only === "INFO"} testId="decision-comment" />
+            <FieldError result={result} name="comment" />
+          </div>
+        </ReasonCard>
+      ) : (
+        <>
+          <p className="font-medium">
+            {work ? "Your task" : "Your decision"}: {label}
+          </p>
+          <div>
+            <div className="flex items-center gap-1">
+              <label htmlFor={`${idPrefix}-${taskKey}`} className="field-label">
+                Comment
+              </label>
+              <Hint text={work ? "Say what you did. Required to ask for changes or a question." : "Required to reject, ask for changes or ask a question."} align="start" className="mb-1.5" />
+            </div>
+            {/* v1.114.0 (owner): the comment formats like an email (the full editor). v1.117.0 (D-685): the reason box, with the server's 2,000 limit as its counter. */}
+            <RichEditor id={`${idPrefix}-${taskKey}`} name="comment" variant="reason" label="Comment" placeholder={work ? "Enter what you did..." : "Enter a comment (required to reject, ask for changes or ask a question)..."} maxLength={2000} minHeight={72} testId="decision-comment" />
+            <FieldError result={result} name="comment" />
+          </div>
+          {/* v1.42.1 (owner's sketch): the decisions as a grid of equal buttons; a single one keeps its own size.
+              v1.49.5 (owner's screenshot): as many columns as fit with each label on one line, so "Ask for changes" doesn't break in the narrow side column. */}
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-2 [&>button]:h-auto [&>button]:min-h-control-md [&>button]:w-full [&>button]:justify-center [&>button]:whitespace-normal [&>button]:leading-tight" data-testid="decision-buttons">
+            {(["APPROVE", "REQUEST_CHANGES", "HOLD", "INFO", "REJECT"] as const).filter((kind) => !(work && kind === "REJECT")).map((kind) => decisionButton(kind))}
+          </div>
+        </>
+      )}
       <ResultMessage result={result} />
       <ConfirmDialog
         open={asking}
@@ -245,6 +281,10 @@ export function MobileResumeBar({ requestId }: { requestId: number }) {
   );
 }
 
+// v1.117.0 (D-685): the request's own reason panels are reason cards that stay open (each is a
+// side panel of its own, so there is nothing to go back to). The server keeps these reasons as
+// plain text, up to 500 characters (app/users/actions.ts): Withdraw optional, Reopen required,
+// Recall 3 characters or more.
 export function WithdrawForm({ requestId }: { requestId: number }) {
   const { result, pending, onSubmit, confirmBar } = useActionForm(withdrawAction, {
     confirmTitle: "Withdraw this request?",
@@ -253,19 +293,25 @@ export function WithdrawForm({ requestId }: { requestId: number }) {
     confirm: "Withdraw this request? It can't be undone; you'd raise a new one instead.",
   });
   return (
-    <form onSubmit={onSubmit} className="space-y-2 px-5 py-4">
+    <form onSubmit={onSubmit} className="px-5 py-4">
       <input type="hidden" name="requestId" value={requestId} />
-      <h2 id="withdraw-title" className="flex items-center gap-2 font-semibold">
-        <Power aria-hidden="true" className="h-4 w-4 shrink-0 text-danger-600" />
-        Withdraw this request
-        <Hint text="Closes it now. Anyone still to approve is told it's no longer needed." align="start" />
-      </h2>
-      <input name="reason" maxLength={500} placeholder="Reason (optional)" aria-label="Reason for withdrawing" className="field-input" />
-      <button type="submit" disabled={pending} className="btn-danger-quiet btn-compact inline-flex items-center gap-1.5">
-        <Trash2 aria-hidden="true" className="h-4 w-4" />
-        {pending ? "Working…" : "Withdraw"}
-      </button>
-      <ResultMessage result={result} />
+      <ReasonCard
+        icon={Power}
+        frame={false}
+        titleId="withdraw-title"
+        title="Withdraw this request"
+        subtitle="Closes it now; anyone still to approve is told it's no longer needed. Reason (optional)."
+        testId="reason-card-withdraw"
+        actions={
+          <button type="submit" disabled={pending} className="btn-secondary btn-compact inline-flex items-center gap-1.5 text-danger-600">
+            <Trash2 aria-hidden="true" className="h-4 w-4 text-danger-600" />
+            {pending ? "Working…" : "Withdraw"}
+          </button>
+        }
+      >
+        <PlainReasonBox id="withdraw-reason" name="reason" label="Reason for withdrawing" placeholder="Enter reason for withdrawing (optional)..." maxLength={500} rows={3} />
+        <ResultMessage result={result} />
+      </ReasonCard>
       {confirmBar}
     </form>
   );
@@ -274,19 +320,28 @@ export function WithdrawForm({ requestId }: { requestId: number }) {
 export function ReopenForm({ requestId }: { requestId: number }) {
   const { result, pending, onSubmit, confirmBar } = useActionForm(reopenAction, { confirm: "It goes through every level again.", confirmTitle: "Reopen this approved request?", confirmLabel: "Yes, reopen" });
   return (
-    <form onSubmit={onSubmit} className="space-y-2 px-5 py-4">
+    <form onSubmit={onSubmit} className="px-5 py-4">
       <input type="hidden" name="requestId" value={requestId} />
-      <h2 id="reopen-title" className="flex items-center gap-2 font-semibold">
-        <RotateCcw aria-hidden="true" className="h-4 w-4 shrink-0 text-primary-600" />
-        Reopen (Super Admin)
-        <Hint text="Starts approval again from the first level, on the same number. The earlier approvals stay in the history." align="start" />
-      </h2>
-      <input name="reason" maxLength={500} placeholder="Reason (required)" aria-label="Reason for reopening" className="field-input" />
-      <FieldError result={result} name="reason" />
-      <button type="submit" disabled={pending} className="btn-secondary btn-compact">
-        {pending ? "Working…" : "Reopen"}
-      </button>
-      <ResultMessage result={result} />
+      <ReasonCard
+        icon={RotateCcw}
+        frame={false}
+        titleId="reopen-title"
+        title="Reopen (Super Admin)"
+        subtitle="Starts approval again from the first level, on the same number; the earlier approvals stay in the history. A reason is required."
+        testId="reason-card-reopen-request"
+        actions={
+          <button type="submit" disabled={pending} className="btn-primary btn-compact inline-flex items-center gap-1.5">
+            <RotateCcw aria-hidden="true" className="h-4 w-4" />
+            {pending ? "Working…" : "Reopen"}
+          </button>
+        }
+      >
+        <div>
+          <PlainReasonBox id="reopen-reason" name="reason" label="Reason for reopening" placeholder="Enter reason for reopening..." maxLength={500} rows={3} required invalid={Boolean(result && !result.ok && result.fieldErrors?.reason)} />
+          <FieldError result={result} name="reason" />
+        </div>
+        <ResultMessage result={result} />
+      </ReasonCard>
       {confirmBar}
     </form>
   );
@@ -327,7 +382,7 @@ export function MobileDecisionBar({ requestId, taskKey, label, work = false }: {
         </div>
       </div>
       <Dialog open={open !== null} onClose={() => setOpen(null)} variant="drawer" title={open ? titles[open] : ""} description={label}>
-        {open && <DecisionForm requestId={requestId} taskKey={taskKey} label={label} work={work} only={open} idPrefix="drawer-comment" />}
+        {open && <DecisionForm requestId={requestId} taskKey={taskKey} label={label} work={work} only={open} idPrefix="drawer-comment" onBack={() => setOpen(null)} />}
       </Dialog>
     </>
   );
@@ -358,7 +413,7 @@ export function DecisionShortcuts({ requestId, taskKey, label, work = false, ini
   const title = open === "APPROVE" ? (work ? "Mark as done?" : "Approve this request?") : "Ask for changes";
   return (
     <Dialog open={open !== null} onClose={() => setOpen(null)} title={title} description={label} size="sm">
-      {open && <DecisionForm requestId={requestId} taskKey={taskKey} label={label} work={work} only={open} idPrefix="shortcut-comment" />}
+      {open && <DecisionForm requestId={requestId} taskKey={taskKey} label={label} work={work} only={open} idPrefix="shortcut-comment" onBack={() => setOpen(null)} />}
     </Dialog>
   );
 }
@@ -371,23 +426,32 @@ export function RecallForm({ requestId }: { requestId: number }) {
     confirmLabel: "Yes, recall",
   });
   return (
-    <form onSubmit={onSubmit} className="space-y-2 px-5 py-4">
+    <form onSubmit={onSubmit} className="px-5 py-4">
       <input type="hidden" name="requestId" value={requestId} />
-      <h2 id="recall-title" className="flex items-center gap-2 font-semibold">
-        <PencilLine aria-hidden="true" className="h-4 w-4 shrink-0 text-primary-600" />
-        Need to change something?
-      </h2>
-      <label htmlFor="recall-reason" className="field-label">
-        Reason for recalling
-      </label>
-      <input id="recall-reason" name="reason" maxLength={500} className="field-input" placeholder="e.g. Wrong quote attached" />
-      <FieldError result={result} name="reason" />
-      {/* v1.49 (owner's layout): "Recall & change". */}
-      <button type="submit" disabled={pending} className="btn-secondary btn-compact inline-flex items-center gap-1.5">
-        <RotateCcw aria-hidden="true" className="h-4 w-4" />
-        {pending ? "Working…" : "Recall & change"}
-      </button>
-      <ResultMessage result={result} />
+      <ReasonCard
+        icon={PencilLine}
+        frame={false}
+        titleId="recall-title"
+        title="Need to change something?"
+        subtitle="Recall it, change it and submit it again. Say why (3 characters or more)."
+        testId="reason-card-recall"
+        actions={
+          // v1.49 (owner's layout): "Recall & change".
+          <button type="submit" disabled={pending} className="btn-primary btn-compact inline-flex items-center gap-1.5">
+            <RotateCcw aria-hidden="true" className="h-4 w-4" />
+            {pending ? "Working…" : "Recall & change"}
+          </button>
+        }
+      >
+        <div>
+          <label htmlFor="recall-reason" className="sr-only">
+            Reason for recalling
+          </label>
+          <PlainReasonBox id="recall-reason" name="reason" label="Reason for recalling" placeholder="e.g. Wrong quote attached" maxLength={500} rows={3} required minLength={3} invalid={Boolean(result && !result.ok && result.fieldErrors?.reason)} />
+          <FieldError result={result} name="reason" />
+        </div>
+        <ResultMessage result={result} />
+      </ReasonCard>
       {confirmBar}
     </form>
   );
