@@ -1084,6 +1084,11 @@
 
 ## 5. Work log (newest first)
 
+### 8 Dec 2026 (v1.116.1 released; CI green)
+- CI 47995217958 green on cdf2bca5 (unit 2,545 / 2,545; integration 1,182 / 1,182; e2e 669 passed + 57 skipped, no failed, no flaky; QA 31; origin 1). The crawl printed no findings in any mode (KF-81 confirmed fixed); v143-mobile passed (KF-82 confirmed fixed).
+- Release chain: origin/main ancestor of cdf2bca5; start script unchanged; tag v1.116.1 == HEAD; pushed main, then the tag; ls-remote: main and v1.116.1^{} = cdf2bca5, v1.116.0^{} still 6ced591b. The diagnostic branch `v1116-diag` was deleted from the remote.
+- Owner: GoDaddy → **Update Preview** (nothing to migrate) → check the editor layouts and, on a phone, New task → **Publish to Live** (v1.116.1 includes v1.116.0). Never Database Manager → Import.
+
 ### 8 Dec 2026 (v1.116.1: CI fix forward for v1.116.0; D-684)
 - **CI 47969077886 on v1.116.0 (6ced591b):** lint / unit / build and integration green; e2e cancelled at the 120-minute job limit after two real regressions failed on both attempts: v143-mobile line 85 (KF-82: `getByLabel("Comment")` also matched the footer group "Add to the comment") and v1730-crawl "every route" light 1366, dark 768, dark 375 (KF-81). The crawl's findings were not printed (the job was cancelled before the summary).
 - **Diagnosis:** both passed locally on a fresh database, so a temporary branch `v1116-diag` (2ff50e12, CI changed to run only the crawl and always upload the report; deleted afterwards, never merged) ran the crawl on Linux: run 47987502300 found `axe target-size` on Create task's Table and Link footer buttons at 375 px. Reproduced locally with an axe probe: the description box and its column shrank inside the phone panel, so the footer overlapped Due date / Assignee (32 x 22 px uncovered).

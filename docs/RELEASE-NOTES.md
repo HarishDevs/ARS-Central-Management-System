@@ -8,6 +8,8 @@ CI on v1.116.0 (run 47969077886) failed two e2e tests on both attempts, both rea
 
 **Owner steps:** GoDaddy → **Update Preview** (nothing to migrate) → on a phone open **New task**: the description's footer sits above Due date and Assignee; then the v1.116.0 checks → **Publish to Live**. Publish v1.116.1 (it includes v1.116.0). Never use Database Manager → Import.
 
+Released: CI 47995217958 green on cdf2bca5 (unit 2,545 / 2,545; integration 1,182 / 1,182; e2e 669 passed + 57 skipped, no failed, no flaky; QA 31; origin 1). Publish v1.116.1 (it includes v1.116.0).
+
 ## v1.116.0 (8 Dec 2026): three editor layouts (owner's mockups)
 Owner, 8 Dec 2026: "redesign the tabs like this", with three mockups of the formatted text box (D-683). **No migration, no new setting, no new package.** Every formatting option of v1.114 is kept; what is not on a toolbar is in **More formatting** (⋯), a real menu (arrow keys, Home / End, Esc).
 - **Comment box (A):** task comments, replies and the task pane's box, project messages, ticket remarks, advice and answers, comment edits, remarks with an action, status updates. Undo, Redo | Bold, Italic, Underline, bullets, numbers, ⋯; under the text Attach (the screen's own attachments), @ and Emoji; where there is a round Send button, **Enter sends and Shift+Enter is a new line** ("Enter to send").
@@ -16,6 +18,8 @@ Owner, 8 Dec 2026: "redesign the tabs like this", with three mockups of the form
 - The send buttons keep their names (Post comment, Comment, Send, Reply, Add remark, Ask, Send advice, Send answer, Post); light and dark; 24 px targets or more; a phone at 375 px wraps the toolbar. The sanitiser is unchanged.
 
 **Owner steps:** GoDaddy → **Update Preview** (nothing to migrate) → open an approval: the Discussion box (type, Shift+Enter, Enter posts), a task's comment box, New approval → Details (the chips), each in light and dark and on a phone → **Publish to Live**. Never use Database Manager → Import.
+
+Not released on its own: CI 47969077886 on 6ced591b cancelled (e2e hit its 120-minute limit after two real regressions, KF-81 and KF-82); fixed forward in v1.116.1.
 
 ## v1.115.0 (7 Dec 2026): Waiting at my end on Approval Management
 Owner, 7 Dec 2026: rework the v1.113 "Pending approvals by priority and department" block (D-675..D-682). **No migration, no new setting.**
