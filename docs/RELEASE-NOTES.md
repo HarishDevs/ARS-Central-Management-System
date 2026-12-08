@@ -10,6 +10,8 @@ Owner, 7 Dec 2026: rework the v1.113 "Pending approvals by priority and departme
 - **By due date** replaces the 30-day history chart: your items by the India day they fall due (Pending and Hold: the Due date Waiting for me shows; Changes requested: the requester's respond-by day, 2 working days after it was sent back), from the oldest overdue day (at most 30 days back) to 14 days ahead, Today marked, overdue days shaded, a note for items with no due date; Show as a table. TD-127 closed.
 - **Definitions:** `a_desk_pending`, `a_desk_hold`, `a_desk_changes`, `a_desk_due` replace `a_pending_matrix` and `a_pending_trend` (237 in all).
 
+Released: CI 47936134423 green on 90655f84 (unit 2,540 / 2,540; integration 1,182 / 1,182; e2e 664 passed + 57 skipped + 1 flaky (KF-74, passed on retry), no failed; QA 31; origin 1).
+
 **Owner steps:** GoDaddy → **Update Preview** (nothing to migrate) → Classic view → **Approvals** as an approver: the chips and counts, click a number under each kind, the chart in dark mode and on a phone → **Publish to Live**.
 
 ## v1.114.2 (8 Dec 2026): CI fix forward (Remarks toolbar stays once opened)
