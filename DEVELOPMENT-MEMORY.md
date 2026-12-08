@@ -1093,6 +1093,11 @@
 
 ## 5. Work log (newest first)
 
+### 8 Dec 2026 (v1.118.0 released; CI green)
+- CI 48027563063 green on b673789e (unit 2,574 / 2,574; integration 1,182 / 1,182; e2e 676 passed + 56 skipped, no failed, 1 flaky (KF-74 v135-profile-search photo upload, passed on retry); QA 31; origin 1).
+- Release chain: waited for v1.117.0 CI 48010025164 (green) before pushing; origin/main (cba69d85) ancestor of b673789e; start script unchanged; tag v1.118.0 == HEAD; pushed main, then the tag; ls-remote: main and v1.118.0^{} = b673789e. The v1.117.0 docs commit (1f58c12c) landed after; this docs commit sits on it. KF-74 seen again (flaky, passed on retry).
+- Owner: GoDaddy → **Update Preview** (nothing to migrate) → a Custom approval: paste text into Details, check the summary and, in dark mode, the request page → **Download PDF** on a request with a multi-line answer (no "?") → **Publish to Live** (v1.118.0 includes v1.117.0). Never Database Manager → Import.
+
 ### 8 Dec 2026 (v1.118.0: formatted text never shows its tags; pasted app styling; request summary PDF; D-687..D-692)
 - **Screen:** the owner's screenshot is the Custom approval form's summary (`/users/custom`, `CustomApprovalForm.tsx`), not the Records drawer (D-687). Reproduced on the v1.117.0 build: the summary printed the Long text answer raw; it also only refreshed when a non-editor field changed.
 - **Sweep:** three read-only sweeps (requests / approvals; tasks / projects / work; tickets / notices / meetings / profile / registers / analytics / AI / search) of every output of long text: views, cells, exports, PDFs, email, WhatsApp, notifications, audit, AI. Fixed list in D-687; rule in D-688.

@@ -9,6 +9,8 @@ Owner, 8 Dec 2026: a Custom approval's summary showed a long answer as raw `<p><
 
 **Owner steps:** GoDaddy → **Update Preview** (nothing to migrate) → a Custom approval: paste text copied from another request into Details and check the summary and, in dark mode, the request page → **Download PDF** on a request with a long multi-line answer → **Publish to Live**. Never use Database Manager → Import.
 
+Released: CI 48027563063 green on b673789e (unit 2,574 / 2,574; integration 1,182 / 1,182; e2e 676 passed + 56 skipped, no failed, 1 flaky (KF-74 v135-profile-search photo upload, passed on retry); QA 31; origin 1).
+
 ## v1.117.0 (8 Dec 2026): one reason card for every action that asks for a reason
 Owner, 8 Dec 2026: the mockup of the "Why cancel it?" panel, applied to every action that asks for a reason or a remark (D-685). **No migration, no new setting, no new package.** The rules about when a reason is needed, and how long it may be, are unchanged.
 - **The card:** a round icon, a bold title, a line saying what the reason is for and whether it is required (*(optional)* only where it is), the reason box, then the buttons on the right. The safe choice is the main button: for something that can't be undone (Cancel task, Reject, Withdraw, Cancel meeting, Return) the action is the outlined button with a red icon and **Back** is the blue one. **Back** or **Esc** closes the card and puts you back on the button you pressed.
