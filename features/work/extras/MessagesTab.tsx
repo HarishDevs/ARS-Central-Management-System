@@ -7,8 +7,8 @@ import { useToast } from "@/features/ui/Toast";
 import { InlineLoading } from "@/features/ui/Spinner";
 import { changeMessageAction, messageVersionsAction, postMessageAction, reactMessageAction } from "@/app/users/work/collab-actions";
 import { ConfirmButton } from "@/features/ui/ConfirmButton";
-import { FieldError, ResultMessage, SubmitButton, useActionForm } from "@/features/ui/form";
-import { RichEditor, type MentionPerson } from "@/features/ui/RichEditor";
+import { FieldError, ResultMessage, useActionForm } from "@/features/ui/form";
+import { openFilePicker, RichEditor, type MentionPerson } from "@/features/ui/RichEditor";
 import { RichText } from "@/features/work/RichText";
 import { useWorkCall } from "@/features/work/client";
 import { ReactionBar } from "@/features/work/CommentThread";
@@ -170,7 +170,7 @@ function Message({ message, canReact, people }: { message: MessageItem; canReact
               <input className="field-input mt-1" value={subject} maxLength={150} required onChange={(event) => setSubject(event.target.value)} />
             </label>
           )}
-          <RichEditor name="body" label="Edit message" initialText={message.body} onText={setText} people={people} minHeight={72} maxLength={10000} autoFocus />
+          <RichEditor name="body" label="Edit message" variant="composer" initialText={message.body} onText={setText} people={people} minHeight={72} maxLength={10000} autoFocus />
           <div className="flex gap-2">
             <button type="submit" disabled={pending} aria-busy={pending || undefined} className="btn-primary btn-compact">
               Save
@@ -267,14 +267,12 @@ function Composer({ projectId, projectName, people, onDone }: { projectId: numbe
       </label>
       <input id="message-subject" name="subject" className="field-input" maxLength={150} required aria-describedby="message-subject-error" />
       <FieldError result={result} name="subject" />
-      <RichEditor name="body" id="message-body" label="Message" placeholder="Write a message or @mention a teammate" people={people} maxLength={10000} />
+      {/* v1.116.0 (owner's mockup A, D-683): Enter sends, Shift+Enter is a new line; Attach opens the files picker below. */}
+      <RichEditor name="body" id="message-body" label="Message" variant="composer" placeholder="Write a message or use @ to mention someone..." people={people} maxLength={10000} send={{ label: "Send", pending }} onAttach={openFilePicker("#message-attach")} />
       <FieldError result={result} name="body" />
       <AttachInput id="message-attach" />
       <FieldError result={result} name="attachments" />
       <div className="flex flex-wrap gap-2">
-        <SubmitButton pending={pending} className="btn-compact">
-          Send
-        </SubmitButton>
         <button type="button" className="btn-secondary btn-compact" onClick={() => onDone()}>
           Cancel
         </button>
@@ -297,13 +295,10 @@ function ReplyBox({ projectId, threadId, people }: { projectId: number; threadId
     <form ref={formRef} onSubmit={onSubmit} className="space-y-2" aria-label="Reply">
       <input type="hidden" name="projectId" value={projectId} />
       <input type="hidden" name="parentId" value={threadId} />
-      <RichEditor name="body" id={`message-reply-${threadId}`} label="Reply" people={people} minHeight={60} maxLength={10000} autoFocus />
+      <RichEditor name="body" id={`message-reply-${threadId}`} label="Reply" variant="composer" people={people} minHeight={60} maxLength={10000} autoFocus send={{ label: "Reply", pending }} onAttach={openFilePicker(`#message-reply-attach-${threadId}`)} />
       <FieldError result={result} name="body" />
       <AttachInput id={`message-reply-attach-${threadId}`} />
       <div className="flex flex-wrap gap-2">
-        <SubmitButton pending={pending} className="btn-compact">
-          Reply
-        </SubmitButton>
         <button type="button" className="btn-secondary btn-compact" onClick={() => setOpen(false)}>
           Cancel
         </button>

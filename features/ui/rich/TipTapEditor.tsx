@@ -1,7 +1,7 @@
 "use client";
 
 import { formatDateTime } from "@/lib/format/date";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import { Extension } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
@@ -15,13 +15,26 @@ import { TaskItem, TaskList } from "@tiptap/extension-list";
 import { CharacterCount, Placeholder } from "@tiptap/extensions";
 import type { SuggestionKeyDownProps, SuggestionProps } from "@tiptap/suggestion";
 import {
-  AlignCenter, AlignJustify, AlignLeft, AlignRight, AtSign, Baseline, Bold, CalendarClock, CaseSensitive, ChevronDown, ClipboardPaste, Code2, Eye, Highlighter, Image as ImageIcon, Indent, Italic, LayoutTemplate, Link2, List, ListChecks, ListOrdered, Minus, MoreHorizontal, Omega, Outdent, Paintbrush, Quote, Redo2, RemoveFormatting, Smile, Strikethrough, Subscript as SubIcon, Superscript as SupIcon, Table as TableIcon, Underline, Undo2,
+  AlignCenter, AlignJustify, AlignLeft, AlignRight, ArrowLeft, AtSign, Baseline, Bold, CalendarClock, CaseSensitive, ChevronDown, ChevronRight, ClipboardPaste, Code2, Eye, Highlighter, Image as ImageIcon, Indent, Italic, LayoutTemplate, Link2, List, ListChecks, ListOrdered, Minus, MoreHorizontal, Omega, Outdent, Paintbrush, Paperclip, Quote, Redo2, RemoveFormatting, SendHorizontal, Smile, Strikethrough, Subscript as SubIcon, Superscript as SupIcon, Table as TableIcon, Underline, Undo2,
 } from "lucide-react";
 import { ParagraphFormat, RichImage, StyledBulletList, StyledCell, StyledHeader, StyledOrderedList, StyledRule, StyledTable, TokenMention } from "@/features/ui/rich/extensions";
 import { convertCase, editorValue, type CaseMode, type DocNode } from "@/features/ui/rich/serialize";
 import { RICH_TEMPLATES } from "@/features/ui/rich/templates";
 import { RichText } from "@/features/work/RichText";
 import type { MentionPerson } from "@/features/ui/RichEditor";
+
+// v1.116.0 (owner, 8 Dec 2026: "redesign the tabs like this", three mockups):
+// the editor's chrome comes in three looks; every formatting option is kept,
+// the less used ones behind the "More formatting" (⋯) menu.
+//   composer   (A) inline comments: Undo Redo | B I U lists … ⋯; footer Attach @ Emoji, "Enter to send" and a round Send
+//   field      (B) long-text form fields: Undo Redo | B I U lists Align ⋯; chips Normal / font / size / line spacing; footer Attach Image Table Link, "Rich text enabled"
+//   discussion (C) the approval Discussion: B I U list ⋯; footer Attach @ Emoji and a square Send
+export type RichVariant = "composer" | "field" | "discussion";
+export interface RichSend {
+  label: string; // the Send button's accessible name (the host's old button text, e.g. "Post comment")
+  pending?: boolean;
+  testId?: string;
+}
 
 // v1.114.0 (owner, 7 Dec 2026): the full formatting editor for every long
 // text (descriptions, comments, remarks, MOM, answers). TipTap / ProseMirror
@@ -44,6 +57,10 @@ export interface TipTapEditorProps {
   ariaInvalid?: boolean;
   ariaDescribedBy?: string;
   ariaRequired?: boolean;
+  variant: RichVariant;
+  onAttach?: () => void; // the host's own attachment flow; no button without one
+  attachLabel?: string;
+  send?: RichSend; // composer / discussion: a Send button, and Enter sends (Shift+Enter: a new line)
 }
 
 export const FONTS = [
@@ -81,16 +98,17 @@ function Btn({ label, active, disabled, onRun, children, testId }: { label: stri
       data-testid={testId}
       onMouseDown={(event) => event.preventDefault()}
       onClick={onRun}
-      className={`grid h-8 min-w-8 place-items-center rounded px-1 disabled:opacity-40 ${active ? "bg-primary-50 text-primary-700" : "text-ink-muted hover:bg-surface-muted hover:text-ink"}`}
+      className={`grid h-8 min-w-8 place-items-center rounded-md px-1 disabled:opacity-40 ${active ? "bg-primary-50 text-primary-700" : "text-ink-muted hover:bg-surface-muted hover:text-ink"}`}
     >
       {children}
     </button>
   );
 }
 
-function Pop({ label, icon, children, align = "left", testId }: { label: string; icon: ReactNode; children: (close: () => void) => ReactNode; align?: "left" | "right"; testId?: string }) {
+function Pop({ label, icon, children, align = "left", side = "down", chip, testId }: { label: string; icon?: ReactNode; children: (close: () => void) => ReactNode; align?: "left" | "right"; side?: "down" | "up"; chip?: string; testId?: string }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!open) return;
     const outside = (event: MouseEvent) => {
@@ -100,6 +118,7 @@ function Pop({ label, icon, children, align = "left", testId }: { label: string;
       if (event.key === "Escape") {
         event.stopPropagation();
         setOpen(false);
+        trigger.current?.focus();
       }
     };
     document.addEventListener("mousedown", outside);
@@ -113,22 +132,184 @@ function Pop({ label, icon, children, align = "left", testId }: { label: string;
   return (
     <div ref={box} className="relative">
       <button
+        ref={trigger}
         type="button"
         title={label}
-        aria-label={label}
+        aria-label={chip ? `${label}: ${chip}` : label}
         aria-haspopup="dialog"
         aria-expanded={open}
         data-testid={testId}
         onMouseDown={(event) => event.preventDefault()}
         onClick={() => setOpen((value) => !value)}
-        className={`flex h-8 items-center gap-0.5 rounded px-1 ${open ? "bg-surface-muted text-ink" : "text-ink-muted hover:bg-surface-muted hover:text-ink"}`}
+        className={
+          chip
+            ? `flex h-7 max-w-[10rem] items-center gap-1 rounded-full border px-3 text-caption ${open ? "border-primary-600 bg-surface-muted text-ink" : "border-line text-ink-muted hover:bg-surface-muted hover:text-ink"}`
+            : `flex h-8 min-w-8 items-center justify-center gap-0.5 rounded-md px-1 ${open ? "bg-surface-muted text-ink" : "text-ink-muted hover:bg-surface-muted hover:text-ink"}`
+        }
       >
-        {icon}
-        <ChevronDown aria-hidden="true" className="h-3 w-3" />
+        {chip ? <span className="truncate">{chip}</span> : icon}
+        {(chip || side === "down") && <ChevronDown aria-hidden="true" className="h-3 w-3 shrink-0" />}
       </button>
       {open && (
-        <div role="dialog" aria-label={label} className={`pop-in popover-surface absolute top-full z-popover mt-1 w-max max-w-[min(22rem,90vw)] p-2 ${align === "right" ? "right-0" : "left-0"}`}>
-          {children(() => setOpen(false))}
+        <div role="dialog" aria-label={label} className={`pop-in popover-surface absolute z-popover w-max max-w-[min(22rem,90vw)] p-2 ${side === "up" ? "bottom-full mb-1" : "top-full mt-1"} ${align === "right" ? "right-0" : "left-0"}`}>
+          {children(() => {
+            setOpen(false);
+            trigger.current?.focus();
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// A list of choices (paragraph style, font, size, spacing): the current one is pressed.
+function OptionList({ options, current, onPick, label }: { options: { value: string; text: string; style?: CSSProperties }[]; current: string; onPick: (value: string) => void; label: string }) {
+  return (
+    <div role="group" aria-label={label} className="flex max-h-[50vh] min-w-[10rem] flex-col overflow-y-auto text-label">
+      {options.map((option) => (
+        <button
+          key={option.value || "default"}
+          type="button"
+          aria-pressed={option.value === current}
+          className={`flex min-h-8 items-center rounded px-2 text-left hover:bg-surface-muted ${option.value === current ? "bg-primary-50 text-primary-700" : ""}`}
+          style={option.style}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => onPick(option.value)}
+        >
+          {option.text}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// "More formatting" (⋯): a real menu (arrow keys, Home / End, Escape); an
+// item with a panel ("…") opens it in the same pop-up, with Back.
+export interface MoreItem {
+  key: string;
+  label: string;
+  icon: ReactNode;
+  active?: boolean;
+  run?: () => void;
+  panel?: (close: () => void) => ReactNode;
+}
+function MoreMenu({ items }: { items: MoreItem[] }) {
+  const [open, setOpen] = useState(false);
+  const [view, setView] = useState<string | null>(null);
+  const [up, setUp] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
+  // Opens upward when the box sits low on the screen (the phone's comment dock, a box at the bottom).
+  const show = () => {
+    const rect = trigger.current?.getBoundingClientRect();
+    setUp(Boolean(rect && window.innerHeight - rect.bottom < 320 && rect.top > window.innerHeight - rect.bottom));
+    setOpen(true);
+  };
+  const close = (refocus = true) => {
+    setOpen(false);
+    setView(null);
+    if (refocus) trigger.current?.focus();
+  };
+  useEffect(() => {
+    if (!open) return;
+    const outside = (event: MouseEvent) => {
+      if (box.current && !box.current.contains(event.target as Node)) {
+        setOpen(false);
+        setView(null);
+      }
+    };
+    document.addEventListener("mousedown", outside);
+    return () => document.removeEventListener("mousedown", outside);
+  }, [open]);
+  useEffect(() => {
+    if (open && !view) menu.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+  }, [open, view]);
+  const keys = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (!open) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      if (view) setView(null);
+      else close();
+      return;
+    }
+    if (view || !menu.current) return;
+    if (event.key === "Tab") {
+      close(false);
+      return;
+    }
+    const list = [...menu.current.querySelectorAll<HTMLElement>('[role="menuitem"]')];
+    const at = list.indexOf(document.activeElement as HTMLElement);
+    const go = (index: number) => {
+      event.preventDefault();
+      list[(index + list.length) % list.length]?.focus();
+    };
+    if (event.key === "ArrowDown") go(at + 1);
+    else if (event.key === "ArrowUp") go(at - 1);
+    else if (event.key === "Home") go(0);
+    else if (event.key === "End") go(list.length - 1);
+  };
+  const current = items.find((item) => item.key === view);
+  return (
+    <div ref={box} className="relative ml-auto" onKeyDown={keys}>
+      <button
+        ref={trigger}
+        type="button"
+        title="More formatting"
+        aria-label="More formatting"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        data-testid="rt-more"
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={() => (open ? close() : show())}
+        onKeyDown={(event) => {
+          if (event.key === "ArrowDown" && !open) {
+            event.preventDefault();
+            show();
+          }
+        }}
+        className={`grid h-8 w-8 place-items-center rounded-md ${open ? "bg-surface-muted text-ink" : "text-ink-muted hover:bg-surface-muted hover:text-ink"}`}
+      >
+        <MoreHorizontal aria-hidden="true" className={icon} />
+      </button>
+      {open && !current && (
+        <div ref={menu} role="menu" aria-label="More formatting" className={`pop-in popover-surface absolute right-0 z-popover max-h-[min(60vh,28rem)] w-60 overflow-y-auto p-1 ${up ? "bottom-full mb-1" : "top-full mt-1"}`} data-testid="rt-more-menu">
+          {items.map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              role="menuitem"
+              tabIndex={-1}
+              aria-haspopup={item.panel ? "dialog" : undefined}
+              className={`flex min-h-8 w-full items-center gap-2 rounded px-2 text-left text-label hover:bg-surface-muted focus:bg-surface-muted focus:outline-none ${item.active ? "text-primary-700" : ""}`}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => {
+                if (item.panel) setView(item.key);
+                else {
+                  item.run?.();
+                  close(false);
+                }
+              }}
+            >
+              <span aria-hidden="true" className="grid w-4 place-items-center text-ink-muted">
+                {item.icon}
+              </span>
+              <span className="flex-1">
+                {item.label}
+                {item.active && <span className="sr-only"> (on)</span>}
+              </span>
+              {item.panel && <ChevronRight aria-hidden="true" className="h-3.5 w-3.5 text-ink-faint" />}
+            </button>
+          ))}
+        </div>
+      )}
+      {open && current?.panel && (
+        <div role="dialog" aria-label={current.label} className={`pop-in popover-surface absolute right-0 z-popover max-h-[min(60vh,28rem)] w-max max-w-[min(22rem,90vw)] overflow-y-auto p-2 ${up ? "bottom-full mb-1" : "top-full mt-1"}`} data-testid="rt-more-panel">
+          <button type="button" className="mb-1 flex min-h-8 items-center gap-1 rounded px-1 text-caption text-ink-muted hover:bg-surface-muted hover:text-ink" onMouseDown={(event) => event.preventDefault()} onClick={() => setView(null)} autoFocus>
+            <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5" /> Back
+          </button>
+          {current.panel(() => close())}
         </div>
       )}
     </div>
@@ -217,8 +398,11 @@ async function uploadImage(file: File): Promise<string> {
 
 // ---- the editor -----------------------------------------------------------------------------
 export default function TipTapEditor(props: TipTapEditorProps) {
-  const { editorId, label, placeholder, initialHtml, people, mentionToken, minHeight, autoFocus, maxLength, onValue, onPasteFiles, submit, ariaInvalid, ariaDescribedBy, ariaRequired } = props;
-  const [more, setMore] = useState(false);
+  const { editorId, label, placeholder, initialHtml, people, mentionToken, minHeight, autoFocus, maxLength, onValue, onPasteFiles, submit, ariaInvalid, ariaDescribedBy, ariaRequired, variant, onAttach, attachLabel = "Attach files", send } = props;
+  // A and C with a Send button: Enter sends, Shift+Enter is a new line (v1.116.0).
+  const enterSends = Boolean(send) && variant !== "field";
+  const enterSendsRef = useRef(enterSends);
+  enterSendsRef.current = enterSends;
   const [status, setStatus] = useState("");
   const [mention, setMention] = useState<{ items: MentionPerson[]; active: number; command: (person: MentionPerson) => void } | null>(null);
   const mentionRef = useRef(mention);
@@ -231,7 +415,6 @@ export default function TipTapEditor(props: TipTapEditorProps) {
   pasteRef.current = onPasteFiles;
   const painter = useRef<{ name: string; attrs: Record<string, unknown> }[] | null>(null);
   const [painting, setPainting] = useState(false);
-  const fileInput = useRef<HTMLInputElement>(null);
 
   const insertPictures = async (editor: Editor, files: File[]) => {
     for (const file of files) {
@@ -292,7 +475,7 @@ export default function TipTapEditor(props: TipTapEditorProps) {
       StyledCell,
       RichImage,
       CharacterCount.configure({ limit: maxLength }),
-      Placeholder.configure({ placeholder }),
+      Placeholder.configure({ placeholder: variant === "discussion" ? "" : placeholder }),
       TokenMention.configure({
         renderText: ({ node }) => `@${node.attrs.label ?? node.attrs.id}`,
         suggestion: {
@@ -341,10 +524,22 @@ export default function TipTapEditor(props: TipTapEditorProps) {
       }),
       Extension.create({
         name: "submitShortcut",
+        // Before the lists' and the hard break's own keys; an open mention list keeps Enter for picking.
+        priority: 1000,
         addKeyboardShortcuts: () => ({
           "Mod-Enter": () => {
             submitRef.current();
             return true;
+          },
+          Enter: ({ editor: current }) => {
+            if (!enterSendsRef.current || mentionRef.current?.items.length) return false;
+            if (!current.isEmpty) submitRef.current();
+            return true;
+          },
+          "Shift-Enter": ({ editor: current }) => {
+            if (!enterSendsRef.current || mentionRef.current?.items.length) return false;
+            // A new line as Enter makes in a field: the next list item, or a new paragraph.
+            return current.commands.first(({ commands }) => [() => commands.splitListItem("listItem"), () => commands.splitListItem("taskItem"), () => commands.splitBlock()]);
           },
         }),
       }),
@@ -359,7 +554,8 @@ export default function TipTapEditor(props: TipTapEditorProps) {
         ...(ariaInvalid ? { "aria-invalid": "true" } : {}),
         ...(ariaDescribedBy ? { "aria-describedby": ariaDescribedBy } : {}),
         ...(ariaRequired ? { "aria-required": "true" } : {}),
-        "aria-keyshortcuts": "Control+Enter",
+        ...(variant === "discussion" && placeholder ? { "aria-placeholder": placeholder } : {}),
+        "aria-keyshortcuts": enterSends ? "Enter Control+Enter" : "Control+Enter",
         spellcheck: "true",
         class: "rt-content max-h-[60vh] overflow-y-auto px-3 py-2 text-body",
         style: `min-height: ${minHeight}px`,
@@ -408,23 +604,301 @@ export default function TipTapEditor(props: TipTapEditorProps) {
   const onImage = editor.isActive("image");
   const blockAttrs = editor.isActive("heading") ? editor.getAttributes("heading") : editor.getAttributes("paragraph");
   const level = [1, 2, 3, 4, 5, 6].find((value) => editor.isActive("heading", { level: value }));
-  const style = editor.getAttributes("textStyle") as { fontFamily?: string; fontSize?: string };
+  const style = editor.getAttributes("textStyle") as { fontFamily?: string; fontSize?: string; color?: string };
   const setBlock = (attrs: Record<string, unknown>) => {
     chain().updateAttributes(editor.isActive("heading") ? "heading" : "paragraph", attrs).run();
   };
-  const moreClass = more ? "flex" : "hidden md:flex";
+  const field = variant === "field";
+  const discussion = variant === "discussion";
+  const align = (["left", "center", "right", "justify"] as const).find((value) => editor.isActive({ textAlign: value })) ?? "left";
+  const AlignIcon = { left: AlignLeft, center: AlignCenter, right: AlignRight, justify: AlignJustify }[align];
+  const left = words > maxLength - 200 ? `${Math.max(0, maxLength - words)} left` : "";
+
+  // ---- the choices, shared by the chips (B) and the More formatting menu ----
+  const paragraphOptions = [{ value: "p", text: "Normal" }, ...[1, 2, 3, 4, 5, 6].map((value) => ({ value: `h${value}`, text: `Heading ${value}` }))];
+  const pickParagraph = (value: string) => (value === "p" ? chain().setParagraph().run() : chain().setHeading({ level: Number(value.slice(1)) as 1 | 2 | 3 | 4 | 5 | 6 }).run());
+  const fontOptions = [{ value: "", text: "Default font" }, ...FONTS.map((font) => ({ value: font.value, text: font.label, style: { fontFamily: font.value } }))];
+  const currentFont = FONTS.find((font) => font.value === style.fontFamily);
+  const pickFont = (value: string) => (value ? chain().setFontFamily(value).run() : chain().unsetFontFamily().run());
+  const sizeOptions = [{ value: "", text: "Default size" }, ...SIZES.map((size) => ({ value: `${size}pt`, text: String(size) }))];
+  const pickSize = (value: string) => (value ? chain().setFontSize(value).run() : chain().unsetFontSize().run());
+  const lineOptions = [{ value: "", text: "Default spacing" }, ...["1.0", "1.15", "1.5", "2.0"].map((value) => ({ value, text: value }))];
+  const pickLine = (value: string) => setBlock({ lineHeight: value || null });
+  const spaceOptions = [{ value: "", text: "Default" }, ...["0pt", "6pt", "12pt", "18pt", "24pt"].map((value) => ({ value, text: value }))];
+  const alignPanel = (close: () => void) => (
+    <div className="flex gap-0.5" role="group" aria-label="Alignment">
+      {(
+        [
+          ["left", "Align left", AlignLeft],
+          ["center", "Align centre", AlignCenter],
+          ["right", "Align right", AlignRight],
+          ["justify", "Justify", AlignJustify],
+        ] as const
+      ).map(([value, text, Icon]) => (
+        <Btn
+          key={value}
+          label={text}
+          active={align === value}
+          onRun={() => {
+            chain().setTextAlign(value).run();
+            close();
+          }}
+        >
+          <Icon aria-hidden="true" className={icon} />
+        </Btn>
+      ))}
+    </div>
+  );
+  const emojiPanel = (close: () => void) => (
+    <div className="grid w-64 grid-cols-8 gap-0.5">
+      {EMOJI.map((item) => (
+        <button key={item} type="button" aria-label={`Insert ${item}`} className="grid h-7 w-7 place-items-center rounded text-[15px] hover:bg-surface-muted" onMouseDown={(event) => event.preventDefault()} onClick={() => { chain().insertContent(item).run(); close(); }}>
+          {item}
+        </button>
+      ))}
+    </div>
+  );
+  // The picture picker is made when asked for, so no file input sits on the page (a read-only
+  // Commenter's page has none; tests/e2e/v1910-collaborating).
+  const choosePicture = () => {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = "image/png,image/jpeg,image/webp";
+    input.addEventListener("change", () => void insertPictures(editor, Array.from(input.files ?? [])));
+    input.click();
+  };
+  const mentionSomeone = () => chain().insertContent(editor.state.selection.$from.parent.textContent.length && !/\s$/.test(editor.state.selection.$from.parent.textContent) ? " @" : "@").run();
+
+  const more: MoreItem[] = [
+    ...(discussion
+      ? [
+          { key: "undo", label: "Undo (Ctrl+Z)", icon: <Undo2 className={icon} />, run: () => chain().undo().run() },
+          { key: "redo", label: "Redo (Ctrl+Y)", icon: <Redo2 className={icon} />, run: () => chain().redo().run() },
+          { key: "numbered", label: "Numbered list", icon: <ListOrdered className={icon} />, active: editor.isActive("orderedList"), run: () => chain().toggleOrderedList().run() },
+        ]
+      : []),
+    ...(field
+      ? []
+      : [
+          { key: "paragraph", label: "Paragraph style…", icon: <span className="text-caption font-semibold">¶</span>, panel: (close: () => void) => <OptionList label="Paragraph style" options={paragraphOptions} current={level ? `h${level}` : "p"} onPick={(value) => { pickParagraph(value); close(); }} /> },
+          { key: "font", label: "Font…", icon: <span className="text-caption font-semibold">Aa</span>, panel: (close: () => void) => <OptionList label="Font" options={fontOptions} current={currentFont?.value ?? ""} onPick={(value) => { pickFont(value); close(); }} /> },
+          { key: "size", label: "Font size…", icon: <span className="text-caption font-semibold">12</span>, panel: (close: () => void) => <OptionList label="Font size" options={sizeOptions} current={style.fontSize ?? ""} onPick={(value) => { pickSize(value); close(); }} /> },
+        ]),
+    { key: "strike", label: "Strikethrough", icon: <Strikethrough className={icon} />, active: editor.isActive("strike"), run: () => chain().toggleStrike().run() },
+    { key: "sup", label: "Superscript", icon: <SupIcon className={icon} />, active: editor.isActive("superscript"), run: () => chain().toggleSuperscript().run() },
+    { key: "sub", label: "Subscript", icon: <SubIcon className={icon} />, active: editor.isActive("subscript"), run: () => chain().toggleSubscript().run() },
+    { key: "colour", label: "Font colour…", icon: <Baseline className={icon} style={{ color: style.color }} />, panel: (close) => <ColourGrid clearLabel="Automatic" onPick={(colour) => { chain().setColor(colour).run(); close(); }} onClear={() => { chain().unsetColor().run(); close(); }} /> },
+    { key: "highlight", label: "Highlight colour…", icon: <Highlighter className={icon} />, panel: (close) => <ColourGrid clearLabel="No highlight" onPick={(colour) => { chain().setHighlight({ color: colour }).run(); close(); }} onClear={() => { chain().unsetHighlight().run(); close(); }} /> },
+    {
+      key: "case",
+      label: "Change case…",
+      icon: <CaseSensitive className={icon} />,
+      panel: (close) => (
+        <div className="flex flex-col">
+          {(
+            [
+              ["upper", "UPPER CASE"],
+              ["lower", "lower case"],
+              ["title", "Title Case"],
+              ["sentence", "Sentence case"],
+            ] as [CaseMode, string][]
+          ).map(([mode, text]) => (
+            <button key={mode} type="button" className="min-h-8 rounded px-2 text-left text-label hover:bg-surface-muted" onMouseDown={(event) => event.preventDefault()} onClick={() => { changeCase(editor, mode); close(); }}>
+              {text}
+            </button>
+          ))}
+        </div>
+      ),
+    },
+    { key: "clear", label: "Clear formatting", icon: <RemoveFormatting className={icon} />, run: () => chain().unsetAllMarks().clearNodes().run() },
+    {
+      key: "painter",
+      label: painting ? "Format painter: select the text to paint" : "Format painter (copy formatting)",
+      icon: <Paintbrush className={icon} />,
+      active: painting,
+      run: () => {
+        if (painting) {
+          painter.current = null;
+          setPainting(false);
+          return;
+        }
+        const { $from } = editor.state.selection;
+        painter.current = (editor.state.storedMarks ?? $from.marks()).map((mark) => ({ name: mark.type.name, attrs: mark.attrs as Record<string, unknown> }));
+        setPainting(true);
+      },
+    },
+    ...(field ? [] : [{ key: "align", label: "Alignment…", icon: <AlignIcon className={icon} />, panel: alignPanel }]),
+    {
+      key: "list-style",
+      label: "List style…",
+      icon: <List className={icon} />,
+      panel: (close) => (
+        <div className="grid grid-cols-2 gap-1 text-label">
+          {[
+            ["bulletList", "disc", "• Disc"],
+            ["bulletList", "circle", "◦ Circle"],
+            ["bulletList", "square", "▪ Square"],
+            ["orderedList", "decimal", "1. 2. 3."],
+            ["orderedList", "upper-alpha", "A. B. C."],
+            ["orderedList", "lower-alpha", "a. b. c."],
+            ["orderedList", "upper-roman", "I. II. III."],
+            ["orderedList", "lower-roman", "i. ii. iii."],
+          ].map(([type, value, text]) => (
+            <button
+              key={value}
+              type="button"
+              className="min-h-8 rounded px-2 text-left hover:bg-surface-muted"
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => {
+                if (!editor.isActive(type!)) (type === "bulletList" ? chain().toggleBulletList() : chain().toggleOrderedList()).run();
+                chain().updateAttributes(type!, { listStyle: value === "disc" || value === "decimal" ? null : value }).run();
+                close();
+              }}
+            >
+              {text}
+            </button>
+          ))}
+          <StartAt editor={editor} close={close} />
+        </div>
+      ),
+    },
+    { key: "checklist", label: "Checklist", icon: <ListChecks className={icon} />, active: editor.isActive("taskList"), run: () => chain().toggleTaskList().run() },
+    {
+      key: "outdent",
+      label: "Decrease indent",
+      icon: <Outdent className={icon} />,
+      run: () => {
+        if (editor.isActive("listItem")) chain().liftListItem("listItem").run();
+        else if (editor.isActive("taskItem")) chain().liftListItem("taskItem").run();
+        else setBlock({ indent: Math.max(0, Number(blockAttrs.indent ?? 0) - 1) || null });
+      },
+    },
+    {
+      key: "indent",
+      label: "Increase indent",
+      icon: <Indent className={icon} />,
+      run: () => {
+        if (editor.isActive("listItem")) chain().sinkListItem("listItem").run();
+        else if (editor.isActive("taskItem")) chain().sinkListItem("taskItem").run();
+        else setBlock({ indent: Math.min(8, Number(blockAttrs.indent ?? 0) + 1) });
+      },
+    },
+    ...(field ? [] : [{ key: "line", label: "Line spacing…", icon: <span className="text-caption font-semibold">↕</span>, panel: (close: () => void) => <OptionList label="Line spacing" options={lineOptions} current={String(blockAttrs.lineHeight ?? "")} onPick={(value) => { pickLine(value); close(); }} /> }]),
+    { key: "space", label: "Paragraph spacing…", icon: <span className="text-caption font-semibold">⇕</span>, panel: (close) => <OptionList label="Space after paragraph" options={spaceOptions} current={String(blockAttrs.spaceAfter ?? "")} onPick={(value) => { setBlock({ spaceAfter: value || null }); close(); }} /> },
+    { key: "quote", label: "Quote", icon: <Quote className={icon} />, active: editor.isActive("blockquote"), run: () => chain().toggleBlockquote().run() },
+    {
+      key: "rule",
+      label: "Horizontal line…",
+      icon: <Minus className={icon} />,
+      panel: (close) => (
+        <div className="flex flex-col text-label">
+          {["solid", "dashed", "dotted"].map((lineStyle) => (
+            <button key={lineStyle} type="button" className="min-h-8 rounded px-2 text-left capitalize hover:bg-surface-muted" onMouseDown={(event) => event.preventDefault()} onClick={() => { chain().insertContent({ type: "horizontalRule", attrs: { lineStyle: lineStyle === "solid" ? null : lineStyle } }).run(); close(); }}>
+              <span className="mr-2 inline-block w-16 align-middle" style={{ borderTop: `2px ${lineStyle} currentColor` }} />
+              {lineStyle}
+            </button>
+          ))}
+        </div>
+      ),
+    },
+    { key: "link", label: "Link…", icon: <Link2 className={icon} />, active: editor.isActive("link"), panel: (close) => <LinkForm editor={editor} close={close} /> },
+    { key: "picture", label: "Picture (PNG, JPG, WEBP)", icon: <ImageIcon className={icon} />, run: choosePicture },
+    { key: "table", label: "Table…", icon: <TableIcon className={icon} />, panel: (close) => <TableForm editor={editor} close={close} /> },
+    {
+      key: "templates",
+      label: "Templates…",
+      icon: <LayoutTemplate className={icon} />,
+      panel: (close) => (
+        <div className="flex w-56 flex-col text-label">
+          <p className="px-2 pb-1 text-caption text-ink-muted">Insert a ready-made table</p>
+          {RICH_TEMPLATES.map((template) => (
+            <button key={template.key} type="button" className="min-h-8 rounded px-2 text-left hover:bg-surface-muted" onMouseDown={(event) => event.preventDefault()} onClick={() => { chain().insertContent(template.html).run(); close(); }}>
+              {template.label}
+            </button>
+          ))}
+        </div>
+      ),
+    },
+    {
+      key: "special",
+      label: "Special characters…",
+      icon: <Omega className={icon} />,
+      panel: (close) => (
+        <div className="grid w-64 grid-cols-8 gap-0.5">
+          {SPECIAL.map((char) => (
+            <button key={char} type="button" aria-label={`Insert ${char}`} className="grid h-7 w-7 place-items-center rounded hover:bg-surface-muted" onMouseDown={(event) => event.preventDefault()} onClick={() => { chain().insertContent(char).run(); close(); }}>
+              {char}
+            </button>
+          ))}
+        </div>
+      ),
+    },
+    ...(field ? [{ key: "emoji", label: "Emoji…", icon: <Smile className={icon} />, panel: emojiPanel }] : []),
+    { key: "now", label: "Insert the date and time", icon: <CalendarClock className={icon} />, run: () => chain().insertContent(nowText()).run() },
+    ...(field && people.length > 0 ? [{ key: "mention", label: "Mention someone", icon: <AtSign className={icon} />, run: mentionSomeone }] : []),
+    {
+      key: "plain",
+      label: "Paste as plain text",
+      icon: <ClipboardPaste className={icon} />,
+      run: () => {
+        if (!navigator.clipboard?.readText) {
+          setStatus("Your browser does not allow this button; press Ctrl+Shift+V to paste as plain text.");
+          return;
+        }
+        navigator.clipboard
+          .readText()
+          .then((text) => chain().insertContent(text.split(/\r?\n/).map((line) => ({ type: "paragraph", content: line ? [{ type: "text", text: line }] : [] }))).run())
+          .catch(() => setStatus("Allow clipboard access, or press Ctrl+Shift+V to paste as plain text."));
+      },
+    },
+    { key: "source", label: "HTML source…", icon: <Code2 className={icon} />, panel: (close) => <SourceForm editor={editor} close={close} /> },
+    {
+      key: "preview",
+      label: "Preview…",
+      icon: <Eye className={icon} />,
+      panel: () => (
+        <div className="max-h-[50vh] w-[min(32rem,85vw)] overflow-auto">
+          <RichText text={editor.isEmpty ? "" : editor.getHTML()} className="text-body" />
+        </div>
+      ),
+    },
+  ];
+
+  const sendButton = send && (
+    <button
+      type="submit"
+      disabled={send.pending}
+      aria-busy={send.pending || undefined}
+      title={`${send.label} (Enter)`}
+      data-testid={send.testId ?? "rt-send"}
+      onMouseDown={(event) => event.preventDefault()}
+      className={`grid h-9 w-9 shrink-0 place-items-center bg-primary-solid text-on-solid hover:bg-primary-solid-hover disabled:opacity-60 ${discussion ? "rounded-md" : "rounded-full"}`}
+    >
+      <SendHorizontal aria-hidden="true" className={icon} />
+      <span className="sr-only">{send.label}</span>
+    </button>
+  );
+  const attachButton = onAttach && (
+    <Btn label={attachLabel} onRun={onAttach} testId="rt-attach">
+      <Paperclip aria-hidden="true" className={icon} />
+    </Btn>
+  );
+  const placeholderParts = discussion && editor.isEmpty ? placeholder.split("@mention") : null;
 
   return (
-    <div className="rt-editor">
+    <div className="rt-editor" data-variant={variant}>
       <div className="flex flex-wrap items-center gap-0.5 border-b border-line px-1.5 py-1" role="toolbar" aria-label="Formatting" data-testid="rich-toolbar">
-        {/* Always shown */}
-        <Btn label="Undo (Ctrl+Z)" disabled={!editor.can().undo()} onRun={() => chain().undo().run()}>
-          <Undo2 aria-hidden="true" className={icon} />
-        </Btn>
-        <Btn label="Redo (Ctrl+Y)" disabled={!editor.can().redo()} onRun={() => chain().redo().run()}>
-          <Redo2 aria-hidden="true" className={icon} />
-        </Btn>
-        {sep}
+        {!discussion && (
+          <>
+            <Btn label="Undo (Ctrl+Z)" disabled={!editor.can().undo()} onRun={() => chain().undo().run()}>
+              <Undo2 aria-hidden="true" className={icon} />
+            </Btn>
+            <Btn label="Redo (Ctrl+Y)" disabled={!editor.can().redo()} onRun={() => chain().redo().run()}>
+              <Redo2 aria-hidden="true" className={icon} />
+            </Btn>
+            {sep}
+          </>
+        )}
         <Btn label="Bold (Ctrl+B)" active={editor.isActive("bold")} onRun={() => chain().toggleBold().run()}>
           <Bold aria-hidden="true" className={icon} />
         </Btn>
@@ -437,356 +911,53 @@ export default function TipTapEditor(props: TipTapEditorProps) {
         <Btn label="Bulleted list" active={editor.isActive("bulletList")} onRun={() => chain().toggleBulletList().run()}>
           <List aria-hidden="true" className={icon} />
         </Btn>
-        <Btn label="Numbered list" active={editor.isActive("orderedList")} onRun={() => chain().toggleOrderedList().run()}>
-          <ListOrdered aria-hidden="true" className={icon} />
-        </Btn>
-        <button
-          type="button"
-          title={more ? "Fewer formatting options" : "All formatting options"}
-          aria-label="All formatting options"
-          aria-expanded={more}
-          onMouseDown={(event) => event.preventDefault()}
-          onClick={() => setMore((value) => !value)}
-          className={`grid h-8 w-8 place-items-center rounded md:hidden ${more ? "bg-surface-muted text-ink" : "text-ink-muted hover:bg-surface-muted"}`}
-        >
-          <MoreHorizontal aria-hidden="true" className={icon} />
-        </button>
-
-        {/* Text */}
-        <div className={`${moreClass} flex-wrap items-center gap-0.5`} data-testid="rich-toolbar-more">
-          {sep}
-          <select
-            aria-label="Paragraph style"
-            title="Paragraph style"
-            className="field-input field-compact w-[7.5rem] py-0 text-caption"
-            value={level ? `h${level}` : "p"}
-            onChange={(event) => {
-              const value = event.target.value;
-              if (value === "p") chain().setParagraph().run();
-              else chain().setHeading({ level: Number(value.slice(1)) as 1 | 2 | 3 | 4 | 5 | 6 }).run();
-            }}
-          >
-            <option value="p">Normal</option>
-            {[1, 2, 3, 4, 5, 6].map((value) => (
-              <option key={value} value={`h${value}`}>
-                Heading {value}
-              </option>
-            ))}
-          </select>
-          <select
-            aria-label="Font"
-            title="Font"
-            className="field-input field-compact w-[7.5rem] py-0 text-caption"
-            value={FONTS.find((font) => font.value === style.fontFamily)?.value ?? ""}
-            onChange={(event) => (event.target.value ? chain().setFontFamily(event.target.value).run() : chain().unsetFontFamily().run())}
-          >
-            <option value="">Default font</option>
-            {FONTS.map((font) => (
-              <option key={font.label} value={font.value}>
-                {font.label}
-              </option>
-            ))}
-          </select>
-          <select
-            aria-label="Font size"
-            title="Font size"
-            className="field-input field-compact w-[4.75rem] py-0 text-caption"
-            value={style.fontSize ?? ""}
-            onChange={(event) => (event.target.value ? chain().setFontSize(event.target.value).run() : chain().unsetFontSize().run())}
-          >
-            <option value="">Size</option>
-            {SIZES.map((size) => (
-              <option key={size} value={`${size}pt`}>
-                {size}
-              </option>
-            ))}
-          </select>
-          <Btn label="Strikethrough" active={editor.isActive("strike")} onRun={() => chain().toggleStrike().run()}>
-            <Strikethrough aria-hidden="true" className={icon} />
+        {!discussion && (
+          <Btn label="Numbered list" active={editor.isActive("orderedList")} onRun={() => chain().toggleOrderedList().run()}>
+            <ListOrdered aria-hidden="true" className={icon} />
           </Btn>
-          <Btn label="Superscript" active={editor.isActive("superscript")} onRun={() => chain().toggleSuperscript().run()}>
-            <SupIcon aria-hidden="true" className={icon} />
-          </Btn>
-          <Btn label="Subscript" active={editor.isActive("subscript")} onRun={() => chain().toggleSubscript().run()}>
-            <SubIcon aria-hidden="true" className={icon} />
-          </Btn>
-          <Pop label="Font colour" icon={<Baseline aria-hidden="true" className={icon} style={{ color: (editor.getAttributes("textStyle") as { color?: string }).color }} />}>
-            {(close) => (
-              <ColourGrid
-                clearLabel="Automatic"
-                onPick={(colour) => {
-                  chain().setColor(colour).run();
-                  close();
-                }}
-                onClear={() => {
-                  chain().unsetColor().run();
-                  close();
-                }}
-              />
-            )}
+        )}
+        {field && (
+          <Pop label="Align" icon={<AlignIcon aria-hidden="true" className={icon} />} testId="rt-align">
+            {alignPanel}
           </Pop>
-          <Pop label="Highlight colour" icon={<Highlighter aria-hidden="true" className={icon} />}>
-            {(close) => (
-              <ColourGrid
-                clearLabel="No highlight"
-                onPick={(colour) => {
-                  chain().setHighlight({ color: colour }).run();
-                  close();
-                }}
-                onClear={() => {
-                  chain().unsetHighlight().run();
-                  close();
-                }}
-              />
-            )}
-          </Pop>
-          <Pop label="Change case" icon={<CaseSensitive aria-hidden="true" className={icon} />}>
-            {(close) => (
-              <div className="flex flex-col">
-                {(
-                  [
-                    ["upper", "UPPER CASE"],
-                    ["lower", "lower case"],
-                    ["title", "Title Case"],
-                    ["sentence", "Sentence case"],
-                  ] as [CaseMode, string][]
-                ).map(([mode, text]) => (
-                  <button key={mode} type="button" className="rounded px-2 py-1 text-left text-label hover:bg-surface-muted" onMouseDown={(event) => event.preventDefault()} onClick={() => { changeCase(editor, mode); close(); }}>
-                    {text}
-                  </button>
-                ))}
-              </div>
-            )}
-          </Pop>
-          <Btn label="Clear formatting" onRun={() => chain().unsetAllMarks().clearNodes().run()}>
-            <RemoveFormatting aria-hidden="true" className={icon} />
-          </Btn>
-          <Btn label={painting ? "Format painter: select the text to paint" : "Format painter (copy formatting)"} active={painting} onRun={() => {
-            if (painting) {
-              painter.current = null;
-              setPainting(false);
-              return;
-            }
-            const { $from } = editor.state.selection;
-            painter.current = (editor.state.storedMarks ?? $from.marks()).map((mark) => ({ name: mark.type.name, attrs: mark.attrs as Record<string, unknown> }));
-            setPainting(true);
-          }}>
-            <Paintbrush aria-hidden="true" className={icon} />
-          </Btn>
-        </div>
-
-        {/* Paragraph */}
-        <div className={`${moreClass} flex-wrap items-center gap-0.5`}>
-          {sep}
-          <Btn label="Align left" active={editor.isActive({ textAlign: "left" })} onRun={() => chain().setTextAlign("left").run()}>
-            <AlignLeft aria-hidden="true" className={icon} />
-          </Btn>
-          <Btn label="Align centre" active={editor.isActive({ textAlign: "center" })} onRun={() => chain().setTextAlign("center").run()}>
-            <AlignCenter aria-hidden="true" className={icon} />
-          </Btn>
-          <Btn label="Align right" active={editor.isActive({ textAlign: "right" })} onRun={() => chain().setTextAlign("right").run()}>
-            <AlignRight aria-hidden="true" className={icon} />
-          </Btn>
-          <Btn label="Justify" active={editor.isActive({ textAlign: "justify" })} onRun={() => chain().setTextAlign("justify").run()}>
-            <AlignJustify aria-hidden="true" className={icon} />
-          </Btn>
-          <Pop label="List style" icon={<span className="text-caption">List</span>}>
-            {(close) => (
-              <div className="grid grid-cols-2 gap-1 text-label">
-                {[
-                  ["bulletList", "disc", "• Disc"],
-                  ["bulletList", "circle", "◦ Circle"],
-                  ["bulletList", "square", "▪ Square"],
-                  ["orderedList", "decimal", "1. 2. 3."],
-                  ["orderedList", "upper-alpha", "A. B. C."],
-                  ["orderedList", "lower-alpha", "a. b. c."],
-                  ["orderedList", "upper-roman", "I. II. III."],
-                  ["orderedList", "lower-roman", "i. ii. iii."],
-                ].map(([type, value, text]) => (
-                  <button
-                    key={value}
-                    type="button"
-                    className="rounded px-2 py-1 text-left hover:bg-surface-muted"
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => {
-                      if (!editor.isActive(type!)) (type === "bulletList" ? chain().toggleBulletList() : chain().toggleOrderedList()).run();
-                      chain().updateAttributes(type!, { listStyle: value === "disc" || value === "decimal" ? null : value }).run();
-                      close();
-                    }}
-                  >
-                    {text}
-                  </button>
-                ))}
-                <StartAt editor={editor} close={close} />
-              </div>
-            )}
-          </Pop>
-          <Btn label="Checklist" active={editor.isActive("taskList")} onRun={() => chain().toggleTaskList().run()}>
-            <ListChecks aria-hidden="true" className={icon} />
-          </Btn>
-          <Btn
-            label="Decrease indent"
-            onRun={() => {
-              if (editor.isActive("listItem")) chain().liftListItem("listItem").run();
-              else if (editor.isActive("taskItem")) chain().liftListItem("taskItem").run();
-              else setBlock({ indent: Math.max(0, Number(blockAttrs.indent ?? 0) - 1) || null });
-            }}
-          >
-            <Outdent aria-hidden="true" className={icon} />
-          </Btn>
-          <Btn
-            label="Increase indent"
-            onRun={() => {
-              if (editor.isActive("listItem")) chain().sinkListItem("listItem").run();
-              else if (editor.isActive("taskItem")) chain().sinkListItem("taskItem").run();
-              else setBlock({ indent: Math.min(8, Number(blockAttrs.indent ?? 0) + 1) });
-            }}
-          >
-            <Indent aria-hidden="true" className={icon} />
-          </Btn>
-          <select aria-label="Line spacing" title="Line spacing" className="field-input field-compact w-[8.25rem] py-0 text-caption" value={String(blockAttrs.lineHeight ?? "")} onChange={(event) => setBlock({ lineHeight: event.target.value || null })}>
-            <option value="">Line spacing</option>
-            {["1.0", "1.15", "1.5", "2.0"].map((value) => (
-              <option key={value} value={value}>
-                {value}
-              </option>
-            ))}
-          </select>
-          <select aria-label="Paragraph spacing" title="Space after paragraph" className="field-input field-compact w-[9rem] py-0 text-caption" value={String(blockAttrs.spaceAfter ?? "")} onChange={(event) => setBlock({ spaceAfter: event.target.value || null })}>
-            <option value="">Spacing after</option>
-            {["0pt", "6pt", "12pt", "18pt", "24pt"].map((value) => (
-              <option key={value} value={value}>
-                {value}
-              </option>
-            ))}
-          </select>
-          <Btn label="Quote" active={editor.isActive("blockquote")} onRun={() => chain().toggleBlockquote().run()}>
-            <Quote aria-hidden="true" className={icon} />
-          </Btn>
-          <Pop label="Horizontal line" icon={<Minus aria-hidden="true" className={icon} />}>
-            {(close) => (
-              <div className="flex flex-col text-label">
-                {["solid", "dashed", "dotted"].map((lineStyle) => (
-                  <button key={lineStyle} type="button" className="rounded px-2 py-1 text-left capitalize hover:bg-surface-muted" onMouseDown={(event) => event.preventDefault()} onClick={() => { chain().insertContent({ type: "horizontalRule", attrs: { lineStyle: lineStyle === "solid" ? null : lineStyle } }).run(); close(); }}>
-                    <span className="mr-2 inline-block w-16 align-middle" style={{ borderTop: `2px ${lineStyle} currentColor` }} />
-                    {lineStyle}
-                  </button>
-                ))}
-              </div>
-            )}
-          </Pop>
-        </div>
-
-        {/* Insert */}
-        <div className={`${moreClass} flex-wrap items-center gap-0.5`}>
-          {sep}
-          <Pop label="Link" icon={<Link2 aria-hidden="true" className={icon} />} testId="rt-link">
-            {(close) => <LinkForm editor={editor} close={close} />}
-          </Pop>
-          <Pop label="Picture" icon={<ImageIcon aria-hidden="true" className={icon} />}>
-            {(close) => (
-              <div className="w-64 space-y-2 text-label">
-                <p>Add a PNG, JPG or WEBP picture (up to 5 MB). It is kept in ARS-CMS and shown only to people signed in.</p>
-                <button type="button" className="btn-secondary btn-compact" onClick={() => { fileInput.current?.click(); close(); }}>
-                  Choose a picture…
-                </button>
-                <p className="text-caption text-ink-muted">You can also paste a picture into the box.</p>
-              </div>
-            )}
-          </Pop>
-          <input
-            ref={fileInput}
-            type="file"
-            accept="image/png,image/jpeg,image/webp"
-            className="hidden"
-            aria-label="Choose a picture"
-            onChange={(event) => {
-              const files = Array.from(event.target.files ?? []);
-              event.target.value = "";
-              void insertPictures(editor, files);
-            }}
-          />
-          <Pop label="Table" icon={<TableIcon aria-hidden="true" className={icon} />} testId="rt-table">
-            {(close) => <TableForm editor={editor} close={close} />}
-          </Pop>
-          <Pop label="Templates" icon={<LayoutTemplate aria-hidden="true" className={icon} />} testId="rt-templates">
-            {(close) => (
-              <div className="flex w-56 flex-col text-label">
-                <p className="px-2 pb-1 text-caption text-ink-muted">Insert a ready-made table</p>
-                {RICH_TEMPLATES.map((template) => (
-                  <button key={template.key} type="button" className="rounded px-2 py-1 text-left hover:bg-surface-muted" onMouseDown={(event) => event.preventDefault()} onClick={() => { chain().insertContent(template.html).run(); close(); }}>
-                    {template.label}
-                  </button>
-                ))}
-              </div>
-            )}
-          </Pop>
-          <Pop label="Special characters" icon={<Omega aria-hidden="true" className={icon} />}>
-            {(close) => (
-              <div className="grid w-64 grid-cols-9 gap-0.5">
-                {SPECIAL.map((char) => (
-                  <button key={char} type="button" aria-label={`Insert ${char}`} className="grid h-7 w-7 place-items-center rounded hover:bg-surface-muted" onMouseDown={(event) => event.preventDefault()} onClick={() => { chain().insertContent(char).run(); close(); }}>
-                    {char}
-                  </button>
-                ))}
-              </div>
-            )}
-          </Pop>
-          <Pop label="Emoji" icon={<Smile aria-hidden="true" className={icon} />}>
-            {(close) => (
-              <div className="grid w-64 grid-cols-10 gap-0.5">
-                {EMOJI.map((item) => (
-                  <button key={item} type="button" aria-label={`Insert ${item}`} className="grid h-6 w-6 place-items-center rounded text-[15px] hover:bg-surface-muted" onMouseDown={(event) => event.preventDefault()} onClick={() => { chain().insertContent(item).run(); close(); }}>
-                    {item}
-                  </button>
-                ))}
-              </div>
-            )}
-          </Pop>
-          <Btn label="Insert the date and time" onRun={() => chain().insertContent(nowText()).run()}>
-            <CalendarClock aria-hidden="true" className={icon} />
-          </Btn>
-          {people.length > 0 && (
-            <Btn label="Mention someone" onRun={() => chain().insertContent(" @").run()}>
-              <AtSign aria-hidden="true" className={icon} />
-            </Btn>
-          )}
-          {sep}
-          <Btn
-            label="Paste as plain text"
-            onRun={() => {
-              if (!navigator.clipboard?.readText) {
-                setStatus("Your browser does not allow this button; press Ctrl+Shift+V to paste as plain text.");
-                return;
-              }
-              navigator.clipboard
-                .readText()
-                .then((text) => chain().insertContent(text.split(/\r?\n/).map((line) => ({ type: "paragraph", content: line ? [{ type: "text", text: line }] : [] }))).run())
-                .catch(() => setStatus("Allow clipboard access, or press Ctrl+Shift+V to paste as plain text."));
-            }}
-          >
-            <ClipboardPaste aria-hidden="true" className={icon} />
-          </Btn>
-          <Pop label="HTML source" icon={<Code2 aria-hidden="true" className={icon} />} align="right">
-            {(close) => <SourceForm editor={editor} close={close} />}
-          </Pop>
-          <Pop label="Preview" icon={<Eye aria-hidden="true" className={icon} />} align="right">
-            {() => (
-              <div className="max-h-[50vh] w-[min(32rem,85vw)] overflow-auto">
-                <RichText text={editor.isEmpty ? "" : editor.getHTML()} className="text-body" />
-              </div>
-            )}
-          </Pop>
-        </div>
+        )}
+        <MoreMenu items={more} />
       </div>
+
+      {field && (
+        <div className="flex flex-wrap items-center gap-1.5 border-b border-line px-2 py-1.5" role="group" aria-label="Text style" data-testid="rich-chips">
+          <Pop label="Paragraph style" chip={level ? `Heading ${level}` : "Normal"} testId="rt-chip-style">
+            {(close) => <OptionList label="Paragraph style" options={paragraphOptions} current={level ? `h${level}` : "p"} onPick={(value) => { pickParagraph(value); close(); }} />}
+          </Pop>
+          <Pop label="Font" chip={currentFont?.label ?? "Default font"} testId="rt-chip-font">
+            {(close) => <OptionList label="Font" options={fontOptions} current={currentFont?.value ?? ""} onPick={(value) => { pickFont(value); close(); }} />}
+          </Pop>
+          <Pop label="Font size" chip={style.fontSize ? style.fontSize.replace(/pt$/, "") : "Size"} testId="rt-chip-size">
+            {(close) => <OptionList label="Font size" options={sizeOptions} current={style.fontSize ?? ""} onPick={(value) => { pickSize(value); close(); }} />}
+          </Pop>
+          <Pop label="Line spacing" chip={blockAttrs.lineHeight ? String(blockAttrs.lineHeight) : "Line spacing"} testId="rt-chip-line">
+            {(close) => <OptionList label="Line spacing" options={lineOptions} current={String(blockAttrs.lineHeight ?? "")} onPick={(value) => { pickLine(value); close(); }} />}
+          </Pop>
+        </div>
+      )}
 
       {inTable && <TableTools editor={editor} />}
       {onImage && <ImageTools editor={editor} />}
 
       <div className="relative">
         <EditorContent editor={editor} />
+        {placeholderParts && (
+          <p aria-hidden="true" className="pointer-events-none absolute left-0 top-0 px-3 py-2 text-body text-ink-faint" data-testid="rt-placeholder">
+            {placeholderParts.map((part, index) => (
+              <span key={index}>
+                {index > 0 && <span className="font-medium text-primary-600">@mention</span>}
+                {part}
+              </span>
+            ))}
+          </p>
+        )}
         {mention && mention.items.length > 0 && (
-          <ul role="listbox" aria-label="Mention someone" className="absolute left-2 top-full z-popover mt-1 max-h-64 w-72 overflow-y-auto rounded-md border border-line bg-raised py-1 shadow-overlay">
+          <ul role="listbox" aria-label="Mention someone" className="absolute left-2 top-full z-popover mt-1 max-h-64 w-72 max-w-[85vw] overflow-y-auto rounded-md border border-line bg-raised py-1 shadow-overlay">
             {mention.items.map((person, index) => (
               <li
                 key={person.id}
@@ -806,11 +977,40 @@ export default function TipTapEditor(props: TipTapEditorProps) {
           </ul>
         )}
       </div>
-      <div className="flex items-center justify-between gap-2 px-2 pb-1">
-        <span role="status" className="text-caption text-ink-muted">
+
+      <div className={`flex items-center gap-1 px-1.5 py-1 ${field ? "border-t border-line" : ""}`} data-testid="rich-footer">
+        <div className="flex items-center gap-0.5" role="group" aria-label={field ? "Insert" : "Add to the comment"}>
+          {attachButton}
+          {field ? (
+            <>
+              <Btn label="Picture" onRun={choosePicture} testId="rt-picture">
+                <ImageIcon aria-hidden="true" className={icon} />
+              </Btn>
+              <Pop label="Table" icon={<TableIcon aria-hidden="true" className={icon} />} side="up" testId="rt-table">
+                {(close) => <TableForm editor={editor} close={close} />}
+              </Pop>
+              <Pop label="Link" icon={<Link2 aria-hidden="true" className={icon} />} side="up" testId="rt-link">
+                {(close) => <LinkForm editor={editor} close={close} />}
+              </Pop>
+            </>
+          ) : (
+            <>
+              {people.length > 0 && (
+                <Btn label="Mention someone" onRun={mentionSomeone} testId="rt-mention">
+                  <AtSign aria-hidden="true" className={icon} />
+                </Btn>
+              )}
+              <Pop label="Emoji" icon={<Smile aria-hidden="true" className={icon} />} side="up" testId="rt-emoji">
+                {emojiPanel}
+              </Pop>
+            </>
+          )}
+        </div>
+        <span role="status" className="min-w-0 flex-1 truncate px-1 text-caption text-ink-muted">
           {status}
         </span>
-        <span className="text-caption text-ink-faint">{words > maxLength - 200 ? `${Math.max(0, maxLength - words)} left` : ""}</span>
+        <span className="shrink-0 text-caption text-ink-faint">{left || (field ? "Rich text enabled" : enterSends && !discussion ? "Enter to send" : "")}</span>
+        {sendButton}
       </div>
     </div>
   );

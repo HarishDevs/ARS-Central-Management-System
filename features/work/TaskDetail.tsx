@@ -454,7 +454,7 @@ export async function TaskDetail({ taskId, user, query, popup }: { taskId: numbe
           <TaskActivity
             comments={
               <>
-                <CommentThread taskId={task.id} meId={user.id} canComment={rights.comment && !task.deletedAt} canPin={rights.edit} isAdmin={viewer.isAdmin} people={panel.people} comments={view.comments} docked={mobile && !popup} composer={!popup?.side} />
+                <CommentThread taskId={task.id} meId={user.id} canComment={rights.comment && !task.deletedAt} canPin={rights.edit} isAdmin={viewer.isAdmin} people={panel.people} comments={view.comments} docked={mobile && !popup} composer={!popup?.side} canAttach={actions.has("COMMENT") && !commenter} />
                 {ticketSide && ticketRemarks.length > 0 && (
                   <section className="card mt-4 px-5 py-4" aria-labelledby="ticket-remarks" data-testid="task-ticket-remarks">
                     <h2 id="ticket-remarks" className="mb-3 font-semibold">
@@ -506,7 +506,7 @@ export async function TaskDetail({ taskId, user, query, popup }: { taskId: numbe
         </aside>
       </div>
       {/* v1.75.0 (D-399): the pane's comment box, pinned at its bottom. */}
-      {popup?.side && <PaneComposer taskId={task.id} people={panel.people} canComment={rights.comment && !task.deletedAt} />}
+      {popup?.side && <PaneComposer taskId={task.id} people={panel.people} canComment={rights.comment && !task.deletedAt} canAttach={actions.has("COMMENT") && !commenter} />}
     </>
   );
 }

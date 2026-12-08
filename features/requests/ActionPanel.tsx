@@ -68,7 +68,7 @@ export function DecisionForm({ requestId, taskKey, label, work = false, only, id
           {only !== "INFO" && <Hint text={work ? "Say what you did. Required to ask for changes or a question." : "Required to reject, ask for changes or ask a question."} align="start" className="mb-1.5" />}
         </div>
         {/* v1.114.0 (owner): the comment formats like an email (the full editor). */}
-        <RichEditor id={`${idPrefix}-${taskKey}`} name="comment" label={only === "INFO" ? "Your question for the requester" : "Comment"} placeholder="" maxLength={2000} minHeight={72} autoFocus={Boolean(only)} testId="decision-comment" />
+        <RichEditor id={`${idPrefix}-${taskKey}`} name="comment" variant="composer" label={only === "INFO" ? "Your question for the requester" : "Comment"} placeholder="" maxLength={2000} minHeight={72} autoFocus={Boolean(only)} testId="decision-comment" />
         <FieldError result={result} name="comment" />
       </div>
       {/* v1.42.1 (owner's sketch): the decisions as a grid of equal buttons; a single one keeps its own size.
@@ -406,11 +406,8 @@ export function AnswerQuestionForm({ requestId, question, byName }: { requestId:
       <label htmlFor="info-answer" className="field-label">
         Your answer
       </label>
-      <RichEditor id="info-answer" name="answer" label="Your answer" placeholder="" maxLength={2000} minHeight={72} />
+      <RichEditor id="info-answer" name="answer" label="Your answer" variant="composer" placeholder="Write your answer..." maxLength={2000} minHeight={72} send={{ label: "Send answer", pending }} />
       <FieldError result={result} name="answer" />
-      <button type="submit" disabled={pending} className="btn-primary btn-compact">
-        {pending ? "Sending…" : "Send answer"}
-      </button>
       <ResultMessage result={result} />
     </form>
   );

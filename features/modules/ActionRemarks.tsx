@@ -32,6 +32,7 @@ export function ActionRemarks({ children }: { children: React.ReactNode }) {
           id="task-remarks"
           name="remarks-editor"
           label="Remarks"
+          variant="composer"
           initialText=""
           placeholder="e.g. Started after the vendor's confirmation"
           maxLength={2000}

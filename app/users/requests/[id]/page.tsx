@@ -177,6 +177,7 @@ export default async function RequestPage({
 
   // v1.52.3 (owner): a file can be deleted until the first approval, or while changes are asked for.
   const anyApproval = await hasAnyApproval(view.id).catch(() => true);
+  const liveComments = view.comments.filter((comment) => !comment.deleted).length;
   const fileRows = view.attachments.map((file) => ({
     deletable: attachmentDeleteBlock({ requestStatus: view.status, anyApproval, actorId: user.id, uploadedBy: file.uploadedBy, requesterId: view.requesterId }) === null,
     id: file.id,
@@ -503,13 +504,17 @@ export default async function RequestPage({
           </SectionBoundary>
           <SectionBoundary label="Discussion">
             <section className="card px-5 py-4" aria-labelledby="discussion-title">
-              <h2 id="discussion-title" className="mb-3 flex items-center gap-2 font-semibold">
-                <MessagesSquare aria-hidden="true" className="h-4 w-4 shrink-0 text-primary-600" />
-                Discussion
-              </h2>
-              {view.comments.length === 0 ? (
-                <p className="mb-3 text-label text-ink-muted">No comments yet.</p>
-              ) : (
+              {/* v1.116.0 (owner's mockup C, D-683): the header carries the count, or "No comments yet". */}
+              <div className="mb-3 flex items-center gap-2">
+                <h2 id="discussion-title" className="flex items-center gap-2 font-semibold">
+                  <MessagesSquare aria-hidden="true" className="h-4 w-4 shrink-0 text-primary-600" />
+                  Discussion
+                </h2>
+                <span className="ml-auto rounded-full border border-line bg-surface-muted px-2.5 py-0.5 text-caption text-ink-muted" data-testid="discussion-count">
+                  {liveComments === 0 ? "No comments yet" : `${liveComments} ${liveComments === 1 ? "comment" : "comments"}`}
+                </span>
+              </div>
+              {view.comments.length === 0 ? null : (
                 <ul className="mb-4 space-y-3">
                   {view.comments.map((comment) => (
                     <li key={comment.id} className="text-label" data-testid="request-comment">
@@ -530,7 +535,7 @@ export default async function RequestPage({
                   ))}
                 </ul>
               )}
-              <CommentForm requestId={view.id} people={mentionable} />
+              <CommentForm requestId={view.id} people={mentionable} canAttach={view.canAddFiles} />
             </section>
           </SectionBoundary>
           <SectionBoundary label="Amendments">

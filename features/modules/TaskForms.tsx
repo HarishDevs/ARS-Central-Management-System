@@ -13,7 +13,7 @@ import type { TaskAction } from "@/server/modules/task-rules";
 import { UnsavedGuard } from "@/features/ui/UnsavedGuard";
 import { PersonSelect } from "@/features/ui/PersonSelect";
 import { FileListInput } from "@/features/ui/FileListInput";
-import { RichEditor } from "@/features/ui/RichEditor";
+import { openFilePicker, RichEditor } from "@/features/ui/RichEditor";
 import { DateField } from "@/features/ui/DateField";
 
 type Option = { id: number; label: string; detail?: string };
@@ -191,7 +191,7 @@ export function TaskActionButton({
           <label htmlFor={`text-${action}`} className="field-label">
             {textLabel}
           </label>
-          <RichEditor id={`text-${action}`} name="reason" label={textLabel} placeholder="" maxLength={2000} minHeight={64} />
+          <RichEditor id={`text-${action}`} name="reason" variant="composer" label={textLabel} placeholder="" maxLength={2000} minHeight={64} />
           <FieldError result={result} name="reason" />
         </div>
       )}
@@ -248,15 +248,10 @@ export function CommentForm({ taskId }: { taskId: number }) {
       <label htmlFor="task-comment" className="field-label">
         Add files to the history, with a note (optional)
       </label>
-      <RichEditor id="task-comment" name="reason" label="Note" placeholder="" maxLength={2000} minHeight={72} />
+      <RichEditor id="task-comment" name="reason" label="Note" variant="composer" placeholder="Write a note..." maxLength={2000} minHeight={72} send={{ label: "Post", pending }} onAttach={openFilePicker('form[aria-label="Comment"] input[type="file"][aria-label="Files to add"]')} />
       <FileListInput name="attachments" accept={ACCEPT_ATTRIBUTE} ariaLabel="Files to add" maxFiles={10} />
       <FieldError result={result} name="reason" />
-      <div className="flex flex-wrap items-center gap-3">
-        <SubmitButton pending={pending} variant="secondary" className="btn-compact">
-          Post
-        </SubmitButton>
-        <ResultMessage result={result} />
-      </div>
+      <ResultMessage result={result} />
     </form>
   );
 }

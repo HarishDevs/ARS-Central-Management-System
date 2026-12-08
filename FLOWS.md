@@ -18,7 +18,7 @@ The number of levels and how they combine is unlimited. There are no fixed "Leve
 | ID | Flow | Status |
 |---|---|---|
 | A-01…A-12 | Asana reference flows | Reference |
-| F-RICH-TEXT | Every long text: formatting toolbar and formatted view | Built 8 Dec 2026 (v1.114.0..v1.114.2) |
+| F-RICH-TEXT | Every long text: formatting toolbar and formatted view | Built 8 Dec 2026 (v1.114.0..v1.114.2); three layouts v1.116.0 (D-683) |
 | F-WAITING-AT-MY-END | Approval Management: what waits at my end as an approver (Pending / Hold / Changes requested), department × priority, by due date | Built 7 Dec 2026 (v1.115.0) |
 | F-PENDING-MATRIX | Approval Management: pending approvals by priority and department, daily trend | Superseded 7 Dec 2026 by F-WAITING-AT-MY-END (v1.115.0) |
 | F-LINK-FIELD | Link fields open as safe links | In progress 7 Dec 2026 (v1.113.0) |
@@ -1034,6 +1034,25 @@ flowchart TD
 - Links: http, https and mailto only, always `rel="noopener noreferrer nofollow"`. Pictures: only this app's `/api/rich-images/<token>`; the Content Security Policy is unchanged.
 - Phone: the toolbar shows the basics; "All formatting options" opens the rest. The task pane's pinned comment box and the actions card's Remarks box show their toolbar from the first time you click into them until the text is sent or the action taken (v1.114.1, D-673; kept open since v1.114.2, D-674). Classic view: Enter-to-next-field treats the box as one field (its editable area); Enter inside it is a new line. Escape still closes the dialog or drawer the editor is in (only an open @mention list keeps it).
 - Short reasons, titles and calendar notes stay plain by design (TD-132).
+
+### Three layouts (v1.116.0, D-683; owner's mockups, 8 Dec 2026)
+```mermaid
+flowchart TD
+  H[host screen] --> V{RichEditor variant}
+  V -->|composer A: inline comments| A[Undo Redo · B I U lists · ⋯ / text / Attach* @ Emoji · Enter to send + round Send**]
+  V -->|field B: form long text, the default| B[Undo Redo · B I U lists Align · ⋯ / chips Normal, Default font, Size, Line spacing / text / Attach* Picture Table Link · Rich text enabled]
+  V -->|discussion C: approval Discussion| C[B I U bullets · ⋯ / text with '@mention' placeholder / Attach* @ Emoji · square Send]
+  A --> K{key in the box}
+  C --> K
+  K -->|Enter, a Send button, mention list closed| S[form.requestSubmit (nothing when empty)]
+  K -->|Shift+Enter| L[new list item or paragraph]
+  K -->|Enter with the mention list open| M[pick the person]
+  B --> N[Enter = new line; Ctrl+Enter submits as before]
+```
+- \* Attach opens the host's own attachment picker (request Attachments, task Attachments, message / remark / note files, the custom approval's Attachments, Create task's files); no Attach button where the screen has none.
+- \** Only hosts with a single send action get the Send button and Enter-to-send (Discussion, task comment / pane / phone dock / reply, project message and reply, ticket remark, advice question and answer, answer to a question, task note with files). Decision comments, remarks with an action, edits (Save / Cancel) and status updates keep Enter for a new line.
+- More formatting (⋯) is a menu (role menu, arrow keys, Home / End, Esc returns focus); an item with a panel (colours, fonts, table…) opens it in place with Back. Every v1.114 option is in it or on the toolbar.
+- Classic view: the box is one field (its controls, including Send, sit in `.rt-editor` and are skipped by Enter-to-next-field); unchanged.
 
 ## F-WAITING-AT-MY-END Approval Management: what waits at my end (v1.115.0, D-675..D-682; supersedes F-PENDING-MATRIX)
 Owner (7 Dec 2026): transpose the matrix (department rows, priority columns), count only what waits at the viewer's end as an approver (Pending, Hold, Changes requested) with chips, and draw the line chart by the approval's Due Date.

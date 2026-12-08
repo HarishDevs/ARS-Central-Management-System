@@ -1059,6 +1059,18 @@ To roll back the code: publish the previous version; leave the three tables (har
 4. Raise a test ticket with a heading and a numbered list; open your email: the comment / ticket shows formatted, and WhatsApp (if on) shows the words only.
 5. **Publish to Live**.
 
+## Part AI: v1.116.0 (three editor layouts)
+
+### AI1. Migration
+- None. No new environment variable, cron job, setting, provider or npm package. Client-side only (the editor's chrome, `features/ui/rich/TipTapEditor.tsx`); the server's rich-text sanitiser is unchanged.
+
+### AI2. After publishing
+1. GoDaddy → **Update Preview** (nothing to migrate).
+2. Open an approval: the **Discussion** header shows the count; type in its box, Shift+Enter adds a line, Enter posts.
+3. A task's comment box: Undo / Redo, B I U, lists, ⋯ (More formatting), Attach, @, Emoji, "Enter to send" and the round Send.
+4. **New approval** → Details: the chips Normal / Default font / Size / Line spacing, Attach / Picture / Table / Link, "Rich text enabled".
+5. Check light and dark and a phone, then **Publish to Live**. Never Database Manager → Import.
+
 ## Part AH: v1.115.0 (Waiting at my end on Approval Management)
 
 ### AH1. Migration

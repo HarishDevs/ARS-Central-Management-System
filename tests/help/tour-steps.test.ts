@@ -65,6 +65,11 @@ describe("onboarding tour steps", () => {
     for (const words of ["format like an email", "tables", "pictures", "WhatsApp gets the words only"]) expect(text).toContain(words);
   });
 
+  it("the Waiting for me step says Enter sends and More formatting holds the rest (v1.116.0, D-683)", () => {
+    const text = TOUR_STEPS.find((step) => step.id === "queue")!.points.join(" ");
+    for (const words of ["Enter sends", "Shift+Enter", "More formatting"]) expect(text).toContain(words);
+  });
+
   it("every step says something, and every page it opens is in the user space", () => {
     for (const step of TOUR_STEPS) {
       expect(step.title.length).toBeGreaterThan(3);

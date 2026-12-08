@@ -482,6 +482,7 @@ function CreateTaskDialog({
                   onPasteFiles={(pasted) => addFiles(pasted.map((file) => (/^image\.\w+$/.test(file.name) ? new File([file], `pasted-image-${Date.now()}.${file.name.split(".").pop()}`, { type: file.type }) : file)))}
                   minHeight={120}
                   testId="create-description-editor"
+                  onAttach={() => filePicker.current?.click()}
                 />
               </div>
               {beforeAi !== null && (

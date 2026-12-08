@@ -445,6 +445,7 @@ export function CustomApprovalForm({
           initial={initial?.fields}
           result={checked ? { ok: false, message: "", fieldErrors: checked } : result}
           onLinesChange={nudge}
+          attachPicker="#c-attachments"
         />
         <div>
           <div className="flex items-center gap-1">

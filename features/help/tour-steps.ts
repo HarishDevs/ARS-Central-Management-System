@@ -98,6 +98,8 @@ export const TOUR_STEPS: readonly TourStep[] = [
       "Open a request and choose Approve, Reject, Ask for changes (back to the requester) or Put on hold (pauses the clock). Add a comment.",
       // v1.114.0 (owner, 7 Dec 2026): every long text has the full formatting toolbar.
       "Comments, descriptions and remarks format like an email: fonts, colours, headings, lists, checklists, tables, links and pictures. They show formatted wherever they are read; WhatsApp gets the words only.",
+      // v1.116.0 (D-683): three editor layouts; the rest of the options in More formatting (⋯).
+      "In a comment box or the Discussion, Enter sends and Shift+Enter starts a new line; More formatting (⋯) holds every other option.",
       // v1.59.0/v1.59.1 (D-357, D-359): Change from the row; Sent back has its own page. (Bulk approval was removed in v1.54.7.)
       "Change on a row lets you correct the values or the levels after yours, with a reason; the requester and earlier approvers are told.",
       // v1.91.1 (D-435): the link on Waiting for me is gone; Sent back for changes is its own menu item.

@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { legacyToHtml } from "@/features/ui/rich/legacy-html";
+import type { RichSend, RichVariant } from "@/features/ui/rich/TipTapEditor";
 
 // v1.52.2 (owner: "change all the comment section as a formattable like mail
 // body, all formatting options"): a comment box you format as you type.
@@ -144,6 +145,16 @@ export function serialize(root: HTMLElement): string {
 }
 
 
+// v1.116.0: the box's Attach button opens the host's own file picker (found by
+// a CSS selector), brought into view first so the chosen files show.
+export function openFilePicker(selector: string): () => void {
+  return () => {
+    const input = document.querySelector<HTMLInputElement>(selector);
+    input?.scrollIntoView({ block: "center" });
+    input?.click();
+  };
+}
+
 const TipTapEditor = dynamic(() => import("@/features/ui/rich/TipTapEditor"), {
   ssr: false,
   loading: () => <div aria-hidden="true" className="animate-pulse rounded-b-lg bg-surface-muted/40" style={{ minHeight: 120 }} data-testid="rich-editor-loading" />,
@@ -153,7 +164,7 @@ export function RichEditor({
   name,
   id,
   label,
-  placeholder = "Add a comment or @mention a teammate",
+  placeholder,
   initialText = "",
   people = [],
   mentionToken = (person) => person.token ?? `@[${(person.name ?? person.label).replace(/[\]\n]/g, "")}](user:${person.id})`,
@@ -167,6 +178,10 @@ export function RichEditor({
   ariaRequired,
   testId,
   toolbarOnFocus = false,
+  variant = "field",
+  onAttach,
+  attachLabel,
+  send,
 }: {
   name: string;
   id?: string;
@@ -188,6 +203,15 @@ export function RichEditor({
   // box) shows its toolbar once you click into it, so it doesn't take the
   // pane or sit half under the pane's pop-ups (globals.css [data-toolbar=focus]).
   toolbarOnFocus?: boolean;
+  // v1.116.0 (owner's three mockups, D-683): "composer" (A) for inline
+  // comments, "field" (B, the default) for long-text form fields,
+  // "discussion" (C) for the approval Discussion. `send` puts the Send button
+  // in the box (A / C; Enter sends, Shift+Enter is a new line); `onAttach`
+  // opens the host's own attachment picker (no button without one).
+  variant?: RichVariant;
+  onAttach?: () => void;
+  attachLabel?: string;
+  send?: RichSend;
 }) {
   const auto = useId();
   const editorId = id ?? `${auto}-editor`;
@@ -199,6 +223,10 @@ export function RichEditor({
   // toolbarOnFocus: hidden until the box is first focused, then kept (hiding it again on blur would move
   // the buttons below it under the pointer); a new box after a send or an action starts compact again.
   const [active, setActive] = useState(!toolbarOnFocus);
+  const mentions = people.length > 0;
+  const shown =
+    placeholder ||
+    (variant === "composer" ? (mentions ? "Write a comment or use @ to mention someone..." : "Write a comment...") : variant === "discussion" ? (mentions ? "Add a comment or @mention someone..." : "Add a comment...") : `Enter ${label.replace(/[:?(].*$/, "").split("/").pop()!.trim().toLowerCase()} here...`);
 
   useEffect(() => {
     const form = hidden.current?.form;
@@ -214,13 +242,13 @@ export function RichEditor({
   }, []);
 
   return (
-    <div className="rounded-lg border border-line bg-surface focus-within:border-primary-600" data-testid={testId ?? "rich-editor"} data-toolbar={active ? undefined : "focus"} onFocus={active ? undefined : () => setActive(true)} data-value-kind={value.startsWith("<") ? "html" : "plain"}>
+    <div className={`rt-card border border-line bg-surface focus-within:border-primary-600 ${variant === "field" ? "rounded-lg" : "rounded-xl"}`} data-testid={testId ?? "rich-editor"} data-variant={variant} data-toolbar={active ? undefined : "focus"} onFocus={active ? undefined : () => setActive(true)} data-value-kind={value.startsWith("<") ? "html" : "plain"}>
       <input ref={hidden} type="hidden" name={name} value={value} readOnly />
       <TipTapEditor
         key={generation}
         editorId={editorId}
         label={label}
-        placeholder={placeholder}
+        placeholder={shown}
         initialHtml={generation === 0 ? initial : ""}
         people={people}
         mentionToken={mentionToken}
@@ -232,6 +260,10 @@ export function RichEditor({
         ariaInvalid={ariaInvalid}
         ariaDescribedBy={ariaDescribedBy}
         ariaRequired={ariaRequired}
+        variant={variant}
+        onAttach={onAttach}
+        attachLabel={attachLabel}
+        send={send}
         onValue={(next) => {
           setValue(next);
           if (hidden.current) hidden.current.value = next;

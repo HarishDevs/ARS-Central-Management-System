@@ -2,13 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { commentAction } from "@/app/users/collab-actions";
-import { FieldError, ResultMessage, SubmitButton, useActionForm } from "@/features/ui/form";
+import { FieldError, ResultMessage, useActionForm } from "@/features/ui/form";
 import { Hint } from "@/features/ui/Hint";
-import { RichEditor } from "@/features/ui/RichEditor";
+import { openFilePicker, RichEditor } from "@/features/ui/RichEditor";
 import { plainText } from "@/features/requests/comment-text";
 
 // F-15: the discussion on a request. v1.60.0 (D-365): comments can be edited or deleted by their author and IT; every earlier text is kept.
-export function CommentForm({ requestId, people = [] }: { requestId: number; people?: { loginId: string; name: string; departmentName?: string | null }[] }) {
+export function CommentForm({ requestId, people = [], canAttach = false }: { requestId: number; people?: { loginId: string; name: string; departmentName?: string | null }[]; canAttach?: boolean }) {
   const { result, pending, formRef, onSubmit } = useActionForm(commentAction, { resetOnSuccess: true });
   // v1.80.0 (D-407, motion review point 9): the comment shows at once as
   // "Posting…" while it is sent; the page then shows it for real. If the
@@ -37,13 +37,20 @@ export function CommentForm({ requestId, people = [] }: { requestId: number; peo
         </div>
       )}
       <input type="hidden" name="requestId" value={requestId} />
-      <RichEditor name="body" label="Add a comment" placeholder="Add a comment or @mention someone on this request" people={mentionable} maxLength={2000} />
+      {/* v1.116.0 (owner's mockup C, D-683): the Discussion box; Enter posts, Shift+Enter is a new line; Attach opens this request's Attachments picker. */}
+      <RichEditor
+        name="body"
+        label="Add a comment"
+        variant="discussion"
+        people={mentionable}
+        maxLength={2000}
+        send={{ label: "Post comment", pending }}
+        onAttach={canAttach ? openFilePicker('section[aria-labelledby="attachments-title"] input[type="file"][aria-label="Choose files to attach"]') : undefined}
+        attachLabel="Attach files (Attachments)"
+      />
       <FieldError result={result} name="body" />
       <div className="flex items-center gap-3">
-        <SubmitButton pending={pending} variant="secondary" className="btn-compact">
-          Post comment
-        </SubmitButton>
-        <Hint text="Type @ and a name to notify someone. Only people who can already see this request are told." align="start" />
+        <Hint text="Enter posts the comment; Shift+Enter starts a new line. Type @ and a name to notify someone. Only people who can already see this request are told." align="start" />
         {result && (result.ok || !result.fieldErrors) && <ResultMessage result={result} />}
       </div>
     </form>

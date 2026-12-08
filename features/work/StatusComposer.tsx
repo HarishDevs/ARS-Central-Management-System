@@ -133,12 +133,12 @@ export function StatusComposer({
         <span className="field-label" id="status-summary-label">
           Summary
         </span>
-        <RichEditor id="status-body" name="body" label="Summary: how is the project going?" maxLength={4000} minHeight={80} placeholder="How is the project going?" />
+        <RichEditor id="status-body" name="body" variant="composer" label="Summary: how is the project going?" maxLength={4000} minHeight={80} placeholder="How is the project going?" />
         <FieldError result={result} name="summary" />
       </div>
       <div>
         <span className="field-label">Next steps</span>
-        <RichEditor id="status-next" name="next_steps" label="Next steps: what is next for the team?" maxLength={4000} minHeight={70} placeholder="What is next for the team?" />
+        <RichEditor id="status-next" name="next_steps" variant="composer" label="Next steps: what is next for the team?" maxLength={4000} minHeight={70} placeholder="What is next for the team?" />
       </div>
       <section className="rounded-md border border-line p-3" aria-labelledby="highlights-title" data-testid="status-highlights-panel">
         <div className="flex flex-wrap items-center gap-2">

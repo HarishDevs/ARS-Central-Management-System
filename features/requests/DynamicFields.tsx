@@ -12,7 +12,7 @@ import { ACCEPT_ATTRIBUTE } from "@/server/attachments/files";
 import type { FieldLookups, FormField } from "@/server/forms/fields";
 import type { ActionResult } from "@/lib/http/action-result";
 import { FileListInput } from "@/features/ui/FileListInput";
-import { RichEditor } from "@/features/ui/RichEditor";
+import { openFilePicker, RichEditor } from "@/features/ui/RichEditor";
 import { DateField } from "@/features/ui/DateField";
 
 // The fields of a form (v1.8.0: shared by raise / resubmit / amend and by
@@ -40,6 +40,7 @@ export function DynamicFields({
   locked = NOT_LOCKED,
   result,
   onLinesChange,
+  attachPicker,
 }: {
   fields: readonly FormField[];
   mode: "submit" | "resubmit";
@@ -53,6 +54,7 @@ export function DynamicFields({
   locked?: (key: string) => boolean;
   result: ActionResult | null;
   onLinesChange?: () => void;
+  attachPicker?: string; // v1.116.0: the form's own Attachments picker (CSS selector); a long-text box's Attach opens it
 }) {
   const start = useMemo(() => {
     const values: Record<string, string> = {};
@@ -147,7 +149,7 @@ export function DynamicFields({
             ) : field.type === "LINE_ITEMS" ? (
               <LineItemsEditor name={field.key} label={field.label} defaultValue={initial?.[`${field.key}__lines`] ?? initial?.[field.key] ?? ""} invalid={Boolean(error)} describedBy={error ? `${field.key}-error` : undefined} onChange={lineHandlers[field.key]!} />
             ) : (
-              <FieldInput existing={existingFiles[field.key] ?? 0} field={field} people={approverPeople && approverFields.includes(field.key) ? approverPeople : people} lookups={lookups} defaultValue={start[field.key] ?? ""} error={error} onPick={locked(field.key) ? undefined : (value) => setValues((current) => ({ ...current, [field.key]: value }))} />
+              <FieldInput attachPicker={attachPicker} existing={existingFiles[field.key] ?? 0} field={field} people={approverPeople && approverFields.includes(field.key) ? approverPeople : people} lookups={lookups} defaultValue={start[field.key] ?? ""} error={error} onPick={locked(field.key) ? undefined : (value) => setValues((current) => ({ ...current, [field.key]: value }))} />
             )}
             {sources[field.key] && <p className="mt-1 text-caption text-primary-700">{sources[field.key]}. You can change it.</p>}
             {locked(field.key) && <p className="mt-1 text-caption text-ink-muted">Can&apos;t be changed by an amendment.</p>}
@@ -174,6 +176,7 @@ export function FieldInput({
   error,
   existing = 0,
   onPick,
+  attachPicker,
 }: {
   field: FormField;
   people: { id: number; label: string; detail?: string }[];
@@ -182,6 +185,7 @@ export function FieldInput({
   error?: string;
   existing?: number;
   onPick?: (value: string) => void; // a person chosen (the picker sends no change event)
+  attachPicker?: string;
 }) {
   const id = `f-${field.key}`;
   // FB-06: the hint and the error are read with the control.
@@ -202,6 +206,7 @@ export function FieldInput({
           ariaInvalid={Boolean(error)}
           ariaDescribedBy={describedBy}
           ariaRequired={field.required}
+          onAttach={attachPicker ? openFilePicker(attachPicker) : undefined}
         />
       );
     case "NUMBER":

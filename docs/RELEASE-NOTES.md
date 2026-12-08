@@ -1,5 +1,14 @@
 # Release notes
 
+## v1.116.0 (8 Dec 2026): three editor layouts (owner's mockups)
+Owner, 8 Dec 2026: "redesign the tabs like this", with three mockups of the formatted text box (D-683). **No migration, no new setting, no new package.** Every formatting option of v1.114 is kept; what is not on a toolbar is in **More formatting** (⋯), a real menu (arrow keys, Home / End, Esc).
+- **Comment box (A):** task comments, replies and the task pane's box, project messages, ticket remarks, advice and answers, comment edits, remarks with an action, status updates. Undo, Redo | Bold, Italic, Underline, bullets, numbers, ⋯; under the text Attach (the screen's own attachments), @ and Emoji; where there is a round Send button, **Enter sends and Shift+Enter is a new line** ("Enter to send").
+- **Long-text field (B):** an approval's Details and other long form answers, task / ticket / meeting / project / portfolio descriptions, notices, notes. Undo, Redo | Bold, Italic, Underline, bullets, numbers, **Align**, ⋯; chips **Normal**, **Default font**, **Size**, **Line spacing**; under the text Attach (where the form has attachments), Picture, Table, Link and *Rich text enabled*. Enter is a new line.
+- **Discussion (C):** the approval's Discussion: the header shows the number of comments or *No comments yet*; Bold, Italic, Underline, bullets, ⋯; placeholder "Add a comment or **@mention** someone..."; Attach (the request's Attachments), @, Emoji and a square Send; Enter posts, Shift+Enter is a new line.
+- The send buttons keep their names (Post comment, Comment, Send, Reply, Add remark, Ask, Send advice, Send answer, Post); light and dark; 24 px targets or more; a phone at 375 px wraps the toolbar. The sanitiser is unchanged.
+
+**Owner steps:** GoDaddy → **Update Preview** (nothing to migrate) → open an approval: the Discussion box (type, Shift+Enter, Enter posts), a task's comment box, New approval → Details (the chips), each in light and dark and on a phone → **Publish to Live**. Never use Database Manager → Import.
+
 ## v1.115.0 (7 Dec 2026): Waiting at my end on Approval Management
 Owner, 7 Dec 2026: rework the v1.113 "Pending approvals by priority and department" block (D-675..D-682). **No migration, no new setting.**
 

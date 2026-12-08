@@ -5,7 +5,7 @@ import { assignTicketAction, commentTicketAction, acceptResolutionAction, raiseT
 import { DynamicFields } from "@/features/requests/DynamicFields";
 import { FieldError, ResultMessage, SubmitButton, useActionForm } from "@/features/ui/form";
 import { FileListInput } from "@/features/ui/FileListInput";
-import { RichEditor } from "@/features/ui/RichEditor";
+import { openFilePicker, RichEditor } from "@/features/ui/RichEditor";
 import { PersonSelect, type PersonChoice } from "@/features/ui/PersonSelect";
 import { Hint } from "@/features/ui/Hint";
 import type { FieldLookups, FormField } from "@/server/forms/fields";
@@ -146,7 +146,7 @@ export function AssignTicketForm({ ticketId, rowVersion, people, current, defaul
         <label htmlFor="assign-remarks" className="field-label">
           Remarks for the assignee
         </label>
-        <RichEditor id="assign-remarks" name="remarks" label="Remarks for the assignee" placeholder="" maxLength={4000} minHeight={64} />
+        <RichEditor id="assign-remarks" name="remarks" variant="composer" label="Remarks for the assignee" placeholder="" maxLength={4000} minHeight={64} />
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <SubmitButton pending={pending} className="btn-compact">
@@ -228,7 +228,8 @@ export function TicketRemarkForm({ ticketId, canInternal, canAttach = true }: { 
       data-testid="ticket-remark"
     >
       <input type="hidden" name="ticketId" value={ticketId} />
-      <RichEditor key={editorKey} id="ticket-remark" name="body" label="Remark" minHeight={70} maxLength={4000} testId="ticket-remark-editor" />
+      {/* v1.116.0 (owner's mockup A, D-683): Enter adds the remark, Shift+Enter is a new line; Attach opens the remark's files picker. */}
+      <RichEditor key={editorKey} id="ticket-remark" name="body" label="Remark" variant="composer" placeholder="Write a remark..." minHeight={70} maxLength={4000} testId="ticket-remark-editor" send={{ label: "Add remark", pending }} onAttach={canAttach ? openFilePicker("#ticket-remark-files") : undefined} />
       <FieldError result={result} name="body" />
       {canAttach && <FileListInput id="ticket-remark-files" name="attachments" accept={ACCEPT} maxFiles={10} ariaLabel="Attach files to the remark" />}
       <div className="flex flex-wrap items-center gap-3">
@@ -237,9 +238,6 @@ export function TicketRemarkForm({ ticketId, canInternal, canAttach = true }: { 
             <input type="checkbox" name="internal" value="yes" /> Internal (the requester doesn&apos;t see it)
           </label>
         )}
-        <SubmitButton pending={pending} variant="secondary" className="btn-compact">
-          Add remark
-        </SubmitButton>
       </div>
       <ResultMessage result={result} />
     </form>
@@ -287,7 +285,7 @@ export function TicketWorkForm({ ticketId, rowVersion = null, canStart, canResol
             <label htmlFor={`resolve-${ticketId}${compact ? "-row" : ""}`} className={compact ? "sr-only" : "field-label"}>
               What was done <span className="text-danger-600" aria-hidden="true">*</span>
             </label>
-            <RichEditor id={`resolve-${ticketId}${compact ? "-row" : ""}`} name="remarks" label="What was done" placeholder="What was done" ariaRequired maxLength={4000} minHeight={compact ? 56 : 80} />
+            <RichEditor id={`resolve-${ticketId}${compact ? "-row" : ""}`} name="remarks" label="What was done" variant="composer" placeholder="What was done" ariaRequired maxLength={4000} minHeight={compact ? 56 : 80} />
             <FieldError result={resolve.result} name="remarks" />
           </div>
           <div className="flex flex-wrap gap-2">

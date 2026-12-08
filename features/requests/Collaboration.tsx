@@ -78,11 +78,8 @@ function AskAdvice({ requestId, people }: { requestId: number; people: { id: num
         <label htmlFor="consult-question" className="field-label">
           Your question
         </label>
-        <RichEditor id="consult-question" name="question" label="Your question" placeholder="" maxLength={2000} minHeight={64} />
+        <RichEditor id="consult-question" name="question" label="Your question" variant="composer" placeholder="Write your question..." maxLength={2000} minHeight={64} send={{ label: "Ask", pending }} />
         <FieldError result={result} name="question" />
-        <SubmitButton pending={pending} variant="secondary" className="btn-compact">
-          Ask
-        </SubmitButton>
         {result && (result.ok || !result.fieldErrors) && <ResultMessage result={result} />}
       </form>
     </details>
@@ -98,11 +95,8 @@ function AnswerAdvice({ requestId, consultationId }: { requestId: number; consul
       <label htmlFor={`advice-${consultationId}`} className="field-label">
         Your advice
       </label>
-      <RichEditor id={`advice-${consultationId}`} name="answer" label="Your advice" placeholder="" maxLength={2000} minHeight={64} />
+      <RichEditor id={`advice-${consultationId}`} name="answer" label="Your advice" variant="composer" placeholder="Write your advice..." maxLength={2000} minHeight={64} send={{ label: "Send advice", pending }} />
       <FieldError result={result} name="answer" />
-      <SubmitButton pending={pending} className="btn-compact">
-        Send advice
-      </SubmitButton>
       {result && (result.ok || !result.fieldErrors) && <ResultMessage result={result} />}
     </form>
   );

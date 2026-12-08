@@ -77,11 +77,11 @@ test("formatting, / menu, emoji, @mention, a file and a collaborator reach the t
   await description.click();
   // v1.54.9 (owner): Bold, Italic, Underline show; "+" opens the rest.
   for (const name of [/^Bold/, /^Italic/, /^Underline/]) await expect(tools.getByRole("button", { name })).toBeVisible();
-  // v1.114.0 (owner, 7 Dec 2026: "show all the formatting options while
-  // editing"): on a desktop-width screen every option shows; the "All
-  // formatting options" button is for phones only (tests/e2e/v1114-rich-text).
+  // v1.116.0 (owner's mockup B, D-683): a long-text field shows the main
+  // buttons, the style chips and "More formatting" for the rest.
   await expect(tools.getByRole("button", { name: "Bulleted list" })).toBeVisible();
-  await expect(tools.getByRole("button", { name: "All formatting options" })).toBeHidden();
+  await expect(tools.getByRole("button", { name: "More formatting" })).toBeVisible();
+  await expect(dialog.getByTestId("create-description-editor").getByTestId("rich-chips")).toBeVisible();
   await tools.getByRole("button", { name: "Bulleted list" }).click();
   await description.pressSequentially("Steps count the coils");
   await expect(description.locator("li")).toContainText("Steps count the coils");
@@ -93,8 +93,9 @@ test("formatting, / menu, emoji, @mention, a file and a collaborator reach the t
   await expect(description.locator("b, strong").first()).toHaveText("bold text");
 
   // Emoji.
-  await tools.getByRole("button", { name: "Emoji" }).click();
-  await dialog.getByRole("dialog", { name: "Emoji" }).getByRole("button").first().click();
+  await tools.getByRole("button", { name: "More formatting" }).click();
+  await dialog.getByRole("menuitem", { name: "Emoji…" }).click();
+  await dialog.getByRole("dialog", { name: "Emoji…" }).getByRole("button", { name: /^Insert/ }).first().click();
 
   // Typing @ and a name offers people; the pick becomes a mention.
   await description.pressSequentially(" ask @Manoj");

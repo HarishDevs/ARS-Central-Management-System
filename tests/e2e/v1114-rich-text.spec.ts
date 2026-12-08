@@ -48,15 +48,16 @@ test("a comment written with the toolbar shows formatted on the request", async 
   const editor = page.getByRole("textbox", { name: "Add a comment" });
   await editor.click();
   const tools = page.locator("form").filter({ has: editor }).getByRole("toolbar", { name: "Formatting" });
-  // Every group shows on a desktop screen: text, paragraph, lists, insert.
-  for (const name of [/^Bold/, /^Italic/, /^Underline/, "Bulleted list", "Numbered list", "Font", "Font size", "Paragraph style", "Line spacing", "Table", "Link", "Clear formatting"]) {
-    await expect(tools.getByRole(typeof name === "string" && ["Font", "Font size", "Paragraph style", "Line spacing"].includes(name) ? "combobox" : "button", { name }).first()).toBeVisible();
+  // v1.116.0 (owner's mockup C, D-683): the Discussion box shows B, I, U, a
+  // list and "More formatting" (everything else); tests/e2e/v1116-editor-variants.
+  for (const name of [/^Bold/, /^Italic/, /^Underline/, "Bulleted list", "More formatting"]) {
+    await expect(tools.getByRole("button", { name }).first()).toBeVisible();
   }
   await editor.pressSequentially("Budget note");
   await editor.press("ControlOrMeta+a");
   await tools.getByRole("button", { name: /^Bold/ }).click();
   await editor.press("End");
-  await editor.press("Enter");
+  await editor.press("Shift+Enter"); // Enter posts here; Shift+Enter is the new line
   await tools.getByRole("button", { name: "Bulleted list" }).click();
   await editor.pressSequentially("first item");
   await shot(page, "toolbar-light.png", page.locator("form").filter({ has: editor }));
@@ -115,7 +116,7 @@ test("the approver's formatted decision comment keeps its formatting on the leve
   await shot(page, "approval-view-light.png");
 });
 
-test("on a phone the toolbar folds behind All formatting options", async ({ page, context }) => {
+test("on a phone the toolbar keeps its main buttons and the rest is in More formatting", async ({ page, context }) => {
   await as(context, "E2E_REQ");
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(requestPath);
@@ -124,12 +125,12 @@ test("on a phone the toolbar folds behind All formatting options", async ({ page
   await editor.click();
   const tools = page.locator("form").filter({ has: editor }).getByRole("toolbar", { name: "Formatting" });
   await expect(tools.getByRole("button", { name: /^Bold/ })).toBeVisible();
-  await expect(tools.getByRole("combobox", { name: "Font", exact: true })).toBeHidden();
-  const more = tools.getByRole("button", { name: "All formatting options" });
+  // v1.116.0 (D-683): the "More formatting" menu replaced v1.114's phone-only fold.
+  const more = tools.getByRole("button", { name: "More formatting" });
   await expect(more).toHaveAttribute("aria-expanded", "false");
   await more.click();
   await expect(more).toHaveAttribute("aria-expanded", "true");
-  await expect(tools.getByRole("combobox", { name: "Font", exact: true })).toBeVisible();
+  await expect(tools.getByRole("menu", { name: "More formatting" }).getByRole("menuitem", { name: "Font…" })).toBeVisible();
   await shot(page, "toolbar-mobile.png", page.locator("form").filter({ has: editor }));
 });
 
@@ -169,7 +170,9 @@ test("a ticket description is formatted when raised and when shown", async ({ pa
     const description = form.getByRole("textbox", { name: /Issue Description/ });
     await description.click();
     const tools = form.getByRole("toolbar", { name: "Formatting" }).first();
-    await tools.getByRole("combobox", { name: "Paragraph style" }).selectOption({ label: "Heading 3" });
+    // v1.116.0 (D-683): a long-text field picks the paragraph style from its "Normal" chip.
+    await form.getByTestId("rich-chips").first().getByRole("button", { name: "Paragraph style: Normal" }).click();
+    await form.getByRole("dialog", { name: "Paragraph style" }).getByRole("button", { name: "Heading 3" }).click();
     await description.pressSequentially("Laptop will not start");
     await description.press("Enter");
     await tools.getByRole("button", { name: "Numbered list" }).click();

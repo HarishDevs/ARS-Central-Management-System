@@ -93,7 +93,7 @@ export function EditableComment({
             if (!pending) void call(() => changeCommentAction(target, commentId, { body: text })).then((result) => result?.ok && setEditing(false));
           }}
         >
-          <RichEditor name="body" id={`edit-${target.toLowerCase()}-${commentId}`} label={`Edit ${noun}`} initialText={body} onText={setText} minHeight={72} maxLength={maxLength} autoFocus />
+          <RichEditor name="body" variant="composer" id={`edit-${target.toLowerCase()}-${commentId}`} label={`Edit ${noun}`} initialText={body} onText={setText} minHeight={72} maxLength={maxLength} autoFocus />
           <div className="flex gap-2">
             <button type="submit" disabled={pending || !text.trim()} aria-busy={pending || undefined} className="btn-primary btn-compact">
               Save

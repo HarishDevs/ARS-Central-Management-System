@@ -168,7 +168,7 @@ function StatusComposer({ portfolioId, initial }: { portfolioId: number; initial
         <label htmlFor={`${id}-body`} className="field-label">
           Summary <span className="font-normal text-ink-faint">(optional)</span>
         </label>
-        <RichEditor key={bodyKey} id={`${id}-body`} name="body" label="Summary" initialText={body} onText={setBody} maxLength={4000} minHeight={80} placeholder="What happened, what's blocked, what's next." testId="status-body" />
+        <RichEditor key={bodyKey} id={`${id}-body`} name="body" label="Summary" variant="composer" initialText={body} onText={setBody} maxLength={4000} minHeight={80} placeholder="What happened, what's blocked, what's next." testId="status-body" />
       </div>
       {error && (
         <p role="alert" className="text-label text-danger-600">

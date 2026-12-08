@@ -353,7 +353,7 @@ export function StatusForm({ projectId, initial }: { projectId: number; initial?
         <label htmlFor="status-body" className="field-label">
           Summary <span className="font-normal text-ink-faint">(optional)</span>
         </label>
-        <RichEditor id="status-body" name="body" label="Details" maxLength={4000} minHeight={90} placeholder="What happened, what is next." />
+        <RichEditor id="status-body" name="body" label="Details" variant="composer" maxLength={4000} minHeight={90} placeholder="What happened, what is next." />
       </div>
       <ResultMessage result={result} />
       <SubmitButton pending={pending}>Post status update</SubmitButton>

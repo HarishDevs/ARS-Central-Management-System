@@ -2530,7 +2530,7 @@ html:has(.picbot-launcher) .queue-bulk-sticky {
 .rt-view { white-space: normal; }
 .rt-view :is(p, h1, h2, h3, h4, h5, h6) { white-space: pre-wrap; }
 /* v1.114.1: a box with toolbarOnFocus (the task pane's comment box, Remarks) shows its toolbars once it has been focused. */
-[data-toolbar="focus"] :is([data-testid="rich-toolbar"], [data-testid="rt-table-tools"], [data-testid="rt-image-tools"]) { display: none; }
+[data-toolbar="focus"] :is([data-testid="rich-toolbar"], [data-testid="rich-chips"], [data-testid="rt-table-tools"], [data-testid="rt-image-tools"]) { display: none; }
 .rt-content p { min-height: 1.5em; }
 .rt-content h1 { font-size: 1.75em; font-weight: 700; line-height: 1.25; margin-top: 0.6em; }
 .rt-content h2 { font-size: 1.5em; font-weight: 700; line-height: 1.3; margin-top: 0.6em; }

@@ -1,13 +1,13 @@
 "use client";
 
-import { Heart, Pin, Plus, SendHorizontal, SmilePlus } from "lucide-react";
+import { Heart, Pin, SmilePlus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { commentAction, commentChangeAction, likeAction, reactionAction } from "@/app/users/work/actions";
 import { reactionLabel, REACTIONS, type ReactionCount } from "@/server/work/pm-rules";
-import { FieldError, ResultMessage, SubmitButton, useActionForm } from "@/features/ui/form";
+import { FieldError, ResultMessage, useActionForm } from "@/features/ui/form";
 import { useWorkCall } from "@/features/work/client";
 import { ConfirmButton } from "@/features/ui/ConfirmButton";
-import { RichEditor } from "@/features/ui/RichEditor";
+import { openFilePicker, RichEditor } from "@/features/ui/RichEditor";
 import { RichText } from "@/features/work/RichText";
 import { ShowEdits } from "@/features/comments/EditableComment";
 import type { ActionResult } from "@/lib/http/action-result";
@@ -44,6 +44,7 @@ export function CommentThread({
   isAdmin,
   docked = false,
   composer = true,
+  canAttach = false,
 }: {
   taskId: number;
   comments: CommentView[];
@@ -54,6 +55,7 @@ export function CommentThread({
   isAdmin: boolean;
   docked?: boolean;
   composer?: boolean; // v1.75.0 (D-399): false in the task pane, whose box is pinned at its bottom (PaneComposer)
+  canAttach?: boolean; // v1.116.0: the task's Attachments card has its picker (the box's Attach opens it)
 }) {
   const roots = comments.filter((comment) => comment.parentCommentId === null).sort((a, b) => Number(b.isPinned) - Number(a.isPinned) || a.id - b.id);
   const replies = (id: number) => comments.filter((comment) => comment.parentCommentId === id);
@@ -79,7 +81,7 @@ export function CommentThread({
         ))}
       </ol>
       {/* v1.46.0 (owner, Asana): on a phone the comment box stays at the bottom of the screen. */}
-      {!composer ? null : canComment ? docked ? <DockedComposer taskId={taskId} people={people} /> : <Composer taskId={taskId} people={people} /> : <p className="text-caption text-ink-muted">You can read this task but not comment on it.</p>}
+      {!composer ? null : canComment ? docked ? <DockedComposer taskId={taskId} people={people} canAttach={canAttach} /> : <Composer taskId={taskId} people={people} canAttach={canAttach} /> : <p className="text-caption text-ink-muted">You can read this task but not comment on it.</p>}
     </section>
   );
 }
@@ -122,7 +124,7 @@ function CommentItem({ comment, meId, canPin, isAdmin }: { comment: CommentView;
             if (!busy) void call(() => commentChangeAction(comment.id, { body: text })).then((result) => result?.ok && setEditing(false));
           }}
         >
-          <RichEditor name="body" label="Edit comment" initialText={comment.body} onText={setText} minHeight={72} autoFocus />
+          <RichEditor name="body" label="Edit comment" variant="composer" initialText={comment.body} onText={setText} minHeight={72} autoFocus />
           <div className="flex gap-2">
             <button type="submit" disabled={busy} aria-busy={busy || undefined} className="btn-primary btn-compact">
               Save
@@ -163,23 +165,22 @@ function CommentItem({ comment, meId, canPin, isAdmin }: { comment: CommentView;
   );
 }
 
-function Composer({ taskId, people }: { taskId: number; people: Mentionable[] }) {
+// The task's Attachments picker (the full page and the side pane both have one).
+const TASK_FILES = openFilePicker("[data-testid=task-files] input[type=file]");
+
+function Composer({ taskId, people, canAttach }: { taskId: number; people: Mentionable[]; canAttach: boolean }) {
   const { result, pending, onSubmit, formRef } = useActionForm(commentAction, { resetOnSuccess: true });
   // v1.52.2 (owner): formatted like an email body; @ and a name mentions someone.
   return (
     <form ref={formRef} onSubmit={onSubmit} className="space-y-2 border-t border-line pt-3" aria-label="New comment">
       <input type="hidden" name="taskId" value={taskId} />
-      <RichEditor name="body" id="comment-body" label="Add a comment" people={people} />
+      {/* v1.116.0 (owner's mockup A, D-683): the comment composer; Enter sends, Shift+Enter is a new line. */}
+      <RichEditor name="body" id="comment-body" label="Add a comment" variant="composer" people={people} send={{ label: "Comment", pending }} onAttach={canAttach ? TASK_FILES : undefined} attachLabel="Attach files (Attachments)" />
       <FieldError result={result} name="body" />
-      <div className="flex flex-wrap items-center gap-3">
-        <label className="flex items-center gap-1.5 text-caption text-ink-muted">
-          <input type="checkbox" name="mentionAccess" value="yes" defaultChecked />
-          Let people I mention see this task
-        </label>
-        <SubmitButton pending={pending} className="btn-compact ml-auto">
-          Comment
-        </SubmitButton>
-      </div>
+      <label className="flex items-center gap-1.5 text-caption text-ink-muted">
+        <input type="checkbox" name="mentionAccess" value="yes" defaultChecked />
+        Let people I mention see this task
+      </label>
       <ResultMessage result={result} />
     </form>
   );
@@ -189,7 +190,7 @@ function Composer({ taskId, people }: { taskId: number; people: Mentionable[] })
 // pinned at the bottom of the pane: a rounded box with the formatted editor
 // (its own emoji and @mention tools), + to attach files (the Attachments
 // section's picker) and a round send button. The same comment action.
-export function PaneComposer({ taskId, people, canComment }: { taskId: number; people: Mentionable[]; canComment: boolean }) {
+export function PaneComposer({ taskId, people, canComment, canAttach = false }: { taskId: number; people: Mentionable[]; canComment: boolean; canAttach?: boolean }) {
   const { result, pending, onSubmit, formRef } = useActionForm(commentAction, { resetOnSuccess: true });
   const [key, setKey] = useState(0);
   useEffect(() => {
@@ -204,31 +205,12 @@ export function PaneComposer({ taskId, people, canComment }: { taskId: number; p
   return (
     <form ref={formRef} onSubmit={onSubmit} aria-label="New comment" className="sticky bottom-0 z-[2] -mx-4 -mb-4 mt-4 border-t border-line bg-surface px-4 py-3 sm:-mx-5 sm:-mb-5" data-testid="pane-composer">
       <input type="hidden" name="taskId" value={taskId} />
-      <div className="rounded-card border border-line bg-surface focus-within:border-primary-600 [&_[data-testid=rich-editor]]:border-0">
-        <RichEditor key={key} name="body" id="comment-body" label="Add a comment" placeholder="Add a comment…" people={people} minHeight={44} toolbarOnFocus />
-        <div className="flex items-center gap-1 px-2 pb-2">
-          <button
-            type="button"
-            aria-label="Attach files"
-            title="Attach files (Attachments)"
-            onClick={() => {
-              const picker = document.querySelector<HTMLInputElement>("[data-testid=task-files] input[type=file]");
-              picker?.scrollIntoView({ block: "center" });
-              picker?.click();
-            }}
-            className="grid h-8 w-8 place-items-center rounded-full text-ink-muted hover:bg-surface-muted hover:text-ink"
-          >
-            <Plus aria-hidden="true" className="h-4 w-4" />
-          </button>
-          <label className="ml-1 flex min-w-0 items-center gap-1.5 text-caption text-ink-muted">
-            <input type="checkbox" name="mentionAccess" value="yes" defaultChecked />
-            <span className="truncate">Let people I mention see this task</span>
-          </label>
-          <button type="submit" disabled={pending} aria-label="Comment" title="Send" className="ml-auto grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary-solid text-on-solid hover:bg-primary-solid-hover disabled:opacity-60" data-testid="pane-send">
-            <SendHorizontal aria-hidden="true" className="h-4 w-4" />
-          </button>
-        </div>
-      </div>
+      {/* v1.116.0 (owner's mockup A, D-683): the composer card holds Attach (the Attachments picker), @, emoji and the round Send. */}
+      <RichEditor key={key} name="body" id="comment-body" label="Add a comment" variant="composer" people={people} minHeight={44} toolbarOnFocus send={{ label: "Comment", pending, testId: "pane-send" }} onAttach={canAttach ? TASK_FILES : undefined} attachLabel="Attach files (Attachments)" />
+      <label className="mt-1.5 flex min-w-0 items-center gap-1.5 text-caption text-ink-muted">
+        <input type="checkbox" name="mentionAccess" value="yes" defaultChecked />
+        <span className="truncate">Let people I mention see this task</span>
+      </label>
       <FieldError result={result} name="body" />
       <ResultMessage result={result} />
     </form>
@@ -239,7 +221,7 @@ export function PaneComposer({ taskId, people, canComment }: { taskId: number; p
 // a slim bar above the tab bar; tapping it opens the full box (mention,
 // "let people I mention see", send). It closes after sending, on Escape, or
 // when left empty. The same comment action as the inline box.
-function DockedComposer({ taskId, people }: { taskId: number; people: Mentionable[] }) {
+function DockedComposer({ taskId, people, canAttach }: { taskId: number; people: Mentionable[]; canAttach: boolean }) {
   const { result, pending, onSubmit, formRef } = useActionForm(commentAction, { resetOnSuccess: true });
   const [open, setOpen] = useState(false);
   useEffect(() => {
@@ -263,13 +245,8 @@ function DockedComposer({ taskId, people }: { taskId: number; people: Mentionabl
       <input type="hidden" name="taskId" value={taskId} />
       {open ? (
         <div className="space-y-2">
-          <RichEditor name="body" id="comment-dock-body" label="Add a comment" people={people} minHeight={72} autoFocus />
+          <RichEditor name="body" id="comment-dock-body" label="Add a comment" variant="composer" people={people} minHeight={72} autoFocus send={{ label: "Send", pending }} onAttach={canAttach ? TASK_FILES : undefined} attachLabel="Attach files (Attachments)" />
           <FieldError result={result} name="body" />
-          <div className="flex items-center gap-2">
-            <SubmitButton pending={pending} className="ml-auto px-4">
-              <SendHorizontal aria-hidden="true" className="h-4 w-4" /> Send
-            </SubmitButton>
-          </div>
           <label className="flex items-center gap-1.5 text-caption text-ink-muted">
             <input type="checkbox" name="mentionAccess" value="yes" defaultChecked />
             Let people I mention see this task
@@ -302,12 +279,9 @@ function ReplyBox({ taskId, parentId, people }: { taskId: number; parentId: numb
         <input type="hidden" name="taskId" value={taskId} />
         <input type="hidden" name="parentId" value={parentId} />
         <input type="hidden" name="mentionAccess" value="yes" />
-        <RichEditor name="body" id={`reply-${parentId}`} label="Reply" people={people} minHeight={60} autoFocus />
+        <RichEditor name="body" id={`reply-${parentId}`} label="Reply" variant="composer" people={people} minHeight={60} autoFocus send={{ label: "Reply", pending }} />
         <FieldError result={result} name="body" />
         <div className="flex flex-wrap items-center gap-2">
-          <SubmitButton pending={pending} className="btn-compact">
-            Reply
-          </SubmitButton>
           <button type="button" className="btn-secondary btn-compact" onClick={() => setOpen(false)}>
             Cancel
           </button>
