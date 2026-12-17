@@ -104,6 +104,18 @@ export function checkCount(existing: number, adding: number): string | null {
   return null;
 }
 
+// v1.118.1 (D-693): the "show in the browser" switch is ?view=1. The live host's
+// edge (GoDaddy's proxy) answers any address whose query has a parameter named
+// "inline" with its own plain "404 page not found", so links must never use it.
+// ?inline=1 is still read for old links and local runs; on live they stop at the edge.
+export const PREVIEW_PARAM = "view";
+export function previewUrl(path: string): string {
+  return `${path}${path.includes("?") ? "&" : "?"}${PREVIEW_PARAM}=1`;
+}
+export function wantsPreview(params: URLSearchParams): boolean {
+  return params.get(PREVIEW_PARAM) === "1" || params.get("inline") === "1";
+}
+
 // RD-02: only these may be shown in the browser. Never SVG or HTML (they can
 // carry script); every other type is always a download.
 export function previewKind(contentType: string): "image" | "pdf" | null {

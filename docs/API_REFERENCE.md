@@ -210,12 +210,12 @@ All answer a file with `Content-Disposition: attachment` (or `inline` where note
 
 ### GET `/api/attachments/[id]`
 - Auth: `requireApiArea("users")`, then `openAttachment` checks the person may see the request. 120 downloads a minute per person.
-- Query: `inline=1` shows an image or PDF in the browser; other types still download. Middleware leaves this route's own sandbox CSP in place.
+- Query: `view=1` shows an image or PDF in the browser; other types still download. Middleware leaves this route's own sandbox CSP in place. v1.118.1 (D-693): renamed from `inline=1`, which the live host's edge answers with its own text 404 before the app; the app still reads `inline=1` (local runs, old links). Never build an address with a query parameter named `inline`.
 - `200` file bytes; `404`; `429`.
 
 ### GET `/api/files/[id]`
 - Auth: `requireApiArea("users")`, then `loadTaskFor` / `loadInfoFor` (same rule as the task or information page). 120 downloads a minute. Denials are audited (`RECORD_FILE_ACCESS_DENIED`).
-- Query: `inline=1` as above.
+- Query: `view=1` as above (`inline=1` still read; blocked at the live edge).
 - `200` file bytes; `404`; `429`.
 
 ### GET `/api/requests/[id]/summary.pdf`

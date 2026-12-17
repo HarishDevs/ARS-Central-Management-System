@@ -1252,6 +1252,20 @@ Anyone who can see the request, while open ──(Add files)──┤
 ```
 Files are never deleted or replaced. A newer file is simply added, so the history stays complete.
 
+**Preview (RD-02, v1.6.0; address changed in v1.118.1, D-693).** An image (PNG, JPEG, WebP) or a PDF can be shown in the browser instead of downloaded:
+```mermaid
+flowchart LR
+  A[Request page Attachments: Preview image / Open PDF] --> U["GET /api/attachments/&lt;id&gt;?view=1 (task / message files: /api/files/&lt;id&gt;?view=1)"]
+  U --> E{Live host edge: query has a parameter named inline?}
+  E -->|yes: old ?inline=1 link| X[Edge answers its own text 404 page not found; the app never sees it]
+  E -->|no| S[App: session + same view check as the page, else the app's JSON 404]
+  S --> K{image or PDF?}
+  K -->|yes| I[Content-Disposition inline, sandbox CSP, nosniff: shown in the dialog or the browser's PDF viewer]
+  K -->|no| D[Download as usual]
+```
+- No address the app makes may carry a query parameter named `inline` (guard test `tests/security/v11181-preview-param.test.ts`). The app still reads `?inline=1` (local runs, old links), but on live such links stop at the host's edge.
+- Download (no parameter) and rich-text pictures (`/api/rich-images/<token>`, always inline, no parameter) are unchanged.
+
 ## F-57 Demo data loader (S6-02a, D-071)
 `/superadmin/demo` → "Load demo data" (Super Admin only, audited) creates:
 - demo departments, designations and people, with managers and HODs;

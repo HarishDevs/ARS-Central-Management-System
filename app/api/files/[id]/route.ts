@@ -7,14 +7,15 @@ import { loadTicketFor } from "@/server/tickets/service";
 import { messageFileVisible } from "@/server/work/collab";
 import { ticketIdForTask } from "@/lib/db/repositories/tickets.repository";
 import { recordAudit } from "@/lib/db/repositories/audit.repository";
-import { downloadHeaders, inlineHeaders, previewKind } from "@/server/attachments/files";
+import { downloadHeaders, inlineHeaders, previewKind, wantsPreview } from "@/server/attachments/files";
 import { LIMITS, overLimit, tooManyResponse } from "@/server/security/limits";
 import { apiError } from "@/lib/http/api-response";
 import { logError } from "@/lib/logging/logger";
 
 // v1.9.0: files of tasks and information (v1.55.0: and tickets). Signed in, and allowed to see the
 // record (the same rule as its page); anything else is the same plain 404.
-// Denials are audited.
+// Denials are audited. ?view=1 shows an image or PDF in the browser (v1.118.1, D-693;
+// ?inline=1 is still read but the live host's edge blocks it).
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const session = await requireApiArea("users");
@@ -47,7 +48,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     }
     const bytes = await readRecordFile(file);
     if (!bytes) return apiError("NOT_FOUND", "Not found.", 404);
-    const inline = request.nextUrl.searchParams.get("inline") === "1" && previewKind(file.contentType) !== null;
+    const inline = wantsPreview(request.nextUrl.searchParams) && previewKind(file.contentType) !== null;
     const headers = inline ? inlineHeaders(file.name, file.contentType, bytes.length) : downloadHeaders(file.name, file.contentType, bytes.length);
     return new Response(new Uint8Array(bytes), { status: 200, headers });
   } catch (error) {

@@ -1,5 +1,14 @@
 # Release notes
 
+## v1.118.1 (17 Dec 2026): attachment previews work again on live
+Owner, 17 Dec 2026: "all attachments are not working"; opening a file's preview showed a bare page "404 page not found". The hosting platform's edge now refuses any address with a query setting named `inline`, which the preview links used, before ARS-CMS ever sees it (D-693). **No migration, no new setting, no new package.**
+- **Previews use a new address** (`…?view=1`): pictures in the Preview window, PDFs opened in a new tab, and the pictures in a project's Files tab show again. Download was never affected.
+- **An old preview link** (a bookmark, or a tab left open from before this release) still shows the host's "404 page not found": open the file again from its page.
+- A check now stops any address in the code from using the blocked name again; the quirk is recorded in the deployment guide (Part AL).
+- Test only: two overdue-report tests that started failing on 12 Dec 2026 (their 48-hour links had expired against the real date) now run on a set clock (KF-83).
+
+**Owner steps:** GoDaddy → **Update Preview** (nothing to migrate) → open a request with a picture and a PDF: **Preview** the picture, **Open** the PDF (new tab), **Download** one → **Publish to Live**. Never use Database Manager → Import.
+
 ## v1.118.0 (8 Dec 2026): formatted text never shows its tags; a cleaner request PDF
 Owner, 8 Dec 2026: a Custom approval's summary showed a long answer as raw `<p><span style=…>` text, and the request summary PDF printed "?" at the end of lines and on blank lines (D-687..D-691). **No migration, no new setting, no new package.**
 - **Formatted text everywhere:** the Custom approval form's summary (where the screenshot came from) shows a long answer formatted, at full width. Also fixed: the hold reason on an approver's Resume card, a task's block / reopen / cancel reasons in All activity, the template gallery's description, a task link added to a formatted project page, an intake form's long answer put into a one-line project field, and three places that could cut formatted text part-way through (templates, a ticket's "What was done" in its history, meeting notes and action details). Admin → Records cells and its download always carry words only.

@@ -6,7 +6,7 @@ import { Download, ExternalLink, Eye, File as FileIcon, FileSpreadsheet, FileTex
 import Link from "next/link";
 import { useId, useMemo, useState } from "react";
 import { Dialog } from "@/features/ui/Dialog";
-import { formatSize } from "@/server/attachments/files";
+import { formatSize, previewUrl } from "@/server/attachments/files";
 import { EMPTY_FILE_FILTER, FILE_KIND_LABEL, FILE_KINDS, FILE_SORTS, FILE_SOURCE_LABEL, fileKind, filterFiles, sortFiles, type FileFilter, type FileItem, type FileKind, type FileSort } from "@/server/work/collab-rules";
 import { DateRangePicker } from "@/features/ui/DateRangePicker";
 
@@ -61,7 +61,7 @@ export function FilesTab({ files, taskHref, messagesHref, caption = "The project
           </button>
         )}
         {kind === "pdf" && (
-          <a href={`/api/files/${file.id}?inline=1`} target="_blank" rel="noopener noreferrer" className="link inline-flex items-center gap-1" aria-label={`Open ${file.name} in a new tab`}>
+          <a href={previewUrl(`/api/files/${file.id}`)} target="_blank" rel="noopener noreferrer" className="link inline-flex items-center gap-1" aria-label={`Open ${file.name} in a new tab`}>
             <ExternalLink aria-hidden="true" className="h-3.5 w-3.5" /> Open
           </a>
         )}
@@ -189,7 +189,7 @@ export function FilesTab({ files, taskHref, messagesHref, caption = "The project
                 <div className="grid h-32 place-items-center bg-surface-muted">
                   {kind === "image" ? (
                     // eslint-disable-next-line @next/next/no-img-element -- a private file streamed by our own access-checked route
-                    <img src={`/api/files/${file.id}?inline=1`} alt="" loading="lazy" className="h-full w-full object-cover" />
+                    <img src={previewUrl(`/api/files/${file.id}`)} alt="" loading="lazy" className="h-full w-full object-cover" />
                   ) : (
                     <Icon aria-hidden="true" className="h-10 w-10 text-ink-faint" />
                   )}
@@ -261,7 +261,7 @@ export function FilesTab({ files, taskHref, messagesHref, caption = "The project
             <p className="text-label text-danger-600">This file couldn&apos;t be shown. It may have been removed, or you may no longer have access. Try Download instead.</p>
           ) : (
             // eslint-disable-next-line @next/next/no-img-element -- a private file streamed by our own access-checked route
-            <img src={`/api/files/${viewing.id}?inline=1`} alt={viewing.name} className="mx-auto max-h-[70vh] w-auto rounded-md" onError={() => setFailed(true)} />
+            <img src={previewUrl(`/api/files/${viewing.id}`)} alt={viewing.name} className="mx-auto max-h-[70vh] w-auto rounded-md" onError={() => setFailed(true)} />
           ))}
       </Dialog>
     </section>

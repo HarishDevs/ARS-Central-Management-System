@@ -145,16 +145,17 @@ test("RD-02 an image previews inside the page; other files only download", async
   expect(await image.evaluate((node: HTMLImageElement) => node.naturalWidth)).toBe(1);
   await page.keyboard.press("Escape");
 
+  // v1.118.1 (D-693): the preview switch is ?view=1 (the live host blocks ?inline=1).
   const href = await page.getByRole("link", { name: "Download notes.txt" }).getAttribute("href");
-  const text = await page.request.get(`${href}?inline=1`);
+  const text = await page.request.get(`${href}?view=1`);
   expect(text.headers()["content-disposition"]).toMatch(/^attachment;/);
   // Downloads keep their own sandbox policy too (the page policy doesn't replace it).
   expect(text.headers()["content-security-policy"]).toContain("sandbox");
   const imageHref = await page.getByRole("link", { name: "Download site-photo.png" }).getAttribute("href");
-  const inline = await page.request.get(`${imageHref}?inline=1`);
+  const inline = await page.request.get(`${imageHref}?view=1`);
   expect(inline.headers()["content-disposition"]).toMatch(/^inline;/);
   expect(inline.headers()["content-security-policy"]).toContain("sandbox");
   // An outsider gets the same 404 for the preview as for the download.
   await as(context, "E2E_STAFF");
-  expect((await page.request.get(`${imageHref}?inline=1`)).status()).toBe(404);
+  expect((await page.request.get(`${imageHref}?view=1`)).status()).toBe(404);
 });

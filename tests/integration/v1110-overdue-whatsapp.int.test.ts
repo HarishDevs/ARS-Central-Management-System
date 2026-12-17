@@ -86,6 +86,13 @@ const setting = (key: string, value: string, group = "GENERAL") => upsertSetting
 const sentTo = (who: keyof typeof u) => wa.sent.filter((input) => input.to === `91990${String(u[who]).padStart(7, "0")}`);
 const ours = () => new Set(Object.values(u).map((id) => `91990${String(id).padStart(7, "0")}`));
 const tokenOf = (link: string) => link.split("/").at(-2)!; // v1.110.2: …/<token>/<file name>
+// v1.118.1 (KF-83): the links live 48 hours from the run's day (D2 / D4 in Dec 2026); the
+// routes read the clock, so the tests that fetch a link run on a clock set just after that run.
+// Without this they began to fail on 12 Dec 2026, once the real date passed D4 + 48 hours.
+function atClock(when: Date) {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(when.getTime() + 3_600_000));
+}
 const fetchFile = (token: string) => fileRoute.GET(new Request(`http://localhost/api/overdue-file/${token}`), { params: Promise.resolve({ token }) });
 const asUser = (id: number) => {
   state.user = { id, roles: ["USER"], modules: ["APPROVAL", "TASK", "PROJECT", "TICKET", "MEETING"], name: "x", email: "x@example.test" };
@@ -231,33 +238,38 @@ describe("channel WhatsApp", () => {
   });
 
   it("the signed link serves that PDF without signing in; a made-up, malformed or expired one is a 404", async () => {
-    const link = sentTo("mgr").find((input) => input.templateName === "ars_overdue_team_summary_v1")!.headerDocument!.link;
-    const ok = await fetchFile(tokenOf(link));
-    expect(ok.status).toBe(200);
-    expect(ok.headers.get("content-type")).toBe("application/pdf");
-    const texts = pdfTexts(new Uint8Array(await ok.arrayBuffer()));
-    expect(texts).toContain("Team Overdue Report");
-    expect(texts.join(" ")).toContain("Arjun Sample V1110");
-    expect(texts.join(" ")).toContain("your direct reports");
-    expect(texts.join(" ")).not.toContain("Chitra Sample V1110"); // skip-level (D-663)
-    expect(texts.join(" ")).not.toContain("Clean Sample V1110");
+    atClock(D2);
+    try {
+      const link = sentTo("mgr").find((input) => input.templateName === "ars_overdue_team_summary_v1")!.headerDocument!.link;
+      const ok = await fetchFile(tokenOf(link));
+      expect(ok.status).toBe(200);
+      expect(ok.headers.get("content-type")).toBe("application/pdf");
+      const texts = pdfTexts(new Uint8Array(await ok.arrayBuffer()));
+      expect(texts).toContain("Team Overdue Report");
+      expect(texts.join(" ")).toContain("Arjun Sample V1110");
+      expect(texts.join(" ")).toContain("your direct reports");
+      expect(texts.join(" ")).not.toContain("Chitra Sample V1110"); // skip-level (D-663)
+      expect(texts.join(" ")).not.toContain("Clean Sample V1110");
 
-    // v1.110.2 (D-647): the link as sent (…/<token>/<file name>) serves the same PDF
-    const name = link.split("/").pop()!;
-    expect(name).toBe("Team_Overdue_Report_2026-12-08.pdf");
-    const named = await namedFileRoute.GET(new Request(link), { params: Promise.resolve({ token: tokenOf(link), name }) });
-    expect(named.status).toBe(200);
-    expect(named.headers.get("content-type")).toBe("application/pdf");
+      // v1.110.2 (D-647): the link as sent (…/<token>/<file name>) serves the same PDF
+      const name = link.split("/").pop()!;
+      expect(name).toBe("Team_Overdue_Report_2026-12-08.pdf");
+      const named = await namedFileRoute.GET(new Request(link), { params: Promise.resolve({ token: tokenOf(link), name }) });
+      expect(named.status).toBe(200);
+      expect(named.headers.get("content-type")).toBe("application/pdf");
 
-    const forged = tokenOf(link).slice(0, -1) + (tokenOf(link).endsWith("A") ? "B" : "A");
-    expect((await fetchFile(forged)).status).toBe(404);
-    expect((await fetchFile("short")).status).toBe(404);
-    // only the hash is stored
-    expect(await q("SELECT 1 FROM overdue_report_links WHERE token_hash = ?", [tokenOf(link)])).toEqual([]);
-    // 48 hours later it is gone
-    expect(await readReportLink(tokenOf(link), new Date(D2.getTime() + 49 * 3_600_000))).toBeNull();
-    await db().query("UPDATE overdue_report_links SET expires_at = ? WHERE user_id = ? AND kind = 'TEAM'", [new Date(Date.now() - 1000), u.mgr]);
-    expect((await fetchFile(tokenOf(link))).status).toBe(404);
+      const forged = tokenOf(link).slice(0, -1) + (tokenOf(link).endsWith("A") ? "B" : "A");
+      expect((await fetchFile(forged)).status).toBe(404);
+      expect((await fetchFile("short")).status).toBe(404);
+      // only the hash is stored
+      expect(await q("SELECT 1 FROM overdue_report_links WHERE token_hash = ?", [tokenOf(link)])).toEqual([]);
+      // 48 hours later it is gone
+      expect(await readReportLink(tokenOf(link), new Date(D2.getTime() + 49 * 3_600_000))).toBeNull();
+      await db().query("UPDATE overdue_report_links SET expires_at = ? WHERE user_id = ? AND kind = 'TEAM'", [new Date(Date.now() - 1000), u.mgr]);
+      expect((await fetchFile(tokenOf(link))).status).toBe(404);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("the page's team PDF: the viewer's own team only; someone with no team gets a 404", async () => {
@@ -311,7 +323,8 @@ describe("Team reports cover = Whole team (D-664)", () => {
 
   it("the WhatsApp values match the PDF sent with them", async () => {
     const boss = sentTo("boss").find((input) => input.templateName === "ars_overdue_team_summary_v1")!;
-    const file = await fetchFile(tokenOf(boss.headerDocument!.link));
+    atClock(D4);
+    const file = await fetchFile(tokenOf(boss.headerDocument!.link)).finally(() => vi.useRealTimers());
     expect(file.status).toBe(200);
     const text = pdfTexts(new Uint8Array(await file.arrayBuffer())).join(" ");
     const [, , people, items] = boss.templateVariables;

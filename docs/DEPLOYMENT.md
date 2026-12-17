@@ -631,6 +631,7 @@ To rebuild a full import file for a brand-new environment: apply the migrations 
 | Build fails: `ENOENT … rename '/app/.next/export/500.html'` | GoDaddy reused the old `.next` folder | Fixed in v1.0.3 (the build cleans `.next` first): **Retry build** / **Update Preview** |
 | `Cannot find module 'mysql2/promise'` for a minute during Publish | The platform restarted the app before its packages were in place | Recovers by itself; if it repeats for more than 2 minutes, **Restart Published App** |
 | `The Server Reference ID did not match … Received "y"` | A page opened before a deploy (or a bot) sent an old form | Harmless; reload the page |
+| A file preview (or any address) shows a bare text page "404 page not found" | The host's edge blocks a query parameter named `inline` (D-693); an old `?inline=1` preview link (before v1.118.1) | Open the file again from its page (links use `?view=1` since v1.118.1). See Part AL, known host quirks |
 | 502 / "Application error" right after deploy | App still starting (migrations on the first start), or crashed | Wait 1 minute; read the app's runtime log |
 
 ---
@@ -1058,6 +1059,23 @@ To roll back the code: publish the previous version; leave the three tables (har
 3. Switch to dark mode, and open the same request on a phone: the toolbar shows the basics; **All formatting options** opens the rest.
 4. Raise a test ticket with a heading and a numbered list; open your email: the comment / ticket shows formatted, and WhatsApp (if on) shows the words only.
 5. **Publish to Live**.
+
+## Part AL: v1.118.1 (attachment preview on live; known host quirks)
+
+### AL1. Known host quirks
+- **Query parameter `inline` is blocked (17 Dec 2026, D-693).** On the live host, any address whose query string has a parameter named `inline` (any path, any value: `/api/attachments/2751?inline=1`, `/login?inline=1`, `/api/health?inline=1`) is answered by the hosting edge (GoDaddy's platform proxy behind Cloudflare) with `404`, `Content-Type: text/plain; charset=utf-8`, body `404 page not found`; the app never receives it. Other names pass (`?view=1`, `?preview=1`, `?view=inline`, `?disposition=inline`). The app's previews use `?view=1` since v1.118.1, and `tests/security/v11181-preview-param.test.ts` fails if any address in the code uses `inline`. The app still reads `?inline=1` for local runs, but on live such a link stops at the edge (TD-142).
+- How to tell the edge from the app: the app's own 404 is JSON (`{"ok":false,…}`); the edge's is the plain text `404 page not found`.
+- If another parameter name stops working the same way, probe it read-only (`/api/health?<name>=1`) before changing code.
+
+### AL2. Migration
+- None. No new environment variable, cron job, setting, provider or npm package.
+
+### AL3. After publishing
+1. GoDaddy → **Update Preview** (nothing to migrate).
+2. Open a request with a picture and a PDF attached: **Preview** shows the picture; **Open** shows the PDF in a new tab (its address ends in `?view=1`); **Download** downloads.
+3. A project's **Files** tab (if switched on): gallery pictures show; Preview and Open work.
+4. Optional, read-only: `https://approval.arssteels.net/api/attachments/99999?view=1` without signing in answers the app's JSON 404, not the text page.
+5. **Publish to Live**. Never Database Manager → Import.
 
 ## Part AK: v1.118.0 (formatted text never shows its tags; cleaner request PDF)
 
