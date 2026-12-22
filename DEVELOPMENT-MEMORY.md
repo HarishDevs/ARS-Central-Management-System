@@ -1094,6 +1094,11 @@
 
 ## 5. Work log (newest first)
 
+### 22 Dec 2026 (v1.118.1 released; CI green)
+- CI 49985415508 on 79d77efe: attempt 1 (17 Dec) passed lint, typecheck, unit, build and integration, but e2e hit the 2-hour job limit: `zz-site-audit` ran 15.1 min with no finding printed, then its retry was cut off (KF-84, slow runner). Attempt 2 (rerun of the failed job, 22 Dec) green on the same SHA; no code change, tag not moved.
+- The v1.118.1 agent stalled (stream watchdog) while waiting on CI; the coordinator re-ran the job and wrote this follow-up.
+- Live still on v1.118.0 until the owner publishes; read-only probe of `/api/attachments/99999?view=1` after publishing.
+
 ### 17 Dec 2026 (v1.118.1: attachment previews blocked by the live host; D-693)
 - **Bug (owner, live):** "all attachments are not working"; `/api/attachments/2751?inline=1` showed a text page "404 page not found". Diagnosis (coordinator's read-only probes of live v1.118.0): the hosting edge answers any address with a query parameter named `inline` (every path) with its own text 404; other names pass; `/api/attachments/99999` gives the app's JSON 404 (D-693).
 - **Sweep** (`inline=`, `searchParams.get("inline")`, `set/append("inline")` in app, features, server, lib, scripts, database, docs, emails, WhatsApp templates, PDFs, rich images, report links, push, tests): producers only in `features/requests/AttachmentList.tsx` (PDF Open link, image Preview) and `features/work/extras/FilesTab.tsx` (Open link, gallery thumbnails, Preview); readers in `app/api/attachments/[id]/route.ts` and `app/api/files/[id]/route.ts`; e2e `tests/e2e/v160-workspace.spec.ts` (RD-02). Emails, WhatsApp, PDFs, reports, push and rich-text pictures (`/api/rich-images/<token>`, always inline, no parameter) never carried it. `tests/qa-e2e/app.spec.ts` QA-FILE-01 reads the link from the page (no change).
