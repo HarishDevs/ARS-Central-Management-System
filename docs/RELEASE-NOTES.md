@@ -1,7 +1,12 @@
 # Release notes
 
+## v1.119.2 (22 Dec 2026): database driver pinned to 3.25.0 (CI fix forward)
+CI on v1.119.1 (run 51010000040) could not connect to MySQL: mysql2 3.26.0 and later refuse, by default, to fetch the server's RSA key over a connection without TLS, which MySQL 8's default sign-in (`caching_sha2_password`) needs the first time after a restart. The live database could have refused the app the same way after a restart. `mysql2` is now **3.25.0**: it has the security fix that v1.119.1 was for and connects exactly as before (D-701). **Publish v1.119.2, not v1.119.1.** No migration, no new setting; v1.119.2 includes v1.119.0.
+
+**Owner steps:** as for v1.119.0: GoDaddy → **Update Preview** (nothing to migrate) → check that the app opens and signs in (the database connection) → Pico Bot: *What's pending with me today across everything?* → **Publish to Live**. Never use Database Manager → Import.
+
 ## v1.119.1 (22 Dec 2026): database driver security update (CI fix forward)
-CI on v1.119.0 (run 51005568054) stopped at the production dependency audit: a high-severity advisory for the MySQL driver `mysql2` (GHSA-f763-mv98-7rv9, SQL injection only when the database runs in `NO_BACKSLASH_ESCAPES` mode, which ARS-CMS doesn't use) was published after v1.118.1. `mysql2` 3.24.3 → **3.27.0** (D-700). **No migration, no new setting; no change you can see.** v1.119.1 includes everything in v1.119.0.
+CI on v1.119.0 (run 51005568054) stopped at the production dependency audit: a high-severity advisory for the MySQL driver `mysql2` (GHSA-f763-mv98-7rv9, SQL injection only when the database runs in `NO_BACKSLASH_ESCAPES` mode, which ARS-CMS doesn't use) was published after v1.118.1. `mysql2` 3.24.3 → **3.27.0** (D-700). **No migration, no new setting.** Superseded by v1.119.2: 3.27.0 can refuse MySQL connections; do not publish v1.119.1.
 
 **Owner steps:** as for v1.119.0 (below): GoDaddy → **Update Preview** (nothing to migrate) → Pico Bot: *What's pending with me today across everything?* → **Publish to Live**. Never use Database Manager → Import.
 

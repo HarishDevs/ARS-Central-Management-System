@@ -26,7 +26,9 @@ Legend: `[ ]` to do · `[>]` in progress · `[x]` done · `[~]` not applicable (
 - [x] V1119-6 (22 Dec 2026) Tests: unit `v1119-all-modules`, picbot updated; integration `v1119-all-modules`; e2e `v1119-all-modules` (mock provider: two lookups in one round), picbot / ai-rules labels
 - [x] V1119-7 (22 Dec 2026) General pages: privacy (date 22 Dec 2026), Help, User Guide, tour + test, release notes; terms and first-use checklist reviewed, no change
 - [x] V11191-1 (22 Dec 2026) CI fix forward: CI 51005568054 on v1.119.0 failed the production audit gate (mysql2 GHSA-f763-mv98-7rv9, high); mysql2 3.24.3 → 3.27.0 exact (D-700); full unit + integration on the new driver
-- [ ] V11191-2 Release v1.119.1 (bump, tag, push main then tag, CI by full SHA); docs follow-up
+- [x] V11191-2 (22 Dec 2026) Released v1.119.1 (1978a372, tag v1.119.1); CI 51010000040 failed: mysql2 3.27.0 refuses RSA key retrieval without TLS (PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED); do not publish v1.119.1
+- [x] V11192-1 (22 Dec 2026) mysql2 3.25.0 exact (fixed advisory, no key-retrieval block; D-701, TD-147); connection checked after FLUSH PRIVILEGES; full integration + unit
+- [ ] V11192-2 Release v1.119.2 (bump, tag, push main then tag, CI by full SHA); docs follow-up
 - [x] V1119-8 (22 Dec 2026) Released v1.119.0 (056eb92f, tag v1.119.0); CI 51005568054 failed only the production dependency audit (mysql2 advisory published after v1.118.1): fixed forward in v1.119.1
 - **Before (17 Dec 2026): v1.118.1, urgent fix** (owner: "all attachments are not working"; the live host's edge answers any address with a query parameter named `inline` with its own text "404 page not found"): the preview switch is `?view=1` (D-693).
 - [x] V11181-1 (17 Dec 2026) Grep every `inline=` / `searchParams.get("inline")` in app, features, server, lib, scripts, emails, WhatsApp, PDFs, rich images, report links, tests; switch every preview address to `?view=1` (`previewUrl` / `wantsPreview` in `server/attachments/files.ts`); the server still reads `?inline=1`
