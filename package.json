@@ -1,6 +1,6 @@
 {
   "name": "ars-approval-system",
-  "version": "1.119.0",
+  "version": "1.119.1",
   "private": true,
   "description": "ARS Approval Platform — multi-level approvals in any custom manner",
   "engines": {
@@ -47,7 +47,7 @@
     "htmlparser2": "12.0.0",
     "lottie-web": "5.12.2",
     "lucide-react": "0.469.0",
-    "mysql2": "3.24.3",
+    "mysql2": "3.27.0",
     "next": "15.5.29",
     "nodemailer": "10.6.1",
     "pdf-lib": "1.17.1",

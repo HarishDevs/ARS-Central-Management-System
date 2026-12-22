@@ -1,5 +1,10 @@
 # Release notes
 
+## v1.119.1 (22 Dec 2026): database driver security update (CI fix forward)
+CI on v1.119.0 (run 51005568054) stopped at the production dependency audit: a high-severity advisory for the MySQL driver `mysql2` (GHSA-f763-mv98-7rv9, SQL injection only when the database runs in `NO_BACKSLASH_ESCAPES` mode, which ARS-CMS doesn't use) was published after v1.118.1. `mysql2` 3.24.3 → **3.27.0** (D-700). **No migration, no new setting; no change you can see.** v1.119.1 includes everything in v1.119.0.
+
+**Owner steps:** as for v1.119.0 (below): GoDaddy → **Update Preview** (nothing to migrate) → Pico Bot: *What's pending with me today across everything?* → **Publish to Live**. Never use Database Manager → Import.
+
 ## v1.119.0 (22 Dec 2026): Pico Bot answers across all your modules in one go
 Owner, 22 Dec 2026: "I want the Pico Bot to work for all the Modules as combined in a single go." (D-694..D-699). **No migration, no new package; one new setting (All modules chat, on by default).**
 - **All modules chat, first and by default:** Pico Bot (the floating panel and the AI Assistant page) now opens on **All modules**. One question can cover approvals, tasks, projects and portfolios, tickets, meetings (with MOM and action items), information and inbox, the calendar (holidays, out of office), overdue items, Collaborating and Analytics figures; Salesforce joins only for people who already have it. Try *What's pending with me today across everything?* or *Give me my team's overdue items in approvals, tasks and tickets*.
