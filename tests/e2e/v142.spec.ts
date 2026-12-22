@@ -281,6 +281,9 @@ test("the request page on a phone: one column, the journey, then Request details
   const href = (await first.getAttribute("href"))!;
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(href);
+  // v1.119.3 (KF-87): boundingBox() doesn't wait; it gave null for a heading not laid out yet (flaky since
+  // v1.118.1, failed both attempts in CI 51014235950). Wait for each part to be visible, then measure.
+  for (const part of [page.getByRole("heading", { name: "Approval levels", exact: true }), page.getByTestId("requester-details"), page.getByRole("heading", { name: "Attachments", exact: true }), page.getByRole("region", { name: "Timeline" }), page.getByRole("region", { name: "Linked requests" })]) await expect(part).toBeVisible();
   const levels = (await page.getByRole("heading", { name: "Approval levels", exact: true }).boundingBox())!;
   const details = (await page.getByTestId("requester-details").boundingBox())!;
   const attachments = (await page.getByRole("heading", { name: "Attachments", exact: true }).boundingBox())!;

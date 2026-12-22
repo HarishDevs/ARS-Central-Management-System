@@ -1067,7 +1067,7 @@ To roll back the code: publish the previous version; leave the three tables (har
 - AI Rules gain three scopes (Projects, Tickets, Meetings, used by All modules chats); stored in the existing `ai_rules.chat_mode` column (VARCHAR(20)), no schema change.
 - What the AI provider receives grows (privacy policy updated, 22 Dec 2026): compact lists from every module the person can open. The provider must still have business data allowed (unchanged).
 
-- **Publish v1.119.2** (it includes v1.119.0). v1.119.1 moved the MySQL driver to 3.27.0, which can refuse the database sign-in after a MySQL restart (no TLS); v1.119.2 holds it at 3.25.0 (D-701, TD-147). After Update Preview, check that the app opens and signs in before trying Pico Bot.
+- **Publish v1.119.3** (it includes v1.119.0 and v1.119.2; v1.119.3 only fixes a test). v1.119.1 moved the MySQL driver to 3.27.0, which can refuse the database sign-in after a MySQL restart (no TLS); v1.119.2 holds it at 3.25.0 (D-701, TD-147). After Update Preview, check that the app opens and signs in before trying Pico Bot.
 
 ### AM2. After publishing
 1. GoDaddy → **Update Preview** (nothing to migrate).

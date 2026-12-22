@@ -1,7 +1,12 @@
 # Release notes
 
+## v1.119.3 (22 Dec 2026): CI fix forward (one end-to-end test)
+CI on v1.119.2 (run 51014235950: lint, unit, build and integration green; end-to-end 676 passed, 57 skipped, 1 failed) failed one phone-layout test of the request page on both attempts; it had already been flaky in v1.118.1. The test measured the page before it was laid out; it now waits (KF-87). **Test only: no change to the app.** Publish **v1.119.3** (it includes v1.119.0 and the v1.119.2 driver fix).
+
+**Owner steps:** as for v1.119.2: GoDaddy → **Update Preview** (nothing to migrate) → check that the app opens and signs in → Pico Bot: *What's pending with me today across everything?* → **Publish to Live**. Never use Database Manager → Import.
+
 ## v1.119.2 (22 Dec 2026): database driver pinned to 3.25.0 (CI fix forward)
-CI on v1.119.1 (run 51010000040) could not connect to MySQL: mysql2 3.26.0 and later refuse, by default, to fetch the server's RSA key over a connection without TLS, which MySQL 8's default sign-in (`caching_sha2_password`) needs the first time after a restart. The live database could have refused the app the same way after a restart. `mysql2` is now **3.25.0**: it has the security fix that v1.119.1 was for and connects exactly as before (D-701). **Publish v1.119.2, not v1.119.1.** No migration, no new setting; v1.119.2 includes v1.119.0.
+CI on v1.119.1 (run 51010000040) could not connect to MySQL: mysql2 3.26.0 and later refuse, by default, to fetch the server's RSA key over a connection without TLS, which MySQL 8's default sign-in (`caching_sha2_password`) needs the first time after a restart. The live database could have refused the app the same way after a restart. `mysql2` is now **3.25.0**: it has the security fix that v1.119.1 was for and connects exactly as before (D-701). **Publish v1.119.3 (or later), never v1.119.1.** No migration, no new setting; v1.119.2 includes v1.119.0.
 
 **Owner steps:** as for v1.119.0: GoDaddy → **Update Preview** (nothing to migrate) → check that the app opens and signs in (the database connection) → Pico Bot: *What's pending with me today across everything?* → **Publish to Live**. Never use Database Manager → Import.
 

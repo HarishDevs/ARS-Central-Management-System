@@ -1102,6 +1102,11 @@
 
 ## 5. Work log (newest first)
 
+### 22 Dec 2026 (v1.119.3: CI fix forward, one flaky e2e test; KF-87)
+- CI 51014235950 on v1.119.2 (6975d78a): lint, typecheck, unit, build (audit gate) and integration (MySQL 8) green, so mysql2 3.25.0 connects in CI; e2e 676 passed, 57 skipped, 1 failed: v142 "the request page on a phone …" on both attempts (`levels` box null). The same test failed once and passed on retry in CI 49985415508 attempt 2 (v1.118.1), before any v1.119 change; nothing in v1.119.x touches the request page.
+- Fix (test only): wait for each measured part to be visible before `boundingBox()` (KF-87). Locally the test skips in a partial run (no request waiting for E2E_REQ), so the CI run is the check. Tags not moved.
+- The v1119 e2e specs all passed in that CI run (v1119-all-modules, picbot, v119-ai-rules-try-as).
+
 ### 22 Dec 2026 (v1.119.2: CI fix forward, mysql2 held at 3.25.0; D-701)
 - CI 51010000040 on v1.119.1 (1978a372): integration and e2e global setup could not connect: `PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED` (mysql2 3.26.0+ refuses the RSA key fetch without TLS that `caching_sha2_password` needs for a full sign-in). Locally it had passed only because MySQL had the password cached. Lint, typecheck, unit tests and build passed (the audit gate too).
 - Fix: mysql2 3.25.0 exact (past the advisory, no key-retrieval block; D-701); TLS or `allowPublicKeyRetrieval` left to the owner (TD-147). **Publish v1.119.2, never v1.119.1.**
