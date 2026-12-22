@@ -1115,6 +1115,11 @@
 - General pages checked: User Guide (periodic tasks), Help (`periodic`), release notes, DEPLOYMENT Part AN, FLOWS F-158 step 3 updated. Privacy, terms (no new data or rule of use), tour and first-use checklist (no new step or screen), landing, menu, API_REFERENCE, DATA_MODEL (`recurrence_json.planned` already documented as kept by the series; no schema change), AUTOMATION_INVENTORY: no change.
 - Not changed: open repeating tasks already made with a past date by the old rule keep it (TD-148); no data migration.
 - Numbers: D-702; TD-148; no KF, no Q.
+
+### 22 Dec 2026 (v1.119.3 released: CI green)
+- CI 51037088109 on 86ebc185 (tag v1.119.3): lint/typecheck/unit/build (audit gate) green, unit 269 files 2,595/2,595; integration 136 files 1,191/1,191; e2e 682 passed, 56 skipped, 0 failed (v142:275 passed, KF-87 closed).
+- Owner: publish the newest green tag (v1.119.3 or later; v1.119.4 from another session now sits on top and includes it) (GoDaddy → Update Preview → check sign-in → Pico Bot "What's pending with me today across everything?" → Publish to Live). Nothing to migrate; All modules chat is on by default (D-694). Never v1.119.1; never Database Manager → Import.
+
 ### 22 Dec 2026 (v1.119.3: CI fix forward, one flaky e2e test; KF-87)
 - CI 51014235950 on v1.119.2 (6975d78a): lint, typecheck, unit, build (audit gate) and integration (MySQL 8) green, so mysql2 3.25.0 connects in CI; e2e 676 passed, 57 skipped, 1 failed: v142 "the request page on a phone …" on both attempts (`levels` box null). The same test failed once and passed on retry in CI 49985415508 attempt 2 (v1.118.1), before any v1.119 change; nothing in v1.119.x touches the request page.
 - Fix (test only): wait for each measured part to be visible before `boundingBox()` (KF-87). Locally the test skips in a partial run (no request waiting for E2E_REQ), so the CI run is the check. Tags not moved.
