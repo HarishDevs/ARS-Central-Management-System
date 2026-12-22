@@ -6,6 +6,8 @@ import { ProviderNotice } from "@/features/ai/AiParts";
 import { AssistantForm } from "@/features/ai/AssistantForm";
 import { CopyAnswer } from "@/features/ai/CopyAnswer";
 import { RichAnswer } from "@/features/ai/RichAnswer";
+import { answerLinks, answerSources } from "@/features/ai/answer-sources";
+import { ALL_MODULES_STARTERS } from "@/features/ai/starters";
 import { Hint } from "@/features/ui/Hint";
 import { listMessages, ownsConversation, questionsToday, type AiMessage } from "@/lib/db/repositories/ai.repository";
 import { loadAiSettings, routeFor } from "@/server/ai/config";
@@ -25,6 +27,8 @@ export const dynamic = "force-dynamic";
 // provider, time read, any figure Pic bot calculated) sits in a hover hint.
 // The conversation is the person's own: another person's id shows nothing.
 const SUGGESTIONS: Partial<Record<ChatMode, string[]>> = {
+  // v1.119.0 (D-694): the All modules chat comes first, with cross-module questions.
+  COMBINED: ALL_MODULES_STARTERS,
   APPROVAL: ["What needs my attention today?", "Which approvals have waited longest?"],
   TASK: ["Which of my tasks are overdue?", "Summarise my week's tasks"],
   INFORMATION: ["What's unread in my inbox?"],
@@ -54,7 +58,7 @@ export default async function AiAssistantPage({ searchParams }: { searchParams: 
   return (
     <section className="mx-auto flex w-full max-w-4xl flex-col" aria-label="AI Assistant">
       {/* v1.89.0 (D-422, UIQA-CON-04): a visible page title like every other module (was sr-only). */}
-      <PageHeader title="AI Assistant" description="Ask about your approvals, tasks and records in plain words. Pico Bot reads only what you can see." />
+      <PageHeader title="AI Assistant" description="Ask about all your modules at once, in plain words: approvals, tasks, projects, tickets, meetings and more. Pico Bot reads only what you can see." />
       {/* D-180 (owner's sketch): new chat, the day's limit and the connection, in one strip. */}
       <div className="mb-6 flex flex-wrap items-center gap-2 text-label" data-testid="ai-strip">
         <Link href="/users/ai/assistant" className="btn-secondary btn-compact">
@@ -141,7 +145,12 @@ function MessageItem({ message, initials }: { message: AiMessage; initials: stri
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/brand/pic-bot.jpg" alt="" className="mt-0.5 h-7 w-7 shrink-0 rounded-full object-cover" />
       <div className="min-w-0 flex-1">
-        <RichAnswer text={message.content} />
+        <RichAnswer text={message.content} links={answerLinks(message.evidence)} />
+        {answerSources(message.evidence).length > 0 && (
+          <p className="mt-1 text-caption text-ink-muted" data-testid="ai-sources">
+            Sources: {answerSources(message.evidence).join(", ")}
+          </p>
+        )}
         <div className="mt-1.5 flex items-center gap-1">
           <CopyAnswer text={message.content} />
           <Hint text={aboutAnswer(message)} align="start" />

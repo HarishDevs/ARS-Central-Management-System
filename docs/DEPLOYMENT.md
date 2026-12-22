@@ -1060,6 +1060,20 @@ To roll back the code: publish the previous version; leave the three tables (har
 4. Raise a test ticket with a heading and a numbered list; open your email: the comment / ticket shows formatted, and WhatsApp (if on) shows the words only.
 5. **Publish to Live**.
 
+## Part AM: v1.119.0 (Pico Bot's All modules chat)
+
+### AM1. Migration and settings
+- None to run. No new environment variable, cron job, provider or npm package. One new setting, `ai.all_modules_chat` (Super Admin → Connections → AI providers → **All modules chat**), **ON by default**: an install that never set it gets the All modules chat at once. Set it OFF to go back to the single-module chats only. `ai.combined_chat` is no longer read (left in place, harmless).
+- AI Rules gain three scopes (Projects, Tickets, Meetings, used by All modules chats); stored in the existing `ai_rules.chat_mode` column (VARCHAR(20)), no schema change.
+- What the AI provider receives grows (privacy policy updated, 22 Dec 2026): compact lists from every module the person can open. The provider must still have business data allowed (unchanged).
+
+### AM2. After publishing
+1. GoDaddy → **Update Preview** (nothing to migrate).
+2. Open Pico Bot as a person with the AI module: the header says **Using: All modules** and three suggested questions show.
+3. Ask **What's pending with me today across everything?**: the answer has a part per module, record numbers open their record, and a **Sources:** line names the modules read.
+4. As a person without, say, Tickets: ask about tickets; Pico Bot says it can't see that module.
+5. **Publish to Live**. Never Database Manager → Import.
+
 ## Part AL: v1.118.1 (attachment preview on live; known host quirks)
 
 ### AL1. Known host quirks

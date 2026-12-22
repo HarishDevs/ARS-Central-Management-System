@@ -1014,6 +1014,31 @@ flowchart TD
 - Missing moments: that stage is N/A (never 0). Reopened: raised → latest completion; IT work = sum of rounds; the first completion is in the register file.
 - Pending (07) ignores the period, like Live Operations; every other section counts tickets raised in the period.
 
+## F-PICO-ALL-MODULES Pico Bot's All modules chat: one question across every module (v1.119.0, D-694..D-699)
+Owner, 22 Dec 2026: "I want the Pico Bot to work for all the Modules as combined in a single go."
+```mermaid
+flowchart TD
+  O[Pico Bot panel or AI Assistant page] --> M{chat modes offered}
+  M -->|ai.all_modules_chat ON (default) and at least one data chat| A[All modules, first and selected]
+  M --> S[single-module chats as before: Approvals, Tasks, Information, Salesforce data, General]
+  A --> Q[question, e.g. What's pending with me today across everything?]
+  Q --> G{gates: emergency stop, AI switch, AI module, aiGate limits}
+  G -->|refused| R[plain message]
+  G --> P[provider gets the All modules prompt + read-only tools]
+  P --> T[one round: several lookups at once, at most 8; up to 12 rounds]
+  T --> X{each tool: can the person open this module now?}
+  X -->|no| N[refusal: Pico Bot says it can't see that module]
+  X -->|yes| D[read through the module's own service / Analytics register; scope mine or team = whole reporting tree; capped rows with totals and links]
+  D --> E[evidence saved: tool, args, result, links, modules]
+  E --> F[figure check against evidence; record numbers and links are not figures]
+  F --> W[answer: summary, a section per module, metrics block, chart when useful]
+  W --> U[record numbers linked to /users/... pages; Sources line from evidence modules]
+```
+- Tools (all read-only, All modules chat only): my_workspace_overview, approvals_list / approvals_summary / approval_request, tasks_list / task_detail, projects_list / project_summary, tickets_list / ticket_detail, meetings_list / meeting_action_items / meeting_detail, information_inbox, calendar_events, overdue_items, collaborating_items, analytics_metric.
+- Access per module: Approvals, Tasks and Information need the module, the person's data chat and the page; Projects needs Projects + Tasks and the Tasks switch; Tickets and Meetings need the module and the page; Inbox, Calendar, Overdue items and Collaborating need their page; Analytics its switch and page. Salesforce only with the person's Salesforce chat.
+- Team = the person and everyone below them (teamPeople, D-538); with no reportees it is their own records. Information, Inbox and Collaborating are personal only. A record opened by number follows the record page's own rule.
+- Links in answers open only in-app `/users/...` pages; any other link shows its words only.
+
 ## F-REASON-CARD One reason card for every action that asks for a reason (v1.117.0, D-685, D-686)
 Owner's mockup (8 Dec 2026): "Why cancel it?" as one card; the same pattern for every action that asks for a reason or remark.
 ```mermaid

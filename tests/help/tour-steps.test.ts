@@ -12,6 +12,13 @@ describe("onboarding tour steps", () => {
     for (const section of ["Approvals", "Tasks", "Calendar"]) expect(TOUR_STEPS.some((step) => step.section === section)).toBe(true);
   });
 
+  it("the AI Assistant step names the All modules chat (v1.119.0, D-694)", () => {
+    const step = TOUR_STEPS.find((item) => item.id === "ai")!;
+    expect(step.path).toBe("/users/ai/assistant");
+    expect(step.points.join(" ")).toMatch(/starts on All modules/);
+    expect(step.points.join(" ")).toMatch(/Sources line/);
+  });
+
   it("the Analytics step names the module group, My team (all levels), Saved views and Export (v1.101.0, D-538)", () => {
     const step = TOUR_STEPS.find((item) => item.id === "analytics")!;
     expect(step.path).toBe("/users/analytics/executive");

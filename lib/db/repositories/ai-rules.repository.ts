@@ -3,7 +3,9 @@ import type { RowDataPacket } from "mysql2/promise";
 import { getDbPool, type Queryable } from "@/lib/db/client";
 
 // D-187: the AI Rules documents, one per chat (ALL = every chat).
-export const RULE_SCOPES = ["ALL", "GENERAL", "APPROVAL", "TASK", "INFORMATION", "SALESFORCE", "COMBINED"] as const;
+// v1.119.0 (D-699): PROJECT, TICKET and MEETING (read by All modules chats of
+// people with that module); the column is VARCHAR(20), so no migration.
+export const RULE_SCOPES = ["ALL", "GENERAL", "APPROVAL", "TASK", "INFORMATION", "SALESFORCE", "COMBINED", "PROJECT", "TICKET", "MEETING"] as const;
 export type RuleScope = (typeof RULE_SCOPES)[number];
 
 export interface AiRule {

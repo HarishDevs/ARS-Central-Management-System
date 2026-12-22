@@ -6,7 +6,7 @@ import { FieldError, ResultMessage, SubmitButton, useActionForm } from "@/featur
 import { Hint } from "@/features/ui/Hint";
 import type { ModuleCode, RoleCode, SignInMethod } from "@/types/auth";
 import { MODULE_HELP, MODULE_LABEL, MODULES } from "@/server/modules/modules";
-import { CHAT_MODES, MODE_HELP, MODE_LABEL, type ChatMode, type SalesforceScope } from "@/server/ai/chat-access";
+import { CHAT_MODES, MODE_HELP, MODE_LABEL, PERSON_CHAT_MODES, type ChatMode, type SalesforceScope } from "@/server/ai/chat-access";
 import { UnsavedGuard } from "@/features/ui/UnsavedGuard";
 import { PersonSelect } from "@/features/ui/PersonSelect";
 import { TEAM_REPORT_SCOPE_LABEL, TEAM_REPORT_SCOPES, type TeamReportScope } from "@/server/admin/team-report-scope";
@@ -194,7 +194,7 @@ export function UserForm({
           </legend>
           {!moduleLock && <input type="hidden" name="chatShown" value="1" />}
           <div className="grid gap-2 sm:grid-cols-2">
-            {CHAT_MODES.map((chatMode) => (
+            {PERSON_CHAT_MODES.map((chatMode) => (
               <div key={chatMode} className="relative">
                 <label className={`flex gap-3 rounded-md border border-line p-3 pr-9 ${moduleLock ? "opacity-70" : "cursor-pointer"}`}>
                   <input type="checkbox" name="chatModes" value={chatMode} defaultChecked={values.chatModes.includes(chatMode)} className="mt-1" />
@@ -204,6 +204,10 @@ export function UserForm({
               </div>
             ))}
           </div>
+          {/* v1.119.0 (D-694): All modules isn't ticked per person; it follows the data chats above. */}
+          <p className="mt-2 text-caption text-ink-muted" data-testid="all-modules-note">
+            {MODE_LABEL.COMBINED}: offered first to anyone with at least one data chat ticked (Approvals, Tasks, Information or Salesforce data), unless switched off in AI providers. It reads only the modules this person can open.
+          </p>
           <label htmlFor="salesforceScope" className="field-label mt-3">
             Salesforce records Pico Bot may read for this person
           </label>

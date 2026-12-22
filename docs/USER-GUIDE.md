@@ -537,6 +537,14 @@ Ask for help: a software problem, a hardware fault, an Admin request. Tickets ap
 ### AI Assistant (Pico Bot)
 Only if IT turned it on for you. Tap the round Pico Bot button: its window grows out of the button and fills about three quarters of the screen; close or minimise it and it shrinks back into the button. Ask questions about your approvals, tasks and, if allowed, the ARS Salesforce. Your chats are listed under it in the sidebar. Pico Bot gives real numbers or says it can't; it never approves or changes anything. Your question and the data needed to answer it go to the AI provider IT chose; check important figures, and don't paste passwords or other people's personal details (see the privacy policy and terms).
 
+**All modules chat (v1.119.0).** Pico Bot now opens on **All modules**: one question can cover every module you can open, in a single answer.
+- What it reads: approvals (waiting for you, raised by you or your team, one request by its number with its levels and history), tasks and subtasks, projects and portfolios, tickets, meetings (upcoming and past, MOM and action items), information and your inbox, your calendar (with holidays and who is out of office), overdue items across modules, items shared with you (Collaborating) and Analytics figures (the same numbers as the Analytics pages). Salesforce joins only if you already have it.
+- **My team** means you and everyone below you in the reporting line, at every level; with nobody below you it is your own records only. Information, inbox and Collaborating are always just yours.
+- A module you can't open is never read; Pico Bot says plainly that it can't see it.
+- Try: *What's pending with me today across everything?*, *Give me my team's overdue items in approvals, tasks and tickets*, *Summarise project X with its tasks, tickets and meetings*, *Which department has the most pending approvals and open tickets this month?*
+- The answer has a short part per module, a block of headline numbers (and a chart when it helps); **record numbers are links** that open the record in ARS, and a **Sources** line under the answer names the modules it read.
+- The single-module chats (Approvals, Tasks, Information, Salesforce data) are still in the chat list. IT can switch All modules off in Super Admin → Connections → AI providers.
+
 ### Calendar
 Month, week, day or **Agenda** (the period as a list). The **Show** dropdown picks what is on the calendar: Approvals, Tasks, **Meetings** (every meeting you are on, even without the Meeting module, with their times and a **Join** button for the meeting link), Information, Needed by and Personal, each ticked when shown, with how many entries it has; choose one to hide or show it. Each kind has its own coloured stripe beside its label. **Add a personal entry** at the bottom; open an entry to edit or delete it. "From Google" marks entries from your Google Calendar.
 

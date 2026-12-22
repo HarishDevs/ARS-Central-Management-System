@@ -8,6 +8,8 @@ import type { ToolSpec } from "@/server/ai/providers";
 import type { AiEvidence } from "@/lib/db/repositories/ai.repository";
 import { salesforceScopeOf, type ChatMode, type SalesforceScope } from "@/server/ai/chat-access";
 import type { ModuleCode } from "@/types/auth";
+import { WORKSPACE_TOOLS } from "@/server/ai/workspace/tools";
+import { ToolRefusal } from "@/server/ai/workspace/common";
 
 // D-169, D-172: the only things Pic bot can do. Each tool belongs to one chat
 // mode, is a fixed read-only function (propose_action only records a
@@ -28,18 +30,23 @@ export interface ToolContext {
   conversationId: number | null;
   dataModes: readonly ChatMode[]; // what this conversation may draw on
   evidence: AiEvidence[]; // collected so far in this answer (for proposals)
+  // v1.119.0 (D-694): an All modules conversation (its tools are offered only there).
+  allModules?: boolean;
+  // Shared by the tools of one answer (module access, the reporting tree), read once.
+  cache?: Map<string, Promise<unknown>>;
   signal?: AbortSignal;
   fetchImpl?: typeof fetch;
 }
 
-interface AiTool {
+export interface AiTool {
   spec: ToolSpec;
   label: string;
-  mode: ChatMode | null; // null: any data mode (propose_action)
+  // null: any data mode (propose_action); "ALL": All modules conversations only (v1.119.0, D-695).
+  mode: ChatMode | null | "ALL";
   module?: ModuleCode;
   businessData: boolean;
   args: z.ZodTypeAny;
-  run: (context: ToolContext, args: Record<string, unknown>) => Promise<{ result: unknown; source: string; links?: { label: string; href: string }[] }>;
+  run: (context: ToolContext, args: Record<string, unknown>) => Promise<{ result: unknown; source: string; links?: { label: string; href: string }[]; modules?: string[] }>;
 }
 
 const ARS = "ARS CMS (live)";
@@ -260,10 +267,27 @@ const TOOLS: readonly AiTool[] = [
       return { result: { proposalId: proposal.id, status: "PENDING", approver: proposal.approverLabel, note: "Recorded for a person to approve or reject. Nothing has been carried out." }, source: "ARS CMS", links: [{ label: "Insights & Recommendations", href: "/users/ai/insights" }] };
     },
   },
+  ...WORKSPACE_TOOLS,
 ];
 
-function allowedNow(tool: AiTool, context: Pick<ToolContext, "person" | "dataModes">): boolean {
+// v1.119.0 (D-697): the module each tool reads, for the answer's "Sources" line.
+const TOOL_MODULE: Record<string, string> = {
+  approvals_waiting_for_me: "Approvals",
+  my_requests_summary: "Approvals",
+  my_tasks_summary: "Tasks",
+  my_information_summary: "Information",
+  salesforce_objects: "Salesforce",
+  salesforce_fields: "Salesforce",
+  salesforce_query: "Salesforce",
+  salesforce_count: "Salesforce",
+  salesforce_group: "Salesforce",
+};
+
+function allowedNow(tool: AiTool, context: Pick<ToolContext, "person" | "dataModes" | "allModules">): boolean {
   if (tool.mode === null) return context.dataModes.length > 0; // propose_action: data conversations only
+  // D-695: the All modules tools need an All modules conversation with at least one data mode;
+  // each also re-checks the person's access to the module it reads when it runs.
+  if (tool.mode === "ALL") return Boolean(context.allModules) && context.dataModes.length > 0;
   if (!context.dataModes.includes(tool.mode)) return false;
   if (tool.module && !hasModule(context.person, tool.module)) return false;
   if (tool.mode === "SALESFORCE" && salesforceScopeOf(context.person) === "NONE") return false;
@@ -272,7 +296,7 @@ function allowedNow(tool: AiTool, context: Pick<ToolContext, "person" | "dataMod
 
 // The tools this conversation may use: its data modes, the person's modules
 // and Salesforce scope, and whether the provider may see business data.
-export function toolsFor(context: Pick<ToolContext, "person" | "dataModes">, includeBusinessData: boolean): AiTool[] {
+export function toolsFor(context: Pick<ToolContext, "person" | "dataModes" | "allModules">, includeBusinessData: boolean): AiTool[] {
   return TOOLS.filter((tool) => allowedNow(tool, context) && (includeBusinessData || !tool.businessData));
 }
 
@@ -287,9 +311,12 @@ export async function runTool(context: ToolContext, allowed: readonly AiTool[], 
   const asOf = new Date().toISOString();
   try {
     const output = await tool.run(context, parsed.data as Record<string, unknown>);
-    const evidence: AiEvidence = { tool: tool.spec.name, label: tool.label, args: parsed.data as Record<string, unknown>, source: output.source, asOf, result: output.result, links: output.links ?? [] };
+    const modules = output.modules ?? (TOOL_MODULE[tool.spec.name] ? [TOOL_MODULE[tool.spec.name]!] : []);
+    const evidence: AiEvidence = { tool: tool.spec.name, label: tool.label, args: parsed.data as Record<string, unknown>, source: output.source, asOf, result: output.result, links: output.links ?? [], ...(modules.length ? { modules } : {}) };
     return { content: JSON.stringify({ source: output.source, as_of: asOf, data: output.result }), evidence };
   } catch (error) {
+    // D-695: a module the person can't open, or a record they can't see: said plainly, never data.
+    if (error instanceof ToolRefusal) return { content: JSON.stringify({ error: error.message, note: "Tell the person plainly; never fill the gap with example, typical or estimated details." }), evidence: null, error: error.message };
     if (error instanceof QueryRefused || error instanceof SalesforceUnavailable) return { content: JSON.stringify({ error: error.message, note: "Fix the call and try again (check names with salesforce_objects and salesforce_fields). If it still fails, tell the person plainly what couldn't be read. Never fill the gap with example, typical or estimated numbers." }), evidence: null, error: error.message };
     throw error;
   }

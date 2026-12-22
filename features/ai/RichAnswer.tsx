@@ -1,4 +1,5 @@
 import { Fragment, type ReactNode } from "react";
+import Link from "next/link";
 
 // D-178: Pic bot answers as a business analyst. The model writes Markdown,
 // plus two fenced blocks for visuals:
@@ -84,18 +85,56 @@ export function parseBlocks(text: string): Block[] {
 
 // **bold**, *italic* / _italic_, `code`. Underscores inside words (IDs like
 // PB_A_1, field names) stay as they are.
-export function Inline({ text }: { text: string }) {
+// v1.119.0 (D-697): [label](/users/…) links open the app's own page; links
+// anywhere else show their words only (an answer never links out). A record
+// number the answer's data linked (refs) becomes a link wherever it is written.
+export type AnswerRefs = ReadonlyMap<string, string>;
+const MD_LINK = /\[([^\]\n]{1,120})\]\(([^)\s]{1,300})\)/g;
+const RECORD_NO = /\b[A-Z][A-Z0-9]{1,9}-\d{4}-\d{3,8}\b/g;
+export const safeAppHref = (href: string) => /^\/users(\/[\w\-./?=&%]*)?$/.test(href) && !href.includes("//") && !href.includes("..");
+const LINK_CLASS = "link font-medium";
+
+function withRecordLinks(text: string, refs: AnswerRefs | undefined, keyBase: string): ReactNode[] {
+  if (!refs?.size) return [text];
+  const out: ReactNode[] = [];
+  let last = 0;
+  for (const match of text.matchAll(RECORD_NO)) {
+    const target = refs.get(match[0]);
+    if (!target || !safeAppHref(target)) continue;
+    if (match.index! > last) out.push(text.slice(last, match.index));
+    out.push(<Link key={`${keyBase}-${match.index}`} href={target} className={LINK_CLASS}>{match[0]}</Link>);
+    last = match.index! + match[0].length;
+  }
+  if (last < text.length) out.push(text.slice(last));
+  return out;
+}
+
+function Formatted({ text, refs, keyBase }: { text: string; refs?: AnswerRefs; keyBase: string }) {
   const parts = text.split(/(\*\*[^*]+\*\*|(?<!\w)__[^_]+__(?!\w)|`[^`]+`|\*[^*\s][^*]*\*|(?<!\w)_[^_\s][^_]*_(?!\w))/g).filter(Boolean);
   return (
     <>
       {parts.map((part, index) => {
-        if (/^(\*\*|__)[\s\S]+(\*\*|__)$/.test(part)) return <strong key={index} className="font-semibold text-ink">{part.slice(2, -2)}</strong>;
+        if (/^(\*\*|__)[\s\S]+(\*\*|__)$/.test(part)) return <strong key={index} className="font-semibold text-ink">{withRecordLinks(part.slice(2, -2), refs, `${keyBase}-${index}`)}</strong>;
         if (/^`[\s\S]+`$/.test(part)) return <code key={index} className="rounded bg-surface-muted px-1 text-[0.9em]">{part.slice(1, -1)}</code>;
-        if (/^[*_][\s\S]+[*_]$/.test(part)) return <em key={index}>{part.slice(1, -1)}</em>;
-        return <Fragment key={index}>{part}</Fragment>;
+        if (/^[*_][\s\S]+[*_]$/.test(part)) return <em key={index}>{withRecordLinks(part.slice(1, -1), refs, `${keyBase}-${index}`)}</em>;
+        return <Fragment key={index}>{withRecordLinks(part, refs, `${keyBase}-${index}`)}</Fragment>;
       })}
     </>
   );
+}
+
+export function Inline({ text, refs }: { text: string; refs?: AnswerRefs }) {
+  const out: ReactNode[] = [];
+  let last = 0;
+  for (const match of text.matchAll(MD_LINK)) {
+    if (match.index! > last) out.push(<Formatted key={`t${last}`} text={text.slice(last, match.index)} refs={refs} keyBase={`t${last}`} />);
+    const [, label, target] = match;
+    const words = label!.replace(/\*\*|__|`/g, "");
+    out.push(safeAppHref(target!) ? <Link key={`l${match.index}`} href={target!} className={LINK_CLASS}>{words}</Link> : <Fragment key={`l${match.index}`}>{words}</Fragment>);
+    last = match.index! + match[0].length;
+  }
+  if (last < text.length) out.push(<Formatted key={`t${last}`} text={text.slice(last)} refs={refs} keyBase={`t${last}`} />);
+  return <>{out}</>;
 }
 
 type Metric = { label: string; value: string; change?: string; note?: string };
@@ -224,14 +263,15 @@ function Visual({ block }: { block: Extract<Block, { kind: "fence" }> }) {
   return <pre className="overflow-x-auto rounded-md bg-surface-muted px-3 py-2 text-caption">{block.body}</pre>;
 }
 
-export function RichAnswer({ text, compact = false }: { text: string; compact?: boolean }) {
+export function RichAnswer({ text, compact = false, links }: { text: string; compact?: boolean; links?: readonly { label: string; href: string }[] }) {
   const blocks = parseBlocks(text);
+  const refs: AnswerRefs = new Map((links ?? []).filter((link) => safeAppHref(link.href)).map((link) => [link.label, link.href]));
   const nodes: ReactNode[] = blocks.map((block, index) => {
     switch (block.kind) {
       case "heading":
         return (
           <p key={index} className={`font-semibold text-ink ${block.level <= 2 && !compact ? "text-[1.0625rem]" : ""}`}>
-            <Inline text={block.text} />
+            <Inline text={block.text} refs={refs} />
           </p>
         );
       case "paragraph":
@@ -240,7 +280,7 @@ export function RichAnswer({ text, compact = false }: { text: string; compact?: 
             {block.lines.map((line, lineIndex) => (
               <Fragment key={lineIndex}>
                 {lineIndex > 0 && <br />}
-                <Inline text={line} />
+                <Inline text={line} refs={refs} />
               </Fragment>
             ))}
           </p>
@@ -251,7 +291,7 @@ export function RichAnswer({ text, compact = false }: { text: string; compact?: 
           <List key={index} className={`space-y-1 pl-5 ${block.ordered ? "list-decimal" : "list-disc"} marker:text-ink-faint`}>
             {block.items.map((item, itemIndex) => (
               <li key={itemIndex}>
-                <Inline text={item} />
+                <Inline text={item} refs={refs} />
               </li>
             ))}
           </List>
@@ -265,7 +305,7 @@ export function RichAnswer({ text, compact = false }: { text: string; compact?: 
                 <tr>
                   {block.header.map((cell, cellIndex) => (
                     <th key={cellIndex} scope="col" className="px-3 py-2 font-medium">
-                      <Inline text={cell} />
+                      <Inline text={cell} refs={refs} />
                     </th>
                   ))}
                 </tr>
@@ -275,7 +315,7 @@ export function RichAnswer({ text, compact = false }: { text: string; compact?: 
                   <tr key={rowIndex} className="border-t border-line">
                     {row.map((cell, cellIndex) => (
                       <td key={cellIndex} className="px-3 py-2 align-top">
-                        <Inline text={cell} />
+                        <Inline text={cell} refs={refs} />
                       </td>
                     ))}
                   </tr>
@@ -287,7 +327,7 @@ export function RichAnswer({ text, compact = false }: { text: string; compact?: 
       case "quote":
         return (
           <p key={index} className="border-l-2 border-primary-100 pl-3 text-ink-muted">
-            <Inline text={block.text} />
+            <Inline text={block.text} refs={refs} />
           </p>
         );
       case "fence":

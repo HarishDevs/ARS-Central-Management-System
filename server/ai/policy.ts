@@ -11,7 +11,7 @@ export async function loadChatPolicy(person: { roles: readonly string[] }): Prom
     getSettingValue("ai.emergency_stop"),
     featureOn("ai", person),
     getSettingValue("ai.general_chat"),
-    getSettingValue("ai.combined_chat"),
+    getSettingValue("ai.all_modules_chat"),
     getSettingValue("ai.module_modes"),
     getConnection().catch(() => null),
   ]);
@@ -19,7 +19,8 @@ export async function loadChatPolicy(person: { roles: readonly string[] }): Prom
     emergencyStop: stop === "ON",
     aiFeatureOn: aiOn,
     generalChat: general === "ON",
-    combinedChat: combined === "ON",
+    // D-694: on unless switched off (an unreadable value counts as on, like the default).
+    combinedChat: combined !== "OFF",
     moduleModes: CHAT_MODES.filter((mode) => (moduleModes ?? "").split(",").includes(mode)),
     salesforceConnected: connection?.status === "CONNECTED",
   };

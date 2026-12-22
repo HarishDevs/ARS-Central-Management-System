@@ -9,6 +9,8 @@ import { Hint } from "@/features/ui/Hint";
 import { RichAnswer } from "@/features/ai/RichAnswer";
 import { COPY_BLOCKED, copyText } from "@/features/ui/clipboard";
 import { MOTION_DURATION, prefersReducedMotion } from "@/features/ui/motion";
+import { answerLinks, answerSources } from "@/features/ai/answer-sources";
+import { ALL_MODULES_STARTERS } from "@/features/ai/starters";
 
 // D-172 Pic bot - ai: the floating launcher (the supplied logo) and chat
 // panel, on every page for people who have at least one chat mode. It talks
@@ -23,7 +25,7 @@ type Message = {
   content: string;
   error: string | null;
   model: string | null;
-  evidence: { label: string; source: string; asOf: string; links: { label: string; href: string }[] }[];
+  evidence: { tool?: string; label: string; source: string; asOf: string; modules?: string[]; links: { label: string; href: string }[] }[];
   unverified: string[];
   createdAt: string;
 };
@@ -335,6 +337,24 @@ export function PicBot({ initialModes }: { initialModes: ModeOption[] }) {
                     {stopped ? "Pico Bot is switched off for now." : modes.length ? "What would you like to know?" : "No chat mode is available to you."}
                   </p>
                 )}
+                {messages.length === 0 && !busy && !stopped && current.id === null && current.mode === "COMBINED" && (
+                  <ul className="mt-2 flex flex-wrap gap-2" aria-label="Suggested questions" data-testid="picbot-starters">
+                    {ALL_MODULES_STARTERS.map((text) => (
+                      <li key={text}>
+                        <button
+                          type="button"
+                          className="min-h-[1.5rem] rounded-full border border-line px-3 py-1.5 text-left text-caption text-ink-muted hover:border-line-strong hover:text-ink"
+                          onClick={() => {
+                            setDraft(text);
+                            composer.current?.focus();
+                          }}
+                        >
+                          {text}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
                 <ol ref={list} className="space-y-3" aria-live="polite" data-testid="picbot-messages">
                   {messages.map((message) =>
                     message.role === "user" ? (
@@ -347,13 +367,18 @@ export function PicBot({ initialModes }: { initialModes: ModeOption[] }) {
                       </li>
                     ) : (
                       <li key={message.id} className="text-label" data-testid="picbot-answer">
-                        <RichAnswer text={message.content} compact />
+                        <RichAnswer text={message.content} compact links={answerLinks(message.evidence)} />
+                        {answerSources(message.evidence).length > 0 && (
+                          <p className="mt-1 text-caption text-ink-muted" data-testid="picbot-sources">
+                            Sources: {answerSources(message.evidence).join(", ")}
+                          </p>
+                        )}
                         <div className="mt-1 flex items-center gap-1">
                           <button type="button" onClick={() => void copy(message)} className="inline-flex h-7 w-7 items-center justify-center rounded-md text-ink-faint hover:bg-surface-muted hover:text-ink" aria-label="Copy this answer" title={copied === message.id ? "Copied" : "Copy"}>
                             <Copy aria-hidden="true" className="h-3.5 w-3.5" />
                           </button>
                           <Hint text={aboutAnswer(message)} align="start" />
-                          {message.evidence.flatMap((item) => item.links).slice(0, 2).map((link) => (
+                          {answerLinks(message.evidence).filter((link) => !message.content.includes(link.href) && !message.content.includes(link.label)).slice(0, 2).map((link) => (
                             <Link key={link.href} href={link.href} className="link text-caption">
                               {link.label}
                             </Link>

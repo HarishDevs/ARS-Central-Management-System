@@ -23,6 +23,7 @@ export interface AiEvidence {
   asOf: string;
   result: unknown;
   links: { label: string; href: string }[];
+  modules?: string[]; // v1.119.0 (D-697): the modules this lookup read (the answer's "Sources" line)
 }
 
 export interface AiMessage {

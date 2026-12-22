@@ -20,7 +20,7 @@ export function messageView(message: {
   content: string;
   error: string | null;
   model: string | null;
-  evidence: { label: string; source: string; asOf: string; links: { label: string; href: string }[] }[];
+  evidence: { tool?: string; label: string; source: string; asOf: string; links: { label: string; href: string }[]; modules?: string[] }[];
   unverified: string[];
   createdAt: Date;
 }) {
@@ -30,7 +30,8 @@ export function messageView(message: {
     content: message.content,
     error: message.error ? friendlyError(message.error) : null, // D-178: the technical reason stays for the Super Admin
     model: message.model,
-    evidence: message.evidence.map((item) => ({ label: item.label, source: item.source, asOf: item.asOf, links: item.links.filter((link) => link.href.startsWith("/") && !link.href.startsWith("//")) })),
+    // v1.119.0 (D-697): the tool and modules too, for the "Sources" line (never the data itself).
+    evidence: message.evidence.map((item) => ({ tool: item.tool, label: item.label, source: item.source, asOf: item.asOf, modules: item.modules ?? [], links: item.links.filter((link) => link.href.startsWith("/") && !link.href.startsWith("//")) })),
     unverified: message.unverified,
     createdAt: message.createdAt.toISOString(),
   };

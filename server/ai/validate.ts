@@ -36,8 +36,14 @@ const DATES = new RegExp(
 // not a figure people read ("1278786832310" was shown as an unchecked figure).
 const LONG_NUMBER = /^\d{12,}$/;
 
+// v1.119.0 (D-697): record numbers (CUS-2026-000123, TSK-…, MTG-…) and in-app
+// links (/users/requests/57, a Markdown link's target) are references, not
+// figures: never flagged in an answer, never crowding out real figures in the data.
+const REFERENCES = /\]\(\/[^)\s]*\)|\/users\/[\w/?=&.-]*|\b[A-Z][A-Z0-9]{1,9}-\d{4}-\d{3,8}\b/g;
+export const withoutReferences = (text: string) => text.replace(REFERENCES, (match) => (match.startsWith("]") ? "]" : " "));
+
 export function figuresIn(text: string): string[] {
-  return [...text.replace(DATES, " ").replace(LIST_MARKER, " ").replace(LABEL, " ").matchAll(FIGURE)].filter((match) => !LONG_NUMBER.test(match[0])).map((match) => normalise(match[0]));
+  return [...withoutReferences(text).replace(DATES, " ").replace(LIST_MARKER, " ").replace(LABEL, " ").matchAll(FIGURE)].filter((match) => !LONG_NUMBER.test(match[0])).map((match) => normalise(match[0]));
 }
 
 const key = (value: number) => String(Number(value.toFixed(6)));
@@ -68,7 +74,7 @@ export function knownFigures(sources: readonly string[], results: readonly unkno
   const base = [...new Set(sources.flatMap((source) => figuresIn(source)).map(Number).filter(Number.isFinite))];
   const totals: number[] = [];
   for (const result of results) listTotals(result, totals);
-  const values = [...new Set([...base, ...totals])].slice(0, 160);
+  const values = [...new Set([...base, ...totals])].slice(0, 250); // v1.119.0: All modules answers read several modules at once
   const known = new Set<string>();
   const add = (value: number) => {
     if (Number.isFinite(value)) for (const rounded of roundings(value)) known.add(key(rounded));

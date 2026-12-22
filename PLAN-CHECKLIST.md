@@ -17,7 +17,16 @@ Legend: `[ ]` to do · `[>]` in progress · `[x]` done · `[~]` not applicable (
 **Multi-level approvals in any custom manner.** The engine must support any number of levels in any combination: sequential, parallel, any-one, any-N-of-M, conditional and hybrid. Approvers can come from any source, and levels can be added or skipped by rules. Build the engine for this from the first engine phase (P2). The drag-and-drop designer (P3) is only the screen for building it. Check every task against this.
 
 ## Now / Next
-- **Now (17 Dec 2026): v1.118.1, urgent fix** (owner: "all attachments are not working"; the live host's edge answers any address with a query parameter named `inline` with its own text "404 page not found"): the preview switch is `?view=1` (D-693).
+- **Now (22 Dec 2026): v1.119.0, Pico Bot All modules chat** (owner: "I want the Pico Bot to work for all the Modules as combined in a single go"): one default chat that answers across every module the person can open (D-694..D-699).
+- [x] V1119-1 (22 Dec 2026) Analyse: chat modes, tool loop, figure checks, AI rules; every module's services, registers and the shared scope engine (team = whole tree)
+- [x] V1119-2 (22 Dec 2026) All modules mode: COMBINED evolved, `ai.all_modules_chat` default ON, no General / no tick needed; Super Admin switch; user form note (D-694)
+- [x] V1119-3 (22 Dec 2026) Read-only tools for approvals, tasks, projects, tickets, meetings, information and inbox, calendar, overdue, collaborating, analytics, and `my_workspace_overview`; module access re-checked per call; rows capped (D-695, D-696)
+- [x] V1119-4 (22 Dec 2026) Loop: parallel lookups (8 per round), 12 rounds, shared per-answer cache, All modules prompt; AI Rules scopes Projects / Tickets / Meetings (D-698, D-699)
+- [x] V1119-5 (22 Dec 2026) UI: All modules first, cross-module starters, record links (in-app only), Sources line; evidence modules (D-697)
+- [x] V1119-6 (22 Dec 2026) Tests: unit `v1119-all-modules`, picbot updated; integration `v1119-all-modules`; e2e `v1119-all-modules` (mock provider: two lookups in one round), picbot / ai-rules labels
+- [x] V1119-7 (22 Dec 2026) General pages: privacy (date 22 Dec 2026), Help, User Guide, tour + test, release notes; terms and first-use checklist reviewed, no change
+- [ ] V1119-8 Release v1.119.0 (bump, merge, tag, push main then tag, CI by full SHA); docs follow-up
+- **Before (17 Dec 2026): v1.118.1, urgent fix** (owner: "all attachments are not working"; the live host's edge answers any address with a query parameter named `inline` with its own text "404 page not found"): the preview switch is `?view=1` (D-693).
 - [x] V11181-1 (17 Dec 2026) Grep every `inline=` / `searchParams.get("inline")` in app, features, server, lib, scripts, emails, WhatsApp, PDFs, rich images, report links, tests; switch every preview address to `?view=1` (`previewUrl` / `wantsPreview` in `server/attachments/files.ts`); the server still reads `?inline=1`
 - [x] V11181-2 (17 Dec 2026) Guard test: no address made in the code uses a query parameter named inline (`tests/security/v11181-preview-param.test.ts`); D-693 and DEPLOYMENT known host quirks; TD for old links
 - [x] V11181-3 (17 Dec 2026) e2e: update `v160-workspace` (RD-02) to `?view=1`; new `v11181-attachment-preview` (image dialog, PDF open, download, outsider 404); affected e2e; local check of download, image and PDF preview, project files, rich-text pictures

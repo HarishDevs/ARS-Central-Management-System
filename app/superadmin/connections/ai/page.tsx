@@ -26,7 +26,7 @@ export const dynamic = "force-dynamic";
 // encrypted (AES-256-GCM) and never shown back; history and audit see a
 // fingerprint only. Every change is recorded.
 
-const GENERAL_KEYS = ["ai.active_provider", "ai.fallback_provider", "ai.emergency_stop", "ai.launcher", "ai.general_chat", "ai.combined_chat", "ai.module_modes"] as const;
+const GENERAL_KEYS = ["ai.active_provider", "ai.fallback_provider", "ai.emergency_stop", "ai.launcher", "ai.all_modules_chat", "ai.general_chat", "ai.module_modes"] as const;
 const COMMON_KEYS = [
   "ai.daily_questions_per_person",
   "ai.requests_per_minute",

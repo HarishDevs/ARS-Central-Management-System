@@ -1,5 +1,16 @@
 # Release notes
 
+## v1.119.0 (22 Dec 2026): Pico Bot answers across all your modules in one go
+Owner, 22 Dec 2026: "I want the Pico Bot to work for all the Modules as combined in a single go." (D-694..D-699). **No migration, no new package; one new setting (All modules chat, on by default).**
+- **All modules chat, first and by default:** Pico Bot (the floating panel and the AI Assistant page) now opens on **All modules**. One question can cover approvals, tasks, projects and portfolios, tickets, meetings (with MOM and action items), information and inbox, the calendar (holidays, out of office), overdue items, Collaborating and Analytics figures; Salesforce joins only for people who already have it. Try *What's pending with me today across everything?* or *Give me my team's overdue items in approvals, tasks and tickets*.
+- **Only what you can open:** a module you can't open is never read, and Pico Bot says so. **My team** is you and everyone below you in the reporting line, at every level (only your own records if nobody reports to you). Information, inbox and Collaborating are personal.
+- **One structured answer:** a short part per module, headline numbers (and a chart when useful), **record numbers that open the record**, and a **Sources** line naming the modules read. Analytics numbers are read the same way as on the Analytics pages. Figures are still checked against the data before an answer is shown.
+- **Faster:** Pico Bot can now look up several modules at once.
+- The single-module chats (Approvals, Tasks, Information, Salesforce data, General) are unchanged. AI Rules gain Projects, Tickets and Meetings, used by All modules chats.
+- **For existing installs:** nothing to switch on. Everyone with Pico Bot and at least one data chat ticked gets All modules first. To turn it off: Super Admin → Connections → AI providers → All modules chat → OFF. The old "Combined chat" setting is no longer used.
+
+**Owner steps:** GoDaddy → **Update Preview** (nothing to migrate) → open Pico Bot: it says *Using: All modules*; ask *What's pending with me today across everything?* and check the answer's sections, a record link and the Sources line → **Publish to Live**. Never use Database Manager → Import.
+
 ## v1.118.1 (17 Dec 2026): attachment previews work again on live
 Owner, 17 Dec 2026: "all attachments are not working"; opening a file's preview showed a bare page "404 page not found". The hosting platform's edge now refuses any address with a query setting named `inline`, which the preview links used, before ARS-CMS ever sees it (D-693). **No migration, no new setting, no new package.**
 - **Previews use a new address** (`…?view=1`): pictures in the Preview window, PDFs opened in a new tab, and the pictures in a project's Files tab show again. Download was never affected.

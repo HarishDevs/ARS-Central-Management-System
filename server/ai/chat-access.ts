@@ -9,7 +9,11 @@ import { hasModule } from "@/server/modules/modules";
 //   GENERAL      global general chat ON  + the person's GENERAL mode
 //   APPROVAL/TASK/INFORMATION  the mode enabled globally + the person's mode + that module
 //   SALESFORCE   enabled globally + the person's mode + a Salesforce scope (OWN or ALL) + a live connection
-//   COMBINED     global combined ON + the person's COMBINED mode + GENERAL + at least one data mode
+//   COMBINED     "All modules" (v1.119.0, D-694, supersedes the D-172 rule): the
+//                global switch ai.all_modules_chat (default ON) + at least one of
+//                the person's data modes above. No GENERAL mode and no per-person
+//                tick needed; what it reads is still only the person's own data
+//                modes and the modules they can open (server/ai/workspace).
 // Re-evaluated on every request, so a change applies to open chats at once.
 export type ChatMode = "GENERAL" | "APPROVAL" | "TASK" | "INFORMATION" | "SALESFORCE" | "COMBINED";
 export type SalesforceScope = "NONE" | "OWN" | "ALL";
@@ -21,7 +25,7 @@ export const MODE_LABEL: Record<ChatMode, string> = {
   TASK: "Tasks",
   INFORMATION: "Information",
   SALESFORCE: "Salesforce data",
-  COMBINED: "Combined",
+  COMBINED: "All modules",
 };
 export const MODE_HELP: Record<ChatMode, string> = {
   GENERAL: "General questions, writing and reasoning. No ARS or Salesforce data.",
@@ -29,9 +33,12 @@ export const MODE_HELP: Record<ChatMode, string> = {
   TASK: "Your tasks only.",
   INFORMATION: "Your information inbox only.",
   SALESFORCE: "Salesforce records you're allowed to see, read-only.",
-  COMBINED: "Your permitted data together with general answers.",
+  COMBINED: "Everything you can open in one answer: approvals, tasks, projects, tickets, meetings, information, calendar, overdue items, collaborating and analytics (and Salesforce if you have it). General explanations are kept separate.",
 };
 export const DEFAULT_CHAT_MODES: readonly ChatMode[] = ["APPROVAL", "TASK", "INFORMATION"];
+// v1.119.0 (D-694): the modes an administrator ticks per person. "All modules"
+// isn't ticked per person: it follows the person's data modes (and the global switch).
+export const PERSON_CHAT_MODES: readonly ChatMode[] = CHAT_MODES.filter((mode) => mode !== "COMBINED");
 
 // D-178: the order modes are offered in; the first is a new chat's default.
 // Data first (an analyst answers from data), general chat last.
@@ -43,7 +50,7 @@ export interface ChatPolicy {
   emergencyStop: boolean;
   aiFeatureOn: boolean; // features.ai for this person
   generalChat: boolean;
-  combinedChat: boolean;
+  combinedChat: boolean; // v1.119.0 (D-694): ai.all_modules_chat (the "All modules" chat), default ON
   moduleModes: readonly ChatMode[]; // ai.module_modes
   salesforceConnected: boolean;
 }
@@ -75,7 +82,8 @@ export function effectiveModes(person: ChatPerson, policy: ChatPolicy): ChatMode
     if (policy.moduleModes.includes(mode) && wants(mode) && hasModule(person, MODE_MODULE[mode]!)) out.add(mode);
   }
   if (policy.moduleModes.includes("SALESFORCE") && wants("SALESFORCE") && person.salesforceScope !== "NONE" && policy.salesforceConnected) out.add("SALESFORCE");
-  if (policy.combinedChat && wants("COMBINED") && out.has("GENERAL") && DATA_MODES.some((mode) => out.has(mode))) out.add("COMBINED");
+  // D-694: All modules for anyone with at least one data mode, unless switched off.
+  if (policy.combinedChat && DATA_MODES.some((mode) => out.has(mode))) out.add("COMBINED");
   return CHAT_MODES.filter((mode) => out.has(mode));
 }
 

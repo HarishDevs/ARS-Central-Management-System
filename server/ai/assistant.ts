@@ -14,6 +14,8 @@ import { aiGate, LimitError } from "@/server/ai/limits";
 import { chatAccess } from "@/server/ai/policy";
 import { CHAT_MODES, dataModesFor, MODE_LABEL, type ChatMode, type ChatPerson } from "@/server/ai/chat-access";
 import { logError } from "@/lib/logging/logger";
+import { hasModule, MODULE_LABEL } from "@/server/modules/modules";
+import type { ModuleCode } from "@/types/auth";
 
 // D-169, D-172 (Pic bot - ai): one question, start to finish.
 //   1. Access: the emergency stop, the person's EFFECTIVE modes (chat-access.ts,
@@ -31,13 +33,17 @@ import { logError } from "@/lib/logging/logger";
 // D-177: six rounds, as reading any Salesforce object can take objects ->
 // fields -> query before the answer. D-204: eight, for 360-degree requests
 // (sales, orders, invoices, stock, targets… each its own lookup).
-const MAX_ROUNDS = 8;
+// v1.119.0 (D-698): twelve, for All modules answers (an overview, then the
+// detail of two or three modules); several lookups of one round run at once,
+// and the same limits apply (limits.ts aiGate, the daily and per-minute counts).
+const MAX_ROUNDS = 12;
+const MAX_CALLS_PER_ROUND = 8;
 const MAX_OUTPUT_TOKENS = 8000;
 export const MAX_RULES_CHARS = 20000; // D-187: about 5,000 tokens at most
 
 export type AskResult = { ok: true; conversationId: number; duplicate?: boolean } | { ok: false; message: string; code?: string; conversationId?: number };
 
-export function systemPrompt(input: { name: string; mode: ChatMode; dataModes: readonly ChatMode[]; withTools: boolean; today: string; rules?: string }): string {
+export function systemPrompt(input: { name: string; mode: ChatMode; dataModes: readonly ChatMode[]; withTools: boolean; today: string; rules?: string; modules?: readonly string[] }): string {
   const scope = input.dataModes.map((mode) => MODE_LABEL[mode]).join(", ");
   const lines = [`You are Pico Bot (Progress Insight Companion Bot), the assistant inside ARS CMS (Central Management System), the internal workplace app of ARS Steels. You are helping ${input.name}. Today is ${input.today}.`];
   if (input.mode === "GENERAL") {
@@ -46,9 +52,16 @@ export function systemPrompt(input: { name: string; mode: ChatMode; dataModes: r
       "You have NO access to ARS or Salesforce data here. If asked about company records, approvals, tasks, customers or figures, say this chat can't see them and that a data chat (if the person has one) can; never guess.",
     );
   } else if (input.mode === "COMBINED") {
+    // v1.119.0 (D-694, D-698): the All modules chat.
     lines.push(
-      `This is a COMBINED chat: you may use the tools for ${scope}, and you may also give general explanations.`,
-      "Keep the two apart: first what the data shows (with figures from the tools), then any general explanation, clearly marked as general.",
+      `This is the ALL MODULES chat: you answer across every ARS module the person can open, in one go. Their data sources here: ${scope}${input.modules?.length ? `; modules: ${input.modules.join(", ")}` : ""}.`,
+      "Modules: Approvals (requests waiting for them, raised by them or their team; one request by its number), Tasks, Projects and portfolios, Tickets, Meetings (upcoming, past, MOM and action items), Information and Inbox, Calendar (entries, holidays, out of office), Overdue items (across modules), Collaborating (shared with me) and Analytics (the same metrics as the Analytics pages)" + (input.dataModes.includes("SALESFORCE") ? ", plus Salesforce." : "."),
+      "Scope: 'my' / 'me' = scope mine. 'My team' / 'my people' / 'my reportees' = scope team, which is the person AND everyone below them in the reporting line at every level; with nobody below them it is their own records only (say so). Information, Inbox and Collaborating are personal only.",
+      "For 'what's pending', 'my day', 'across everything' or a team-wide question, call my_workspace_overview first; then call the module tools for the detail you need. Ask for several lookups in the same turn when they don't depend on each other.",
+      "If a tool says a module isn't available to the person, say plainly that Pico Bot can't see that module for them. Never guess or fill it in.",
+      "Answer a cross-module question in ONE structured answer: a one-line summary first; then a short section per module that has something (a '### Approvals' heading, then '### Tasks', and so on), most urgent first; then one combined ```metrics block with the headline numbers; and a ```chart block when a comparison helps (for example items per module).",
+      "Write every record with its number as a Markdown link to its in-app page from the data, e.g. [CUS-2026-000123](/users/requests/57). Use only the links given in the tool results; never make up a link. Never mention 'link' fields or ids.",
+      "You may also give general explanations, but keep them apart: first what the data shows, then any general explanation, clearly marked as general.",
     );
   } else {
     lines.push(
@@ -113,9 +126,12 @@ export function guarded(text: string, unverified: readonly string[], evidence: r
 
 // D-205: the AI Rules documents for a chat, in order: all chats, then each
 // data source a Combined chat reads, then the chat's own.
-export function ruleScopesFor(mode: ChatMode, dataModes: readonly ChatMode[]): RuleScope[] {
+// v1.119.0 (D-699): an All modules chat also gets the Projects, Tickets and
+// Meetings rules of the modules the person can open.
+export function ruleScopesFor(mode: ChatMode, dataModes: readonly ChatMode[], person?: { roles: readonly string[]; modules: readonly ModuleCode[] }): RuleScope[] {
   const sources = mode === "COMBINED" ? dataModes.filter((item) => item !== "COMBINED") : [];
-  return [...new Set(["ALL", ...sources, mode] as RuleScope[])];
+  const modules = mode === "COMBINED" && person ? (["PROJECT", "TICKET", "MEETING"] as const).filter((module) => hasModule(person, module)) : [];
+  return [...new Set(["ALL", ...sources, ...modules, mode] as RuleScope[])];
 }
 
 const today = () => formatDate(new Date(), { month: "long" });
@@ -198,15 +214,16 @@ export async function askAssistant(
     // D-187: the AI Rules for every chat and for this one, read fresh.
     // D-205: a Combined chat also gets the rules of each data source it uses
     // (the Salesforce guide applies wherever Salesforce data is read).
-    const ruleScopes = ruleScopesFor(mode, dataModes);
+    const ruleScopes = ruleScopesFor(mode, dataModes, person);
     const ruleTexts = await rulesFor(ruleScopes).catch(() => ({}) as Partial<Record<RuleScope, string>>);
     const rules = ruleScopes.map((scope) => ruleTexts[scope]).filter((text) => text?.trim()).join("\n\n");
     let lastError: ProviderError | null = null;
     for (const provider of route) {
-      const tools = toolsFor({ person, dataModes }, settings.providers[provider].businessData);
+      const allModules = mode === "COMBINED";
+      const tools = toolsFor({ person, dataModes, allModules }, settings.providers[provider].businessData);
       const started = Date.now();
       try {
-        const outcome = await converse(provider, settings.configs[provider]!, { person, conversationId, dataModes, signal: input.signal, fetchImpl: input.fetchImpl }, tools, history, question, { mode, timeoutMs: settings.timeoutMs, maxTokens: maxOutput || 4000, rules });
+        const outcome = await converse(provider, settings.configs[provider]!, { person, conversationId, dataModes, allModules, signal: input.signal, fetchImpl: input.fetchImpl }, tools, history, question, { mode, timeoutMs: settings.timeoutMs, maxTokens: maxOutput || 4000, rules });
         const unverified = checkFigures(outcome.answer.text, question, outcome.evidence, person.name);
         const content = guarded(outcome.answer.text, unverified, outcome.evidence);
         await addMessage(conversationId, { role: "assistant", content, provider, model: outcome.answer.model, inputTokens: outcome.inputTokens, outputTokens: outcome.outputTokens, latencyMs: Date.now() - started, evidence: outcome.evidence, unverified });
@@ -231,7 +248,7 @@ export async function askAssistant(
 async function converse(
   provider: ProviderCode,
   config: NonNullable<Awaited<ReturnType<typeof loadAiSettings>>["configs"][ProviderCode]>,
-  context: { person: AskPerson; conversationId: number; dataModes: ChatMode[]; signal?: AbortSignal; fetchImpl?: typeof fetch },
+  context: { person: AskPerson; conversationId: number; dataModes: ChatMode[]; allModules?: boolean; signal?: AbortSignal; fetchImpl?: typeof fetch },
   tools: ReturnType<typeof toolsFor>,
   history: Awaited<ReturnType<typeof listMessages>>,
   question: string,
@@ -246,7 +263,10 @@ async function converse(
   let inputTokens = 0;
   let outputTokens = 0;
   let challenged = false;
-  const system = systemPrompt({ name: context.person.name, mode: options.mode, dataModes: context.dataModes, withTools: tools.some((tool) => tool.businessData), today: today(), rules: options.rules });
+  const modules = options.mode === "COMBINED" ? (["APPROVAL", "TASK", "PROJECT", "TICKET", "MEETING", "INFORMATION"] as const).filter((module) => hasModule(context.person, module) && (!["APPROVAL", "TASK", "INFORMATION"].includes(module) || context.dataModes.includes(module as ChatMode))).map((module) => MODULE_LABEL[module]) : undefined;
+  const system = systemPrompt({ name: context.person.name, mode: options.mode, dataModes: context.dataModes, withTools: tools.some((tool) => tool.businessData), today: today(), rules: options.rules, modules });
+  // One cache per answer: the tools read the person's module access and reporting tree once.
+  const cache = new Map<string, Promise<unknown>>();
   for (let round = 0; round < MAX_ROUNDS; round += 1) {
     const lastRound = round === MAX_ROUNDS - 1;
     // Without tools some providers refuse a model that still tries one, so say it plainly.
@@ -279,11 +299,20 @@ async function converse(
       return { answer, evidence, inputTokens, outputTokens };
     }
     turns.push({ role: "assistant", content: answer.text, toolCalls: answer.toolCalls });
-    for (const call of answer.toolCalls.slice(0, 5)) {
-      const result = await runTool({ person: context.person, conversationId: context.conversationId, dataModes: context.dataModes, evidence, signal: context.signal, fetchImpl: context.fetchImpl }, tools, call.name, call.args);
+    // D-698: the lookups of one round run at once (the provider asked for them together);
+    // results go back in the order asked. A call past the cap is answered with a refusal,
+    // so every call the model made gets a reply.
+    const calls = answer.toolCalls;
+    const toolContext = { person: context.person, conversationId: context.conversationId, dataModes: context.dataModes, allModules: context.allModules, cache, evidence: [...evidence], signal: context.signal, fetchImpl: context.fetchImpl };
+    const results = await Promise.all(
+      calls.map((call, index) =>
+        index < MAX_CALLS_PER_ROUND ? runTool(toolContext, tools, call.name, call.args) : Promise.resolve({ content: JSON.stringify({ error: `At most ${MAX_CALLS_PER_ROUND} lookups at once; ask for this one again.` }), evidence: null }),
+      ),
+    );
+    results.forEach((result, index) => {
       if (result.evidence) evidence.push(result.evidence);
-      turns.push({ role: "tool", toolCallId: call.id, name: call.name, content: result.content });
-    }
+      turns.push({ role: "tool", toolCallId: calls[index]!.id, name: calls[index]!.name, content: result.content });
+    });
   }
   throw new ProviderError("BAD_ANSWER", "Pico Bot kept asking for data without answering.", true);
 }

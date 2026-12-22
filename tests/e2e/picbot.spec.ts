@@ -80,7 +80,7 @@ test("the launcher shows the Pico Bot logo; the panel answers with evidence, min
   const panel = page.getByRole("dialog", { name: "Pico Bot" });
   await expect(panel).toBeVisible();
   await expect(panel.getByRole("heading", { name: "Pico Bot" })).toBeVisible();
-  await expect(page.getByTestId("picbot-scope")).toHaveText("Using: Approvals");
+  await expect(page.getByTestId("picbot-scope")).toHaveText("Using: All modules"); // D-694: the All modules chat is offered first
   await expect(panel.getByLabel("Message Pico Bot")).toBeFocused();
   await panel.getByLabel("Message Pico Bot").fill("What is waiting for me?");
   await panel.getByLabel("Message Pico Bot").press("Enter");

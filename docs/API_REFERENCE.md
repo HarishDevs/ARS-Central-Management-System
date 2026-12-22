@@ -305,6 +305,7 @@ All three use `requireApiArea("users", { change, page: "users.ai_assistant" })` 
 ### POST `/api/ai/chat`
 - Body (zod): `{ conversationId: number | null, mode?: "GENERAL" | "APPROVAL" | "TASK" | "INFORMATION" | "SALESFORCE" | "COMBINED" | null, question: string (≤ 20,000), requestKey: uuid }`. Bad body or a mode not allowed: `400 VALIDATION_FAILED`.
 - The browser can cancel the request; the provider call is then aborted.
+- v1.119.0 (D-694, D-697): `COMBINED` is the **All modules** chat (offered first; `ai.all_modules_chat`, default ON). Each assistant message's `evidence[]` item is `{ tool, label, source, asOf, modules, links }` (`modules`: the modules that lookup read, for the Sources line; `links`: in-app paths only). The data read is never sent to the browser.
 - Success: `200 { success: true, data: { conversationId, duplicate, messages } }`.
 - Refused by the assistant: `{ success: false, error: { code, message }, data: { conversationId, messages } }` with status by code: `EMPTY` 400, `NO_ACCESS`/`MODE_DENIED`/`MODE_REVOKED` 403, `NOT_FOUND` 404, `LEGACY`/`IN_PROGRESS` 409, `TOO_LONG` 413, `RATE_LIMITED`/`DAILY_LIMIT`/`PERSON_BUSY` 429 (`Retry-After: 60`), `CANCELLED` 499, `STOPPED`/`SERVER_BUSY`/`NO_PROVIDER` 503, other 502. Unexpected error: `500 FAILED`.
 

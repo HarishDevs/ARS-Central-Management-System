@@ -21,7 +21,11 @@ export const SCOPE_LABEL: Record<string, string> = {
   TASK: "Tasks",
   INFORMATION: "Information",
   SALESFORCE: "Salesforce data",
-  COMBINED: "Combined",
+  COMBINED: "All modules",
+  // v1.119.0 (D-699): read by All modules chats of people with the module.
+  PROJECT: "Projects (in All modules)",
+  TICKET: "Tickets (in All modules)",
+  MEETING: "Meetings (in All modules)",
 };
 
 const escapeHtml = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");

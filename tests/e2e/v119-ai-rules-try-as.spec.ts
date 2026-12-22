@@ -10,7 +10,7 @@ test("AI Rules: a formatted rule for one chat is saved as Markdown", async ({ pa
   await context.addCookies([await sessionCookie("E2E_SUPER")]);
   await page.goto("/admin/setup/ai-rules");
   await page.getByLabel("Rules for", { exact: true }).selectOption("COMBINED");
-  const editor = page.getByRole("textbox", { name: "AI rules for Combined" });
+  const editor = page.getByRole("textbox", { name: "AI rules for All modules" });
   await editor.click();
   await page.keyboard.type(`Dealers ${tag}`);
   await page.getByRole("button", { name: "Save rules" }).click();

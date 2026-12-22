@@ -213,6 +213,8 @@ export const TOUR_STEPS: readonly TourStep[] = [
     title: "AI Assistant (if you have it)",
     intro: "Your business analyst: ask in plain words and get answers, dashboards and insights from your data.",
     points: [
+      // v1.119.0 (D-694): the All modules chat.
+      "It starts on All modules: one question can cover approvals, tasks, projects, tickets, meetings and the rest of what you can open, with record numbers linked and a Sources line.",
       "Your chats are listed under AI Assistant in the sidebar, with a search.",
       "It reads your data only; it can't approve, send or change anything.",
     ],

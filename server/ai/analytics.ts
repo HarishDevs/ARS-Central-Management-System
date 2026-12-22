@@ -11,6 +11,25 @@ export const TOOL_LABEL: Record<string, string> = {
   salesforce_count: "Salesforce: count",
   salesforce_group: "Salesforce: breakdowns",
   propose_action: "Suggested actions",
+  // v1.119.0 (D-695): the All modules tools.
+  my_workspace_overview: "Everything at once",
+  approvals_list: "Approval requests",
+  approvals_summary: "Approval counts",
+  approval_request: "One request",
+  tasks_list: "Tasks list",
+  task_detail: "One task",
+  projects_list: "Projects",
+  project_summary: "One project",
+  tickets_list: "Tickets",
+  ticket_detail: "One ticket",
+  meetings_list: "Meetings",
+  meeting_action_items: "Meeting action items",
+  meeting_detail: "One meeting",
+  information_inbox: "Information and inbox",
+  calendar_events: "Calendar",
+  overdue_items: "Overdue items",
+  collaborating_items: "Collaborating",
+  analytics_metric: "Analytics metrics",
 };
 export const toolLabel = (tool: string) => TOOL_LABEL[tool] ?? tool.replace(/_/g, " ");
 
@@ -20,7 +39,7 @@ export const MODE_NAME: Record<string, string> = {
   TASK: "Tasks",
   INFORMATION: "Information",
   SALESFORCE: "Salesforce data",
-  COMBINED: "Combined",
+  COMBINED: "All modules",
   LEGACY: "Earlier version",
 };
 
