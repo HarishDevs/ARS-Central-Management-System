@@ -27,7 +27,7 @@ import { addFollower, clearPlacements } from "@/lib/db/repositories/work.reposit
 import { taskViewerFor, teamOf } from "@/server/work/task-access";
 import { checkHoliday, holidayMessage } from "@/server/work/holidays";
 import { departmentOf, holidayContext } from "@/server/work/holiday-store";
-import { afterTaskCompleted, undoNextOccurrence } from "@/server/work/on-complete";
+import { afterTaskCompleted, forgetPlannedDay, undoNextOccurrence } from "@/server/work/on-complete";
 import { indiaDate } from "@/server/workflows/calendar";
 import { syncTicketWithTask } from "@/server/tickets/sync";
 import { cleanLongText } from "@/lib/richtext/field";
@@ -407,6 +407,8 @@ export async function actOnTask(input: TaskActionInput, actor: TaskActor): Promi
       }
 
       if (Object.keys(changes).length && !(await updateTask(task.id, task.rowVersion, changes, connection))) return { error: "Someone changed this task while you were looking. Reload and try again." } as const;
+      // v1.119.4 (D-702): a repeating task's series goes on from the due date the person chose.
+      if (payload?.dueChanged) await forgetPlannedDay(task.id, connection);
       // v1.90.0 (D-428): reopening (Undo) a completed repeating task takes back the
       // untouched next task its completion made, so completing again makes it again.
       if (input.action === "REOPEN") {

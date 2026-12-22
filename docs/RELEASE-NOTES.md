@@ -1,5 +1,14 @@
 # Release notes
 
+## v1.119.4 (22 Dec 2026): repeating tasks continue from the date you set
+Owner, 22 Dec 2026: "If I complete any periodic task it is creating a new task for the previous dates … a task is due Dec 10 but I changed the due date to Dec 13 and closed it on 13 Dec; it is creating the next task for Dec 11, not Dec 14." The series remembered the day it had planned (10 Dec, kept since v1.42.1 so holiday moves don't make it drift) and counted from it, ignoring the changed date (D-702). **No migration, no new setting, no new package.**
+- **Your due-date change wins:** when you change a repeating task's due date (task list, board, calendar, bulk change, the task page, an automation, a Super Admin change, or a dependency shift), the next one counts from the new date. Monthly and yearly tasks keep their day of the month; weekly tasks keep their chosen weekdays.
+- **Never a next task in the past:** the next task is always due after the day you complete. Due 10 Dec, changed to 13 Dec, completed 13 Dec (daily) → **14 Dec**; due 10 Dec, completed late on 13 Dec without a change → **14 Dec**. "Some days after completion" repeats work as before.
+- **Holiday moves still don't drift:** a task moved only for a holiday or out-of-office days keeps the series on its usual days. Due dates changed before this release are recognised from the task's history.
+- Undo after completing still takes the next task back and gives the repeat back.
+- Repeating tasks already made with a past date are not changed: complete or change them as usual.
+
+**Owner steps:** GoDaddy → **Update Preview** (nothing to migrate) → on a daily periodic task due earlier, change its due date to today and complete it: the next one is due tomorrow (or the next working day) → **Publish to Live**. Never use Database Manager → Import.
 ## v1.119.3 (22 Dec 2026): CI fix forward (one end-to-end test)
 CI on v1.119.2 (run 51014235950: lint, unit, build and integration green; end-to-end 676 passed, 57 skipped, 1 failed) failed one phone-layout test of the request page on both attempts; it had already been flaky in v1.118.1. The test measured the page before it was laid out; it now waits (KF-87). **Test only: no change to the app.** Publish **v1.119.3** (it includes v1.119.0 and the v1.119.2 driver fix).
 

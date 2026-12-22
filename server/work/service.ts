@@ -51,6 +51,7 @@ import { isDay } from "@/server/work/working-days";
 import { formatDate, formatPeriod } from "@/lib/format/date";
 import { cleanLongText, fitLongText } from "@/lib/richtext/field";
 import { mentionSource } from "@/lib/richtext/text";
+import { forgetPlannedDay } from "@/server/work/on-complete";
 
 // D-215: Task & Project Management. Each operation checks the person's
 // rights on the server (access.ts through task-access.ts), runs in one
@@ -617,6 +618,8 @@ export async function setTaskFields(taskId: number, change: { dueDay?: string; s
     const fresh = await findTask(taskId, connection, true);
     if (!fresh) return [];
     if (Object.keys(changes).length) await updateTask(taskId, fresh.rowVersion, changes, connection);
+    // v1.119.4 (D-702): a repeating task's series goes on from the new due date.
+    if (changes.due_at !== undefined) await forgetPlannedDay(taskId, connection);
     if (Object.keys(work).length) await repo.setTaskWorkFields(taskId, work, connection);
     // v1.68.0 (D-380): which fields changed (automations' "field is changed" trigger).
     const changed = [changes.due_at !== undefined && "due", (changes.starts_on !== undefined || work.starts_on !== undefined) && "start", changes.priority !== undefined && "priority", changes.title !== undefined && "name"].filter((item): item is string => Boolean(item));

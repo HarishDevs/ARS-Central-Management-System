@@ -17,7 +17,7 @@ import { OPEN_STATUSES } from "@/server/modules/task-rules";
 import { indiaDate } from "@/server/workflows/calendar";
 import { nearestWorkingDay } from "@/server/work/holidays";
 import { departmentOf, holidayContext, loadSetting } from "@/server/work/holiday-store";
-import { daysBetween, nextOccurrence, parseRecurrence, parseRecurrenceSettings, RECURRENCE_SETTINGS_KEY, ruleToGiveBack, undoNextDecision } from "@/server/work/more-rules";
+import { daysBetween, nextOccurrence, parseRecurrence, parseRecurrenceSettings, RECURRENCE_SETTINGS_KEY, ruleToGiveBack, undoNextDecision, withoutPlannedDay } from "@/server/work/more-rules";
 import { positionBetween } from "@/server/work/rules";
 import { logError } from "@/lib/logging/logger";
 import type { NotifyInput } from "@/server/notifications/notify";
@@ -77,8 +77,12 @@ export async function createNextOccurrence(taskId: number, actor: { id: number; 
     const rule = parseRecurrence(rows[0]?.recurrence_json ?? null);
     if (!rule) return null;
     const dueDay = task.dueAt ? indiaDate(task.dueAt) : null;
-    // QA-WF-04 (v1.42.1): from the series' planned day and day of the month, not the last (moved) due day.
-    const occurrence = nextOccurrence(rule, dueDay, indiaDate(task.completedAt ?? new Date()));
+    // QA-WF-04 (v1.42.1): from the series' planned day and day of the month, not the last (moved) due day,
+    // v1.119.4 (D-702): unless a person changed the due date (an edit saved before
+    // v1.119.4 still carries the old planned day: the task's history tells), and
+    // never for a day on or before the completion day.
+    const dueChangedByPerson = Boolean(rule.planned && dueDay && dueDay !== rule.planned && (await dueChangedByPersonOn(task.id, connection)));
+    const occurrence = nextOccurrence(rule, dueDay, indiaDate(task.completedAt ?? new Date()), { dueChangedByPerson });
     let next = occurrence.planned;
     if (settings.skipHolidays) {
       const { settings: holidays, calendar } = await holidayContext(connection, await departmentOf(task.assigneeId, connection));
@@ -104,6 +108,31 @@ export async function createNextOccurrence(taskId: number, actor: { id: number; 
   if (!outcome) return null;
   if (outcome.outbox.length) await afterResponse("next occurrence messages", () => deliverOutbox(outcome.outbox));
   return outcome.newId;
+}
+
+// v1.119.4 (D-702): a person changed this task's due date: an edit from a list,
+// board, calendar, bulk edit, automation or the task page, a dependency shift,
+// or a Super Admin override. The moves off a holiday or out-of-office days
+// ("Due date moved from …") are the calendar's, not a person's choice.
+async function dueChangedByPersonOn(taskId: number, connection: Queryable): Promise<boolean> {
+  const [rows] = await connection.query<RowDataPacket[]>(
+    `SELECT id FROM task_events WHERE task_id = ? AND (
+       (event_type = 'EDIT' AND JSON_EXTRACT(payload_json, '$.dueChanged') = TRUE AND (body IS NULL OR body NOT LIKE 'Due date moved from %'))
+       OR (event_type = 'SUPER_ADMIN_OVERRIDE' AND JSON_CONTAINS_PATH(payload_json, 'one', '$.after.due_at'))
+     ) LIMIT 1`,
+    [taskId],
+  );
+  return rows.length > 0;
+}
+
+// v1.119.4 (D-702): a person's due-date change wins: the repeat rule forgets its
+// remembered planned day, so the series continues from the new date. Called by
+// every path a person changes a due date through (not the holiday and
+// out-of-office moves, which keep the series on its planned days).
+export async function forgetPlannedDay(taskId: number, connection: Queryable): Promise<void> {
+  const [rows] = await connection.query<RowDataPacket[]>("SELECT recurrence_json FROM tasks WHERE id = ?", [taskId]);
+  const next = withoutPlannedDay(rows[0]?.recurrence_json ?? null);
+  if (next !== null) await connection.query("UPDATE tasks SET recurrence_json = ? WHERE id = ?", [next, taskId]);
 }
 
 // v1.90.0 (D-428, owner: "after completing a task, if we click on Undo and

@@ -1060,6 +1060,18 @@ To roll back the code: publish the previous version; leave the three tables (har
 4. Raise a test ticket with a heading and a numbered list; open your email: the comment / ticket shows formatted, and WhatsApp (if on) shows the words only.
 5. **Publish to Live**.
 
+## Part AN: v1.119.4 (repeating tasks continue from the date a person set)
+
+### AN1. Migration and settings
+- None. No new environment variable, cron job, setting, provider or npm package. The repeat rule (`tasks.recurrence_json`) loses its `planned` day when a person changes the due date; nothing else in the data changes, and no existing task is rewritten (D-702).
+- Publish v1.119.4 (it includes v1.119.0, the v1.119.2 driver pin and the v1.119.3 test fix).
+
+### AN2. After publishing
+1. GoDaddy → **Update Preview** (nothing to migrate).
+2. On a daily periodic task due on an earlier day, change its due date to today and complete it: the next task is due tomorrow (or the next working day), not the day after the old date.
+3. Undo: the next task goes and the task repeats again; complete it again: one next task.
+4. **Publish to Live**. Never Database Manager → Import.
+
 ## Part AM: v1.119.0 (Pico Bot's All modules chat)
 
 ### AM1. Migration and settings

@@ -40,6 +40,7 @@ import {
   type WorkCalendar,
 } from "@/server/work/schedule";
 import { fitLongText } from "@/lib/richtext/field";
+import { forgetPlannedDay } from "@/server/work/on-complete";
 
 // v1.65.0 (D-373, PM phase B part 2): typed dependencies, the project's
 // scheduling settings, auto-shifting dependent tasks in one transaction (with
@@ -323,6 +324,8 @@ export async function shiftDependents(connection: Queryable, sourceId: number, b
     const dueAt = row.due_at as Date;
     const newDue = movedDue(dueAt, move.from.due, move.to.due);
     await connection.query("UPDATE tasks SET starts_on = ?, due_at = ?, row_version = row_version + 1 WHERE id = ?", [move.to.start, newDue, move.id]);
+    // v1.119.4 (D-702): a planning move made by a person's date change: a repeating task's series goes on from it.
+    await forgetPlannedDay(move.id, connection);
     const record = await findTask(move.id, connection);
     const mine = record ? (await rightsOn(record, viewer, connection)).planning : false;
     const cause = rowsById.get(move.because);
@@ -359,6 +362,7 @@ export async function undoShift(batchId: number, actor: TaskActor): Promise<Resu
         continue;
       }
       await connection.query("UPDATE tasks SET starts_on = ?, due_at = ?, row_version = row_version + 1 WHERE id = ?", [entry.start, new Date(entry.due), entry.id]);
+      await forgetPlannedDay(entry.id, connection); // v1.119.4 (D-702)
       await appendTaskEvent(entry.id, { actorId: actor.id, type: "EDIT", body: `Dates put back (Undo): due ${istDay(new Date(entry.due))}${entry.start ? `, start ${entry.start}` : ""}`, payload: { dueChanged: true } }, connection);
       restored += 1;
     }

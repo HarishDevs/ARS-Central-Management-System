@@ -28,6 +28,7 @@ import {
 } from "@/lib/db/repositories/superadmin-bin.repository";
 import { deleteRequest } from "@/server/approvals/delete";
 import { deliverOutbox, overrideRequest, type RequestOverride } from "@/server/approvals/service";
+import { forgetPlannedDay } from "@/server/work/on-complete";
 import { workMirrorLink } from "@/server/approvals/work-mirror";
 import { isHeld } from "@/server/ops/governance";
 import { uploadRoot } from "@/server/attachments/service";
@@ -959,6 +960,8 @@ export async function overrideTask(taskId: number, input: TaskOverride & { reaso
       return {
         error: "Someone changed this task while you were looking. Reload and try again.",
       } as const;
+    // v1.119.4 (D-702): a repeating task's series goes on from the new due date.
+    if (changes.due_at !== undefined) await forgetPlannedDay(task.id, db);
     const summary = input.action === "EDIT" ? `changed ${words.join(", ")}` : words[0]!;
     await appendTaskEvent(
       task.id,

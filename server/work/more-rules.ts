@@ -52,11 +52,35 @@ export function ruleToGiveBack(saved: unknown, nextRule: unknown): Recurrence | 
 }
 
 // The next planned day of a series and what the rule remembers for the one after (QA-WF-04).
-export function nextOccurrence(rule: Recurrence, dueDay: string | null, doneDay: string): { planned: string; rule: Recurrence } {
-  const base = rule.planned ?? dueDay;
+// v1.119.4 (D-702, owner 22 Dec 2026: "a task due Dec 10, I changed the due
+// date to Dec 13 and closed it on 13 Dec; it is creating the next task for
+// Dec 11, not Dec 14"):
+// - a due date a person changed wins over the remembered planned day: the
+//   series goes on from the new date (`dueChangedByPerson`; a change saved from
+//   v1.119.4 also drops `planned` from the rule, see withoutPlannedDay). Only
+//   the series' own holiday move keeps using `planned`, so it doesn't drift.
+//   A month or year series keeps its day of the month (anchorDay).
+// - the next task is never made for a day that has already come: while the
+//   next day is on or before the completion day it steps on by the rule
+//   (DAILY, WEEKLY, MONTHLY, YEARLY; AFTER_DONE already counts from that day).
+export function nextOccurrence(rule: Recurrence, dueDay: string | null, doneDay: string, options: { dueChangedByPerson?: boolean } = {}): { planned: string; rule: Recurrence } {
+  const base = options.dueChangedByPerson && dueDay ? dueDay : (rule.planned ?? dueDay);
   const anchorDay = rule.anchorDay ?? (base ? Number(base.slice(8, 10)) : undefined);
-  const planned = nextDueDay(rule, base, doneDay, anchorDay);
+  let planned = nextDueDay(rule, base, doneDay, anchorDay);
+  // Bounded: 20 years of daily steps; every rule moves forward at least a day per step.
+  for (let step = 0; planned <= doneDay && step < 7400; step += 1) planned = nextDueDay(rule, planned, doneDay, anchorDay);
   return { planned, rule: { ...rule, planned, ...(anchorDay ? { anchorDay } : {}) } };
+}
+
+// v1.119.4 (D-702): the rule after a person changed the task's due date: the
+// remembered planned day goes, so the series continues from the new date. Null
+// when nothing changes (no rule, or no planned day). anchorDay stays.
+export function withoutPlannedDay(raw: unknown): string | null {
+  const rule = parseRecurrence(raw ?? null);
+  if (!rule || rule.planned === undefined) return null;
+  const rest: Recurrence = { ...rule };
+  delete rest.planned;
+  return JSON.stringify(rest);
 }
 
 const WEEKDAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];

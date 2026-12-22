@@ -2062,6 +2062,19 @@ Roles: one **Meeting Owner** (approves the points and the MOM) and one **Coordin
 ## F-158 Repeating tasks (v1.31.0, D-218)
 1. On the task page → Repeats → Make it repeat: every N days, weeks (choose weekdays), months, years, or N days after it is completed; Save. Stop repeating removes the rule.
 2. When the task is completed (anywhere), the next one appears with the same people, projects, tags, fields and subtasks, due on the next date (moved off holidays if IT keeps that on); its assignee is told.
+3. v1.119.4 (D-702): which date the next one counts from:
+```mermaid
+flowchart TD
+  C[Task of a series completed] --> P{Did a person change its due date? list / board / calendar / bulk / automation / task page / Super Admin / dependency shift}
+  P -->|yes: the rule forgot its planned day at the edit, or the history shows the edit| D[Count from the task's due day]
+  P -->|no: only the series' own holiday move or an out-of-office / holiday move| PL[Count from the planned day: no drift]
+  D --> N[Next day by the rule; a month or year series keeps its day of the month]
+  PL --> N
+  N --> F{On or before the completion day? India date}
+  F -->|yes, not AFTER_DONE| S[Step on by the rule again] --> F
+  F -->|no| H[Move off holidays NEXT if IT keeps that on] --> NEW[Next task: due that day; subtasks and start move by the same days]
+```
+   Example: due 10 Dec, changed to 13 Dec, completed 13 Dec (daily) → next 14 Dec. Due 10 Dec, not changed, completed 13 Dec → next 14 Dec. Undo still gives the rule back as it was before the completion.
 
 ## F-159 Project fields, templates and copies (v1.31.0, D-218)
 1. Members & settings → Fields: add Text, Number, Choice (one per line) or Date; the List shows a column per field; values change in the row or on the task page.

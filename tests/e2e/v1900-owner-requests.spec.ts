@@ -7,7 +7,7 @@ import { createProject } from "./work-helpers";
 // D-427 every status count on Ticket dashboards; D-428 a repeating task's
 // Complete → Undo → Complete makes the next day's task once; D-429 select and
 // bulk Approve on Waiting for me (table and phone cards, keyboard); D-430
-// TODAY() and NOW() in formulas ("[NFD] − TODAY").
+// TODAY() and NOW() in formulas ("[NFD] − TODAY"). v1.119.4: D-702 a repeating task's changed due date.
 test.describe.configure({ mode: "serial" });
 
 const stamp = Date.now().toString(36);
@@ -88,6 +88,48 @@ test("D-428 a repeating task: Complete, Undo, Complete again makes the next day'
   await expect(toast.getByText(`Completed: ${title}`).first()).toBeVisible();
   await expect.poll(async () => (await live()).map((row) => row.id)).toHaveLength(1);
   expect((await live())[0]!.id).not.toBe(first);
+});
+
+// v1.119.4 (D-702, owner 22 Dec 2026): "a task is due Dec 10 but I changed the due date to Dec 13
+// and closed it on 13 Dec; it is creating the next task for Dec 11, not Dec 14".
+test("D-702 a repeating task moved from an old due date to today and completed: the next one is after today", async ({ page, context }) => {
+  await as(context, "E2E_REQ");
+  const title = `Daily dispatch ${stamp}`;
+  const indiaDay = (ms: number) => new Date(ms + 330 * 60_000).toISOString().slice(0, 10);
+  const today = indiaDay(Date.now());
+  const old = indiaDay(Date.now() - 3 * 86_400_000);
+  await createProject(page, `E2E periodic due ${stamp}`);
+  const add = page.getByRole("rowgroup", { name: "To do" }).getByLabel("Add a task");
+  await add.fill(title);
+  await add.press("Enter");
+  await expect(page.getByTestId("task-row").filter({ hasText: title }).first()).toBeVisible();
+  const [task] = await query<{ id: number }>("SELECT id FROM tasks WHERE title = ?", [title]);
+  // Made by the series for 3 days ago (the rule remembers that planned day).
+  await query("UPDATE tasks SET recurrence_json = ?, due_at = ? WHERE id = ?", [JSON.stringify({ kind: "DAILY", every: 1, weekdays: [], planned: old }), new Date(`${old}T12:00:00+05:30`), task!.id]);
+  await page.reload();
+
+  // The person moves it to today in the list's due date cell.
+  await page.getByRole("button", { name: new RegExp(`^Due date of ${title}`) }).first().click();
+  const field = page.getByRole("dialog", { name: `Due date of ${title}` }).getByRole("textbox", { name: "Due date" });
+  await field.fill(today);
+  await field.press("Enter");
+  const prompt = page.getByTestId("holiday-prompt");
+  const dueNow = async () => (await query<{ d: string }>("SELECT DATE_FORMAT(DATE_ADD(due_at, INTERVAL 330 MINUTE), '%Y-%m-%d') AS d FROM tasks WHERE id = ?", [task!.id]))[0]?.d;
+  // Today may be a holiday in the test calendar: then keep it when asked.
+  await expect.poll(async () => (await prompt.isVisible()) || (await dueNow()) === today).toBe(true);
+  if (await prompt.isVisible()) await prompt.getByRole("button", { name: `Keep ${today}` }).click();
+  await expect.poll(dueNow).toBe(today);
+  const [rule] = await query<{ recurrence_json: unknown }>("SELECT recurrence_json FROM tasks WHERE id = ?", [task!.id]);
+  const parsed = typeof rule!.recurrence_json === "string" ? JSON.parse(rule!.recurrence_json) : rule!.recurrence_json;
+  expect(parsed).not.toHaveProperty("planned"); // the person's date wins
+
+  await page.reload();
+  await page.getByRole("checkbox", { name: `Complete ${title}` }).first().click();
+  await expect(page.getByTestId("toast-region").getByText(`Completed: ${title}`)).toBeVisible();
+  const next = () => query<{ d: string }>("SELECT DATE_FORMAT(DATE_ADD(due_at, INTERVAL 330 MINUTE), '%Y-%m-%d') AS d FROM tasks WHERE series_id = ? AND id <> ? AND deleted_at IS NULL", [task!.id, task!.id]);
+  await expect.poll(async () => (await next()).length).toBe(1);
+  // After today (tomorrow, or the next working day), never the day after the old date.
+  expect((await next())[0]!.d > today).toBe(true);
 });
 
 test("D-429 Waiting for me: select rows, one comment, Approve with a confirmation and a summary", async ({ page, context }) => {
