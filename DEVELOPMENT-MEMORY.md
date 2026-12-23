@@ -1121,6 +1121,10 @@
 
 ## 5. Work log (newest first)
 
+### 23 Dec 2026 (v1.121.1 released; CI green)
+- v1.121.1 = 61ecf42c2d49360e3d4815b7ee6a34790ea4038a (tag v1.121.1; v1.121.0 tag left on 9d87285a). CI 51302677337 (by full SHA): Lint, typecheck, unit tests, build: success; Integration tests (MySQL 8): success; End-to-end tests (Playwright): success. No KF, no rerun.
+- Owner next: GoDaddy → Update Preview (nothing to migrate) → follow DEPLOYMENT Part AP (roll back / undo on a test request; Dealer 360 Refresh) → Publish to Live; Super Admin → WhatsApp templates: create `ars_request_rolled_back_v1` and `ars_approval_rolled_back_v1` (email and in-app go out until Meta approves them).
+
 ### 23 Dec 2026 (v1.121.1: fix forward, e2e template count)
 - v1.121.0 = 9d87285abc5c9fddc95ef1d14af98a59674893bf (tag v1.121.0, not moved), rebased onto 883fb21c (v1.120.0 docs, after v1.120.0 CI 51264559239 green). CI 51283815285: Lint / unit / build success; Integration success; e2e failed: `tests/e2e/session6.spec.ts` "of 26 messages" (the WhatsApp template list now has 28: the two rollback messages from D-717), and its serial partner "loads the demo staff" failed only on the retry (demo data already loaded by the first attempt).
 - Fix: the expected count is 28, with the reason in the comment (a real catalogue change, not a weakened test). session6 e2e 2 / 2 on the production build. Lesson: a new WhatsApp template changes the catalogue total in session6; search the e2e tests for counts when adding catalogue entries (no product code changed).
