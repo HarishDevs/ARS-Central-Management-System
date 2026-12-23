@@ -53,6 +53,13 @@ async function axe(page: Page, scope: string) {
   const result = await new AxeBuilder({ page }).include(scope).withTags(AXE_TAGS).analyze();
   verify(result.violations.map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(" ")).join(", ")}`)).toEqual([]);
 }
+// KF-90 (CI-SHARD-1): the record pane slides and fades in (motion tokens, 250 ms); axe measured
+// the labels' contrast mid-animation. Wait until every finite animation in it has finished.
+async function settled(page: Page, testId: string) {
+  await page.getByTestId(testId).evaluate((element) =>
+    Promise.all(element.getAnimations({ subtree: true }).filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity).map((animation) => animation.finished.catch(() => undefined))).then(() => undefined),
+  );
+}
 async function setDetails(value: string) {
   const conn = await db();
   try {
@@ -156,6 +163,7 @@ test("the Admin records drawer and the records download carry words only", async
   await expect(details).toContainText(requestTitle);
   await shot(page, "records-drawer-dark.png");
   verify(await details.innerText()).not.toMatch(/<\/?(?:p|span)\b/);
+  await settled(page, "record-pane");
   await axe(page, "[data-testid='record-details']");
   const csv = await (await page.request.get("/api/admin/records/requests")).text();
   expect(csv).toContain(requestTitle);

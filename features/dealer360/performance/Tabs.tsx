@@ -21,6 +21,7 @@ export function Dealer360Tabs({ id, view, fy }: { id: string; view: Dealer360Vie
       aria-label="Dealer 360 views"
       className="d360-noprint sticky z-[5] -mx-1 mb-4 overflow-x-auto border-b border-line bg-page/95 px-1 backdrop-blur"
       style={{ top: "var(--header-h)" }}
+      data-sticky-subnav
       data-testid="dealer360-tabs"
     >
       <ul className="flex min-w-max gap-1">

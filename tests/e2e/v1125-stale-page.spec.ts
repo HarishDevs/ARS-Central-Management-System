@@ -1,6 +1,12 @@
 import { expect, test } from "@playwright/test";
 import { sessionCookie } from "./db";
 
+// CI-SHARD-1: these tests answer the page's own requests with page.route, which never sees a
+// request the service worker handles. The worker installs and claims the page within a second
+// of the first load; once it did so before the session check, the check got the real build and
+// the banner never came (CI run 51380770065, attempt 1, both tries). Same as v1800-motion.
+test.use({ serviceWorkers: "block" });
+
 // v1.12.5 (D-164): every publish makes new Server Action ids, so a page
 // opened before it can't submit or delete anything until it's reloaded. It
 // used to say "Couldn't reach the server"; now it says ARS was updated and

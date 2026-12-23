@@ -59,6 +59,10 @@ async function shot(page: Page, name: string) {
   await page.screenshot({ path: path.join(SHOTS, name), fullPage: true });
 }
 async function axe(page: Page) {
+  // CI-SHARD-1: scan from the top of the page. Wherever a click left the page scrolled, a control
+  // could sit half under the sticky top bar and view tabs, and axe's target-size counts only the
+  // strip still showing (CI run 51380770065: the "All details" summary, 11 px under the tabs).
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   const result = await new AxeBuilder({ page }).include("main").withTags(AXE_TAGS).analyze();
   expect(result.violations.map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(" ")).join(", ")}`)).toEqual([]);
 }

@@ -41,6 +41,9 @@ async function sql(text: string, params: unknown[] = []) {
   }
 }
 async function as(context: BrowserContext, login: string, theme: "light" | "dark" = "light") {
+  // CI-SHARD-1: each test starts with a fresh Dealer 360 allowance (30 Salesforce reads a minute a
+  // person): a retry of this serial file re-reads within the minute and got "Too many requests".
+  await sql("DELETE FROM rate_limit_hits WHERE bucket = CONCAT('dealer360:', (SELECT id FROM users WHERE login_id = ?))", [login]);
   await context.clearCookies();
   await context.addCookies([await sessionCookie(login), { name: "ars_theme", value: theme, domain: "localhost", path: "/" }]);
   // v1.122.0 (D-723): the Overview's OpenStreetMap frame is stood in for (no outside call from the tests).
@@ -52,6 +55,10 @@ async function shot(page: Page, name: string) {
   await page.screenshot({ path: path.join(SHOTS, name), fullPage: true });
 }
 async function axe(page: Page) {
+  // CI-SHARD-1: scan from the top of the page. Wherever a click left the page scrolled, a control
+  // could sit half under the sticky top bar and view tabs, and axe's target-size counts only the
+  // strip still showing (CI run 51380770065: the "All details" summary, 11 px under the tabs).
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   const result = await new AxeBuilder({ page }).include("main").exclude('[data-testid="dealer360-map"]').withTags(AXE_TAGS).analyze();
   expect(result.violations.map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(" ")).join(", ")}`)).toEqual([]);
 }

@@ -23,6 +23,9 @@ async function as(context: BrowserContext, loginId: string) {
 }
 async function axe(page: Page) {
   await page.waitForLoadState("networkidle");
+  // CI-SHARD-1: after a client-side switch (Whole team) the page's <title> is put back a moment
+  // after the new content shows; axe once ran in between ("document-title: html", CI run 51380770065).
+  await expect(page).toHaveTitle(/\S/);
   const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
   return result.violations.filter((violation) => violation.impact === "serious" || violation.impact === "critical").map((violation) => `${violation.id}: ${violation.nodes.slice(0, 3).map((node) => node.target.join(" ")).join(" | ")}`);
 }

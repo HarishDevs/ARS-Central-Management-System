@@ -1288,6 +1288,12 @@ body:not([data-decision-bar]):has(.picbot-launcher) [data-layout="mobile"] .mob-
     scroll-padding-bottom: calc(9.5rem + env(safe-area-inset-bottom));
   }
 }
+/* CI-SHARD-1 (23 Dec 2026): a sticky row of view tabs under the top bar (Dealer 360's account
+   page, v1.123.0). Keyboard focus and in-page scrolling stop below the top bar and the tabs
+   (2.75rem tall + its border), so a control is never left hidden under them (WCAG 2.4.11). */
+html:has([data-sticky-subnav]) {
+  scroll-padding-top: calc(var(--header-h) + 3rem);
+}
 /* Pico Bot's launcher clears the tab bar, and moves above the Tasks "+" and
    the decision bar when they are on screen. */
 [data-layout="mobile"] .picbot-launcher {
