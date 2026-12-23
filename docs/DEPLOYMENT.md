@@ -1073,7 +1073,8 @@ To roll back the code: publish the previous version; leave the three tables (har
 3. Super Admin → Control panel → find it → open → **Roll back to step…**: three steps listed with their state and who decided; the box lists what was already set off. Pick step 2, give a reason, **Roll back**. The request shows In progress, round 2; step 2's approver has it under Waiting for me; the timeline has the rollback line and the old approval tagged Rolled back. The requester and step 2's approver got messages.
 4. Step 2 approves again → **Undo last decision** shows that approval → reason → **Undo decision**: step 2 waits again; step 3's approval was withdrawn.
 5. As an IT admin, `/superadmin/control` is Not found (the server refuses the action too).
-6. **Publish to Live**. Never Database Manager → Import.
+6. Dealer 360 (D-719): open an account → **Last updated** shows a time → **Refresh** → "Updated just now · from Salesforce"; a second click straight away says "You just refreshed …". No setting needed.
+7. **Publish to Live**. Never Database Manager → Import.
 
 ## Part AO: v1.120.0 (Dealer 360: Salesforce Accounts, live and read-only)
 

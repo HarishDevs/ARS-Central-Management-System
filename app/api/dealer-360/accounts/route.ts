@@ -18,7 +18,8 @@ export async function GET(request: NextRequest) {
     return apiError("FORBIDDEN", "You don't have access to this.", 403);
   }
   const input = parseListQuery(Object.fromEntries(request.nextUrl.searchParams.entries()));
-  const result = await listAccounts(session.user, input);
+  // v1.121.0 (D-719): ?fresh=1 = Refresh (skips the cache; 5 s cooldown; counts toward the 30 a minute).
+  const result = await listAccounts(session.user, input, { fresh: request.nextUrl.searchParams.get("fresh") === "1" });
   if (!result.ok) return apiError(result.code, result.message, CODE_STATUS[result.code]);
   return apiSuccess(result.value, { headers: { "Cache-Control": "no-store" } });
 }

@@ -6,6 +6,7 @@ import { describeObject, QueryRefused, salesforceUserIdFor } from "@/server/ai/c
 import { salesforceScopeOf, type SalesforceScope } from "@/server/ai/chat-access";
 import { overLimit } from "@/server/security/limits";
 import { logError } from "@/lib/logging/logger";
+import { formatTime } from "@/lib/format/date";
 import { ACCOUNT_SECTIONS, LIST_FIELDS, type FieldKind } from "@/server/salesforce/dealer360-config";
 import {
   buildCountSoql,
@@ -42,6 +43,8 @@ export const CACHE_MS = 3 * 60 * 1000;
 const OWNER_MS = 5 * 60 * 1000;
 const MAX_CACHE = 300;
 export const PER_MINUTE = 30;
+// v1.121.0 (D-719): Refresh skips the cache; at most one Refresh per person every 5 s.
+export const REFRESH_COOLDOWN_MS = 5 * 1000;
 
 export type Dealer360Code = "NO_ACCESS" | "NOT_CONNECTED" | "UNAVAILABLE" | "NOT_FOUND" | "RATE_LIMITED" | "NOT_MATCHED";
 export type Dealer360Result<T> = { ok: true; value: T } | { ok: false; code: Dealer360Code; message: string };
@@ -70,6 +73,19 @@ export interface AccountListPage {
   pages: number;
   capped: boolean; // more matches than Salesforce lets us page through
   facets: { categories: string[]; statuses: string[]; regions: string[] };
+  fetchedAt: string; // v1.121.0: when these rows were read from Salesforce (also when served from the cache)
+  refresh?: RefreshOutcome;
+}
+
+// v1.121.0 (D-719): what a Refresh did. REFRESHED = read from Salesforce now;
+// COOLDOWN = refreshed a moment ago, the data shown is that; UNAVAILABLE =
+// Salesforce couldn't be reached, the earlier data is still shown.
+export interface RefreshOutcome {
+  status: "REFRESHED" | "COOLDOWN" | "UNAVAILABLE";
+  message: string;
+}
+export interface ReadOptions {
+  fresh?: boolean;
 }
 
 export interface AccountDetail {
@@ -78,21 +94,61 @@ export interface AccountDetail {
   scope: "OWN" | "ALL";
   salesforceUrl: string | null;
   sections: { key: string; title: string; fields: { name: string; label: string; kind: FieldKind; wide: boolean; value: FieldValue }[] }[];
+  fetchedAt: string; // v1.121.0
+  refresh?: RefreshOutcome;
 }
 
 // ---------- the short in-memory cache (never the database) ----------
 const cache = new Map<string, { at: number; value: unknown }>();
-async function cached<T>(key: string, ms: number, load: () => Promise<T>): Promise<T> {
+type Entry<T> = { value: T; at: number; stale?: true };
+// v1.121.0 (D-719): fresh = skip the cached copy, read Salesforce and put the
+// answer in its place (so the next person opening the same view gets it too).
+// If that read fails and an earlier copy exists, the copy is returned marked
+// stale (the page keeps showing it, with a notice).
+async function cachedEntry<T>(key: string, ms: number, load: () => Promise<T>, fresh = false): Promise<Entry<T>> {
   const hit = cache.get(key);
-  if (hit && Date.now() - hit.at < ms) return hit.value as T;
-  const value = await load();
+  if (!fresh && hit && Date.now() - hit.at < ms) return { value: hit.value as T, at: hit.at };
+  let value: T;
+  try {
+    value = await load();
+  } catch (error) {
+    if (fresh && hit) return { value: hit.value as T, at: hit.at, stale: true };
+    throw error;
+  }
+  const at = Date.now();
+  cache.delete(key);
   if (cache.size >= MAX_CACHE) cache.delete(cache.keys().next().value as string);
-  cache.set(key, { at: Date.now(), value });
-  return value;
+  cache.set(key, { at, value });
+  return { value, at };
 }
+async function cached<T>(key: string, ms: number, load: () => Promise<T>): Promise<T> {
+  return (await cachedEntry(key, ms, load)).value;
+}
+const lastRefresh = new Map<number, number>();
 export function clearDealer360CacheForTests(): void {
   cache.clear();
+  lastRefresh.clear();
 }
+
+// v1.121.0 (D-719): may this person refresh now? Records the refresh when yes.
+function refreshAllowed(personId: number): boolean {
+  const now = Date.now();
+  const last = lastRefresh.get(personId);
+  if (last !== undefined && now - last < REFRESH_COOLDOWN_MS) return false;
+  if (lastRefresh.size >= MAX_CACHE) lastRefresh.delete(lastRefresh.keys().next().value as number);
+  lastRefresh.delete(personId);
+  lastRefresh.set(personId, now);
+  return true;
+}
+const COOLDOWN: RefreshOutcome = { status: "COOLDOWN", message: "You just refreshed. This is the latest from Salesforce; wait a few seconds before refreshing again." };
+const outcome = (fresh: boolean, stale: boolean, cooling: boolean, fetchedAt: number): RefreshOutcome | undefined =>
+  cooling
+    ? COOLDOWN
+    : !fresh
+      ? undefined
+      : stale
+        ? { status: "UNAVAILABLE", message: `Salesforce can't be reached just now, so this is still the data read at ${formatTime(fetchedAt)}. Try again in a few minutes.` }
+        : { status: "REFRESHED", message: "Updated just now · from Salesforce" };
 
 // Is Dealer 360 offered to this person (sidebar, search)? Scope and a connection that isn't switched off.
 export async function dealer360Visible(person: Pick<Dealer360Person, "roles" | "salesforceScope">): Promise<boolean> {
@@ -125,16 +181,19 @@ function failure(error: unknown, operation: string): { ok: false; code: Dealer36
   return { ok: false, code: "UNAVAILABLE", message: "Salesforce can't be read just now. Try again in a few minutes." };
 }
 
-export async function listAccounts(person: Dealer360Person, input: ListQuery): Promise<Dealer360Result<AccountListPage>> {
+export async function listAccounts(person: Dealer360Person, input: ListQuery, options: ReadOptions = {}): Promise<Dealer360Result<AccountListPage>> {
   try {
     const context = await contextFor(person);
     if (!context.ok) return context;
     const { scope, ownerId, readable, key } = context.value;
+    const cooling = options.fresh === true && !refreshAllowed(person.id);
+    const fresh = options.fresh === true && !cooling;
     const listKey = `${key}:list:${JSON.stringify(input)}`;
-    const [page, total, facets] = await Promise.all([
-      cached(listKey, CACHE_MS, async () => ((await salesforceGet(query(buildListSoql(input, readable, ownerId)))) as { records?: Record<string, unknown>[] }).records ?? []),
-      cached(`${key}:count:${JSON.stringify({ ...input, page: 0 })}`, CACHE_MS, async () => Number(((await salesforceGet(query(buildCountSoql(input, readable, ownerId)))) as { totalSize?: number }).totalSize ?? 0)),
-      cached(`${key}:facets`, CACHE_MS * 3, async () => {
+    const [pageEntry, totalEntry, facetsEntry] = await Promise.all([
+      cachedEntry(listKey, CACHE_MS, async () => ((await salesforceGet(query(buildListSoql(input, readable, ownerId)))) as { records?: Record<string, unknown>[] }).records ?? [], fresh),
+      cachedEntry(`${key}:count:${JSON.stringify({ ...input, page: 0 })}`, CACHE_MS, async () => Number(((await salesforceGet(query(buildCountSoql(input, readable, ownerId)))) as { totalSize?: number }).totalSize ?? 0), fresh),
+      // The list's Refresh also refreshes the filter choices.
+      cachedEntry(`${key}:facets`, CACHE_MS * 3, async () => {
         const soql = buildFacetSoql(readable, ownerId);
         const records = soql ? (((await salesforceGet(query(soql))) as { records?: Record<string, unknown>[] }).records ?? []) : [];
         return {
@@ -142,8 +201,13 @@ export async function listAccounts(person: Dealer360Person, input: ListQuery): P
           statuses: distinctValues(records, (record) => record.Status__c),
           regions: distinctValues(records, (record) => (record.Region__r as { Name?: unknown } | null)?.Name),
         };
-      }),
+      }, fresh),
     ]);
+    const page = pageEntry.value;
+    const total = totalEntry.value;
+    const facets = facetsEntry.value;
+    const fetchedAt = Math.min(pageEntry.at, totalEntry.at);
+    const refresh = outcome(fresh, Boolean(pageEntry.stale || totalEntry.stale || facetsEntry.stale), cooling, fetchedAt);
     const fields = readableFields(LIST_FIELDS, readable);
     const reachable = Math.min(total, MAX_OFFSET + PAGE_SIZE);
     return {
@@ -157,6 +221,8 @@ export async function listAccounts(person: Dealer360Person, input: ListQuery): P
         pages: Math.max(1, Math.ceil(reachable / PAGE_SIZE)),
         capped: total > reachable,
         facets,
+        fetchedAt: new Date(fetchedAt).toISOString(),
+        ...(refresh ? { refresh } : {}),
       },
     };
   } catch (error) {
@@ -164,13 +230,17 @@ export async function listAccounts(person: Dealer360Person, input: ListQuery): P
   }
 }
 
-export async function getAccount(person: Dealer360Person & { sessionId?: string | null }, id: string): Promise<Dealer360Result<AccountDetail>> {
+export async function getAccount(person: Dealer360Person & { sessionId?: string | null }, id: string, options: ReadOptions = {}): Promise<Dealer360Result<AccountDetail>> {
   if (!isAccountId(id)) return { ok: false, code: "NOT_FOUND", message: "That account wasn't found." };
   try {
     const context = await contextFor(person);
     if (!context.ok) return context;
     const { scope, ownerId, readable, key, instanceUrl } = context.value;
-    const record = await cached(`${key}:detail:${id}`, CACHE_MS, async () => (((await salesforceGet(query(buildDetailSoql(id, readable, ownerId)))) as { records?: Record<string, unknown>[] }).records ?? [])[0] ?? null);
+    const cooling = options.fresh === true && !refreshAllowed(person.id);
+    const fresh = options.fresh === true && !cooling;
+    const entry = await cachedEntry(`${key}:detail:${id}`, CACHE_MS, async () => (((await salesforceGet(query(buildDetailSoql(id, readable, ownerId)))) as { records?: Record<string, unknown>[] }).records ?? [])[0] ?? null, fresh);
+    const record = entry.value;
+    const refresh = outcome(fresh, Boolean(entry.stale), cooling, entry.at);
     // OWN: an account someone else owns is "not found", never "not yours" (nothing is confirmed).
     if (!record) return { ok: false, code: "NOT_FOUND", message: "That account wasn't found, or it isn't one you can see." };
     const sections = ACCOUNT_SECTIONS.map((section) => {
@@ -180,7 +250,7 @@ export async function getAccount(person: Dealer360Person & { sessionId?: string 
     }).filter((section) => section.fields.length > 0);
     const name = typeof record.Name === "string" && record.Name.trim() ? record.Name.trim() : "Account";
     await recordAudit({ actorUserId: person.id, action: "DEALER360_ACCOUNT_VIEWED", entityType: "SALESFORCE_ACCOUNT", entityId: id, sessionId: person.sessionId ?? null, metadata: { scope } }).catch((error) => logError("dealer 360 audit failed", error));
-    return { ok: true, value: { id, name, scope, salesforceUrl: lightningUrl(instanceUrl, id, process.env.E2E_LOCAL_HTTP === "1"), sections } };
+    return { ok: true, value: { id, name, scope, salesforceUrl: lightningUrl(instanceUrl, id, process.env.E2E_LOCAL_HTTP === "1"), sections, fetchedAt: new Date(entry.at).toISOString(), ...(refresh ? { refresh } : {}) } };
   } catch (error) {
     return failure(error, "detail");
   }

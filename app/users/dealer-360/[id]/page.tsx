@@ -9,6 +9,7 @@ import { salesforceScopeOf } from "@/server/ai/chat-access";
 import { getAccount } from "@/server/salesforce/dealer360";
 import { displayValue, EMPTY } from "@/features/dealer360/format";
 import { Dealer360Problem } from "@/features/dealer360/Problem";
+import { Dealer360Freshness, Dealer360Refresh } from "@/features/dealer360/Refresh";
 
 export const dynamic = "force-dynamic";
 
@@ -17,21 +18,23 @@ export const dynamic = "force-dynamic";
 // columns on a desktop, one on a phone. Read-only: "Open in Salesforce" opens
 // the record in the org's Lightning. Customer KYC is never shown (D-709).
 // The page and its title share one read per request (React cache).
-const load = cache(async (id: string) => {
+// v1.121.0 (D-719): ?fresh=1 (the Refresh button) skips the 3-minute copy.
+const load = cache(async (id: string, fresh: boolean) => {
   const session = await requireArea("users");
   if (salesforceScopeOf(session.user) === "NONE") redirect("/users/no-access?page=users.dealer360&why=SALESFORCE");
-  return getAccount({ ...session.user, sessionId: session.sessionId }, id);
+  return getAccount({ ...session.user, sessionId: session.sessionId }, id, { fresh });
 });
 
-type Props = { params: Promise<{ id: string }> };
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
+const isFresh = async (searchParams: Props["searchParams"]) => (await searchParams).fresh === "1";
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const result = await load((await params).id);
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
+  const result = await load((await params).id, await isFresh(searchParams));
   return { title: result.ok ? `${result.value.name} · Dealer 360` : "Dealer 360" };
 }
 
-export default async function Dealer360AccountPage({ params }: Props) {
-  const result = await load((await params).id);
+export default async function Dealer360AccountPage({ params, searchParams }: Props) {
+  const result = await load((await params).id, await isFresh(searchParams));
   const crumbs = [{ href: "/users/dealer-360", label: "Dealer 360" }, { label: result.ok ? result.value.name : "Account" }];
   if (!result.ok) {
     return (
@@ -47,14 +50,18 @@ export default async function Dealer360AccountPage({ params }: Props) {
     <>
       <Breadcrumbs items={crumbs} />
       <PageHeader title={account.name} description="Dealer 360 · read live from Salesforce, read-only." badge={<Badge tone="neutral">{account.scope === "OWN" ? "Your account" : "Salesforce account"}</Badge>}>
+        <Dealer360Refresh />
         {account.salesforceUrl && (
-          <a href={account.salesforceUrl} target="_blank" rel="noopener noreferrer" className="btn-secondary btn-compact inline-flex items-center gap-1.5" data-testid="open-in-salesforce">
+          <a href={account.salesforceUrl} target="_blank" rel="noopener noreferrer" className="btn-secondary inline-flex items-center gap-1.5" data-testid="open-in-salesforce">
             Open in Salesforce
             <ExternalLink aria-hidden="true" className="h-4 w-4" />
             <span className="sr-only">(opens in a new tab)</span>
           </a>
         )}
       </PageHeader>
+      <div className="mb-4">
+        <Dealer360Freshness fetchedAt={account.fetchedAt} refresh={account.refresh} />
+      </div>
       <div className="space-y-4" data-testid="dealer360-sections">
         {account.sections.map((section) => (
           <details key={section.key} open className="card group" data-testid={`dealer360-section-${section.key}`}>

@@ -218,6 +218,52 @@ test("general pages: privacy, terms and Help describe Dealer 360", async ({ page
   await expect(page.getByText("Dealer 360 (Salesforce accounts)").first()).toBeVisible();
 });
 
+// v1.121.0 (D-719): Refresh skips the 3-minute copy and reads Salesforce now;
+// "Last updated" always shows when the data was read; a second click within
+// 5 s is answered from that copy. Screenshots of the header (fake data).
+const V1121_SHOTS = process.env.E2E_SHOTS_DIR ?? "";
+const soqlCount = async () => ((await (await fetch(`${MOCK}/soqls`)).json()) as string[]).length;
+test("Refresh: reads Salesforce now, shows Updated just now and Last updated; a quick second click waits (list and account)", async ({ page, context }) => {
+  for (const theme of ["light", "dark"] as const) {
+    await as(context, "E2E_MGR", theme);
+    await page.goto(`/users/dealer-360/${accountId(5)}`);
+    const refresh = page.getByTestId("dealer360-refresh");
+    await expect(refresh).toHaveAttribute("title", "Get the latest from Salesforce");
+    await expect(page.getByTestId("dealer360-last-updated")).toContainText("Last updated");
+    if (theme === "light") {
+      const before = await soqlCount();
+      await refresh.click();
+      await expect(page.getByTestId("dealer360-refresh-outcome")).toHaveText("Updated just now · from Salesforce");
+      await expect(page).not.toHaveURL(/fresh=1/);
+      expect(await soqlCount()).toBeGreaterThan(before);
+      await axe(page);
+      // A second click straight away: answered from the copy just read, with a friendly word.
+      const after = await soqlCount();
+      await refresh.click();
+      await expect(page.getByTestId("dealer360-refresh-outcome")).toHaveAttribute("data-status", "COOLDOWN");
+      expect(await soqlCount()).toBe(after);
+      await page.waitForTimeout(5_100);
+      await refresh.click();
+      await expect(page.getByTestId("dealer360-refresh-outcome")).toHaveAttribute("data-status", "REFRESHED");
+    } else {
+      await page.waitForTimeout(5_100);
+      await refresh.click();
+      await expect(page.getByTestId("dealer360-refresh-outcome")).toHaveText("Updated just now · from Salesforce");
+    }
+    if (V1121_SHOTS) await page.screenshot({ path: path.join(V1121_SHOTS, `dealer360-refresh-header-${theme}.png`) });
+  }
+  // The list: Refresh re-reads the rows, the count and the filter choices.
+  await as(context, "E2E_MGR");
+  await page.goto("/users/dealer-360");
+  await expect(page.getByTestId("dealer360-last-updated")).toBeVisible();
+  await page.waitForTimeout(5_100);
+  const before = await soqlCount();
+  await page.getByTestId("dealer360-refresh").click();
+  await expect(page.getByTestId("dealer360-refresh-outcome")).toHaveText("Updated just now · from Salesforce");
+  expect(await soqlCount()).toBeGreaterThanOrEqual(before + 3);
+  await axe(page);
+});
+
 test("Salesforce never received a query naming a KYC field", async () => {
   const soqls = (await (await fetch(`${MOCK}/soqls`)).json()) as string[];
   expect(soqls.length).toBeGreaterThan(0);

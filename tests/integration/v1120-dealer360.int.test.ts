@@ -239,3 +239,70 @@ describe("Salesforce unavailable, limits and caching", () => {
     expect(last).toBe(429);
   });
 });
+
+// v1.121.0 (D-719): Refresh (?fresh=1) skips the 3-minute copy and puts the
+// new answer in its place; a 5-second cooldown per person; same access rules;
+// KYC still never requested.
+describe("Refresh (?fresh=1)", () => {
+  it("fresh=1 asks the mocked Salesforce again (list and detail); the next ordinary read is served from the new copy", async () => {
+    await as("ALL", all);
+    const first = await list("?q=refresh");
+    expect(first.body.data).toMatchObject({ fetchedAt: expect.any(String) });
+    expect(first.body.data!.refresh).toBeUndefined();
+    const before = soqls.length;
+    const fresh = await list("?q=refresh&fresh=1");
+    expect(fresh.status).toBe(200);
+    expect(fresh.body.data!.refresh).toEqual({ status: "REFRESHED", message: "Updated just now · from Salesforce" });
+    expect(soqls.length).toBeGreaterThan(before);
+    const after = soqls.length;
+    await list("?q=refresh");
+    expect(soqls.length).toBe(after);
+    // Detail: cached, then fresh asks again.
+    await at(`/api/dealer-360/accounts/${MINE}`);
+    await detailRoute.GET(new Request(`http://localhost/api/dealer-360/accounts/${MINE}`), { params: Promise.resolve({ id: MINE }) });
+    const cachedCount = soqls.length;
+    const sooner = await detailRoute.GET(new Request(`http://localhost/api/dealer-360/accounts/${MINE}?fresh=1`), { params: Promise.resolve({ id: MINE }) });
+    expect(sooner.status).toBe(200);
+    // Same person within 5 s: the cooldown answers from the copy (no Salesforce call), with a friendly word.
+    expect(soqls.length).toBe(cachedCount);
+    expect(((await sooner.json()) as { data: { refresh: { status: string; message: string } } }).data.refresh).toMatchObject({ status: "COOLDOWN", message: expect.stringContaining("You just refreshed") });
+    // Every SOQL still leaves Customer KYC out.
+    for (const soql of soqls) for (const name of KYC) expect(soql).not.toContain(name);
+  });
+
+  it("a different person's Refresh isn't held by someone else's cooldown; OWN still sees only their accounts", async () => {
+    await as("ALL", all);
+    await list("?fresh=1");
+    await as("OWN", own);
+    const result = await list("?fresh=1");
+    expect(result.body.data!.refresh).toMatchObject({ status: "REFRESHED" });
+    expect((result.body.data!.rows as { id: string }[]).map((row) => row.id)).toEqual([MINE]);
+    await as("OWN", own);
+    clearDealer360CacheForTests();
+    expect((await detail(THEIRS)).status).toBe(404);
+  });
+
+  it("NONE is refused before Salesforce is asked, fresh or not", async () => {
+    await as("NONE", none);
+    expect((await list("?fresh=1")).status).toBe(403);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("Salesforce unreachable on Refresh: the earlier data, with a notice", async () => {
+    await as("ALL", all);
+    await list("?q=down");
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("[]", { status: 500 })));
+    const result = await list("?q=down&fresh=1");
+    expect(result.status).toBe(200);
+    expect(result.body.data!.refresh).toMatchObject({ status: "UNAVAILABLE" });
+    expect((result.body.data!.rows as unknown[]).length).toBeGreaterThan(0);
+  });
+
+  it("Refresh counts toward the 30 a minute", async () => {
+    const busy = await createUser();
+    await as("ALL", busy);
+    let last = 0;
+    for (let index = 0; index < 31; index += 1) last = (await list(`?q=f${index % 2}&fresh=1`)).status;
+    expect(last).toBe(429);
+  });
+});

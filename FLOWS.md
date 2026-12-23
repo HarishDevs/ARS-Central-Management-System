@@ -18,7 +18,7 @@ The number of levels and how they combine is unlimited. There are no fixed "Leve
 | ID | Flow | Status |
 |---|---|---|
 | A-01…A-12 | Asana reference flows | Reference |
-| F-DEALER-360 | Dealer 360: Salesforce Accounts, live and read-only (list, search, filters, account sections) | Built 23 Dec 2026 (v1.120.0, D-707..D-713) |
+| F-DEALER-360 | Dealer 360: Salesforce Accounts, live and read-only (list, search, filters, account sections) | Built 23 Dec 2026 (v1.120.0, D-707..D-713); Refresh v1.121.0 (D-719) |
 | F-REASON-CARD | Every action that asks for a reason or remark: one reason card | Built 8 Dec 2026 (v1.117.0, D-685) |
 | F-RICH-TEXT | Every long text: formatting toolbar and formatted view | Built 8 Dec 2026 (v1.114.0..v1.114.2); three layouts v1.116.0 (D-683) |
 | F-WAITING-AT-MY-END | Approval Management: what waits at my end as an approver (Pending / Hold / Changes requested), department × priority, by due date | Built 7 Dec 2026 (v1.115.0) |
@@ -1047,6 +1047,7 @@ Owner 23 Dec 2026: "since we have connected CMS with Salesforce, can we get thes
 3. **List** (`/users/dealer-360`, sidebar, Ctrl K): search (account name, customer code, city), filters (Customer category, Status, Region; choices from a sample of up to 2,000 accounts), 25 to a page, up to 2,000 paged; columns Account Name, Customer Code, Customer category, Region, City, Status, Employee. A table on a desktop, cards on a phone.
 4. **Account** (`/users/dealer-360/<Salesforce id>`): the sections of the Salesforce page, each collapsible, two columns on a desktop and one on a phone, empty values "—": Account Details, Dealer Performance, Business, Geo Location, Dealer Order Status, Contact (Email, Phone), Executive Details, Login details, Address Information, Delivery Address, Consignee Details. Lookups show the linked record's name. A field the connected Salesforce user can't read is left out. **Customer KYC is never requested or shown** (D-709). Open in Salesforce opens the record in the org's Lightning (read-only here). Own scope and someone else's account: "not found".
 5. Opening an account writes `DEALER360_ACCOUNT_VIEWED` to the audit log (the account id only). At most 30 Salesforce-backed requests a minute a person; answers kept in memory for 3 minutes.
+5a. **Refresh (v1.121.0, D-719):** a Refresh button on the list (toolbar) and on an account (beside Open in Salesforce) asks again with `?fresh=1`: the 3-minute copy is skipped, Salesforce is read now and the new answer replaces the copy (the next person gets it too; the list's Refresh also refreshes the filter choices). It counts toward the 30 a minute; one Refresh per person every 5 s (a quicker second click shows the copy just read, "You just refreshed …"). If Salesforce can't be reached, the earlier data stays on screen with a notice. **Last updated <time>** always shows when the data was read from Salesforce (also when it came from the copy); after a Refresh, "Updated just now · from Salesforce".
 6. Pico Bot: an Account record in a Salesforce answer links to its Dealer 360 page.
 ```mermaid
 flowchart TD
@@ -1060,8 +1061,11 @@ flowchart TD
   M -->|yes| U[Match the person's Salesforce user by email] --> Q
   M -->|All| Q[Build SOQL from the field config only: readable fields from describe, no KYC, WITH USER_MODE, OwnerId for Own]
   Q --> K{In the 3-minute memory?}
-  K -->|yes| V[Show]
-  K -->|no| SF[Salesforce REST query] --> V
+  K -->|yes, and not Refresh| V[Show, with Last updated]
+  K -->|no, or Refresh: fresh=1| F{Refresh within 5 s of the last?}
+  F -->|yes| V
+  F -->|no| SF[Salesforce REST query; the answer replaces the copy] --> V
+  SF -->|unreachable, a copy exists| V
   V --> A[Account opened: audit row with the id only]
 ```
 

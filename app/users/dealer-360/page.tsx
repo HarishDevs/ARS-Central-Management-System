@@ -9,6 +9,7 @@ import { listAccounts } from "@/server/salesforce/dealer360";
 import { parseListQuery, type ListQuery } from "@/server/salesforce/dealer360-soql";
 import { displayValue } from "@/features/dealer360/format";
 import { Dealer360Problem } from "@/features/dealer360/Problem";
+import { Dealer360Freshness, Dealer360Refresh } from "@/features/dealer360/Refresh";
 
 export const metadata: Metadata = { title: "Dealer 360" };
 export const dynamic = "force-dynamic";
@@ -51,8 +52,10 @@ function Choice({ id, label, name, value, options }: { id: string; label: string
 export default async function Dealer360Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const session = await requireArea("users");
   if (salesforceScopeOf(session.user) === "NONE") redirect("/users/no-access?page=users.dealer360&why=SALESFORCE");
-  const query = parseListQuery(await searchParams);
-  const result = await listAccounts(session.user, query);
+  const params = await searchParams;
+  const query = parseListQuery(params);
+  // v1.121.0 (D-719): ?fresh=1 (the Refresh button) skips the 3-minute copy, filter choices included.
+  const result = await listAccounts(session.user, query, { fresh: params.fresh === "1" });
   const filtered = Boolean(query.q || query.category || query.status || query.region);
   return (
     <>
@@ -60,7 +63,9 @@ export default async function Dealer360Page({ searchParams }: { searchParams: Pr
         title="Dealer 360"
         description="Salesforce dealer accounts, read live and read-only. Customer KYC is never shown here."
         badge={result.ok ? <Badge tone="neutral">{result.value.scope === "OWN" ? "Your accounts" : "All accounts you may see"}</Badge> : undefined}
-      />
+      >
+        {result.ok && <Dealer360Refresh />}
+      </PageHeader>
       {!result.ok ? (
         <Dealer360Problem code={result.code} message={result.message} />
       ) : (
@@ -86,6 +91,7 @@ export default async function Dealer360Page({ searchParams }: { searchParams: Pr
               )}
             </div>
           </form>
+          <Dealer360Freshness fetchedAt={result.value.fetchedAt} refresh={result.value.refresh} />
           <p className="text-label text-ink-muted" data-testid="dealer360-count" aria-live="polite">
             {result.value.total === 1 ? "1 account" : `${result.value.total.toLocaleString("en-IN")} accounts`}
             {result.value.capped ? ". Only the first 2,000 can be paged through: search or filter to narrow them." : ""}

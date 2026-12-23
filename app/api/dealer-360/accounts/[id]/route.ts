@@ -7,7 +7,7 @@ import { CODE_STATUS, getAccount } from "@/server/salesforce/dealer360";
 // else = 404 (never confirms it exists). Customer KYC is never in the answer.
 export const dynamic = "force-dynamic";
 
-export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   let session;
   try {
     session = await requireApiArea("users", { change: false, page: "users.dealer360" });
@@ -15,7 +15,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     return apiError("FORBIDDEN", "You don't have access to this.", 403);
   }
   const { id } = await params;
-  const result = await getAccount({ ...session.user, sessionId: session.sessionId }, id);
+  // v1.121.0 (D-719): ?fresh=1 = Refresh (skips the cache; 5 s cooldown; counts toward the 30 a minute).
+  const result = await getAccount({ ...session.user, sessionId: session.sessionId }, id, { fresh: new URL(request.url).searchParams.get("fresh") === "1" });
   if (!result.ok) return apiError(result.code, result.message, CODE_STATUS[result.code]);
   return apiSuccess(result.value, { headers: { "Cache-Control": "no-store" } });
 }

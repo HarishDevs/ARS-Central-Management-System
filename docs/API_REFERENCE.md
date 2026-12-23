@@ -310,8 +310,11 @@ Errors (`{ success: false, error: { code, message, requestId } }`): `NO_ACCESS` 
 - Query: `q` (≤ 80 characters; account name, customer code or city contains it), `category`, `status`, `region` (exact values, ≤ 120), `page` (1..81; 25 a page; Salesforce's OFFSET stops at 2,000).
 - `200 { success: true, data: { scope: "OWN" | "ALL", columns: [{ name, label, kind }], rows: [{ id, values: { <field>: string | number | boolean | null } }], total, page, pages, capped, facets: { categories, statuses, regions } } }`. Lookups (Region, City, Employee) are names, never ids. Columns the connected Salesforce user can't read are left out.
 
+- v1.121.0 (D-719): `fresh=1` = Refresh (skips the 3-minute copy, reads Salesforce, replaces the copy; also the filter choices). Every answer has `fetchedAt` (ISO time the rows were read from Salesforce); a Refresh adds `refresh: { status: "REFRESHED" | "COOLDOWN" | "UNAVAILABLE", message }` (COOLDOWN: the same person refreshed within 5 s, answered from the copy; UNAVAILABLE: Salesforce unreachable, the earlier copy with a notice; with no copy, the usual 503). Refresh counts toward the 30 a minute (429).
+
 ### GET `/api/dealer-360/accounts/[id]`
 - `id`: an Account id (`001…`, 15 or 18 characters); anything else is 404. OWN scope: an account the person doesn't own is 404 (never "not yours").
+- v1.121.0 (D-719): `fresh=1` as for the list (Refresh; `fetchedAt`, `refresh`).
 - `200 { success: true, data: { id, name, scope, salesforceUrl, sections: [{ key, title, fields: [{ name, label, kind, wide, value }] }] } }`. `salesforceUrl` is the record in the org's Lightning (null for an unknown instance). Writes one audit row `DEALER360_ACCOUNT_VIEWED` (entity `SALESFORCE_ACCOUNT`, the id; no account data).
 
 ## Pic bot (`/api/ai/...`)
