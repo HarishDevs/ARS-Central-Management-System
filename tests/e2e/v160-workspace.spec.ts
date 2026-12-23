@@ -1,5 +1,5 @@
 import { expect, test, type BrowserContext } from "@playwright/test";
-import { sessionCookie } from "./db";
+import { ensureLaptopJourney, sessionCookie } from "./db";
 
 // v1.6.0 Phase 4 through the real screens: keyboard in Waiting for me,
 // the command palette, queue filters, instant read state with Undo, saved
@@ -109,6 +109,8 @@ test("FB-03 deleting a saved view can be undone", async ({ page, context }) => {
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
 
 test("RD-01/RD-03 the history is grouped by day, and a resubmit shows what changed", async ({ page, context }) => {
+  // CI split: approval-flow.spec.ts's resubmitted laptop request; made here when that spec ran in another shard.
+  await ensureLaptopJourney(page);
   await as(context, "E2E_REQ");
   await page.goto("/users/requests?q=Laptop");
   await page.getByRole("link", { name: "Laptop for the new engineer" }).first().click();

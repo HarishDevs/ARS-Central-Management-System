@@ -211,3 +211,68 @@ export async function approvalStepCount(loginId: string, status: "PENDING" | "AP
     await conn.end();
   }
 }
+
+// CI split (23 Dec 2026): the e2e suite runs as parallel shards, each on its own
+// fresh database, so a spec can no longer count on data that a spec in another
+// shard leaves behind. These helpers make that data through the real screens, the
+// same way approval-flow.spec.ts does, only when it isn't there yet.
+async function signInAs(page: import("@playwright/test").Page, loginId: string): Promise<void> {
+  await page.context().clearCookies();
+  await page.context().addCookies([await sessionCookie(loginId)]);
+}
+
+async function decideAs(page: import("@playwright/test").Page, loginId: string, requestPath: string, button: string, comment?: string): Promise<void> {
+  await signInAs(page, loginId);
+  await page.goto(requestPath);
+  if (comment) await page.getByLabel(/Comment/).fill(comment);
+  await page.getByRole("button", { name: button, exact: true }).click();
+}
+
+async function requestCount(where: string, params: unknown[]): Promise<number> {
+  const conn = await db();
+  try {
+    const [rows] = await conn.query<mysql.RowDataPacket[]>(`SELECT COUNT(*) AS n FROM approval_requests WHERE deleted_at IS NULL AND ${where}`, params);
+    return Number(rows[0]?.n ?? 0);
+  } finally {
+    await conn.end();
+  }
+}
+
+// At least one fully approved request (E2E Purchase: Manoj Manager, then Harini HOD).
+export async function ensureApprovedRequest(page: import("@playwright/test").Page): Promise<void> {
+  if ((await requestCount("status = 'APPROVED'", [])) > 0) return;
+  await signInAs(page, "E2E_REQ");
+  const requestPath = await raisePurchase(page, `Approved for the records ${Date.now().toString(36)}`, "12000");
+  await decideAs(page, "E2E_MGR", requestPath, "Approve");
+  await page.getByText(/Approved by Manoj Manager/).first().waitFor();
+  await decideAs(page, "E2E_HOD", requestPath, "Approve");
+  await page.getByText("Fully approved", { exact: true }).first().waitFor();
+}
+
+// approval-flow.spec.ts's request: "Laptop for the new engineer" raised at 85,000,
+// changes asked by the HOD, resubmitted at 82,000 (round 2), then approved.
+export async function ensureLaptopJourney(page: import("@playwright/test").Page): Promise<void> {
+  if ((await requestCount("title = 'Laptop for the new engineer' AND round >= 2", [])) > 0) return;
+  await signInAs(page, "E2E_REQ");
+  const requestPath = await raisePurchase(page, "Laptop for the new engineer", "85000");
+  await decideAs(page, "E2E_MGR", requestPath, "Approve");
+  await page.getByText(/Approved by Manoj Manager/).first().waitFor();
+  await decideAs(page, "E2E_HOD", requestPath, "Ask for changes", "Attach two quotes");
+  await page.getByText("Changes required", { exact: true }).first().waitFor();
+  await signInAs(page, "E2E_REQ");
+  await page.goto(requestPath);
+  await page.getByLabel(/Amount/).fill("82000");
+  await page.getByRole("button", { name: "Resubmit" }).click();
+  await page.getByText("Resubmitted (round 2)", { exact: true }).waitFor();
+  await decideAs(page, "E2E_HOD", requestPath, "Approve");
+  await page.getByText("Fully approved", { exact: true }).first().waitFor();
+}
+
+// At least `count` requests raised by E2E_REQ (any status).
+export async function ensureRequestsBy(page: import("@playwright/test").Page, count: number): Promise<void> {
+  const requester = await userIdByLogin("E2E_REQ");
+  let have = await requestCount("requester_id = ?", [requester]);
+  if (have >= count) return;
+  await signInAs(page, "E2E_REQ");
+  for (; have < count; have++) await raisePurchase(page, `Raised by Ravi ${have + 1} ${Date.now().toString(36)}`);
+}

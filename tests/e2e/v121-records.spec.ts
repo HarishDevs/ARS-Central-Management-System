@@ -1,8 +1,11 @@
 import { expect, test } from "@playwright/test";
-import { sessionCookie } from "./db";
+import { ensureApprovedRequest, sessionCookie } from "./db";
 
 // D-191: Admin → Records, for the IT team only.
 test("IT sees every approval request, task and information item, filters them and downloads a CSV", async ({ page, context }) => {
+  // CI split: the Approved filter needs one approved request; make it when no earlier spec in this shard did.
+  await ensureApprovedRequest(page);
+  await context.clearCookies();
   await context.addCookies([await sessionCookie("E2E_ADMIN")]);
   await page.goto("/admin/records");
   await expect(page).toHaveURL(/\/admin\/records\/requests$/);

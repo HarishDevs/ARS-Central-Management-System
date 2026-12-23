@@ -1,6 +1,6 @@
 import { expect, test, type BrowserContext } from "@playwright/test";
 import type { ResultSetHeader, RowDataPacket } from "mysql2/promise";
-import { approvalStepCount, db, raisePurchase, sessionCookie, userIdByLogin } from "./db";
+import { approvalStepCount, db, ensureRequestsBy, raisePurchase, sessionCookie, userIdByLogin } from "./db";
 import { pickPerson } from "./people";
 
 // v1.7.2 through the real screens: Collaborating (its own screen, with the
@@ -14,8 +14,12 @@ async function as(context: BrowserContext, loginId: string) {
 
 let sharedTitle = "";
 
-test.beforeAll(async () => {
+test.beforeAll(async ({ browser }) => {
   // Sita (staff) follows two of Ravi's requests; earlier specs raised them.
+  // CI split: in a shard without those specs, raise two first.
+  const context = await browser.newContext();
+  await ensureRequestsBy(await context.newPage(), 2);
+  await context.close();
   const staff = await userIdByLogin("E2E_STAFF");
   const requester = await userIdByLogin("E2E_REQ");
   const conn = await db();
