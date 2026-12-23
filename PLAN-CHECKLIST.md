@@ -17,6 +17,13 @@ Legend: `[ ]` to do · `[>]` in progress · `[x]` done · `[~]` not applicable (
 **Multi-level approvals in any custom manner.** The engine must support any number of levels in any combination: sequential, parallel, any-one, any-N-of-M, conditional and hybrid. Approvers can come from any source, and levels can be added or skipped by rules. Build the engine for this from the first engine phase (P2). The drag-and-drop designer (P3) is only the screen for building it. Check every task against this.
 
 ## Now / Next
+- **CI-SHARD-1 e2e in 4 parallel shards (owner 23 Dec 2026)** ("CI split", branch `v1122ci`, merged by the owner; KF-84 superseded)
+- [x] CI-SHARD-1a (23 Dec 2026) Trial 4 shards (run 51334639761): 4 failures from hidden order dependencies + one shard at 46 min
+- [x] CI-SHARD-1b (23 Dec 2026) Self-sufficient specs, no assertion changed: v121-records (an approved request), v160-workspace RD-01/RD-03 (approval-flow's resubmitted laptop request), v172-lists (two of Ravi's requests), v1890-ui-modules RESP-01 (a decided request); helpers in `tests/e2e/db.ts`
+- [x] CI-SHARD-1c (23 Dec 2026) Real bug found by zz-site-audit in a shard: the home My work table did not wrap a long unbroken task title (page 1,379 px sideways); fixed in `features/home/MyWorkOverview.tsx` (hidden in the single job because older tasks pushed it off the widget)
+- [x] CI-SHARD-1d (23 Dec 2026) 6 shards instead of 4 (v1730-crawl alone is about 26 min); DEPLOYMENT Part M note; KNOWN-FAILURES KF-84 closed, KF-90 (flaky) added; CI 51355675351 green (4591b196), longest shard 34 min
+- [ ] CI-SHARD-1e Owner: merge `v1122ci` into main
+
 - **Now (23 Dec 2026): v1.122.0, Dealer 360 Overview: the account page as an analysis of the dealer** (owner's mockup, 23 Dec 2026: "along with what we have completed so far redesign the screen to show the analysis of that dealer as well"; D-720..D-727, Q-045; build status `docs/ops/build-status/v1.122.0.md`)
 - [x] V1122-1 (23 Dec 2026) Analysis + change impact: Salesforce describe only (Invoice__c, Dealer_Target__c, AccountHistory, Account; no records read); monthly source = Invoice__c by Invoice Date (D-721); Recent Activity = AccountHistory with a derived fallback (D-722); no tab bar, KYC unchanged (D-720)
 - [x] V1122-2 (23 Dec 2026) FLOWS F-DEALER-360 steps 7–9 + diagram (Overview, the two extra reads, the map)

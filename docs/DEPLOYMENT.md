@@ -586,7 +586,8 @@ When all are ticked: **live**. Tell the staff the address, and who to contact (I
 Never re-import the database file: it's for the very first setup only. New migrations are applied by the start command.
 To rebuild a full import file for a brand-new environment: apply the migrations and seeds to an empty local database, `mysqldump --triggers --no-tablespaces --set-gtid-purged=OFF`, then `python scripts/database/release-sql-clean.py <dump> <out>`. That removes DEFINER, DELIMITER, DROP and LOCK statements, and adds one-line triggers.
 
-1. Changes are pushed to `main` → GitHub Actions must be **green on all 3 jobs**.
+1. Changes are pushed to `main` → GitHub Actions must be **green on every job**: Lint, typecheck, unit tests, build; Integration tests; End-to-end tests 1/6 … 6/6; QA suite and origin lock.
+   - CI split (23 Dec 2026): the e2e suite runs as 6 parallel shards (`npx playwright test --shard=N/6`), each on its own runner with its own MySQL, fresh test database (`tests/e2e/global-setup.ts`) and build, so a spec must make the data it needs (helpers `ensureApprovedRequest`, `ensureLaptopJourney`, `ensureRequestsBy` in `tests/e2e/db.ts`) instead of relying on files in another shard. The longest shard is the one holding `v1730-crawl` (about 35 min); the others take about 10-20 min. To reproduce one shard locally: build once, then `npx playwright test --shard=N/6` with your own `TEST_DB_NAME`. A shard's composition follows the total test count, so adding tests can move files between shards.
 2. Tag it with the version in `package.json` (e.g. `v1.39.0`).
 3. GoDaddy redeploys from `main`: automatically, or press **Redeploy** (**confirm** which).
 4. The start command applies any new migrations by itself. Migrations only ever **add**, so older code keeps working on a newer database. **Exception: v1.46.0's `202611021000_unify_condition_rules.sql` converts saved form rules** (Part W); going back from v1.46.0 needs its rollback statements.
