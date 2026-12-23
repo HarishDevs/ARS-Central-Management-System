@@ -170,6 +170,9 @@ test("Admin → Task holidays: rules are saved; the sidebar lists the new task p
   await page.getByLabel("Don't allow: people must choose a working day").check();
   await page.getByRole("form", { name: "Task holiday settings" }).getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByText(/Saved. Task dates are checked/)).toBeVisible();
+  // CI-SHARD-1 (KF-95): the first toast stays 5 s; dismiss it so the next check sees only the second save's.
+  await page.getByTestId("toast-region").getByRole("button", { name: "Dismiss" }).first().click();
+  await expect(page.getByText(/Saved. Task dates are checked/)).toHaveCount(0);
   await page.getByLabel("Warn, and let people keep the date or move it").check();
   await page.getByRole("form", { name: "Task holiday settings" }).getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByText(/Saved. Task dates are checked/)).toBeVisible();
