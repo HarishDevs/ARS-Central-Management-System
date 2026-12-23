@@ -89,6 +89,10 @@ beforeAll(async () => {
   ids.overdue = await raise("BC overdue");
   ids.dueToday = await raise("BC due today");
   await getDbPool().query("UPDATE approval_tasks SET due_at = DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 2 HOUR), created_at = DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 5 HOUR) WHERE request_id = ? AND status = 'PENDING'", [ids.overdue]);
+  // KF-96: "due today" is the IST day; in its last 90 s now + 1 minute is tomorrow (CI 51406498164
+  // ran at 23:59 IST). Then wait for the new day first (at most 95 s, inside the hook timeout).
+  const istMs = (Date.now() + 330 * 60_000) % 86_400_000;
+  if (86_400_000 - istMs < 90_000) await new Promise((resolve) => setTimeout(resolve, 86_400_000 - istMs + 5_000));
   await getDbPool().query("UPDATE approval_tasks SET due_at = DATE_ADD(CURRENT_TIMESTAMP, INTERVAL 1 MINUTE) WHERE request_id = ? AND status = 'PENDING'", [ids.dueToday]);
   await getDbPool().query("UPDATE approval_tasks SET due_at = DATE_ADD(CURRENT_TIMESTAMP, INTERVAL 3 DAY) WHERE request_id = ? AND status = 'PENDING'", [ids.pending]);
 });

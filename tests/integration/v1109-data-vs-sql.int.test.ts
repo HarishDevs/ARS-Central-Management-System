@@ -70,13 +70,16 @@ const inScope = (c: Case, column: string): { sql: string; params: unknown[] } =>
 
 beforeAll(async () => {
   s = await seedV1109(tag);
-  // AI: two people asked today (three questions, two answers, one failure).
+  // AI: two people asked today (three questions, two answers, one failure). KF-97: 50 minutes ago is
+  // yesterday in the first 50 minutes of the IST day (CI 51416791534 ran at 00:47 IST), so never
+  // earlier than today's IST midnight.
+  const todayIst = "TIMESTAMP(DATE(UTC_TIMESTAMP() + INTERVAL 330 MINUTE)) - INTERVAL 330 MINUTE";
   for (const [key, questions] of [["leaf", 2], ["staff", 1]] as [PersonaKey, number][]) {
     const [conversation] = await db().query<ResultSetHeader>("INSERT INTO ai_conversations (owner_user_id, title, mode, created_at) VALUES (?, ?, 'GENERAL', UTC_TIMESTAMP() - INTERVAL 1 HOUR)", [s.p[key].id, `${tag} chat`]);
     for (let index = 0; index < questions; index += 1) {
-      await db().query("INSERT INTO ai_messages (conversation_id, role, content, created_at) VALUES (?, 'user', 'q', UTC_TIMESTAMP() - INTERVAL 50 MINUTE)", [conversation.insertId]);
+      await db().query(`INSERT INTO ai_messages (conversation_id, role, content, created_at) VALUES (?, 'user', 'q', GREATEST(UTC_TIMESTAMP() - INTERVAL 50 MINUTE, ${todayIst}))`, [conversation.insertId]);
       await db().query(
-        "INSERT INTO ai_messages (conversation_id, role, content, provider, model, input_tokens, output_tokens, latency_ms, error, created_at) VALUES (?, 'assistant', 'a', 'GROQ', 'oss', ?, ?, 900, ?, UTC_TIMESTAMP() - INTERVAL 49 MINUTE)",
+        `INSERT INTO ai_messages (conversation_id, role, content, provider, model, input_tokens, output_tokens, latency_ms, error, created_at) VALUES (?, 'assistant', 'a', 'GROQ', 'oss', ?, ?, 900, ?, GREATEST(UTC_TIMESTAMP() - INTERVAL 49 MINUTE, ${todayIst} + INTERVAL 1 SECOND))`,
         [conversation.insertId, index === 1 ? null : 100, index === 1 ? null : 20, index === 1 ? "Groq: failed" : null],
       );
     }
