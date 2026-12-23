@@ -1060,6 +1060,20 @@ To roll back the code: publish the previous version; leave the three tables (har
 4. Raise a test ticket with a heading and a numbered list; open your email: the comment / ticket shows formatted, and WhatsApp (if on) shows the words only.
 5. **Publish to Live**.
 
+## Part AO: v1.120.0 (Dealer 360: Salesforce Accounts, live and read-only)
+
+### AO1. Migration and settings
+- None. No table, migration, environment variable, cron job, setting, provider or npm package. Dealer 360 reads Salesforce live through the existing connection (Super Admin → Connections → Salesforce) and keeps nothing in the database (a few minutes in the server's memory only). It uses the existing OAuth scopes (`api refresh_token`).
+- Publish v1.120.0 (it includes v1.119.5).
+
+### AO2. After publishing
+1. GoDaddy → **Update Preview** (nothing to migrate).
+2. Super Admin → Connections → Salesforce: the status is **Connected** (Test connection passes). Disconnected = Dealer 360 is off for everyone.
+3. Admin → Users → a person → **Salesforce records Pico Bot may read for this person**: **Records they own** or **All** gives them Dealer 360 (None hides it). For "Records they own", their ARS email must be the email of exactly one active Salesforce user. The Super Admin always sees all.
+4. Open **Dealer 360** in the sidebar: the account count and the first 25 accounts; search a customer code; filter a region; open an account and compare a few sections with Salesforce; **Open in Salesforce** opens the same record. No Customer KYC section (Aadhaar, PAN, bank details) is shown.
+5. As a person with None: no Dealer 360 in the sidebar; `/users/dealer-360` says Salesforce access isn't set up.
+6. **Publish to Live**. Never Database Manager → Import.
+
 ## Part AN: v1.119.4 (repeating tasks continue from the date a person set)
 
 ### AN1. Migration and settings

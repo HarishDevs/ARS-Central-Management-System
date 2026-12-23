@@ -79,7 +79,8 @@ describe("every page of the user space has a module decision", () => {
   // v1.91.0 (D-433, owner: "make it common for all like we have for calendar and analytics"):
   // Collaborating is shared; its tabs follow the person's modules and collaborations.
   // v1.100.0 (D-529): My overdue items is shared too (it lists every module's overdue items).
-  const SHARED = ["users.overview", "users.menu", "users.calendar", "users.analytics", "users.collaborating", "users.help", "users.profile", "users.notifications", "users.delegation", "users.overdue"];
+  // v1.120.0 (D-708): Dealer 360 has no module: the person's Salesforce scope decides it (server/salesforce/dealer360.ts).
+  const SHARED = ["users.overview", "users.menu", "users.calendar", "users.analytics", "users.collaborating", "users.help", "users.profile", "users.notifications", "users.delegation", "users.overdue", "users.dealer360"];
   it("approval, task and information pages name their module; nothing is left undecided", () => {
     for (const page of PAGES.filter((item) => item.area === "users")) {
       if (SHARED.includes(page.key)) expect(page.module, page.key).toBeUndefined();

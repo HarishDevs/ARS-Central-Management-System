@@ -1,6 +1,7 @@
 import recreateTestDatabase from "../integration/global-setup";
 import { db } from "./db";
 import { startMockProvider } from "./mock-provider";
+import { startMockSalesforce } from "./mock-salesforce";
 
 // Fresh test database with the real migrations and seeds, then the people
 // the scenarios need:
@@ -10,6 +11,8 @@ export default async function globalSetup(): Promise<void> {
   await recreateTestDatabase();
   // D-172: the mock AI provider stays up for the whole run (closed with the runner).
   await startMockProvider().catch(() => undefined);
+  // v1.120.0 (D-707): the Salesforce stand-in for Dealer 360 (made-up dealers only).
+  await startMockSalesforce().catch(() => undefined);
   const conn = await db();
   try {
     // D-085: managers and above approve; the requester and staff don't.

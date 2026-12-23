@@ -128,6 +128,8 @@ export async function AppShell({ area, user, nav, children, settingsIndex }: { a
     { href: "/users/approved-by-me", label: "Approved by me", group: "My approvals" },
     // v1.91.0 (D-433): common to every module; offered when the sidebar offers it.
     ...(nav.some((item) => item.href === "/users/collaborating") ? [{ href: "/users/collaborating", label: "Collaborating", group: "Common" }] : []),
+    // v1.120.0 (D-707): Dealer 360 in the search, when the sidebar offers it.
+    ...(nav.some((item) => item.href === "/users/dealer-360") ? [{ href: "/users/dealer-360", label: "Dealer 360", group: "Salesforce" }] : []),
     { href: "/users/new", label: "Approval templates", group: "My approvals" },
     { href: "/users/search", label: "Search requests", group: "My approvals" },
     { href: "/users/analytics", label: "Analytics", group: "My approvals" },
@@ -385,7 +387,7 @@ export async function AppShell({ area, user, nav, children, settingsIndex }: { a
         {/* Not by itself while IT tries the app as a demo person. */}
         {/* D-185: not in a view-only Try as window (it couldn't ask anyway). */}
         {picbot.length > 0 && !user.triedBy && <PicBot initialModes={picbot} />}
-        {area === "users" && <OnboardingTour steps={tourStepsFor(visible)} autoStart={!tourDone && !user.isDemo && !user.triedBy} />}
+        {area === "users" && <OnboardingTour steps={tourStepsFor((href) => visible(href) && (!href.startsWith("/users/dealer-360") || nav.some((item) => item.href === "/users/dealer-360")))} autoStart={!tourDone && !user.isDemo && !user.triedBy} />}
         <ViewOnlyNote patterns={access.viewOnly} />
         {user.triedBy && (
           <p role="status" className="border-b border-warning-600/30 bg-warning-50 px-page py-2 text-label text-warning-600" data-testid="try-as-banner">

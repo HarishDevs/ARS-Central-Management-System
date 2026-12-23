@@ -12,6 +12,8 @@ const WHY: Record<string, string> = {
   HIDDEN: "IT has turned this page off for you.",
   MODULE: "It belongs to a module that isn't switched on for you.",
   UNKNOWN_PAGE: "Your access doesn't include this page.",
+  // v1.120.0 (D-708): Dealer 360 follows the person's Salesforce access.
+  SALESFORCE: "It shows Salesforce data, and Salesforce access isn't set up for you. Ask IT if you need it.",
 };
 
 export function NoAccess({ pageKey, why, home }: { pageKey: string | undefined; why: string | undefined; home: string }) {

@@ -1,0 +1,21 @@
+import { apiError, apiSuccess } from "@/lib/http/api-response";
+import { requireApiArea } from "@/server/authorization/guards";
+import { CODE_STATUS, getAccount } from "@/server/salesforce/dealer360";
+
+// v1.120.0 (D-707..D-713): one account's sections, read live from Salesforce
+// (GET only). NONE scope = 403; OWN scope and an account owned by someone
+// else = 404 (never confirms it exists). Customer KYC is never in the answer.
+export const dynamic = "force-dynamic";
+
+export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+  let session;
+  try {
+    session = await requireApiArea("users", { change: false, page: "users.dealer360" });
+  } catch {
+    return apiError("FORBIDDEN", "You don't have access to this.", 403);
+  }
+  const { id } = await params;
+  const result = await getAccount({ ...session.user, sessionId: session.sessionId }, id);
+  if (!result.ok) return apiError(result.code, result.message, CODE_STATUS[result.code]);
+  return apiSuccess(result.value, { headers: { "Cache-Control": "no-store" } });
+}

@@ -1,0 +1,95 @@
+import type { Metadata } from "next";
+import { cache } from "react";
+import { redirect } from "next/navigation";
+import { ExternalLink } from "lucide-react";
+import { PageHeader } from "@/features/shell/PageHeader";
+import { Badge, Breadcrumbs } from "@/features/ui/Display";
+import { requireArea } from "@/server/authorization/guards";
+import { salesforceScopeOf } from "@/server/ai/chat-access";
+import { getAccount } from "@/server/salesforce/dealer360";
+import { displayValue, EMPTY } from "@/features/dealer360/format";
+import { Dealer360Problem } from "@/features/dealer360/Problem";
+
+export const dynamic = "force-dynamic";
+
+// v1.120.0 (D-707..D-713): one Salesforce Account, read live, in the sections
+// of its Salesforce page (dealer360-config.ts), each one collapsible; two
+// columns on a desktop, one on a phone. Read-only: "Open in Salesforce" opens
+// the record in the org's Lightning. Customer KYC is never shown (D-709).
+// The page and its title share one read per request (React cache).
+const load = cache(async (id: string) => {
+  const session = await requireArea("users");
+  if (salesforceScopeOf(session.user) === "NONE") redirect("/users/no-access?page=users.dealer360&why=SALESFORCE");
+  return getAccount({ ...session.user, sessionId: session.sessionId }, id);
+});
+
+type Props = { params: Promise<{ id: string }> };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const result = await load((await params).id);
+  return { title: result.ok ? `${result.value.name} · Dealer 360` : "Dealer 360" };
+}
+
+export default async function Dealer360AccountPage({ params }: Props) {
+  const result = await load((await params).id);
+  const crumbs = [{ href: "/users/dealer-360", label: "Dealer 360" }, { label: result.ok ? result.value.name : "Account" }];
+  if (!result.ok) {
+    return (
+      <>
+        <Breadcrumbs items={crumbs} />
+        <PageHeader title="Dealer 360" />
+        <Dealer360Problem code={result.code} message={result.message} />
+      </>
+    );
+  }
+  const account = result.value;
+  return (
+    <>
+      <Breadcrumbs items={crumbs} />
+      <PageHeader title={account.name} description="Dealer 360 · read live from Salesforce, read-only." badge={<Badge tone="neutral">{account.scope === "OWN" ? "Your account" : "Salesforce account"}</Badge>}>
+        {account.salesforceUrl && (
+          <a href={account.salesforceUrl} target="_blank" rel="noopener noreferrer" className="btn-secondary btn-compact inline-flex items-center gap-1.5" data-testid="open-in-salesforce">
+            Open in Salesforce
+            <ExternalLink aria-hidden="true" className="h-4 w-4" />
+            <span className="sr-only">(opens in a new tab)</span>
+          </a>
+        )}
+      </PageHeader>
+      <div className="space-y-4" data-testid="dealer360-sections">
+        {account.sections.map((section) => (
+          <details key={section.key} open className="card group" data-testid={`dealer360-section-${section.key}`}>
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-[inherit] px-5 py-3 font-semibold hover:bg-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 [&::-webkit-details-marker]:hidden">
+              <h2 className="text-body font-semibold">{section.title}</h2>
+              <span aria-hidden="true" className="text-ink-muted transition-transform duration-standard ease-standard group-open:rotate-180 motion-reduce:transition-none">
+                ▾
+              </span>
+            </summary>
+            <dl className="grid gap-x-8 gap-y-3 border-t border-line px-5 py-4 md:grid-cols-2">
+              {section.fields.map((field) => {
+                const text = displayValue(field.value, field.kind);
+                return (
+                  <div key={field.name} className={`min-w-0 border-b border-line pb-2 ${field.wide ? "md:col-span-2" : ""}`}>
+                    <dt className="text-caption text-ink-muted">{field.label}</dt>
+                    <dd className={`break-words text-label ${text === EMPTY ? "text-ink-faint" : ""}`}>
+                      {text !== EMPTY && field.kind === "email" ? (
+                        <a href={`mailto:${text}`} className="link">
+                          {text}
+                        </a>
+                      ) : text !== EMPTY && field.kind === "phone" ? (
+                        <a href={`tel:${text.replace(/[^\d+]/g, "")}`} className="link">
+                          {text}
+                        </a>
+                      ) : (
+                        text
+                      )}
+                    </dd>
+                  </div>
+                );
+              })}
+            </dl>
+          </details>
+        ))}
+      </div>
+    </>
+  );
+}

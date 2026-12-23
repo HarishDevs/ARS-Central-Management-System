@@ -247,6 +247,20 @@ export const TOUR_STEPS: readonly TourStep[] = [
     path: "/users/profile/calendar",
     target: 'section[aria-labelledby="gcal-title"]',
   },
+  // v1.120.0 (D-707): Dealer 360, only for people offered it (Salesforce access; AppShell leaves it out otherwise).
+  {
+    id: "dealer-360",
+    section: "Everyday",
+    title: "Dealer 360 (if you have Salesforce access)",
+    intro: "Dealer accounts from Salesforce, read live each time and read-only.",
+    points: [
+      "Search by account name, customer code or city, and filter by customer category, status and region.",
+      "Open an account for its sections as in Salesforce; each one folds away. Open in Salesforce changes it there.",
+      "You see your own accounts or all of them, as your Salesforce access allows. Customer KYC is never shown.",
+    ],
+    path: "/users/dealer-360",
+    target: HEADER,
+  },
   {
     id: "notifications",
     section: "Everyday",

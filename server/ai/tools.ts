@@ -1,4 +1,5 @@
 import "server-only";
+import { isAccountId } from "@/server/salesforce/dealer360-soql";
 import { z } from "zod";
 import { approvalsWaitingFor, myInformationSummary, myRequestsSummary, myTasksSummary, sourceDatasetCounts } from "@/lib/db/repositories/ai-data.repository";
 import { hasModule } from "@/server/modules/modules";
@@ -197,6 +198,8 @@ const TOOLS: readonly AiTool[] = [
     run: async (context, args) => {
       const sf = salesforceContext(context);
       const result = await querySalesforce({ object: String(args.object), fields: args.fields as string[], filters: args.filters as never, orderBy: (args.order_by as never) ?? null, limit: Number(args.limit) }, sf);
+      // v1.120.0 (D-713): an Account links to its Dealer 360 page (anyone with Salesforce data here may open it).
+      if (/^account$/i.test(String(args.object))) for (const record of result.records) if (typeof record.Id === "string" && isAccountId(record.Id)) record.link = `/users/dealer-360/${record.Id}`;
       // D-201: a full page is not a total ("50 logins today" was the page size).
       if (result.truncated) return { result: { query: result.soqlShape, records: result.records, returned: result.records.length, note: `Only the first ${result.records.length} records are shown; there may be more. For how many there are, use salesforce_count or salesforce_group, never this list's length.` }, source: SF };
       return { result: { query: result.soqlShape, records: result.records, returned: result.records.length, totalMatching: result.totalSize }, source: SF };

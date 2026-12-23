@@ -22,17 +22,20 @@ async function tourDone(loginId: string): Promise<boolean> {
 test("opens by itself once on Overview; Next walks every step on its page; Finish saves it", async ({ page, context }) => {
   test.setTimeout(120_000);
   // v1.49.5: an approver, so every step's page is offered (a requester's tour leaves out Waiting for me and the other approver pages).
+  // v1.120.0 (D-707): the Dealer 360 step is only for people with Salesforce access, which E2E_MGR
+  // doesn't have here (tests/help/tour-steps.test.ts covers the step and its filter).
+  const STEPS = TOUR_STEPS.filter((step) => step.id !== "dealer-360");
   await context.addCookies([await sessionCookie("E2E_MGR", { tourDone: false })]);
   await page.goto("/users");
-  const tour = page.getByRole("dialog", { name: TOUR_STEPS[0]!.title });
+  const tour = page.getByRole("dialog", { name: STEPS[0]!.title });
   await expect(tour).toBeVisible();
-  await expect(page.getByTestId("tour")).toContainText(`1 of ${TOUR_STEPS.length}`);
+  await expect(page.getByTestId("tour")).toContainText(`1 of ${STEPS.length}`);
   await expect(page.getByRole("button", { name: "Back" })).toBeDisabled();
 
-  for (const [index, step] of TOUR_STEPS.entries()) {
+  for (const [index, step] of STEPS.entries()) {
     const card = page.getByRole("dialog", { name: step.title });
     await expect(card).toBeVisible();
-    await expect(card).toContainText(`${index + 1} of ${TOUR_STEPS.length}`);
+    await expect(card).toContainText(`${index + 1} of ${STEPS.length}`);
     if (step.path) await expect(page).toHaveURL(new RegExp(`${step.path.replace(/\//g, "\\/")}$`));
     // The card is always fully on screen.
     const box = (await card.boundingBox())!;
@@ -42,7 +45,7 @@ test("opens by itself once on Overview; Next walks every step on its page; Finis
     // On a desktop every step with a target highlights it.
     if (step.target) await expect(page.getByTestId("tour-spotlight")).toBeVisible();
     if (step.id === "calendar") await page.screenshot({ path: "test-results/v1140-tour-calendar.png" });
-    await card.getByRole("button", { name: index === TOUR_STEPS.length - 1 ? "Finish" : "Next" }).click();
+    await card.getByRole("button", { name: index === STEPS.length - 1 ? "Finish" : "Next" }).click();
   }
   await expect(page.getByTestId("tour")).toHaveCount(0);
   await expect.poll(() => tourDone("E2E_MGR")).toBe(true);

@@ -77,6 +77,16 @@ describe("onboarding tour steps", () => {
     for (const words of ["Enter sends", "Shift+Enter", "More formatting"]) expect(text).toContain(words);
   });
 
+  it("the Dealer 360 step names search, filters, sections, Open in Salesforce and no KYC (v1.120.0, D-707)", () => {
+    const step = TOUR_STEPS.find((item) => item.id === "dealer-360")!;
+    expect(step.path).toBe("/users/dealer-360");
+    expect(step.title).toContain("Dealer 360");
+    const text = `${step.intro} ${step.points.join(" ")}`;
+    for (const words of ["read live", "read-only", "customer code", "customer category", "Open in Salesforce", "Customer KYC is never shown"]) expect(text).toContain(words);
+    // Left out for anyone not offered the page.
+    expect(tourStepsFor((path) => path !== "/users/dealer-360").map((item) => item.id)).not.toContain("dealer-360");
+  });
+
   it("every step says something, and every page it opens is in the user space", () => {
     for (const step of TOUR_STEPS) {
       expect(step.title.length).toBeGreaterThan(3);

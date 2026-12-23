@@ -91,6 +91,8 @@ Routes that answer differently are noted below.
 | `/api/ai/chat` | POST | `requireApiArea("users", change, page users.ai_assistant)` + `aiAccess` | Ask Pic bot a question |
 | `/api/ai/conversations` | GET | `requireApiArea("users", page users.ai_assistant)` + `aiAccess` | List own chats and usable modes |
 | `/api/ai/conversations/[id]` | GET, PATCH, DELETE | As above (`change` for PATCH/DELETE) | Read, rename/pin, delete one own chat |
+| `/api/dealer-360/accounts` | GET | `requireApiArea("users", page users.dealer360)` + Salesforce scope (NONE = 403) | Dealer 360: Salesforce accounts, live (v1.120.0) |
+| `/api/dealer-360/accounts/[id]` | GET | As above; OWN and another owner's account = 404 | Dealer 360: one account's sections (no KYC) |
 | `/api/integrations/google-calendar/connect` | GET | `requireApiArea("users", change, page users.profile)` | Start Google Calendar OAuth |
 | `/api/integrations/google-calendar/callback` | GET | `requireApiArea("users")` + state + nonce cookie | Google Calendar OAuth return |
 | `/api/integrations/salesforce/connect` | GET | `requireApiArea("superadmin")` | Start Salesforce OAuth (PKCE) |
@@ -297,6 +299,20 @@ All answer a file with `Content-Disposition: attachment` (or `inline` where note
 - `200` CSV, at most 50,000 rows; `404`.
 
 ---
+
+## Dealer 360 (`/api/dealer-360/...`, v1.120.0, D-707..D-713)
+
+Read-only, GET only. Both use `requireApiArea("users", { change: false, page: "users.dealer360" })` (any failure, including no session, answers `403 FORBIDDEN`), then `server/salesforce/dealer360.ts`: the person's Salesforce scope (`salesforceScopeOf`; Super Admin = ALL), the Salesforce connection, a limit of 30 requests a minute a person, and the person's Salesforce user (OWN, matched by email). Nobody sends SOQL: the query is built from `server/salesforce/dealer360-config.ts` and validated input, runs WITH USER_MODE, and never names a Customer KYC field (Aadhaar, PAN, party bank name, bank account number, IFSC, MICR), a password or session field, or VAN Number. Answers are cached in memory for 3 minutes per scope and Salesforce owner; nothing is stored in the database. `Cache-Control: no-store`.
+
+Errors (`{ success: false, error: { code, message, requestId } }`): `NO_ACCESS` 403 (scope None), `NOT_MATCHED` 403 (OWN, the email matches no single active Salesforce user), `NOT_FOUND` 404, `RATE_LIMITED` 429, `NOT_CONNECTED` 503 (the Super Admin disconnected Salesforce), `UNAVAILABLE` 503 (reconnect needed, outage, API limit). Messages are plain words.
+
+### GET `/api/dealer-360/accounts`
+- Query: `q` (≤ 80 characters; account name, customer code or city contains it), `category`, `status`, `region` (exact values, ≤ 120), `page` (1..81; 25 a page; Salesforce's OFFSET stops at 2,000).
+- `200 { success: true, data: { scope: "OWN" | "ALL", columns: [{ name, label, kind }], rows: [{ id, values: { <field>: string | number | boolean | null } }], total, page, pages, capped, facets: { categories, statuses, regions } } }`. Lookups (Region, City, Employee) are names, never ids. Columns the connected Salesforce user can't read are left out.
+
+### GET `/api/dealer-360/accounts/[id]`
+- `id`: an Account id (`001…`, 15 or 18 characters); anything else is 404. OWN scope: an account the person doesn't own is 404 (never "not yours").
+- `200 { success: true, data: { id, name, scope, salesforceUrl, sections: [{ key, title, fields: [{ name, label, kind, wide, value }] }] } }`. `salesforceUrl` is the record in the org's Lightning (null for an unknown instance). Writes one audit row `DEALER360_ACCOUNT_VIEWED` (entity `SALESFORCE_ACCOUNT`, the id; no account data).
 
 ## Pic bot (`/api/ai/...`)
 

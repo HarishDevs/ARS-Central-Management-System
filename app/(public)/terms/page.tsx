@@ -20,7 +20,7 @@ export default function TermsPage() {
       <Prose>
         <h1>Terms of use</h1>
         {/* v1.109.0: reviewed, no change (final QA of Analytics; Reports links shown only to the people who may use them) */}
-        <p className="text-label text-ink-muted">Effective 7 December 2026 · approved by the head of IT, 2 November 2026</p>
+        <p className="text-label text-ink-muted">Effective 23 December 2026 · approved by the head of IT, 2 November 2026</p>
         <p>
           ARS CMS (approval.arssteels.net) is provided by {COMPANY} (&ldquo;ARS&rdquo;) for its employees to carry out company work. By signing in you agree to these terms and to ARS&apos;s
           policies that apply to company systems.
@@ -140,6 +140,12 @@ export default function TermsPage() {
           If IT gives you the AI Assistant (Pico Bot), use it for work questions. It reads the data you may see and sends your question to an external AI provider, as described in the{" "}
           <Link href="/privacy" className="link">privacy policy</Link>. Its answers can be wrong: check figures before you rely on them or pass them on. Don&apos;t paste passwords, keys or
           other people&apos;s personal details into it. It never approves, sends or changes anything; you remain responsible for your decisions.
+        </p>
+        {/* v1.120.0 (D-707..D-713): Dealer 360, a rule of use for Salesforce customer data. */}
+        <h2>Dealer 360 (Salesforce accounts)</h2>
+        <p>
+          If IT gives you Salesforce access, Dealer 360 shows dealer accounts from Salesforce, read-only, as your access allows. It is ARS&apos;s confidential customer information: use it only
+          for your work, don&apos;t copy it out of ARS or share it with anyone outside ARS, and make any change in Salesforce itself. Opening an account is recorded in the audit log.
         </p>
         <h2>Google Calendar</h2>
         <p>

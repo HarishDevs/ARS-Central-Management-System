@@ -73,6 +73,8 @@ export const PAGES: readonly PageDef[] = [
   { key: "users.ai_assistant", module: "AI", area: "users", label: "AI: assistant", what: "Asking the AI questions about the business.", paths: [under("/users/ai")], apis: [/^\/api\/ai\//] },
   // v1.100.0 (D-529): the daily overdue report in the app (common to every module, like Calendar).
   { key: "users.overdue", area: "users", label: "My overdue items", what: "The person's daily overdue report as it is now, and its PDF; a manager or head of department opens the reports of the people it copies them on.", paths: [under("/users/overdue")], apis: [/^\/api\/overdue-report\//] },
+  // v1.120.0 (D-707): Dealer 360, Salesforce Accounts read live (only people with a Salesforce scope; checked again on the server).
+  { key: "users.dealer360", area: "users", label: "Dealer 360", what: "Salesforce dealer accounts, read live and read-only, as the person's Salesforce access allows (Customer KYC is never shown).", paths: [under("/users/dealer-360")], apis: [/^\/api\/dealer-360\//] },
   { key: "users.help", area: "users", label: "Help", what: "How-tos and status meanings.", paths: [under("/users/help")] },
   { key: "users.profile", area: "users", label: "Profile", what: "Personal details and theme.", paths: [under("/users/profile")] },
   { key: "users.notifications", area: "users", label: "Inbox and notifications", what: "The Inbox (every notification, bookmarks, archive) and the notification settings.", paths: [under("/users/inbox"), under("/users/notifications")] },

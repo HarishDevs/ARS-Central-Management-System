@@ -18,6 +18,7 @@ The number of levels and how they combine is unlimited. There are no fixed "Leve
 | ID | Flow | Status |
 |---|---|---|
 | A-01…A-12 | Asana reference flows | Reference |
+| F-DEALER-360 | Dealer 360: Salesforce Accounts, live and read-only (list, search, filters, account sections) | Built 23 Dec 2026 (v1.120.0, D-707..D-713) |
 | F-REASON-CARD | Every action that asks for a reason or remark: one reason card | Built 8 Dec 2026 (v1.117.0, D-685) |
 | F-RICH-TEXT | Every long text: formatting toolbar and formatted view | Built 8 Dec 2026 (v1.114.0..v1.114.2); three layouts v1.116.0 (D-683) |
 | F-WAITING-AT-MY-END | Approval Management: what waits at my end as an approver (Pending / Hold / Changes requested), department × priority, by due date | Built 7 Dec 2026 (v1.115.0) |
@@ -1038,6 +1039,31 @@ flowchart TD
 - Access per module: Approvals, Tasks and Information need the module, the person's data chat and the page; Projects needs Projects + Tasks and the Tasks switch; Tickets and Meetings need the module and the page; Inbox, Calendar, Overdue items and Collaborating need their page; Analytics its switch and page. Salesforce only with the person's Salesforce chat.
 - Team = the person and everyone below them (teamPeople, D-538); with no reportees it is their own records. Information, Inbox and Collaborating are personal only. A record opened by number follows the record page's own rule.
 - Links in answers open only in-app `/users/...` pages; any other link shows its words only.
+
+## F-DEALER-360 Dealer 360: Salesforce Accounts, live and read-only (v1.120.0, D-707..D-713)
+Owner 23 Dec 2026: "since we have connected CMS with Salesforce, can we get these data in the CMS". Read live each time; nothing copied into the database.
+1. **Who:** the person's Salesforce scope (Admin → Users, the same setting as Pico Bot's Salesforce data; the Super Admin is always All). None = no sidebar item, the page says "Salesforce access isn't set up for you", the API answers 403. Own = only accounts whose Salesforce owner is the person's Salesforce user (matched by email, exactly one active user). All = every account the connected Salesforce user may see. Salesforce's own sharing and field security apply too (WITH USER_MODE).
+2. **Switch:** the Super Admin's Connect / Disconnect (Connections → Salesforce). Disconnected: no sidebar item; the page and API say Salesforce isn't connected (503). Needs reconnecting or an outage: the page says so in plain words.
+3. **List** (`/users/dealer-360`, sidebar, Ctrl K): search (account name, customer code, city), filters (Customer category, Status, Region; choices from a sample of up to 2,000 accounts), 25 to a page, up to 2,000 paged; columns Account Name, Customer Code, Customer category, Region, City, Status, Employee. A table on a desktop, cards on a phone.
+4. **Account** (`/users/dealer-360/<Salesforce id>`): the sections of the Salesforce page, each collapsible, two columns on a desktop and one on a phone, empty values "—": Account Details, Dealer Performance, Business, Geo Location, Dealer Order Status, Contact (Email, Phone), Executive Details, Login details, Address Information, Delivery Address, Consignee Details. Lookups show the linked record's name. A field the connected Salesforce user can't read is left out. **Customer KYC is never requested or shown** (D-709). Open in Salesforce opens the record in the org's Lightning (read-only here). Own scope and someone else's account: "not found".
+5. Opening an account writes `DEALER360_ACCOUNT_VIEWED` to the audit log (the account id only). At most 30 Salesforce-backed requests a minute a person; answers kept in memory for 3 minutes.
+6. Pico Bot: an Account record in a Salesforce answer links to its Dealer 360 page.
+```mermaid
+flowchart TD
+  O[Person opens Dealer 360] --> S{Salesforce scope? Super Admin = All}
+  S -->|None| N[No access page; API 403]
+  S -->|Own or All| C{Connected? Super Admin switch}
+  C -->|no| E[Friendly message: Salesforce isn't connected; 503]
+  C -->|yes| L{Over 30 a minute?}
+  L -->|yes| R[Wait a minute; 429]
+  L -->|no| M{Own?}
+  M -->|yes| U[Match the person's Salesforce user by email] --> Q
+  M -->|All| Q[Build SOQL from the field config only: readable fields from describe, no KYC, WITH USER_MODE, OwnerId for Own]
+  Q --> K{In the 3-minute memory?}
+  K -->|yes| V[Show]
+  K -->|no| SF[Salesforce REST query] --> V
+  V --> A[Account opened: audit row with the id only]
+```
 
 ## F-REASON-CARD One reason card for every action that asks for a reason (v1.117.0, D-685, D-686)
 Owner's mockup (8 Dec 2026): "Why cancel it?" as one card; the same pattern for every action that asks for a reason or remark.

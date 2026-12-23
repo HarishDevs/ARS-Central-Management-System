@@ -216,6 +216,10 @@ export function UserForm({
             <option value="OWN">Records they own in Salesforce (matched by email)</option>
             <option value="ALL">All records of the allowed objects</option>
           </select>
+          {/* v1.120.0 (D-708): the same scope decides Dealer 360 (Salesforce Accounts). */}
+          <p className="mt-1.5 text-caption text-ink-muted" data-testid="salesforce-scope-dealer360">
+            The same setting decides what Dealer 360 shows them (Salesforce accounts, read-only): None hides it.
+          </p>
           {moduleLock && <p className="mt-1.5 text-caption text-ink-muted">{moduleLock}</p>}
           <FieldError result={result} name="chatModes" />
           <FieldError result={result} name="salesforceScope" />

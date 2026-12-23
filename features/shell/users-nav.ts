@@ -8,11 +8,13 @@ import { coordinatesAny, viewerCategories } from "@/lib/db/repositories/tickets.
 import type { NavItem } from "@/features/shell/SideNav";
 import { hasCollabTabs } from "@/server/collaborating/service";
 import type { ModuleCode } from "@/types/auth";
+import { dealer360Visible } from "@/server/salesforce/dealer360";
+import type { SalesforceScope } from "@/server/ai/chat-access";
 
 // The My approvals space's pages, in the owner's order. Used by the sidebar
 // (Compact view) and by the Gateway and module menus (Classic view, D-210).
-export async function usersNav(user: { id: number; roles: readonly string[]; modules: readonly ModuleCode[] }): Promise<NavItem[]> {
-  const [features, collaborating] = await Promise.all([enabledFeatures(user), hasCollabTabs(user).catch(() => false)]);
+export async function usersNav(user: { id: number; roles: readonly string[]; modules: readonly ModuleCode[]; salesforceScope?: SalesforceScope }): Promise<NavItem[]> {
+  const [features, collaborating, dealer360] = await Promise.all([enabledFeatures(user), hasCollabTabs(user).catch(() => false), dealer360Visible(user).catch(() => false)]);
   // v1.55.3 (D-331, owner): Ticket dashboards are for the coordinators of ticket forms (and IT).
   const ticketDashboards = user.roles.includes("IT_ADMIN") || user.roles.includes("SUPER_ADMIN") || (await coordinatesAny(user.id).catch(() => false)) || (await viewerCategories(user.id).then((named) => named === "ALL" || named.length > 0).catch(() => false));
   return [
@@ -83,6 +85,9 @@ export async function usersNav(user: { id: number; roles: readonly string[]; mod
     // and analytics"): Collaborating is a top-level item beside Calendar, for
     // anyone with a module that has collaborators or a collaboration (D-434).
     ...(collaborating ? [{ href: "/users/collaborating", label: "Collaborating" }] : []),
+    // v1.120.0 (D-707, D-708): Dealer 360 (Salesforce Accounts, live and read-only), for
+    // people with a Salesforce scope while Salesforce is connected. The page and its API check again.
+    ...(dealer360 ? [{ href: "/users/dealer-360", label: "Dealer 360" }] : []),
     { href: "/users/calendar", label: "Calendar" },
     // v1.101.0 (D-534, owner's Analytics redesign): Analytics is a collapsible
     // group, one entry per module the person may open (the same rules as the

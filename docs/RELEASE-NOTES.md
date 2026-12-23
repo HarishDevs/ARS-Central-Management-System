@@ -1,5 +1,16 @@
 # Release notes
 
+## v1.120.0 (23 Dec 2026): Dealer 360, your Salesforce accounts in ARS CMS
+Owner, 23 Dec 2026: "since we have connected CMS with Salesforce, can we get these data in the CMS" (D-707..D-713). **No migration, no new setting, no new package; nothing from Salesforce is stored in ARS.**
+- **Dealer 360** in the sidebar (and Ctrl K) for people with Salesforce access: the dealer accounts, read **live** from Salesforce each time, **read-only**.
+- **The list:** search by account name, customer code or city; filter by customer category, status and region; 25 a page, with Account Name, Customer Code, Customer category, Region, City, Status and Employee. Cards on a phone.
+- **An account:** the sections of its Salesforce page (Account Details, Dealer Performance, Business, Geo Location, Dealer Order Status, Contact, Executive Details, Login details, Address Information, Delivery Address, Consignee Details), each one folding away; two columns on a computer, one on a phone; empty values show as —. **Open in Salesforce** opens the account there to change it.
+- **Who sees what:** the same Salesforce access as Pico Bot (Admin → Users): None (no Dealer 360), their own accounts, or all. The Super Admin sees all. Disconnecting Salesforce switches it off for everyone.
+- **Customer KYC is never shown** (Aadhaar, PAN, the party's bank name and account number, IFSC and MICR): ARS doesn't even ask Salesforce for them, and Pico Bot can't read the party's bank name any more either. The dealer's email and phone show in a small **Contact** section (tell IT if they should be hidden too).
+- Pico Bot's Salesforce answers link an account to its Dealer 360 page. Opening an account is recorded in the audit log (the account, not its details). Privacy policy and terms updated (effective 23 December 2026).
+
+**Owner steps:** GoDaddy → **Update Preview** (nothing to migrate) → Admin → Users: set **Salesforce records Pico Bot may read** to Own or All for the people who need Dealer 360 → open **Dealer 360**, search, open an account and compare it with Salesforce → **Publish to Live**. Never use Database Manager → Import.
+
 ## v1.119.5 (23 Dec 2026): cancelling a task no longer needs a reason
 Owner's decisions, 23 Dec 2026 (D-703..D-706). **No migration, no new setting, no new package.**
 - **Cancel a task without a reason (Q-043 → optional):** the *Why cancel it?* card now says **Reason (optional)**, and **Cancel task** works with the box empty (the counter still shows the 2,000 limit). A reason you give is kept in the task's history as before; with none, the history shows who cancelled it and when. The "Task cancelled" email, WhatsApp and in-app message are unchanged (they never carried a reason). Only a task's Cancel changes: Mark blocked and Reopen still need a reason, and approvals (reject, hold, send back), tickets and meetings keep their rules.
