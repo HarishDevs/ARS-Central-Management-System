@@ -1,5 +1,5 @@
 import { expect, test, type BrowserContext } from "@playwright/test";
-import { ensureLaptopJourney, sessionCookie } from "./db";
+import { ensureLaptopJourney, ensureWaitingForHod, sessionCookie } from "./db";
 
 // v1.6.0 Phase 4 through the real screens: keyboard in Waiting for me,
 // the command palette, queue filters, instant read state with Undo, saved
@@ -13,6 +13,7 @@ async function as(context: BrowserContext, loginId: string) {
 }
 
 test("WS-02 J moves to a request; A opens it and asks first, nothing is decided", async ({ page, context }) => {
+  await ensureWaitingForHod(page);
   await as(context, "E2E_HOD");
   await page.goto("/users/queue");
   await expect(page.getByRole("heading", { name: "Waiting for me" })).toBeVisible();
@@ -70,6 +71,7 @@ test("WS-03 Ctrl+K finds a request by number and pages by name", async ({ page, 
 });
 
 test("WS-01 queue filters show as chips that can be removed", async ({ page, context }) => {
+  await ensureWaitingForHod(page);
   await as(context, "E2E_HOD");
   await page.goto("/users/queue?show=overdue");
   await expect(page.getByTestId("no-results")).toContainText("No items waiting match these filters");

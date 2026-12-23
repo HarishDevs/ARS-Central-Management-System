@@ -276,3 +276,18 @@ export async function ensureRequestsBy(page: import("@playwright/test").Page, co
   await signInAs(page, "E2E_REQ");
   for (; have < count; have++) await raisePurchase(page, `Raised by Ravi ${have + 1} ${Date.now().toString(36)}`);
 }
+
+// v150.spec.ts leaves "E2E bulk lamps" waiting for Harini HOD (the manager approved it);
+// v160-workspace reads that queue. In another shard, make one the same way.
+export async function ensureWaitingForHod(page: import("@playwright/test").Page): Promise<void> {
+  const hod = await userIdByLogin("E2E_HOD");
+  const waiting = await requestCount(
+    "title LIKE 'E2E bulk lamps%' AND status = 'IN_PROGRESS' AND EXISTS (SELECT 1 FROM approval_tasks t WHERE t.request_id = approval_requests.id AND t.approver_id = ? AND t.status = 'PENDING')",
+    [hod],
+  );
+  if (waiting > 0) return;
+  await signInAs(page, "E2E_REQ");
+  const requestPath = await raisePurchase(page, "E2E bulk lamps");
+  await decideAs(page, "E2E_MGR", requestPath, "Approve");
+  await page.getByText(/Approved by Manoj Manager/).first().waitFor();
+}
