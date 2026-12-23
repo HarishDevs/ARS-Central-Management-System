@@ -149,11 +149,12 @@ const ACTION_LABEL: Partial<Record<TaskAction, string>> = {
 
 // One lifecycle action. Actions that need a reason or evidence open a small form first.
 // v1.117.0 (owner's mockup, D-685): each action that asks for a reason opens a reason card.
-// The server's rules stay (server/modules/task-rules.ts needsReason: Block, Reopen and Cancel need
+// The server's rules stay (server/modules/task-rules.ts needsReason: Block and Reopen need
 // 3 characters, or the Remarks above; the completion note follows the task type) and so does its
 // limit (2,000 characters of text, server/modules/tasks.ts), which the counter shows.
+// v1.119.5 (D-703, owner, Q-043): Cancel's reason is optional; Cancel task works with an empty box.
 const REASON_CARD: Partial<Record<TaskAction, { icon: LucideIcon; title: string; subtitle: string; placeholder: string }>> = {
-  CANCEL: { icon: Ban, title: "Why cancel it?", subtitle: "Please give a reason for cancelling (3 characters or more). It goes into the task's history.", placeholder: "Enter reason for cancellation..." },
+  CANCEL: { icon: Ban, title: "Why cancel it?", subtitle: "Reason (optional). If you give one, it goes into the task's history; you can leave the box empty.", placeholder: "Enter reason for cancellation..." },
   BLOCK: { icon: OctagonPause, title: "What is blocking it?", subtitle: "Say what is holding it up (3 characters or more), so others know what is needed.", placeholder: "Enter what is blocking the task..." },
   REOPEN: { icon: RotateCcw, title: "Why reopen it?", subtitle: "Please give a reason for reopening (3 characters or more). It goes into the task's history.", placeholder: "Enter reason for reopening..." },
   COMPLETE: { icon: CircleCheckBig, title: "Completion note", subtitle: "", placeholder: "Enter what was done..." },

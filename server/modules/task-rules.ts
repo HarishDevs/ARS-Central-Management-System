@@ -1,4 +1,5 @@
 import type { CompletionRule, TaskSettings } from "@/server/modules/settings";
+import { textLength } from "@/lib/richtext/text";
 
 // v1.9.0 (D-143): the task lifecycle. Pure and unit-tested; the service
 // checks the same rules inside a locked transaction before any change.
@@ -68,8 +69,17 @@ export function allowedTaskActions(task: TaskFacts, viewer: TaskViewer, settings
 export const NEXT_STATUS: Partial<Record<TaskAction, TaskStatus>> = { START: "IN_PROGRESS", BLOCK: "BLOCKED", UNBLOCK: "IN_PROGRESS", COMPLETE: "COMPLETED", REOPEN: "OPEN", CANCEL: "CANCELLED" };
 
 // Which actions need a reason or note from the person.
+// v1.119.5 (D-703, owner 23 Dec 2026, Q-043 → "make it optional"): cancelling a
+// task no longer needs a reason. A reason given is still kept in the history;
+// a blank one records who cancelled and when. Block, Reopen and Reassign keep theirs.
 export function needsReason(action: TaskAction): boolean {
-  return action === "BLOCK" || action === "REOPEN" || action === "CANCEL" || action === "REASSIGN";
+  return action === "BLOCK" || action === "REOPEN" || action === "REASSIGN";
+}
+
+// The reason check the service runs before anything changes (words typed, not formatting).
+// null = fine; otherwise the message for the reason box.
+export function reasonProblem(action: TaskAction, reason: string): string | null {
+  return needsReason(action) && textLength(reason) < 3 ? "Give a short reason (3 characters or more)." : null;
 }
 
 // What completing needs (the type's evidence rule).

@@ -47,13 +47,16 @@ describe("v1.117 reason card", () => {
     }
   });
 
-  it("keeps the server rules: Cancel, Block, Reopen need a reason; a decision needs one to reject, ask for changes or ask", () => {
-    expect(read("server/modules/task-rules.ts")).toContain('return action === "BLOCK" || action === "REOPEN" || action === "CANCEL" || action === "REASSIGN";');
+  // v1.119.5 (D-703, owner 23 Dec 2026, Q-043 → optional): a task's Cancel no longer needs a
+  // reason. This is a decided behaviour change, not a weakened test: Block and Reopen still do.
+  it("keeps the server rules: Block, Reopen need a reason (Cancel optional since v1.119.5); a decision needs one to reject, ask for changes or ask", () => {
+    expect(read("server/modules/task-rules.ts")).toContain('return action === "BLOCK" || action === "REOPEN" || action === "REASSIGN";');
     expect(read("server/modules/tasks.ts")).toContain("cleanLongText(input.reason, { maxText: 2000 })");
     expect(read("app/users/actions.ts")).toContain('if (decision !== "APPROVE" && decision !== "HOLD" && !comment)');
     expect(read("server/modules/information.ts")).toContain('if (reason.length > 500) return fail("Use 500 characters or fewer."');
     expect(read("server/tickets/service.ts")).toContain("cleanLongText(input.remarks, { maxText: 4000 })");
-    // Cancel stays required (the mockup says optional): Q-043 asks the owner.
-    expect(read("features/modules/TaskForms.tsx")).not.toMatch(/Why cancel it\?[^\n]*\(optional\)/);
+    // Cancel is optional (owner, Q-043 → D-703): the card and its box say "(optional)".
+    expect(read("features/work/TaskDetail.tsx")).toContain('textLabel="Why cancel it? (optional)"');
+    expect(read("features/modules/TaskForms.tsx")).toMatch(/CANCEL: \{[^\n]*Reason \(optional\)/);
   });
 });

@@ -1060,7 +1060,7 @@ flowchart TD
   C -->|Back or Esc outside the box's menus| F[card closes; focus back on the button]
   D -->|Back or Esc| G[dialog closes; focus back on the bar button]
 ```
-- Required or optional comes from the server rule and is said in the subtitle; "(optional)" shows only where it is optional. A task's Cancel stays required (Q-043).
+- Required or optional comes from the server rule and is said in the subtitle; "(optional)" shows only where it is optional. ~~A task's Cancel stays required (Q-043).~~ **v1.119.5 (D-703, owner 23 Dec 2026, Q-043 → optional):** a task's Cancel reason is optional: the card says "Reason (optional)", the box is not required, **Cancel task** is enabled with the box empty and the counter still shows 0 / 2000. Submit → `reasonProblem` (no rule for CANCEL) → CANCELLED in one locked transaction; the history event records who and when, with the reason only when one was given; the "Task cancelled" notification never carries a reason. Block and Reopen keep 3 characters; approvals, tickets and meetings unchanged.
 - The counter is the server's limit (D-686); the box stops at it. Enter is a new line in a reason.
 - Not changed: the task's Remarks box (D-673, KF-79), Reassign, the meeting RSVP note, admin tools; the desktop decision panel keeps one Comment (reason layout with the counter) for its five decisions.
 

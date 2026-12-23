@@ -1,5 +1,12 @@
 # Release notes
 
+## v1.119.5 (23 Dec 2026): cancelling a task no longer needs a reason
+Owner's decisions, 23 Dec 2026 (D-703..D-706). **No migration, no new setting, no new package.**
+- **Cancel a task without a reason (Q-043 → optional):** the *Why cancel it?* card now says **Reason (optional)**, and **Cancel task** works with the box empty (the counter still shows the 2,000 limit). A reason you give is kept in the task's history as before; with none, the history shows who cancelled it and when. The "Task cancelled" email, WhatsApp and in-app message are unchanged (they never carried a reason). Only a task's Cancel changes: Mark blocked and Reopen still need a reason, and approvals (reject, hold, send back), tickets and meetings keep their rules.
+- **Decided, nothing to build:** working time stays whole working days, with no office-hours window (Q-041); tickets get no per-priority target time, so Time Analysis keeps "No target set" (Q-042); a request sent back for changes stays due back in **2 working days**, which Super Admin can still change (Super Admin → Security → General).
+
+**Owner steps:** GoDaddy → **Update Preview** (nothing to migrate) → open a task → **Cancel task** → leave the box empty → **Cancel task**: the task shows Cancelled and its history shows who cancelled it → **Publish to Live**. Never use Database Manager → Import.
+
 ## v1.119.4 (22 Dec 2026): repeating tasks continue from the date you set
 Owner, 22 Dec 2026: "If I complete any periodic task it is creating a new task for the previous dates … a task is due Dec 10 but I changed the due date to Dec 13 and closed it on 13 Dec; it is creating the next task for Dec 11, not Dec 14." The series remembered the day it had planned (10 Dec, kept since v1.42.1 so holiday moves don't make it drift) and counted from it, ignoring the changed date (D-702). **No migration, no new setting, no new package.**
 - **Your due-date change wins:** when you change a repeating task's due date (task list, board, calendar, bulk change, the task page, an automation, a Super Admin change, or a dependency shift), the next one counts from the new date. Monthly and yearly tasks keep their day of the month; weekly tasks keep their chosen weekdays.

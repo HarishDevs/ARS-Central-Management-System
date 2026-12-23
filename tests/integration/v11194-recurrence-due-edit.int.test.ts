@@ -40,7 +40,8 @@ async function working(day: string): Promise<string> {
 }
 // A daily task made by the series: due `due` (11:59 pm India), the rule remembering `planned`.
 async function seriesTask(title: string, due: string, planned: string): Promise<number> {
-  const added = await work.quickAddTask({ title: `${title} ${tag}`, projectId: null, sectionId: null, parentId: null, assigneeId: null, dueDay: today, mySectionId: null }, who(owner));
+  // holidayOk: the day may be a weekly off or holiday (D-217); this test is about the series (KF-88).
+  const added = await work.quickAddTask({ title: `${title} ${tag}`, projectId: null, sectionId: null, parentId: null, assigneeId: null, dueDay: today, mySectionId: null, holidayOk: true }, who(owner));
   expect(added.ok).toBe(true);
   const id = added.ok ? added.value.id : 0;
   expect((await more.setRecurrence(id, { kind: "DAILY", every: 1 }, who(owner))).ok).toBe(true);
@@ -59,7 +60,10 @@ afterAll(async () => {
 describe("v1.119.4: repeating tasks after a due-date change or a late completion", () => {
   it("owner's example: due 3 days ago, the person moves it to today and closes it: the next one is tomorrow", async () => {
     const id = await seriesTask("Daily report", shiftDays(today, -3), shiftDays(today, -3));
-    await work.quickAddTask({ title: "Sub step", projectId: null, sectionId: null, parentId: id, assigneeId: null, dueDay: shiftDays(today, -3), mySectionId: null }, who(owner));
+    // KF-88 (v1.119.5): 3 days ago can be a weekly off (Sunday 20 Dec 2026), which the holiday check refused without
+    // holidayOk, so no subtask was made and the test failed only on some days. Keep the date and check it was added.
+    const sub0 = await work.quickAddTask({ title: "Sub step", projectId: null, sectionId: null, parentId: id, assigneeId: null, dueDay: shiftDays(today, -3), mySectionId: null, holidayOk: true }, who(owner));
+    expect(sub0.ok).toBe(true);
     expect((await work.setTaskFields(id, { dueDay: today, holidayOk: true }, who(owner))).ok).toBe(true);
     expect(await ruleOf(id)).not.toHaveProperty("planned"); // the person's date wins
     expect(await ruleOf(id)).toMatchObject({ kind: "DAILY", every: 1 });

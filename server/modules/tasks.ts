@@ -15,7 +15,7 @@ import { logError } from "@/lib/logging/logger";
 import { countEvidence, discardStaged, insertRecordFiles, RecordFileError, type StagedFile } from "@/server/modules/files";
 import { taskMessages } from "@/server/modules/messages";
 import { indiaLocalToUtc, mayCreate, parseTaskSettings, TASK_PRIORITIES, type TaskPriority, type TaskSettings } from "@/server/modules/settings";
-import { allowedTaskActions, canSeeTask, completionProblems, isParty, mayAssignTo, NEXT_STATUS, needsReason, type TaskAction } from "@/server/modules/task-rules";
+import { allowedTaskActions, canSeeTask, completionProblems, isParty, mayAssignTo, NEXT_STATUS, reasonProblem, type TaskAction } from "@/server/modules/task-rules";
 import { hasModule } from "@/server/modules/modules";
 import type { ModuleCode } from "@/types/auth";
 import { parseFormSubmission, type FormField } from "@/server/forms/fields";
@@ -239,9 +239,11 @@ export async function actOnTask(input: TaskActionInput, actor: TaskActor): Promi
     // v1.114.0: remarks and comments may be formatted: sanitised; limits count the words.
     const reasonCheck = cleanLongText(input.reason, { maxText: 2000 });
     const reason = reasonCheck.ok ? reasonCheck.value : input.reason.trim();
-    if (needsReason(input.action) && textLength(reason) < 3) {
+    // v1.119.5 (D-703): Cancel's reason is optional; Block, Reopen and Reassign still need one.
+    const reasonError = reasonProblem(input.action, reason);
+    if (reasonError) {
       await discardStaged(input.files);
-      return fail("Give a short reason.", { reason: "Give a short reason (3 characters or more)." });
+      return fail("Give a short reason.", { reason: reasonError });
     }
     if (input.action === "COMMENT" && reason.length < 1 && input.files.length === 0) return fail("Write a comment or attach a file.", { reason: "Write a comment." });
     if (!reasonCheck.ok) {

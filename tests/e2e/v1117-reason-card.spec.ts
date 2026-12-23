@@ -62,13 +62,14 @@ test("a task's Cancel opens the reason card: header, reason box, counter, Back f
   await opener.click();
   const card = page.getByTestId("reason-card-cancel");
   await expect(card.getByRole("heading", { name: "Why cancel it?" })).toBeVisible();
-  // Cancel needs a reason on the server (3 characters, or the Remarks above): no "(optional)" (Q-043).
-  await expect(card).toContainText("Please give a reason for cancelling (3 characters or more)");
-  await expect(card).not.toContainText("(optional)");
+  // v1.119.5 (owner, Q-043 → D-703): a task's Cancel reason is optional. This replaces the
+  // v1.117 check that it was required (a decided behaviour change, not a weakened test).
+  await expect(card).toContainText("Reason (optional)");
+  await expect(card).not.toContainText("3 characters or more");
   const box = card.locator("[data-testid='rich-editor'][data-variant='reason']");
   const editor = box.getByRole("textbox", { name: "Why cancel it?" });
   await expect(editor).toBeFocused();
-  await expect(editor).toHaveAttribute("aria-required", "true");
+  await expect(editor).not.toHaveAttribute("aria-required", "true");
   const tools = box.getByRole("toolbar", { name: "Formatting" });
   for (const name of [/^Undo/, /^Redo/, /^Bold/, /^Italic/, /^Underline/, "Bulleted list", "Numbered list", "More formatting"]) await expect(tools.getByRole("button", { name })).toBeVisible();
   await expect(tools.getByRole("button", { name: "More formatting" })).toHaveClass(/border/);
@@ -217,4 +218,48 @@ test("at 375 px the task's reason card fits: toolbar, footer and buttons stay on
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await axe(page, "[data-testid='reason-card-cancel']", "cancel light 375");
   await shot("task-cancel-phone-375.png", page);
+});
+
+// v1.119.5 (D-703, owner 23 Dec 2026, Q-043 → "make it optional"): Cancel task works with an
+// empty box, light and dark; the history shows who cancelled, with no reason line.
+// Screenshots for the owner go to V11195_SHOTS when it is set.
+test("v1.119.5: Cancel task works with an empty reason box", async ({ page, context }) => {
+  const shots = process.env.V11195_SHOTS ?? "";
+  const snap = async (name: string, target: Locator) => {
+    if (!shots) return;
+    fs.mkdirSync(shots, { recursive: true });
+    await target.screenshot({ path: path.join(shots, name), animations: "disabled" });
+  };
+  await page.setViewportSize({ width: 1366, height: 900 });
+  // Dark first (look only), then light, where it is cancelled.
+  await as(context, "E2E_REQ", "dark");
+  await page.goto(taskPath);
+  await page.getByRole("button", { name: "Cancel task" }).click();
+  let card = page.getByTestId("reason-card-cancel");
+  await expect(card).toContainText("Reason (optional)");
+  await expect(card.getByTestId("rt-counter")).toHaveText("0 / 2000");
+  await expect(card.getByRole("button", { name: "Cancel task" })).toBeEnabled();
+  await snap("task-cancel-empty-dark.png", card);
+  await axe(page, "[data-testid='reason-card-cancel']", "empty cancel dark");
+
+  await as(context, "E2E_REQ", "light");
+  await page.goto(taskPath);
+  await page.getByRole("button", { name: "Cancel task" }).click();
+  card = page.getByTestId("reason-card-cancel");
+  const editor = card.getByRole("textbox", { name: "Why cancel it?" });
+  await expect(editor).toBeFocused();
+  await expect(card.getByTestId("rt-counter")).toHaveText("0 / 2000");
+  const submit = card.getByRole("button", { name: "Cancel task" });
+  await expect(submit).toBeEnabled();
+  await snap("task-cancel-empty-light.png", card);
+  await axe(page, "[data-testid='reason-card-cancel']", "empty cancel light");
+  await submit.click();
+  await expect(page.getByRole("button", { name: "Cancel task" })).toHaveCount(0);
+  await page.goto(taskPath);
+  await expect(page.getByText("Cancelled", { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Cancel task" })).toHaveCount(0);
+  await expect(page.locator("body")).not.toContainText(/\bnull\b|\bundefined\b/);
+  // Help says so (general pages rule).
+  await page.goto("/users/help");
+  await expect(page.getByText(/cancelling a task doesn't need a reason/).first()).toBeAttached();
 });
