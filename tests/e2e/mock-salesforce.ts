@@ -62,8 +62,9 @@ function dealer(n: number): Record<string, unknown> {
     Loading_Capacity__c: 25,
     Dealing_Brands_in_TMT__c: "Sample Brand A; Sample Brand B",
     Other_Business__c: "Cement and paints (sample)",
-    Location__Latitude__s: 12.9,
-    Location__Longitude__s: 77.5,
+    // v1.122.0: dealer 6 has no location (no map on its Overview).
+    Location__Latitude__s: n === 6 ? null : 12.9,
+    Location__Longitude__s: n === 6 ? null : 77.5,
     Warehouse_Location__Latitude__s: null,
     Warehouse_Location__Longitude__s: null,
     Geo_Location_Address__c: "1 Sample Road, Sample City",
@@ -113,6 +114,12 @@ function dealer(n: number): Record<string, unknown> {
     Consignee_Code__c: `CN${n}`,
     Company_Code__c: "DEMO",
     Code_Type__c: 1,
+    // v1.122.0 (D-725): the Overview's Account Profile and derived activity.
+    Type: "Customer",
+    Created_BY_ERP__c: "ERP DEMO USER",
+    Created_Date_ERP__c: "2019-06-01T04:00:00.000+0000",
+    Modified_By_ERP__c: "ERP DEMO USER",
+    Modified_Date_ERP__c: "2026-12-21T04:00:00.000+0000",
     // Fake KYC values: Dealer 360 must never request or show these.
     Aadhar_Number__c: "000000000000",
     PAN_Number__c: "FAKEK0000Y",
@@ -136,6 +143,31 @@ const DESCRIBE = {
     { name: "Password__c", label: "Password", type: "string" },
   ],
 };
+
+// v1.122.0 (D-721, D-722): the invoice source and Account field history.
+const INVOICE_DESCRIBE = { name: "Invoice__c", queryable: true, fields: ["Id", "Name", "Dealer_Distributor__c", "Invoice_Date__c", "Total_Weight_in_MT__c", "Status__c", "PAN_No__c"].map((name) => ({ name, label: name === "PAN_No__c" ? "PAN No" : name, type: "string" })) };
+const HISTORY_DESCRIBE = { name: "AccountHistory", queryable: true, fields: ["Id", "AccountId", "Field", "OldValue", "NewValue", "CreatedDate"].map((name) => ({ name, label: name, type: "string" })) };
+// Made-up monthly invoice sums: the previous financial year whole, the current one up to this month.
+function invoiceMonths(soql: string): Record<string, unknown>[] {
+  const from = /Invoice_Date__c >= (\d{4})-04-01/.exec(soql);
+  if (!from) return [];
+  const previousStart = Number(from[1]);
+  const ist = new Date(Date.now() + 5.5 * 3600 * 1000);
+  const rows: Record<string, unknown>[] = [];
+  for (let index = 0; index < 24; index += 1) {
+    const year = previousStart + Math.floor((index + 3) / 12);
+    const month = ((index + 3) % 12) + 1;
+    if (year > ist.getUTCFullYear() || (year === ist.getUTCFullYear() && month > ist.getUTCMonth() + 1)) break;
+    rows.push({ calYear: year, calMonth: month, qty: index < 12 ? 70 + ((index * 7) % 25) : 80 + ((index * 11) % 30) });
+  }
+  return rows;
+}
+const HISTORY = [
+  { Field: "Ledger_Balance__c", OldValue: 120000, NewValue: 125000, CreatedDate: "2026-12-20T05:30:00.000+0000" },
+  { Field: "PAN_Number__c", OldValue: "FAKEK0000Y", NewValue: "FAKEK1111Y", CreatedDate: "2026-12-19T05:30:00.000+0000" }, // must never be shown
+  { Field: "Status__c", OldValue: "Draft", NewValue: "Active", CreatedDate: "2026-11-02T05:30:00.000+0000" },
+  { Field: "created", OldValue: null, NewValue: null, CreatedDate: "2019-06-01T05:30:00.000+0000" },
+];
 
 const unescape = (text: string) => text.replace(/\\(.)/g, "$1");
 const quoted = (soql: string, pattern: RegExp) => {
@@ -178,10 +210,17 @@ export function startMockSalesforce(): Promise<http.Server> {
       return send(200, { ok: true });
     }
     if (url.pathname.endsWith("/sobjects/Account/describe")) return send(200, DESCRIBE);
+    if (url.pathname.endsWith("/sobjects/Invoice__c/describe")) return send(200, INVOICE_DESCRIBE);
+    if (url.pathname.endsWith("/sobjects/AccountHistory/describe")) return send(200, HISTORY_DESCRIBE);
     if (url.pathname.endsWith("/query")) {
       const soql = url.searchParams.get("q") ?? "";
       received.push(soql);
       if (soql.startsWith("SELECT Id FROM User")) return send(200, { totalSize: 1, done: true, records: soql.includes(`'${E2E_SF_OWNER_EMAIL}'`) ? [{ Id: E2E_SF_OWNER }] : [] });
+      if (soql.includes("FROM Invoice__c")) {
+        const records = invoiceMonths(soql);
+        return send(200, { totalSize: records.length, done: true, records });
+      }
+      if (soql.includes("FROM AccountHistory")) return send(200, { totalSize: HISTORY.length, done: true, records: HISTORY });
       const rows = select(soql);
       if (soql.startsWith("SELECT COUNT()")) return send(200, { totalSize: rows.length, done: true, records: [] });
       const limit = Number(/LIMIT (\d+)/.exec(soql)?.[1] ?? 2000);

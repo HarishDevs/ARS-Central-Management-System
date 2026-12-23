@@ -43,6 +43,8 @@ async function sql(text: string, params: unknown[] = []) {
 async function as(context: BrowserContext, login: string, theme: "light" | "dark" = "light") {
   await context.clearCookies();
   await context.addCookies([await sessionCookie(login), { name: "ars_theme", value: theme, domain: "localhost", path: "/" }]);
+  // v1.122.0 (D-723): the Overview's OpenStreetMap frame is stood in for (no outside call from the tests).
+  await context.route("https://www.openstreetmap.org/**", (route) => route.fulfill({ status: 200, contentType: "text/html", body: "<!doctype html><title>map</title><p>map stand-in</p>" }));
 }
 async function shot(page: Page, name: string) {
   if (!SHOTS) return;
@@ -50,7 +52,7 @@ async function shot(page: Page, name: string) {
   await page.screenshot({ path: path.join(SHOTS, name), fullPage: true });
 }
 async function axe(page: Page) {
-  const result = await new AxeBuilder({ page }).include("main").withTags(AXE_TAGS).analyze();
+  const result = await new AxeBuilder({ page }).include("main").exclude('[data-testid="dealer360-map"]').withTags(AXE_TAGS).analyze();
   expect(result.violations.map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(" ")).join(", ")}`)).toEqual([]);
 }
 async function noKycOnPage(page: Page) {
@@ -116,6 +118,8 @@ test("all accounts: the list pages, searches and filters; an account shows its s
   await expect(page).toHaveURL(new RegExp(`/users/dealer-360/${accountId(5)}$`));
   await expect(page).toHaveTitle(/^Demo Dealer 05 · Dealer 360 · /);
   await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText("Dealer 360");
+  // v1.122.0 (D-720): the sections now sit, folded, under "All details" below the Overview.
+  await page.getByTestId("dealer360-all-details").locator("summary").first().click();
   const sections = page.getByTestId("dealer360-sections");
   await expect(sections.locator("summary h2")).toHaveText(["Account Details", "Dealer Performance", "Business", "Geo Location", "Dealer Order Status", "Contact", "Executive Details", "Login details", "Address Information", "Delivery Address", "Consignee Details"]);
   const contact = page.getByTestId("dealer360-section-contact");
@@ -165,6 +169,7 @@ test("dark theme and a phone: readable, one column, no sideways scroll; axe pass
   await axe(page);
   await shot(page, "dealer360-list-dark.png");
   await page.goto(`/users/dealer-360/${accountId(7)}`);
+  await page.getByTestId("dealer360-all-details").locator("summary").first().click(); // v1.122.0
   await expect(page.getByTestId("dealer360-section-account")).toBeVisible();
   await axe(page);
   await shot(page, "dealer360-account-dark.png");
@@ -173,6 +178,7 @@ test("dark theme and a phone: readable, one column, no sideways scroll; axe pass
     await page.goto(address);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
   }
+  await page.getByTestId("dealer360-all-details").locator("summary").first().click(); // v1.122.0
   // One column on a phone: the first two fields of a section sit one above the other.
   const fields = page.getByTestId("dealer360-section-account").locator("dl > div");
   const [first, second] = [(await fields.nth(0).boundingBox())!, (await fields.nth(1).boundingBox())!];

@@ -7,7 +7,8 @@ import { salesforceScopeOf, type SalesforceScope } from "@/server/ai/chat-access
 import { overLimit } from "@/server/security/limits";
 import { logError } from "@/lib/logging/logger";
 import { formatTime } from "@/lib/format/date";
-import { ACCOUNT_SECTIONS, LIST_FIELDS, type FieldKind } from "@/server/salesforce/dealer360-config";
+import { ACCOUNT_SECTIONS, ALL_DETAIL_FIELDS, LIST_FIELDS, type FieldKind } from "@/server/salesforce/dealer360-config";
+import { loadInsights, type Insights } from "@/server/salesforce/dealer360-insights";
 import {
   buildCountSoql,
   buildDetailSoql,
@@ -96,6 +97,9 @@ export interface AccountDetail {
   sections: { key: string; title: string; fields: { name: string; label: string; kind: FieldKind; wide: boolean; value: FieldValue }[] }[];
   fetchedAt: string; // v1.121.0
   refresh?: RefreshOutcome;
+  // v1.122.0 (D-720..D-727): the Overview: every readable value by API name, and the analysis reads.
+  values: Record<string, FieldValue>;
+  insights: Insights;
 }
 
 // ---------- the short in-memory cache (never the database) ----------
@@ -249,8 +253,10 @@ export async function getAccount(person: Dealer360Person & { sessionId?: string 
       return { key: section.key, title: section.title, fields: fields.map((field) => ({ name: field.name, label: field.label, kind: field.kind, wide: Boolean(field.wide), value: values[field.name] ?? null })) };
     }).filter((section) => section.fields.length > 0);
     const name = typeof record.Name === "string" && record.Name.trim() ? record.Name.trim() : "Account";
+    const values = valuesOf(record, readableFields(ALL_DETAIL_FIELDS, readable));
+    const insights = await loadInsights({ id, ownerId, record, values, readable, instanceUrl }, async (part, load) => (await cachedEntry(`${key}:${part}`, CACHE_MS, load, fresh)).value); // v1.122.0: same cache, renewed by Refresh
     await recordAudit({ actorUserId: person.id, action: "DEALER360_ACCOUNT_VIEWED", entityType: "SALESFORCE_ACCOUNT", entityId: id, sessionId: person.sessionId ?? null, metadata: { scope } }).catch((error) => logError("dealer 360 audit failed", error));
-    return { ok: true, value: { id, name, scope, salesforceUrl: lightningUrl(instanceUrl, id, process.env.E2E_LOCAL_HTTP === "1"), sections, fetchedAt: new Date(entry.at).toISOString(), ...(refresh ? { refresh } : {}) } };
+    return { ok: true, value: { id, name, scope, salesforceUrl: lightningUrl(instanceUrl, id, process.env.E2E_LOCAL_HTTP === "1"), sections, values, insights, fetchedAt: new Date(entry.at).toISOString(), ...(refresh ? { refresh } : {}) } };
   } catch (error) {
     return failure(error, "detail");
   }

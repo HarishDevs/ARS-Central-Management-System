@@ -92,7 +92,7 @@ Routes that answer differently are noted below.
 | `/api/ai/conversations` | GET | `requireApiArea("users", page users.ai_assistant)` + `aiAccess` | List own chats and usable modes |
 | `/api/ai/conversations/[id]` | GET, PATCH, DELETE | As above (`change` for PATCH/DELETE) | Read, rename/pin, delete one own chat |
 | `/api/dealer-360/accounts` | GET | `requireApiArea("users", page users.dealer360)` + Salesforce scope (NONE = 403) | Dealer 360: Salesforce accounts, live (v1.120.0) |
-| `/api/dealer-360/accounts/[id]` | GET | As above; OWN and another owner's account = 404 | Dealer 360: one account's sections (no KYC) |
+| `/api/dealer-360/accounts/[id]` | GET | As above; OWN and another owner's account = 404 | Dealer 360: one account's sections and Overview (no KYC) |
 | `/api/integrations/google-calendar/connect` | GET | `requireApiArea("users", change, page users.profile)` | Start Google Calendar OAuth |
 | `/api/integrations/google-calendar/callback` | GET | `requireApiArea("users")` + state + nonce cookie | Google Calendar OAuth return |
 | `/api/integrations/salesforce/connect` | GET | `requireApiArea("superadmin")` | Start Salesforce OAuth (PKCE) |
@@ -315,6 +315,7 @@ Errors (`{ success: false, error: { code, message, requestId } }`): `NO_ACCESS` 
 ### GET `/api/dealer-360/accounts/[id]`
 - `id`: an Account id (`001…`, 15 or 18 characters); anything else is 404. OWN scope: an account the person doesn't own is 404 (never "not yours").
 - v1.121.0 (D-719): `fresh=1` as for the list (Refresh; `fetchedAt`, `refresh`).
+- v1.122.0 (D-720..D-727): the answer also carries `values` (every readable configured field by API name, lookups as names; never KYC) and `insights`: `monthly` = `{ source: "INVOICES", unit: "MT", labels (Apr…Mar), currentLabel, previousLabel, current[12] (null = month to come), previous[12], currentTotal, previousTotal, previousSamePeriod }` or `{ source: "YEARLY", reason: "NOT_READABLE" | "UNAVAILABLE" }`; `activity` = `{ source: "HISTORY" | "DERIVED", events: [{ at, title, detail? }] }` (at most 5); `links` = `{ parent, visit, employee, mde }` (an in-app path for the parent, Lightning addresses for the others, or null). Two extra Salesforce reads, after the account is found and cached with it (Refresh renews them): `SELECT CALENDAR_YEAR(Invoice_Date__c), CALENDAR_MONTH(Invoice_Date__c), SUM(Total_Weight_in_MT__c) FROM Invoice__c WHERE Dealer_Distributor__c = :id AND <two financial years> AND Status__c != 'Canceled' [AND Dealer_Distributor__r.OwnerId = :owner] WITH USER_MODE GROUP BY …` and `SELECT Field, OldValue, NewValue, CreatedDate FROM AccountHistory WHERE AccountId = :id AND Field IN (<shown fields>, 'created') WITH USER_MODE ORDER BY CreatedDate DESC LIMIT 25`. Either failing never fails the request.
 - `200 { success: true, data: { id, name, scope, salesforceUrl, sections: [{ key, title, fields: [{ name, label, kind, wide, value }] }] } }`. `salesforceUrl` is the record in the org's Lightning (null for an unknown instance). Writes one audit row `DEALER360_ACCOUNT_VIEWED` (entity `SALESFORCE_ACCOUNT`, the id; no account data).
 
 ## Pic bot (`/api/ai/...`)

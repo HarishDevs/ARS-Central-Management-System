@@ -18,7 +18,7 @@ The number of levels and how they combine is unlimited. There are no fixed "Leve
 | ID | Flow | Status |
 |---|---|---|
 | A-01…A-12 | Asana reference flows | Reference |
-| F-DEALER-360 | Dealer 360: Salesforce Accounts, live and read-only (list, search, filters, account sections) | Built 23 Dec 2026 (v1.120.0, D-707..D-713); Refresh v1.121.0 (D-719) |
+| F-DEALER-360 | Dealer 360: Salesforce Accounts, live and read-only (list, search, filters, account sections) | Built 23 Dec 2026 (v1.120.0, D-707..D-713); Refresh v1.121.0 (D-719); Overview v1.122.0 (D-720..D-727) |
 | F-REASON-CARD | Every action that asks for a reason or remark: one reason card | Built 8 Dec 2026 (v1.117.0, D-685) |
 | F-RICH-TEXT | Every long text: formatting toolbar and formatted view | Built 8 Dec 2026 (v1.114.0..v1.114.2); three layouts v1.116.0 (D-683) |
 | F-WAITING-AT-MY-END | Approval Management: what waits at my end as an approver (Pending / Hold / Changes requested), department × priority, by due date | Built 7 Dec 2026 (v1.115.0) |
@@ -1049,6 +1049,11 @@ Owner 23 Dec 2026: "since we have connected CMS with Salesforce, can we get thes
 5. Opening an account writes `DEALER360_ACCOUNT_VIEWED` to the audit log (the account id only). At most 30 Salesforce-backed requests a minute a person; answers kept in memory for 3 minutes.
 5a. **Refresh (v1.121.0, D-719):** a Refresh button on the list (toolbar) and on an account (beside Open in Salesforce) asks again with `?fresh=1`: the 3-minute copy is skipped, Salesforce is read now and the new answer replaces the copy (the next person gets it too; the list's Refresh also refreshes the filter choices). It counts toward the 30 a minute; one Refresh per person every 5 s (a quicker second click shows the copy just read, "You just refreshed …"). If Salesforce can't be reached, the earlier data stays on screen with a notice. **Last updated <time>** always shows when the data was read from Salesforce (also when it came from the copy); after a Refresh, "Updated just now · from Salesforce".
 6. Pico Bot: an Account record in a Salesforce answer links to its Dealer 360 page.
+7. **Overview (v1.122.0, D-720..D-727; owner's mockup):** the account opens on one Overview (no tab bar while it is the only view; no New Order / New Visit / Actions): header card (name, status, category, customer code, parent account → its Dealer 360 page, phone, email, city; Refresh, Open in Salesforce, Last updated); six KPI tiles (Target, Actual, Target Achievement = Actual ÷ Target, Avg Monthly Sales, Eligible Credit Limit, Ledger Balance; "—" when missing, never ÷ 0); Dealer Performance; Credit & Order Position; Account Profile; Business Potential; Assigned Team; Location & Address; Contact; Recent Activity; **All details** (folded) = the step 4 sections.
+8. **Two more reads, after the account is found** (so Own is already checked), cached with it (same 3 minutes, Refresh renews them), each WITH USER_MODE and never KYC; neither can fail the page:
+   - **Monthly:** Invoice__c describe readable (Dealer / Distributor, Invoice Date, Total Weight in MT)? → `SUM(Total_Weight_in_MT__c)` grouped by calendar year and month in Salesforce, this account, the current and previous Indian financial year (April–March, India time), cancelled invoices out, Own adds the account's owner → chart current vs previous year by month. Not readable or failing → the yearly figures as bars with a note.
+   - **Activity:** AccountHistory readable? → the last changes of the fields Dealer 360 shows (and "created"), at most 5, lookup id rows dropped → timeline. Not readable, failing or empty → events from the account's own dates (Modified / Created Date - ERP, last login, last visit).
+9. **Map:** a real Location (both numbers, not 0,0) → OpenStreetMap embed with a pin (lazy, sandboxed, no referrer; CSP frame-src allows only that host) + Open in Google Maps (+ the warehouse's, if saved); otherwise "No location saved".
 ```mermaid
 flowchart TD
   O[Person opens Dealer 360] --> S{Salesforce scope? Super Admin = All}
@@ -1067,6 +1072,11 @@ flowchart TD
   F -->|no| SF[Salesforce REST query; the answer replaces the copy] --> V
   SF -->|unreachable, a copy exists| V
   V --> A[Account opened: audit row with the id only]
+  A --> I[Overview: invoices by month + field history, cached with the account]
+  I -->|not readable / failing| Y[Yearly bars + derived events]
+  I --> G{Location saved?}
+  G -->|yes| MP[OpenStreetMap pin + Google Maps link]
+  G -->|no| NM[No location saved]
 ```
 
 ## F-REASON-CARD One reason card for every action that asks for a reason (v1.117.0, D-685, D-686)

@@ -1,5 +1,17 @@
 # Release notes
 
+## v1.122.0 (23 Dec 2026): Dealer 360 account page becomes an analysis Overview
+Owner, 23 Dec 2026, with a mockup: "along with what we have completed so far redesign the screen to show the analysis of that dealer as well" (D-720..D-727). **No migration, no new setting, no new package; nothing from Salesforce is stored.**
+- **One Overview** (no tab bar while it is the only view): the account card (name, Active / Inactive, customer category, customer code, parent account, phone, email, city) with **Refresh**, **Open in Salesforce** and **Last updated**.
+- **Six figures:** Current Year Target, Current Year Actual, **Target Achievement %** (Actual ÷ Target, green with a tick at 100% or more, — without a target), Current Year Avg Monthly Sales, Eligible Credit Limit (₹), Ledger Balance (₹).
+- **Dealer Performance:** this financial year against last, **April to March by month**, from the dealer's Salesforce invoices (invoiced tonnes, cancelled ones left out, summed in Salesforce); legend, a pointer / arrow-key readout and **Show as a table**. Year to Year Growth is worked out from the actuals when Salesforce has none (labelled). If the invoices can't be read, the card shows the yearly figures as bars and says why.
+- **Credit & Order Position** (with how much of the credit limit the ledger balance uses), **Account Profile**, **Business Potential**, **Assigned Team** (names open in Salesforce), **Contact** (email and phone only; Customer KYC is still never read).
+- **Location & Address:** an **OpenStreetMap** map with a pin when Salesforce has the dealer's location, and **Open in Google Maps**. The dealer's coordinates are sent to OpenStreetMap to draw it (Privacy policy updated).
+- **Recent Activity:** the last five changes from Salesforce's field history (never a KYC field), or the account's own dates when history can't be read.
+- **All details** at the bottom keeps every section and field of v1.120.0. New, New Order / New Visit / Actions were left out on purpose: Dealer 360 stays read-only.
+
+**Owner steps:** GoDaddy → **Update Preview** (nothing to migrate) → open Dealer 360 → an account: check the six figures against Salesforce, hover the chart, open **Show as a table**, check the map pin and **Open in Google Maps**, and open **All details**. Please confirm the chart's measure (Q-045: invoiced **Total Weight in MT** by **Invoice Date**).
+
 ## v1.121.1 (23 Dec 2026)
 Test fix only: the end-to-end check of the WhatsApp templates page now expects 28 messages (the two rollback messages added in v1.121.0). No change to the app. **Owner steps:** as for v1.121.0 (publish v1.121.1 instead).
 

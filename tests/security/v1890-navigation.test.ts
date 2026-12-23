@@ -214,7 +214,7 @@ describe("NAV-08: ← Back never leaves the app", () => {
 describe("CSP: plain http only for a local loopback run (WebKit e2e)", () => {
   const prod = { dev: false, firebaseAuthDomain: "power-bi-dashboard-3b29f.firebaseapp.com" };
   const PRODUCTION =
-    "default-src 'self'; script-src 'self' 'nonce-N' 'strict-dynamic' https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com; worker-src 'self'; manifest-src 'self'; frame-src https://power-bi-dashboard-3b29f.firebaseapp.com https://accounts.google.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests";
+    "default-src 'self'; script-src 'self' 'nonce-N' 'strict-dynamic' https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com; worker-src 'self'; manifest-src 'self'; frame-src https://power-bi-dashboard-3b29f.firebaseapp.com https://accounts.google.com https://www.openstreetmap.org; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests";
   it("the production policy is unchanged, byte for byte", () => {
     expect(buildCsp("N", prod)).toBe(PRODUCTION);
     expect(buildCsp("N", { ...prod, localHttp: false })).toBe(PRODUCTION);

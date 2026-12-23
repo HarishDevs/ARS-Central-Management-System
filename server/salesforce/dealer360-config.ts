@@ -58,6 +58,12 @@ export const ACCOUNT_SECTIONS: readonly AccountSection[] = [
       f("No_of_Years_with_ARS__c", "No. of Years with ARS", "number"),
       f("SED__c", "SED"),
       f("Last_Visit_Detail__c", "Last Visit Detail", "lookup"),
+      // v1.122.0 (D-725): the Overview's Account Profile and Recent Activity.
+      f("Type", "Type"),
+      f("Created_BY_ERP__c", "Created By - ERP"),
+      f("Created_Date_ERP__c", "Created Date - ERP", "datetime"),
+      f("Modified_By_ERP__c", "Modified By - ERP"),
+      f("Modified_Date_ERP__c", "Modified Date - ERP", "datetime"),
     ],
   },
   {

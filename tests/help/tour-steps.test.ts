@@ -83,6 +83,8 @@ describe("onboarding tour steps", () => {
     expect(step.title).toContain("Dealer 360");
     const text = `${step.intro} ${step.points.join(" ")}`;
     for (const words of ["read live", "read-only", "customer code", "customer category", "Open in Salesforce", "Customer KYC is never shown"]) expect(text).toContain(words);
+    // v1.122.0 (D-720): the account opens on its Overview; every section stays in All details.
+    for (const words of ["Overview", "by month", "All details"]) expect(text).toContain(words);
     // Left out for anyone not offered the page.
     expect(tourStepsFor((path) => path !== "/users/dealer-360").map((item) => item.id)).not.toContain("dealer-360");
   });

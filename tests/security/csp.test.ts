@@ -21,7 +21,7 @@ describe("Content-Security-Policy (P1-34a)", () => {
 
   it("allows the Firebase Google sign-in popup and nothing else to frame", () => {
     const policy = directives(buildCsp("n", prod));
-    expect(policy.get("frame-src")).toEqual(["https://power-bi-dashboard-3b29f.firebaseapp.com", "https://accounts.google.com"]);
+    expect(policy.get("frame-src")).toEqual(["https://power-bi-dashboard-3b29f.firebaseapp.com", "https://accounts.google.com", "https://www.openstreetmap.org"]); // v1.122.0 (D-723): Dealer 360 map
     expect(policy.get("connect-src")).toContain("https://identitytoolkit.googleapis.com");
     expect(policy.get("frame-ancestors")).toEqual(["'none'"]);
     expect(policy.get("object-src")).toEqual(["'none'"]);

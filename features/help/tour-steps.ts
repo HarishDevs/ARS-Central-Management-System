@@ -255,7 +255,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
     intro: "Dealer accounts from Salesforce, read live each time and read-only.",
     points: [
       "Search by account name, customer code or city, and filter by customer category, status and region.",
-      "Open an account for its sections as in Salesforce; each one folds away. Open in Salesforce changes it there.",
+      "Open an account for its Overview: KPI tiles, this year against last by month, credit, profile, team, a map and recent activity; All details keeps every Salesforce section. Open in Salesforce changes it there.",
       "You see your own accounts or all of them, as your Salesforce access allows. Customer KYC is never shown.",
     ],
     path: "/users/dealer-360",

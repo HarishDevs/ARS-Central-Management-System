@@ -1060,6 +1060,21 @@ To roll back the code: publish the previous version; leave the three tables (har
 4. Raise a test ticket with a heading and a numbered list; open your email: the comment / ticket shows formatted, and WhatsApp (if on) shows the words only.
 5. **Publish to Live**.
 
+## Part AQ: v1.122.0 (Dealer 360 account page as an analysis Overview)
+
+### AQ1. Migration and settings
+- None. No table, migration, environment variable, cron job, setting or npm package. Two more live Salesforce reads per account opened (the dealer's invoices summed by month, and the account's field history), cached with the account for 3 minutes; the connected Salesforce user needs read access to **Invoice__c** (Dealer / Distributor, Invoice Date, Total Weight in MT, Status) for the monthly chart, and **Account field history** for Recent Activity. Without them the page shows the yearly figures and the account's own dates instead.
+- **CSP:** `frame-src` now also allows `https://www.openstreetmap.org` (the map embed; nothing else may be framed). No other header changes.
+- Publish v1.122.0 (it includes v1.120.0 and v1.121.0).
+
+### AQ2. After publishing
+1. GoDaddy → **Update Preview** (nothing to migrate).
+2. Open Dealer 360 → an account: the account card, six figures, Dealer Performance (month by month, "from invoices"), Credit & Order Position, Account Profile, Business Potential, Assigned Team, Location & Address, Contact, Recent Activity.
+3. Compare Target Achievement with Current Year Actual ÷ Target in Salesforce, and a month in **Show as a table** with that month's invoices in Salesforce.
+4. An account with a location: the OpenStreetMap map shows a pin (if the map is blank, check the browser console for a CSP message), **Open in Google Maps** opens the same place. An account without one: "No location saved".
+5. **Refresh** still works and **Last updated** shows under the name; **All details** opens the v1.120.0 sections.
+6. **Publish to Live**. Never Database Manager → Import.
+
 ## Part AP: v1.121.0 (Super Admin roll back: to a step, or undo the last decision)
 
 ### AP1. Migration and settings
