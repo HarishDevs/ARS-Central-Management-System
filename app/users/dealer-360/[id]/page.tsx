@@ -6,7 +6,10 @@ import { PageHeader } from "@/features/shell/PageHeader";
 import { Breadcrumbs } from "@/features/ui/Display";
 import { requireArea } from "@/server/authorization/guards";
 import { salesforceScopeOf } from "@/server/ai/chat-access";
-import { getAccount } from "@/server/salesforce/dealer360";
+import { getAccount, parseView, type AccountDetail, type Dealer360View } from "@/server/salesforce/dealer360";
+import { parseFy } from "@/server/salesforce/dealer360-performance";
+import { Dealer360Tabs, VIEW_TABS } from "@/features/dealer360/performance/Tabs";
+import { PerformanceView } from "@/features/dealer360/performance/PerformanceView";
 import { displayValue, EMPTY } from "@/features/dealer360/format";
 import { Dealer360Problem } from "@/features/dealer360/Problem";
 import { Dealer360Freshness, Dealer360Refresh } from "@/features/dealer360/Refresh";
@@ -26,22 +29,30 @@ export const dynamic = "force-dynamic";
 // the record in the org's Lightning. Customer KYC is never shown (D-709).
 // The page and its title share one read per request (React cache).
 // v1.121.0 (D-719): ?fresh=1 (the Refresh button) skips the 3-minute copy.
-const load = cache(async (id: string, fresh: boolean) => {
+// v1.123.0 (D-728): ?view= picks the tab (overview, sales-yearly, sss-yearly,
+// sales-monthly, sss-monthly); the performance tabs also take ?fy= (a
+// financial year's start) and ?measure=, read by the tab itself.
+const load = cache(async (id: string, fresh: boolean, view: Dealer360View) => {
   const session = await requireArea("users");
   if (salesforceScopeOf(session.user) === "NONE") redirect("/users/no-access?page=users.dealer360&why=SALESFORCE");
-  return getAccount({ ...session.user, sessionId: session.sessionId }, id, { fresh });
+  return getAccount({ ...session.user, sessionId: session.sessionId }, id, { fresh, view });
 });
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 const isFresh = async (searchParams: Props["searchParams"]) => (await searchParams).fresh === "1";
+const viewOf = async (searchParams: Props["searchParams"]) => parseView((await searchParams).view);
 
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
-  const result = await load((await params).id, await isFresh(searchParams));
-  return { title: result.ok ? `${result.value.name} · Dealer 360` : "Dealer 360" };
+  const view = await viewOf(searchParams);
+  const result = await load((await params).id, await isFresh(searchParams), view);
+  const tab = view === "overview" ? "" : ` · ${VIEW_TABS.find((item) => item.view === view)?.label ?? ""}`;
+  return { title: result.ok ? `${result.value.name}${tab} · Dealer 360` : "Dealer 360" };
 }
 
 export default async function Dealer360AccountPage({ params, searchParams }: Props) {
-  const result = await load((await params).id, await isFresh(searchParams));
+  const query = await searchParams;
+  const view = parseView(query.view);
+  const result = await load((await params).id, await isFresh(searchParams), view);
   const crumbs = [{ href: "/users/dealer-360", label: "Dealer 360" }, { label: result.ok ? result.value.name : "Account" }];
   if (!result.ok) {
     return (
@@ -73,6 +84,29 @@ export default async function Dealer360AccountPage({ params, searchParams }: Pro
           </>
         }
       />
+      {/* v1.123.0 (D-728): the review tabs, sticky under the top bar. */}
+      <Dealer360Tabs id={account.id} view={view} fy={view === "overview" ? null : parseFy(query.fy, new Date())} />
+      {account.performance && view !== "overview" ? (
+        <PerformanceView
+          key={view}
+          view={view}
+          performance={account.performance}
+          dealer={{ name: account.name, code: typeof account.values.Customer_Code__c === "string" ? account.values.Customer_Code__c : null }}
+          fetchedAt={account.fetchedAt}
+          initialFy={parseFy(query.fy, new Date())}
+          initialMeasure={typeof query.measure === "string" ? query.measure : null}
+        />
+      ) : (
+        <OverviewBody account={account} />
+      )}
+    </>
+  );
+}
+
+// v1.122.0's Overview, unchanged (the first tab).
+function OverviewBody({ account }: { account: AccountDetail }) {
+  return (
+    <>
       <KpiRow values={account.values} />
       <OverviewCards account={account} />
       <details className="group/all card" data-testid="dealer360-all-details">

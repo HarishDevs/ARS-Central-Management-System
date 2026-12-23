@@ -85,6 +85,8 @@ describe("onboarding tour steps", () => {
     for (const words of ["read live", "read-only", "customer code", "customer category", "Open in Salesforce", "Customer KYC is never shown"]) expect(text).toContain(words);
     // v1.122.0 (D-720): the account opens on its Overview; every section stays in All details.
     for (const words of ["Overview", "by month", "All details"]) expect(text).toContain(words);
+    // v1.123.0 (D-728): the performance review tabs.
+    for (const words of ["Yearly and Monthly Performance", "Sales", "SSS", "financial year", "Print / Save as PDF"]) expect(text).toContain(words);
     // Left out for anyone not offered the page.
     expect(tourStepsFor((path) => path !== "/users/dealer-360").map((item) => item.id)).not.toContain("dealer-360");
   });

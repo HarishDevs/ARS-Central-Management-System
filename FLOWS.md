@@ -18,7 +18,7 @@ The number of levels and how they combine is unlimited. There are no fixed "Leve
 | ID | Flow | Status |
 |---|---|---|
 | A-01…A-12 | Asana reference flows | Reference |
-| F-DEALER-360 | Dealer 360: Salesforce Accounts, live and read-only (list, search, filters, account sections) | Built 23 Dec 2026 (v1.120.0, D-707..D-713); Refresh v1.121.0 (D-719); Overview v1.122.0 (D-720..D-727) |
+| F-DEALER-360 | Dealer 360: Salesforce Accounts, live and read-only (list, search, filters, account sections) | Built 23 Dec 2026 (v1.120.0, D-707..D-713); Refresh v1.121.0 (D-719); Overview v1.122.0 (D-720..D-727); performance review tabs v1.123.0 (D-728..D-734) |
 | F-REASON-CARD | Every action that asks for a reason or remark: one reason card | Built 8 Dec 2026 (v1.117.0, D-685) |
 | F-RICH-TEXT | Every long text: formatting toolbar and formatted view | Built 8 Dec 2026 (v1.114.0..v1.114.2); three layouts v1.116.0 (D-683) |
 | F-WAITING-AT-MY-END | Approval Management: what waits at my end as an approver (Pending / Hold / Changes requested), department × priority, by due date | Built 7 Dec 2026 (v1.115.0) |
@@ -1054,6 +1054,8 @@ Owner 23 Dec 2026: "since we have connected CMS with Salesforce, can we get thes
    - **Monthly:** Invoice__c describe readable (Dealer / Distributor, Invoice Date, Total Weight in MT)? → `SUM(Total_Weight_in_MT__c)` grouped by calendar year and month in Salesforce, this account, the current and previous Indian financial year (April–March, India time), cancelled invoices out, Own adds the account's owner → chart current vs previous year by month. Not readable or failing → the yearly figures as bars with a note.
    - **Activity:** AccountHistory readable? → the last changes of the fields Dealer 360 shows (and "created"), at most 5, lookup id rows dropped → timeline. Not readable, failing or empty → events from the account's own dates (Modified / Created Date - ERP, last login, last visit).
 9. **Map:** a real Location (both numbers, not 0,0) → OpenStreetMap embed with a pin (lazy, sandboxed, no referrer; CSP frame-src allows only that host) + Open in Google Maps (+ the warehouse's, if saved); otherwise "No location saved".
+10. **Views (v1.123.0, D-728..D-734; owner 23 Dec 2026):** a sticky tab bar under the account card: Overview (7–9), **Yearly Performance · Sales**, **Yearly Performance · SSS**, **Monthly Performance · Sales**, **Monthly Performance · SSS**; `?view=` (+ `fy`, `measure`) in the address. A review tab reads the account first (scope, Own, limits, audit with the view; the Overview's two extra reads skipped), then its family's sources from `dealer360-performance-config.ts`: Sales = Dealer_Target__c, Order (Dispatch Order, went ahead), Invoice__c (not cancelled); SSS = Secondary_Order__c (dealer = Dealer / Distributor), Site_Lead__c (by status, converted). Per source: describe readable? → one aggregate SOQL (COUNT / SUM by calendar year + month, this dealer, last 5 Indian FYs, rules, Own owner clause, WITH USER_MODE), cached with the account (3 minutes, Refresh renews) → bucketed into FY months (months to come empty). Not readable / failing → "—" with a note for that source only.
+11. **Review tab:** FY selector + measure switch (one axis) + Print / Save as PDF; KPI tiles (achievement = invoiced ÷ target; growth vs the same months last year; "—" when not computable), chart (legend, tooltip, keyboard, Show as a table), review table (YTD for monthly). Print: review header (dealer, code, FY, generated, Data from Salesforce), no app chrome, light palette.
 ```mermaid
 flowchart TD
   O[Person opens Dealer 360] --> S{Salesforce scope? Super Admin = All}
@@ -1077,6 +1079,11 @@ flowchart TD
   I --> G{Location saved?}
   G -->|yes| MP[OpenStreetMap pin + Google Maps link]
   G -->|no| NM[No location saved]
+  A --> T{Tab: ?view=}
+  T -->|overview| I
+  T -->|sales / sss, yearly or monthly| P[Each source of the family: describe readable?]
+  P -->|no / failing| PN[That source shows — with a note]
+  P -->|yes| PQ[One aggregate SOQL per source, 5 FYs, cached with the account] --> PB[FY + month buckets, maths] --> PV[Tiles, chart, review table; Print / Save as PDF]
 ```
 
 ## F-REASON-CARD One reason card for every action that asks for a reason (v1.117.0, D-685, D-686)

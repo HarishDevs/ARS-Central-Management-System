@@ -36,7 +36,7 @@ import {
 // the activity to the account's own dates.
 export type Monthly =
   | ({ source: "INVOICES"; unit: string } & MonthlySeries)
-  | { source: "YEARLY"; reason: "NOT_READABLE" | "UNAVAILABLE" };
+  | { source: "YEARLY"; reason: "NOT_READABLE" | "UNAVAILABLE" | "NOT_LOADED" }; // v1.123.0: NOT_LOADED = a performance view (the Overview's chart isn't read)
 
 export interface Insights {
   monthly: Monthly;
@@ -77,13 +77,16 @@ export async function loadInsights(
     readable: ReadonlySet<string>;
     instanceUrl: string;
     now?: Date;
+    lite?: boolean; // v1.123.0 (D-728): a performance view: links only, no chart or history query
   },
   cache: Cache,
 ): Promise<Insights> {
   const { id, ownerId, record, values, readable, instanceUrl } = input;
   const now = input.now ?? new Date();
+  const lite = input.lite === true;
   const [monthly, activity] = await Promise.all([
     (async (): Promise<Monthly> => {
+      if (lite) return { source: "YEARLY", reason: "NOT_LOADED" };
       const invoiceFields = await fieldsOf(cache, INVOICE_SOURCE.object);
       if (!invoiceFields) return { source: "YEARLY", reason: "NOT_READABLE" };
       const invoiceReadable = new Set(invoiceFields);
@@ -113,6 +116,7 @@ export async function loadInsights(
         source: "DERIVED",
         events: derivedEvents(values),
       };
+      if (lite) return derived;
       try {
         const historyFieldNames = await fieldsOf(cache, "AccountHistory");
         if (!historyFieldNames) return derived;

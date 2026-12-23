@@ -91,8 +91,8 @@ test("the Overview: header, KPI tiles, chart with legend, tooltip and table, the
   await page.goto(`/users/dealer-360/${accountId(5)}`);
   await expect(page).toHaveTitle(/^Demo Dealer 05 · Dealer 360 · /);
   await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText("Dealer 360");
-  // No tab bar while Overview is the only view (D-720).
-  await expect(page.getByRole("tablist")).toHaveCount(0);
+  // v1.123.0 (D-728, supersedes D-720's "no tab bar"): the Overview is the first of five views, and the current one.
+  await expect(page.getByRole("navigation", { name: "Dealer 360 views" }).getByRole("link", { name: "Overview" })).toHaveAttribute("aria-current", "page");
 
   const header = page.getByTestId("dealer360-header");
   await expect(header.getByRole("heading", { level: 1 })).toHaveText("Demo Dealer 05");

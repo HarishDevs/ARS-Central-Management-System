@@ -1060,6 +1060,21 @@ To roll back the code: publish the previous version; leave the three tables (har
 4. Raise a test ticket with a heading and a numbered list; open your email: the comment / ticket shows formatted, and WhatsApp (if on) shows the words only.
 5. **Publish to Live**.
 
+## Part AR: v1.123.0 (Dealer 360 performance review dashboard)
+
+### AR1. Migration and settings
+- None. No table, migration, environment variable, cron job, setting or npm package. A review tab makes up to three (Sales) or two (SSS) aggregate Salesforce queries per dealer, cached with the account for 3 minutes.
+- The connected Salesforce user needs read access to **Dealer_Target__c** (Dealer, Start Date, Target, Status), **Order** (Account, Type, Status, Order Start Date, Total Quantity, Total Order Amount), **Invoice__c** (Dealer / Distributor, Invoice Date, Total Weight in MT, Invoice Amount Without GST (LC), Status), **Secondary_Order__c** (Dealer / Distributor, Order Date, Quantity in MT, Total Price, Status) and **Site_Lead__c** (Dealer, Created Date, Status, Total Estimated Steel Requirement MT, Final Converted Qty). A source it can't read shows "—" with a note; the rest still show.
+- Publish v1.123.0 (it includes v1.122.0).
+
+### AR2. After publishing
+1. GoDaddy → **Update Preview** (nothing to migrate).
+2. Dealer 360 → an account: the tab bar under the account card (Overview first). Each review tab: the year selector, Quantity / Value (or Count), tiles, chart (point at a year or month; Show as a table) and the table.
+3. Compare one dealer's invoiced MT for last year, and one month's dispatched MT, with a Salesforce report; Achievement = invoiced ÷ target.
+4. **Print / Save as PDF**: the print preview shows the dealer, code, year, generated time and "Data from Salesforce", with no menus.
+5. Copy a tab's address into a new window: the same tab, year and measure open. **Refresh** works on every tab.
+6. **Publish to Live**. Never Database Manager → Import. Answer Q-046..Q-048 if the figures should be counted differently.
+
 ## Part AQ: v1.122.0 (Dealer 360 account page as an analysis Overview)
 
 ### AQ1. Migration and settings
