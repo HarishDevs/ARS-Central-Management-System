@@ -1115,6 +1115,11 @@
 
 ## 5. Work log (newest first)
 
+### 23 Dec 2026 (v1.120.0 released; CI green)
+- v1.120.0 = e4ee3dd88d1f5ee9808b6e7b031d48d23846018d, rebased onto bc9ae8a9 (v1.119.5 docs, after v1.119.5 CI 51249839174 green; conflicts only in DEVELOPMENT-MEMORY / PLAN-CHECKLIST, both sides kept); lint + typecheck clean after the rebase; pushed fast-forward to main; tag v1.120.0 (object 08f950d5) on that commit, tag == HEAD, checked with git ls-remote.
+- CI 51264559239 (by full SHA): Lint, typecheck, unit tests, build: success; Integration tests (MySQL 8): success; End-to-end tests (Playwright): success. No KF, no rerun.
+- Owner next: GoDaddy → Update Preview (nothing to migrate) → Admin → Users: Salesforce access (Own / All) for the people who need Dealer 360 → check accounts against Salesforce → Publish to Live. Open: Q-044 (Email / Phone shown in Contact; VAN left out).
+
 ### 23 Dec 2026 (v1.120.0: Dealer 360, Salesforce Accounts live and read-only; D-707..D-713, Q-044)
 - Owner request (23 Dec 2026): the Salesforce Account record page (Account Details, Dealer Performance, Business, Geo Location, Dealer Order Status, Customer KYC, Executive Details, Login details, Address Information, Delivery Address, Consignee Details) in the CMS. Decisions: live screen, nothing copied (D-707); access = Pico Bot's Salesforce scope (D-708); Customer KYC hidden completely (D-709); read-only with Open in Salesforce (D-712). Owner update: the screen is named **Dealer 360**, route `/users/dealer-360` (D-707).
 - Built: `server/salesforce/dealer360-config.ts` (sections → fields), `dealer360-soql.ts` (pure builders), `dealer360.ts` (service: scope, connection switch, 3-minute memory cache, 30 / minute, audit); `GET /api/dealer-360/accounts[/<id>]`; pages `/users/dealer-360` and `/users/dealer-360/<id>`; sidebar item before Calendar, Ctrl K (group Salesforce), tour step (only when offered), no-access reason SALESFORCE, page key `users.dealer360`; `SECRET_FIELD` + party bank name; Pico Bot Account rows link to Dealer 360; Admin → Users note. Impact assessment: new read-only screen + API (permission, integration), no migration, no stored data.
