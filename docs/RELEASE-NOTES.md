@@ -1,5 +1,8 @@
 # Release notes
 
+## v1.121.1 (23 Dec 2026)
+Test fix only: the end-to-end check of the WhatsApp templates page now expects 28 messages (the two rollback messages added in v1.121.0). No change to the app. **Owner steps:** as for v1.121.0 (publish v1.121.1 instead).
+
 ## v1.121.0 (23 Dec 2026): Super Admin can roll back any approval, at any stage
 Owner, 23 Dec 2026: "I want a rollback approval option for all the approvals at any stage in Super Admin" (D-714..D-718). **No migration, no new setting, no new package.**
 - **Roll back to step…** (Super Admin → Control panel → a request → Modify): the steps the request has reached, in route order, with who decided each; pick any one, the first too. A new round starts there: that step and every step after it are asked again (parallel, any-one, any-N and conditional steps work as usual; conditions are checked again), the steps before it keep their decisions, approvals waiting now are withdrawn. For requests in progress, on hold, sent back, approved, rejected or cancelled.

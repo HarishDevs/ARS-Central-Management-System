@@ -1121,6 +1121,11 @@
 
 ## 5. Work log (newest first)
 
+### 23 Dec 2026 (v1.121.1: fix forward, e2e template count)
+- v1.121.0 = 9d87285abc5c9fddc95ef1d14af98a59674893bf (tag v1.121.0, not moved), rebased onto 883fb21c (v1.120.0 docs, after v1.120.0 CI 51264559239 green). CI 51283815285: Lint / unit / build success; Integration success; e2e failed: `tests/e2e/session6.spec.ts` "of 26 messages" (the WhatsApp template list now has 28: the two rollback messages from D-717), and its serial partner "loads the demo staff" failed only on the retry (demo data already loaded by the first attempt).
+- Fix: the expected count is 28, with the reason in the comment (a real catalogue change, not a weakened test). session6 e2e 2 / 2 on the production build. Lesson: a new WhatsApp template changes the catalogue total in session6; search the e2e tests for counts when adding catalogue entries (no product code changed).
+- Numbers: no new D / TD / KF / Q.
+
 ### 23 Dec 2026 (v1.121.0: Super Admin roll back, to a step or the last decision; D-714..D-718)
 - Owner request (23 Dec 2026): "I want a rollback approval option for all the approvals at any stage in Super Admin." Both options (Roll back to step…, Undo last decision), keep on record and ask again, notify requester / approvers asked again / approvers whose decision was undone. Owner: proceed on recommendations.
 - Impact assessment: engine (new pure functions `overrideRollback`, `overrideUndoDecision`, `rollbackTargets`, `lastDecision`; `rolledBack` ignored by vote counting, human check and one-vote rules), service (`overrideRequest` two actions, audit, rollback context to the work mirror), work mirror (carry over / keep / cancel / note; background rerun dedupe), messages, timeline, request view + timeline tag, step map, summary PDF, control panel UI + impact list, notification preferences and WhatsApp catalogue. Approval invariants kept: Super Admin only (server, twice), never own request, row lock + state version, stale task key refused, append-only events, audit. No migration, no new setting, no route.

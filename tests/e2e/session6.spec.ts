@@ -35,7 +35,7 @@ test("the template creator drafts a message; submitting needs the CEOITBox key",
   await as(context, "E2E_SUPER");
   await page.goto("/superadmin/connections/whatsapp/templates");
   await expect(page.getByRole("progressbar", { name: "Templates live" })).toHaveAttribute("aria-valuenow", "0");
-  await expect(page.getByText("of 26 messages")).toBeVisible(); // 20 + 6 from v1.4.0 (D-097, D-098)
+  await expect(page.getByText("of 28 messages")).toBeVisible(); // 20 + 6 from v1.4.0 (D-097, D-098) + 2 rollback messages from v1.121.0 (D-717)
   await page.getByRole("row", { name: /waiting for this person's approval/ }).getByRole("link", { name: "Create" }).click();
   await expect(page).toHaveURL(/\/superadmin\/connections\/whatsapp\/templates\/WA_APPROVAL_NEEDED_V1$/);
   await expect(page.getByText("Ravi Kumar needs your approval for PUR-2026-000123", { exact: false })).toBeVisible();
