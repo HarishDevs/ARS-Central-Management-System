@@ -1140,6 +1140,10 @@
 
 ## 5. Work log (newest first)
 
+### 23 Dec 2026 (v1.123.0 released; CI green)
+- v1.123.0 = c7792b0de2676b7b0a715a97a38ab1bfc55c539a (tag v1.123.0), rebased onto b359215a (v1.122.0 docs, after v1.122.0 CI 51323084297 green); CI 51346850889 green.
+- Owner next: answer Q-046..Q-048; GoDaddy → Update Preview (nothing to migrate) → DEPLOYMENT Part AR checks; the Salesforce integration user reads Dealer_Target__c, Order, Invoice__c, Secondary_Order__c, Site_Lead__c; Publish to Live.
+
 ### 23 Dec 2026 (v1.123.0: Dealer 360 performance review dashboard; D-728..D-734, Q-046..Q-048)
 - Owner, 23 Dec 2026: "Dealer 360 should be like a dashboard that will show all the performances so that a review can be done with the Dealer along with management. So separate the 360 into Yearly Performance (Sales - Dealer Targets, Dispatch Orders, Invoices), Yearly Performance (SSS - Secondary Orders, Site Leads), Monthly Performance Sales, Monthly Performance SSS."
 - Worktree `.claude/worktrees/v1123` from origin/main (v1.122.0 code); released only after v1.122.0's CI was green and its docs commit on main.

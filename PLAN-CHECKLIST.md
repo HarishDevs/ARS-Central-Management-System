@@ -17,7 +17,7 @@ Legend: `[ ]` to do · `[>]` in progress · `[x]` done · `[~]` not applicable (
 **Multi-level approvals in any custom manner.** The engine must support any number of levels in any combination: sequential, parallel, any-one, any-N-of-M, conditional and hybrid. Approvers can come from any source, and levels can be added or skipped by rules. Build the engine for this from the first engine phase (P2). The drag-and-drop designer (P3) is only the screen for building it. Check every task against this.
 
 ## Now / Next
-- **Now (23 Dec 2026): v1.123.0, Dealer 360 performance review dashboard** (owner, 23 Dec 2026: "Dealer 360 should be like a dashboard that will show all the performances so that a review can be done with the Dealer along with management …"; D-728..D-734, Q-046..Q-048). Five views on the account page: Overview, Yearly Performance · Sales / SSS, Monthly Performance · Sales / SSS; FY selector, measure switch, Print / Save as PDF.
+- **Now (23 Dec 2026): v1.123.0 released (CI 51346850889 green; next: owner answers Q-046..Q-048 and publishes), Dealer 360 performance review dashboard** (owner, 23 Dec 2026: "Dealer 360 should be like a dashboard that will show all the performances so that a review can be done with the Dealer along with management …"; D-728..D-734, Q-046..Q-048). Five views on the account page: Overview, Yearly Performance · Sales / SSS, Monthly Performance · Sales / SSS; FY selector, measure switch, Print / Save as PDF.
 - [x] V1123-1 (23 Dec 2026) Analysis + change impact: Salesforce describe only (Organization fiscal year April; Dealer_Target__c, Order, Invoice__c, Secondary_Order__c, Site_Lead__c; Target_Master__c and DO_Booking_Control__c not used); rules in one config file (D-729), Q-046..Q-048
 - [x] V1123-2 (23 Dec 2026) FLOWS F-DEALER-360 steps 10–11 + diagram (views, per-source reads, review tab, print)
 - [x] V1123-3 (23 Dec 2026) Server: config, pure SOQL builder + FY bucketing + maths (`dealer360-performance*.ts`), `getAccount` views + per-source cache / failure (D-730..D-732), API `/api/dealer-360/accounts/[id]/performance`
@@ -25,7 +25,7 @@ Legend: `[ ]` to do · `[>]` in progress · `[x]` done · `[~]` not applicable (
 - [x] V1123-5 (23 Dec 2026) Tests: unit 28, integration 10, e2e 7 (new); v1.122.0 e2e updated for the tab bar (D-728 supersedes D-720)
 - [x] V1123-6 (23 Dec 2026) General pages: privacy, terms, Help, User Guide, tour step + test, release notes, API_REFERENCE, DEPLOYMENT Part AR; checklist / landing / menu / DATA_MODEL / AUTOMATION_INVENTORY checked, no change
 - [x] V1123-7 (23 Dec 2026) Local gates: lint clean, typecheck clean, full unit 2,707 / 2,707 + integration 1,246 / 1,246, e2e on a production build 39 / 39 (v1123, v1122 ×2, v1120, tour, session6, nav-roles, picbot) + site audit 1 / 1, screenshots `D:\Omniroute\reference-images\v1123\`
-- [ ] V1123-8 Release: 1.123.0, tag `v1.123.0`, push (after v1.122.0 green and its docs commit on main), CI by full SHA, docs follow-up
+- [x] V1123-8 (23 Dec 2026) Released v1.123.0 (c7792b0d, tag v1.123.0, rebased onto b359215a after v1.122.0 CI 51323084297 green; CI 51346850889 green) and docs follow-up
 - [ ] V1123-9 Owner: answer Q-046 (dispatched), Q-047 (SSS direction, converted leads), Q-048 (target month / unit, invoice value); publish on GoDaddy (the Salesforce integration user can read the five objects)
 - Next (deferred, owner): the mockup's other tabs (Orders, Invoices, Visits, …), a dealer-vs-dealer or region review, product-wise split (line items), the Dealers menu pages
 
