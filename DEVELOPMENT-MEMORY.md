@@ -1103,6 +1103,9 @@
 
 ## 5. Work log (newest first)
 
+### 23 Dec 2026 (v1.119.4 released; CI green)
+- v1.119.3 (86ebc185, CI fix forward for the v142 phone test, KF-87) CI 51037088109 green; then v1.119.4 = 7d2676ad merged fast-forward, tag v1.119.4 on it (tag == HEAD), pushed main then tag, ls-remote confirmed. CI 51059331129 (full SHA) green: lint/typecheck/unit/build, integration, e2e. PLAN V11194-5 ticked. Owner publishes v1.119.4 (includes v1.118.1 attachment previews, v1.119.x Pico Bot All modules, D-702).
+
 ### 22 Dec 2026 (v1.119.4: repeating tasks after a due-date change or a late completion; D-702)
 - Owner: "If I complete any periodic task it is creating a new task for the previous dates … a task is due Dec 10 but I changed the due date to Dec 13 and closed it on 13 Dec; it is creating the next task for Dec 11, not Dec 14" (daily repeating tasks, Task Summary).
 - Root cause confirmed: `server/work/more-rules.ts` `nextOccurrence()` used `rule.planned ?? dueDay` (QA-WF-04 keeps `planned` so holiday moves and short months don't drift), so the remembered planned day (10 Dec) beat the person's new due day (13 Dec); `createNextOccurrence` then shifted the copy by a negative `shift`. Also, unchanged tasks completed late got a next task already overdue. Reproduced: the new integration tests fail 4 of 5 on the v1.119.2 code.
