@@ -1060,6 +1060,21 @@ To roll back the code: publish the previous version; leave the three tables (har
 4. Raise a test ticket with a heading and a numbered list; open your email: the comment / ticket shows formatted, and WhatsApp (if on) shows the words only.
 5. **Publish to Live**.
 
+## Part AP: v1.121.0 (Super Admin roll back: to a step, or undo the last decision)
+
+### AP1. Migration and settings
+- None. No table, migration, environment variable, cron job, setting or npm package. The new engine events (`ROLLED_BACK`, `DECISION_UNDONE`) are rows in the existing `approval_events`; the work-task note is a `task_events` row (`REQUEST_ROLLED_BACK`).
+- Two optional WhatsApp templates: `ars_request_rolled_back_v1`, `ars_approval_rolled_back_v1` (wording in docs/NOTIFICATION-TEMPLATES.md). Until they are approved and recorded, those messages go by email and in the app only.
+- Publish v1.121.0 (it includes v1.120.0).
+
+### AP2. After publishing
+1. GoDaddy → **Update Preview** (nothing to migrate).
+2. Raise a test request with three steps (a custom request); approve steps 1 and 2 as their approvers.
+3. Super Admin → Control panel → find it → open → **Roll back to step…**: three steps listed with their state and who decided; the box lists what was already set off. Pick step 2, give a reason, **Roll back**. The request shows In progress, round 2; step 2's approver has it under Waiting for me; the timeline has the rollback line and the old approval tagged Rolled back. The requester and step 2's approver got messages.
+4. Step 2 approves again → **Undo last decision** shows that approval → reason → **Undo decision**: step 2 waits again; step 3's approval was withdrawn.
+5. As an IT admin, `/superadmin/control` is Not found (the server refuses the action too).
+6. **Publish to Live**. Never Database Manager → Import.
+
 ## Part AO: v1.120.0 (Dealer 360: Salesforce Accounts, live and read-only)
 
 ### AO1. Migration and settings

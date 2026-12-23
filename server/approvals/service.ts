@@ -1,4 +1,4 @@
-import { overrideAddApprover, overrideForceStatus, overrideReopen, overrideSkipStep } from "@/server/engine";
+import { lastDecision, overrideAddApprover, overrideForceStatus, overrideReopen, overrideRollback, overrideSkipStep, overrideUndoDecision } from "@/server/engine";
 import "server-only";
 import { departmentOfUser, mayRaise } from "@/server/approvals/raisers";
 import { afterResponse } from "@/lib/http/after-response";
@@ -59,7 +59,7 @@ import { applyStepPolicy, unavailableFeatures } from "@/server/workflows/step-po
 import { mayFinishWithoutApprover } from "@/server/workflows/type-settings";
 import type { RoleCode } from "@/types/auth";
 import { appBaseUrl } from "@/lib/http/app-url";
-import { mirrorWorkTasks } from "@/server/approvals/work-mirror";
+import { mirrorWorkTasks, type RollbackContext } from "@/server/approvals/work-mirror";
 import { withdrawOpenConsultations } from "@/lib/db/repositories/consult.repository";
 import { addedApprovers, applyLevelEdits, changedKeys, type LevelEdit } from "@/server/approvals/approver-edit";
 import { fitLongText } from "@/lib/richtext/field";
@@ -646,7 +646,8 @@ async function mutate(requestId: number, actor: Actor, step: Step, hooks: Mutate
       }
       await afterChange(request.id, result.events, version.definition.nodes, actor, connection, calendar);
       // D-269: work steps in Task Management, after afterChange has moved due times (QA-WF-02).
-      await mirrorWorkTasks(request.id, connection);
+      // v1.121.0 (D-716): after a Super Admin rollback / undo, work is carried over, kept or noted.
+      await mirrorWorkTasks(request.id, connection, rollbackContext(result.events, actor.id));
       const change = {
         request: { ...request, state: result.state, status: result.state.status, round: result.state.round, stateVersion: request.stateVersion + 1 },
         events: result.events,
@@ -661,6 +662,13 @@ async function mutate(requestId: number, actor: Actor, step: Step, hooks: Mutate
   }
   await announce(changed);
   return { ok: true, value: { status: changed.request.status } };
+}
+
+// v1.121.0 (D-716): what the work mirror needs to know about a rollback in this change.
+function rollbackContext(events: readonly EngineEvent[], actorId: number): RollbackContext | undefined {
+  const event = events.find((item) => item.type === "ROLLED_BACK" || item.type === "DECISION_UNDONE");
+  if (!event || (event.type !== "ROLLED_BACK" && event.type !== "DECISION_UNDONE")) return undefined;
+  return { actorId, reason: event.reason, rolledBackKeys: event.type === "ROLLED_BACK" ? event.rolledBackTaskIds : [event.taskId] };
 }
 
 const LIFECYCLE_AUDIT = { PUT_ON_HOLD: "REQUEST_PUT_ON_HOLD", WITHDRAWN: "REQUEST_WITHDRAWN", REOPENED: "REQUEST_REOPENED", RESUBMITTED: "REQUEST_RESUBMITTED" } as const;
@@ -702,6 +710,18 @@ async function afterChange(
       // v1.59.0 (D-357): an approver changed the values and/or the levels to come.
       await recordAudit(
         { actorUserId: actor.id, action: "REQUEST_DETAILS_CHANGED", entityType: "REQUEST", entityId: requestId, onBehalfOfUserId: event.onBehalfOf ?? null, metadata: { step: event.nodeId, fields: event.fieldKeys, levelsChanged: event.levelsChanged, round: event.round, reason: event.reason } },
+        db,
+      );
+    } else if (event.type === "ROLLED_BACK") {
+      // v1.121.0 (D-714, D-718): Super Admin rolled it back to a step.
+      await recordAudit(
+        { actorUserId: actor.id, action: "REQUEST_ROLLED_BACK", entityType: "REQUEST", entityId: requestId, metadata: { step: event.nodeId, from: event.fromStatus, round: event.round, reason: event.reason, rolledBack: event.rolledBackTaskIds, withdrawn: event.withdrawnTaskIds } },
+        db,
+      );
+    } else if (event.type === "DECISION_UNDONE") {
+      // v1.121.0 (D-715, D-718): Super Admin undid the last decision.
+      await recordAudit(
+        { actorUserId: actor.id, action: "REQUEST_DECISION_UNDONE", entityType: "REQUEST", entityId: requestId, metadata: { step: event.nodeId, task: event.taskId, decision: event.decision, decidedBy: event.decidedBy, from: event.fromStatus, round: event.round, reason: event.reason, withdrawn: event.withdrawnTaskIds } },
         db,
       );
     } else if (event.type === "RECALLED") {
@@ -1158,7 +1178,11 @@ export type RequestOverride =
   | { action: "ADD_APPROVER"; nodeId: string; userId: number }
   | { action: "SKIP_STEP"; nodeId: string }
   | { action: "FORCE_STATUS"; status: "APPROVED" | "REJECTED" | "CANCELLED" }
-  | { action: "REOPEN" };
+  | { action: "REOPEN" }
+  // v1.121.0 (D-714): back to a step the request reached; a new round from there.
+  | { action: "ROLLBACK_TO_STEP"; nodeId: string }
+  // v1.121.0 (D-715): undo the last decision; taskKey = the one the page showed.
+  | { action: "UNDO_DECISION"; taskKey?: string };
 
 const pendingApproverIds = (state: { tasks: readonly { status: string; approverId: number }[] }) => [...new Set(state.tasks.filter((task) => task.status === "PENDING").map((task) => task.approverId))];
 const OWN_REQUEST = "You can't override a request you raised yourself. Ask another Super Admin.";
@@ -1171,7 +1195,7 @@ export async function overrideRequest(requestId: number, input: RequestOverride 
   const lookups = input.action === "EDIT_FIELDS" ? await loadFieldLookups() : undefined;
   // Names for the timeline sentence (read before the lock; the step itself is synchronous).
   const seen = await findRequest(requestId);
-  const names = await userNames([...(seen?.state.tasks.map((task) => task.approverId) ?? []), ...("toUserId" in input ? [input.toUserId] : []), ...("userId" in input ? [input.userId] : [])]);
+  const names = await userNames([...(seen?.state.tasks.flatMap((task) => [task.approverId, ...(task.decidedBy ? [task.decidedBy] : [])]) ?? []), ...("toUserId" in input ? [input.toUserId] : []), ...("userId" in input ? [input.userId] : [])]);
   let newTitle: string | null = null;
   return mutate(
     requestId,
@@ -1234,11 +1258,24 @@ export async function overrideRequest(requestId: number, input: RequestOverride 
       } else if (input.action === "FORCE_STATUS") {
         summary = `set the status to ${input.status === "APPROVED" ? "Approved" : input.status === "REJECTED" ? "Rejected" : "Cancelled"}`;
         result = overrideForceStatus(definition, request.state, { status: input.status, actorId: actor.id, reason }, ctx, directory);
+      } else if (input.action === "ROLLBACK_TO_STEP") {
+        result = overrideRollback(definition, request.state, { nodeId: input.nodeId, actorId: actor.id, reason }, ctx, directory);
+        summary = `rolled it back to "${labelOf(input.nodeId)}" (round ${result.state.round}; earlier decisions stay on record, marked rolled back)`;
+        extra = { before: { status: request.state.status, round: request.state.round }, after: { status: result.state.status, round: result.state.round, step: input.nodeId } };
+      } else if (input.action === "UNDO_DECISION") {
+        const last = lastDecision(request.state);
+        result = overrideUndoDecision(definition, request.state, { actorId: actor.id, reason, ...(input.taskKey ? { taskId: input.taskKey } : {}) }, ctx, directory);
+        const verb = last?.status === "APPROVED" ? (definition.nodes.find((node) => node.id === last.nodeId && node.kind === "APPROVAL" && node.mode === "WORK") ? "Marked done" : "Approved") : last?.status === "REJECTED" ? "Rejected" : "Sent back for changes";
+        summary = last ? `undid ${nameOf(last.decidedBy ?? last.approverId)}'s decision (${verb}) at "${labelOf(last.nodeId)}"; they decide again` : "undid the last decision";
+        extra = { before: { status: request.state.status, decision: last?.status ?? null, task: last?.id ?? null }, after: { status: result.state.status } };
       } else {
         summary = "reopened it from the first step (a new round; earlier decisions stay on record)";
         result = overrideReopen(definition, request.state, { actorId: actor.id, reason }, ctx, directory);
       }
-      const notifyIds = [...new Set([...before, ...pendingApproverIds(result.state)])];
+      // v1.121.0 (D-717): a rollback / undo tells people through its own event (who
+      // is told what differs), so the generic message names nobody.
+      const rolling = input.action === "ROLLBACK_TO_STEP" || input.action === "UNDO_DECISION";
+      const notifyIds = rolling ? [] : [...new Set([...before, ...pendingApproverIds(result.state)])];
       const override: EngineEvent = { type: "SUPER_ADMIN_OVERRIDE", actorId: actor.id, action: input.action, reason, summary, notifyIds, ...extra };
       return { ...result, events: [override, ...result.events] };
     },

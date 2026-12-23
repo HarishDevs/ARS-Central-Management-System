@@ -35,10 +35,43 @@ export function messagesForEvents(
   const ref = `${request.requestNo} · ${request.title}`;
   const out: NotifyInput[] = [];
   const vars = (extra: Record<string, string> = {}) => ({ request_no: request.requestNo, title: request.title, link, ...extra });
+  const labelOf = (nodeId: string) => context.labelOf?.(nodeId) ?? nodeId;
+  // v1.121.0 (D-717): after a Super Admin rollback / undo, an approver asked
+  // again whose own decision was rolled back gets one message saying both.
+  const created = events.filter((event): event is Extract<EngineEvent, { type: "TASK_CREATED" }> => event.type === "TASK_CREATED");
+  const toldAlready = new Set<string>();
+  const askAgain = (userId: number, why: string, reason: string, taskId: string) => {
+    toldAlready.add(taskId);
+    const node = created.find((event) => event.taskId === taskId)?.nodeId;
+    const work = node !== undefined && context.isWorkStep?.(node);
+    out.push({
+      eventType: work ? "TASK_ASSIGNED" : "APPROVAL_NEEDED",
+      userId,
+      title: work ? "Task for you again" : "Approval needed again",
+      message: `${why}: ${ref}. Reason: ${reason}. It is waiting for you again.`,
+      deepLink: link,
+      email: {
+        subject: `${work ? "Task for you" : "Approval needed"} again: ${request.requestNo}`,
+        text: `${why}, so your earlier decision there no longer counts (it stays on record). It is waiting for your ${work ? "work" : "decision"} again.\n\n${ref}\nReason: ${reason}\n\nOpen it here (sign-in required): ${link}`,
+      },
+      whatsappVariables: work ? vars({ step: labelOf(node), requester_name: request.requesterName }) : vars({ requester_name: request.requesterName }),
+    });
+  };
+  const notNow = (userId: number, step: string, text: string, reason: string) =>
+    out.push({
+      eventType: "APPROVAL_ROLLED_BACK",
+      userId,
+      title: "Approval rolled back",
+      message: `${text}: ${ref}. Reason: ${reason}`,
+      deepLink: link,
+      email: { subject: `Rolled back: ${request.requestNo}`, text: `${text}. You will be asked again if it reaches you.\n\n${ref}\nReason: ${reason}\n\n${link}` },
+      whatsappVariables: vars({ step, reason }),
+    });
 
   for (const event of events) {
     switch (event.type) {
       case "TASK_CREATED":
+        if (toldAlready.has(event.taskId)) break;
         if (context.isWorkStep?.(event.nodeId)) {
           const step = context.labelOf?.(event.nodeId) ?? event.nodeId;
           out.push({
@@ -95,6 +128,8 @@ export function messagesForEvents(
       // v1.94.0 (D-457): a Super Admin change; the requester and the people
       // involved hear what changed and why (the event names them).
       case "SUPER_ADMIN_OVERRIDE":
+        // v1.121.0: a rollback / undo tells people through its own event below.
+        if (event.action === "ROLLBACK_TO_STEP" || event.action === "UNDO_DECISION") break;
         for (const userId of new Set([request.requesterId, ...event.notifyIds])) {
           if (userId === event.actorId) continue;
           out.push({
@@ -113,6 +148,72 @@ ${link}` },
           });
         }
         break;
+      // v1.121.0 (D-717): rolled back to a step by Super Admin. The requester;
+      // approvers whose decision no longer counts (asked again now, or later
+      // when it reaches them); approvers whose pending approval was withdrawn
+      // and who aren't asked again now. Those asked again otherwise get the
+      // usual "Approval needed" from TASK_CREATED.
+      case "ROLLED_BACK": {
+        const step = labelOf(event.nodeId);
+        if (request.requesterId !== event.actorId) {
+          out.push({
+            eventType: "REQUEST_ROLLED_BACK",
+            userId: request.requesterId,
+            title: "Request rolled back",
+            message: `Your request ${request.requestNo} was rolled back to "${step}" by Super Admin. Reason: ${event.reason}`,
+            deepLink: link,
+            email: { subject: `Rolled back: ${request.requestNo}`, text: `Your request was rolled back to "${step}" by Super Admin (round ${event.round}). The approvals from that step on are asked again; earlier decisions stay on its history.\n\n${ref}\nReason: ${event.reason}\n\n${link}` },
+            whatsappVariables: vars({ step, reason: event.reason }),
+          });
+        }
+        const told = new Set<number>([request.requesterId, event.actorId]);
+        for (const userId of event.rolledBackApproverIds) {
+          if (told.has(userId)) continue;
+          told.add(userId);
+          const again = created.find((item) => item.approverId === userId && !toldAlready.has(item.taskId));
+          if (again) askAgain(userId, `Super Admin rolled ${request.requestNo} back to "${step}"`, event.reason, again.taskId);
+          else notNow(userId, step, `Super Admin rolled ${request.requestNo} back to "${step}", so your earlier decision on it no longer counts (it stays on record)`, event.reason);
+        }
+        for (const userId of event.withdrawnApproverIds) {
+          if (told.has(userId) || created.some((item) => item.approverId === userId)) continue;
+          told.add(userId);
+          notNow(userId, step, `Super Admin rolled ${request.requestNo} back to "${step}", so it no longer waits for you for now`, event.reason);
+        }
+        break;
+      }
+      // v1.121.0 (D-717): the last decision undone by Super Admin. The
+      // requester; the approver, asked again in one message; approvers whose
+      // pending approval it withdrew (they aren't asked again now).
+      case "DECISION_UNDONE": {
+        const step = labelOf(event.nodeId);
+        const verb = event.decision === "APPROVE" ? "approval" : event.decision === "REJECT" ? "rejection" : "request for changes";
+        if (request.requesterId !== event.actorId) {
+          out.push({
+            eventType: "REQUEST_ROLLED_BACK",
+            userId: request.requesterId,
+            title: "Request rolled back",
+            message: `Super Admin undid the ${verb} at "${step}" on your request ${request.requestNo}; it is decided again there. Reason: ${event.reason}`,
+            deepLink: link,
+            email: { subject: `Rolled back: ${request.requestNo}`, text: `Super Admin undid the ${verb} at "${step}" on your request, so it is waiting at that step again. The earlier decision stays on its history.\n\n${ref}\nReason: ${event.reason}\n\n${link}` },
+            whatsappVariables: vars({ step, reason: event.reason }),
+          });
+        }
+        const told = new Set<number>([request.requesterId, event.actorId]);
+        if (event.newTaskId && !told.has(event.approverId)) {
+          told.add(event.approverId);
+          askAgain(event.approverId, `Super Admin undid your ${verb} at "${step}"`, event.reason, event.newTaskId);
+        }
+        if (event.decidedBy !== event.approverId && !told.has(event.decidedBy)) {
+          told.add(event.decidedBy);
+          notNow(event.decidedBy, step, `Super Admin undid the ${verb} you gave on behalf of someone at "${step}"`, event.reason);
+        }
+        for (const userId of event.withdrawnApproverIds) {
+          if (told.has(userId) || created.some((item) => item.approverId === userId)) continue;
+          told.add(userId);
+          notNow(userId, step, `Super Admin undid a decision on ${request.requestNo}, so it no longer waits for you for now`, event.reason);
+        }
+        break;
+      }
       // v1.94.0 (D-458): raised for the requester by Super Admin.
       case "CREATED_ON_BEHALF":
         out.push({

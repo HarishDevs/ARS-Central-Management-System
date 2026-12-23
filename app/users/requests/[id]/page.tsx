@@ -406,7 +406,7 @@ export default async function RequestPage({
                   What changed in round {view.changes.round}
                 </h2>
                 {view.changes.fields.length === 0 && view.changes.files.length === 0 ? (
-                  <p className="text-label text-ink-muted">Resubmitted without changing the details.</p>
+                  <p className="text-label text-ink-muted">{view.changes.rolledBack ? "Rolled back by Super Admin; the details didn't change." : "Resubmitted without changing the details."}</p>
                 ) : (
                   <dl className="mt-2 divide-y divide-line text-label">
                     {view.changes.fields.map((change) => (

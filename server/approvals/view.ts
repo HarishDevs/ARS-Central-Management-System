@@ -5,7 +5,7 @@ import { canViewRequest, findRequest, findValidity, findWorkflow, findWorkflowVe
 import { recordAudit } from "@/lib/db/repositories/audit.repository";
 import { activeDelegatorsFor, listComments, type CommentItem } from "@/lib/db/repositories/collab.repository";
 import { buildStepMap, peopleInState, summarizeTracker, type MapStage, type TrackerSummary } from "@/server/approvals/step-map";
-import { describeEvent, eventKind, type TimelineKind } from "@/server/approvals/timeline";
+import { describeEvent, eventKind, rolledBackRows, type TimelineKind } from "@/server/approvals/timeline";
 import { CONFIDENTIAL_TEXT, displayValue, isConfidential, OPTION_TYPES, storedLines, type FormField } from "@/server/forms/fields";
 import { optionColor } from "@/server/forms/option-colors";
 import { requestPriority, shownPriority, type ShownPriority } from "@/server/approvals/priority";
@@ -47,7 +47,7 @@ export interface RequestView {
   priority: ShownPriority | null; // v1.47.0: the Priority field, shown beside the title
   stages: MapStage[];
   tracker: TrackerSummary;
-  timeline: { id: number; at: Date; text: string; kind: TimelineKind }[];
+  timeline: { id: number; at: Date; text: string; kind: TimelineKind; rolledBack?: boolean }[]; // v1.121.0: rolledBack = a decision Super Admin rolled back
   myTasks: { taskKey: string; label: string; forName: string | null; work: boolean }[];
   approvedByMe: boolean; // v1.49.5: a step of it was approved by the viewer (which list it belongs to)
   // IT only (D-098): steps that found nobody / no path, with what can be done.
@@ -56,7 +56,8 @@ export interface RequestView {
   attachments: { id: number; name: string; size: string; uploadedBy: number; uploaderName: string; createdAt: Date; round: number; preview: "image" | "pdf" | null; fieldLabel: string | null }[];
   // RD-03: after a resubmit, what changed since the round before (null when
   // round 1; "unrecorded" for requests from before v1.6.0).
-  changes: { round: number; fields: FieldChange[]; files: string[] } | "unrecorded" | null;
+  // v1.121.0: rolledBack = the round was started by a Super Admin rollback, not a resubmission.
+  changes: { round: number; fields: FieldChange[]; files: string[]; rolledBack?: boolean } | "unrecorded" | null;
   // v1.6.0 (EN-04..EN-08)
   canRecall: boolean;
   question: { text: string; byName: string; at: string } | null; // an approver's open question (EN-05)
@@ -104,6 +105,7 @@ export async function loadRequestView(requestId: number, viewer: Actor): Promise
     .map((field) => request.formData[field.key])
     .filter((value): value is number => typeof value === "number");
   const timelineRows = await listTimeline(requestId);
+  const rolledBack = rolledBackRows(timelineRows);
   const revisions = state.round > 1 ? await listRevisions(requestId) : [];
   const revisionPeople = version.form
     .filter((field) => field.type === "PERSON")
@@ -215,9 +217,9 @@ export async function loadRequestView(requestId: number, viewer: Actor): Promise
     timeline: timelineRows
       .map((row) => {
         const payload = row.payload.type === "ATTACHMENTS_ADDED" && hiddenNames.size ? { ...row.payload, names: row.payload.names.map((name) => (hiddenNames.has(name) ? "a confidential file" : name)) } : row.payload;
-        return { id: row.id, at: row.createdAt, text: describeEvent(payload, labelOf, nameOf, (nodeId) => workNodes.has(nodeId)), kind: eventKind(payload) };
+        return { id: row.id, at: row.createdAt, text: describeEvent(payload, labelOf, nameOf, (nodeId) => workNodes.has(nodeId)), kind: eventKind(payload), ...(rolledBack.has(row.id) ? { rolledBack: true } : {}) };
       })
-      .filter((row): row is { id: number; at: Date; text: string; kind: TimelineKind } => row.text !== null),
+      .filter((row): row is { id: number; at: Date; text: string; kind: TimelineKind; rolledBack?: boolean } => row.text !== null),
     approvedByMe: state.tasks.some((task) => task.status === "APPROVED" && task.approverId === viewer.id),
     myTasks:
       state.status === "IN_PROGRESS"
@@ -233,6 +235,7 @@ export async function loadRequestView(requestId: number, viewer: Actor): Promise
       if (!before || !after) return "unrecorded" as const;
       return {
         round: state.round,
+        ...(timelineRows.some((row) => row.payload.type === "ROLLED_BACK" && row.payload.round === state.round) ? { rolledBack: true } : {}),
         fields: diffRounds(version.form, before, after, (field, value) => plainText(displayValue(field, value, names, lookupNames))).map((change) => (hiddenKeys.has(change.key) ? { ...change, before: CONFIDENTIAL_TEXT, after: CONFIDENTIAL_TEXT } : change)),
         files: attachmentRows.filter((file) => file.round === state.round).map((file) => file.name),
       };

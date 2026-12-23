@@ -27,25 +27,27 @@ Rules kept so Meta accepts them:
 | 5 | `ars_request_on_hold_v1` | An approver put the request on hold. | The requester | 4 |
 | 6 | `ars_request_withdrawn_v1` | The requester withdrew a request that was waiting for this person. | Approvers who still had it pending | 4 |
 | 7 | `ars_request_reopened_v1` | The Super Admin reopened an approved request; it goes through approval again. | The requester | 4 |
-| 8 | `ars_request_comment_v1` | Someone commented on a request this person is part of. | The requester and everyone with an approval on it | 4 |
-| 9 | `ars_approval_reminder_v1` | An approval has passed its response time (working hours). | The approver (and their delegate) | 3 |
-| 10 | `ars_approval_escalated_v1` | An approver hasn't acted for twice the response time. | The approver's manager and the IT team | 5 |
-| 11 | `ars_task_assigned_v1` | A work step (e.g. raise the PO after approval) is given to this person. | The person who has to do the work | 4 |
-| 12 | `ars_request_fyi_v1` | An FYI step: the request reached a point this person should know about. Nothing to do. | The people the FYI step names | 5 |
-| 13 | `ars_request_resumed_v1` | A request on hold is back in progress. | The requester and the approvers it waits for | 3 |
-| 14 | `ars_request_resubmitted_v1` | The requester made the changes this approver asked for. | The approver who asked for changes | 4 |
-| 15 | `ars_request_deleted_v1` | IT removed the person's request (e.g. a test or a mistake). | The requester | 3 |
-| 16 | `ars_request_unblocked_v1` | IT fixed the step that was holding up the request. | The requester | 4 |
-| 17 | `ars_request_blocked_v1` | A request can't move on (no approver found, or no path matches). | The IT team | 5 |
-| 18 | `ars_new_login_v1` | A sign-in from a new device or browser. | The person who signed in | 5 |
-| 19 | `ars_account_locked_v1` | Too many wrong passwords locked the account for a while. | The account holder | 2 |
-| 20 | `ars_account_secured_v1` | The person pressed "This wasn't me"; every session was ended and the account locked. | The account holder | 1 |
-| 21 | `ars_security_alert_v1` | Someone reported a sign-in that wasn't them. | The Super Admin | 2 |
-| 22 | `ars_super_admin_signin_v1` | The Super Admin account signed in. | The Super Admin | 4 |
-| 23 | `ars_break_glass_used_v1` | The sealed emergency (break-glass) account signed in. | The Super Admin | 4 |
-| 24 | `ars_password_changed_v1` | The password was set or changed; every device was signed out. | The account holder | 2 |
-| 25 | `ars_whatsapp_changed_v1` | IT changed the WhatsApp number on the account (sent to the new number). | The account holder | 1 |
-| 26 | `ars_signin_method_changed_v1` | IT switched the person between Google sign-in and User ID + password. | The account holder | 2 |
+| 8 | `ars_request_rolled_back_v1` | The Super Admin rolled the request back to an earlier step, or undid an approver's decision; the approvals from there are asked again. | The requester | 5 |
+| 9 | `ars_approval_rolled_back_v1` | The Super Admin rolled back a request this person had decided (or was waiting for them); their decision no longer counts, or it no longer waits for them for now. | Approvers whose decision was rolled back, or whose pending approval was withdrawn | 5 |
+| 10 | `ars_request_comment_v1` | Someone commented on a request this person is part of. | The requester and everyone with an approval on it | 4 |
+| 11 | `ars_approval_reminder_v1` | An approval has passed its response time (working hours). | The approver (and their delegate) | 3 |
+| 12 | `ars_approval_escalated_v1` | An approver hasn't acted for twice the response time. | The approver's manager and the IT team | 5 |
+| 13 | `ars_task_assigned_v1` | A work step (e.g. raise the PO after approval) is given to this person. | The person who has to do the work | 4 |
+| 14 | `ars_request_fyi_v1` | An FYI step: the request reached a point this person should know about. Nothing to do. | The people the FYI step names | 5 |
+| 15 | `ars_request_resumed_v1` | A request on hold is back in progress. | The requester and the approvers it waits for | 3 |
+| 16 | `ars_request_resubmitted_v1` | The requester made the changes this approver asked for. | The approver who asked for changes | 4 |
+| 17 | `ars_request_deleted_v1` | IT removed the person's request (e.g. a test or a mistake). | The requester | 3 |
+| 18 | `ars_request_unblocked_v1` | IT fixed the step that was holding up the request. | The requester | 4 |
+| 19 | `ars_request_blocked_v1` | A request can't move on (no approver found, or no path matches). | The IT team | 5 |
+| 20 | `ars_new_login_v1` | A sign-in from a new device or browser. | The person who signed in | 5 |
+| 21 | `ars_account_locked_v1` | Too many wrong passwords locked the account for a while. | The account holder | 2 |
+| 22 | `ars_account_secured_v1` | The person pressed "This wasn't me"; every session was ended and the account locked. | The account holder | 1 |
+| 23 | `ars_security_alert_v1` | Someone reported a sign-in that wasn't them. | The Super Admin | 2 |
+| 24 | `ars_super_admin_signin_v1` | The Super Admin account signed in. | The Super Admin | 4 |
+| 25 | `ars_break_glass_used_v1` | The sealed emergency (break-glass) account signed in. | The Super Admin | 4 |
+| 26 | `ars_password_changed_v1` | The password was set or changed; every device was signed out. | The account holder | 2 |
+| 27 | `ars_whatsapp_changed_v1` | IT changed the WhatsApp number on the account (sent to the new number). | The account holder | 1 |
+| 28 | `ars_signin_method_changed_v1` | IT switched the person between Google sign-in and User ID + password. | The account holder | 2 |
 
 ## Approvals messages
 
@@ -302,6 +304,84 @@ Request reopened
 
 Your approved request PUR-2026-000123: Laptop for the new engineer was reopened and goes through approval again.
 Reason: Vendor changed the price
+
+Details: https://approval.arssteels.net/users/requests/123
+
+— ARS Approvals
+```
+
+### `ars_request_rolled_back_v1`
+- **When:** The Super Admin rolled the request back to an earlier step, or undid an approver's decision; the approvals from there are asked again.
+- **Sent to:** The requester
+- **Category / language:** Utility / English
+- **App event:** `REQUEST_ROLLED_BACK` (registry code `WA_REQUEST_ROLLED_BACK_V1`)
+- **Matching email subject:** Rolled back: PUR-2026-000123
+
+Body to paste into CEOITBox:
+```
+Request rolled back
+
+Your request {{1}}: {{2}} was rolled back to {{3}} by Super Admin.
+Reason: {{4}}
+
+Details: {{5}}
+
+— ARS Approvals
+```
+
+| Variable | Holds | Sample for Meta |
+|---|---|---|
+| `{{1}}` | Request number | PUR-2026-000123 |
+| `{{2}}` | Request title | Laptop for the new engineer |
+| `{{3}}` | Rolled back to | Finance approval |
+| `{{4}}` | Reason | Approved by mistake |
+| `{{5}}` | Link to the request | https://approval.arssteels.net/users/requests/123 |
+
+What the person sees (with the samples):
+```
+Request rolled back
+
+Your request PUR-2026-000123: Laptop for the new engineer was rolled back to Finance approval by Super Admin.
+Reason: Approved by mistake
+
+Details: https://approval.arssteels.net/users/requests/123
+
+— ARS Approvals
+```
+
+### `ars_approval_rolled_back_v1`
+- **When:** The Super Admin rolled back a request this person had decided (or was waiting for them); their decision no longer counts, or it no longer waits for them for now.
+- **Sent to:** Approvers whose decision was rolled back, or whose pending approval was withdrawn
+- **Category / language:** Utility / English
+- **App event:** `APPROVAL_ROLLED_BACK` (registry code `WA_APPROVAL_ROLLED_BACK_V1`)
+- **Matching email subject:** Your decision was rolled back: PUR-2026-000123
+
+Body to paste into CEOITBox:
+```
+Approval rolled back
+
+Super Admin rolled back {{1}}: {{2}} at {{3}}. Your earlier decision there no longer counts; you will be asked again if it reaches you.
+Reason: {{4}}
+
+Details: {{5}}
+
+— ARS Approvals
+```
+
+| Variable | Holds | Sample for Meta |
+|---|---|---|
+| `{{1}}` | Request number | PUR-2026-000123 |
+| `{{2}}` | Request title | Laptop for the new engineer |
+| `{{3}}` | Step | Finance approval |
+| `{{4}}` | Reason | Approved by mistake |
+| `{{5}}` | Link to the request | https://approval.arssteels.net/users/requests/123 |
+
+What the person sees (with the samples):
+```
+Approval rolled back
+
+Super Admin rolled back PUR-2026-000123: Laptop for the new engineer at Finance approval. Your earlier decision there no longer counts; you will be asked again if it reaches you.
+Reason: Approved by mistake
 
 Details: https://approval.arssteels.net/users/requests/123
 

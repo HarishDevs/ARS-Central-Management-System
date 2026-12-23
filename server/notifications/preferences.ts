@@ -35,9 +35,9 @@ export const EVENT_GROUPS: readonly EventGroup[] = [
   {
     key: "MY_REQUESTS",
     label: "Updates on requests you raised",
-    help: "Approved, rejected, changes asked, details changed by an approver, on hold, resumed, reopened, removed, moving again.",
+    help: "Approved, rejected, changes asked, details changed by an approver, on hold, resumed, reopened, rolled back, removed, moving again.",
     mandatory: false,
-    events: ["REQUEST_APPROVED", "REQUEST_REJECTED", "CHANGES_REQUESTED", "REQUEST_DETAILS_CHANGED", "REQUEST_ON_HOLD", "REQUEST_RESUMED", "REQUEST_REOPENED", "REQUEST_DELETED", "REQUEST_UNBLOCKED"],
+    events: ["REQUEST_APPROVED", "REQUEST_REJECTED", "CHANGES_REQUESTED", "REQUEST_DETAILS_CHANGED", "REQUEST_ON_HOLD", "REQUEST_RESUMED", "REQUEST_REOPENED", "REQUEST_ROLLED_BACK", "REQUEST_DELETED", "REQUEST_UNBLOCKED"],
   },
   {
     key: "REMINDERS",
@@ -56,9 +56,9 @@ export const EVENT_GROUPS: readonly EventGroup[] = [
   {
     key: "FYI",
     label: "For your information",
-    help: "FYI steps, withdrawn requests, changes made after you asked, out-of-office changes.",
+    help: "FYI steps, withdrawn requests, changes made after you asked, a decision of yours rolled back by Super Admin, out-of-office changes.",
     mandatory: false,
-    events: ["REQUEST_FYI", "REQUEST_WITHDRAWN", "REQUEST_RESUBMITTED", "DELEGATION_STARTED", "DELEGATION_ENDED"],
+    events: ["REQUEST_FYI", "REQUEST_WITHDRAWN", "REQUEST_RESUBMITTED", "APPROVAL_ROLLED_BACK", "DELEGATION_STARTED", "DELEGATION_ENDED"],
   },
   // v1.9.0: the Task and Information modules. The in-app notification is
   // always kept; these choices are about email and WhatsApp.
@@ -150,6 +150,7 @@ export const EVENT_LABEL: Record<string, string> = {
   REQUEST_RESUMED: "Your request moves again",
   REQUEST_DETAILS_CHANGED: "An approver changes a request's details",
   REQUEST_REOPENED: "Your request is reopened",
+  REQUEST_ROLLED_BACK: "Your request is rolled back by Super Admin",
   REQUEST_DELETED: "Your request is removed",
   REQUEST_UNBLOCKED: "Your request is unblocked",
   APPROVAL_DUE_SOON: "An approval is due soon",
@@ -161,6 +162,7 @@ export const EVENT_LABEL: Record<string, string> = {
   REQUEST_FYI: "FYI steps",
   REQUEST_WITHDRAWN: "A request is withdrawn",
   REQUEST_RESUBMITTED: "A request is changed and sent again",
+  APPROVAL_ROLLED_BACK: "A decision of yours is rolled back by Super Admin",
   DELEGATION_STARTED: "Someone's out of office starts",
   DELEGATION_ENDED: "Someone's out of office ends",
   WORK_TASK_UPDATED: "A task's details change",

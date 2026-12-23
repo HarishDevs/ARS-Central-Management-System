@@ -116,7 +116,8 @@ function mapStep(node: ApprovalNode, state: InstanceState, names: ReadonlyMap<nu
   const nodeState = state.nodes[node.id];
   // The step's latest round: the current one, or the round it was finished
   // in when a resubmission kept it (earlier rounds are in the timeline).
-  const nodeTasks = state.tasks.filter((task) => task.nodeId === node.id);
+  // v1.121.0 (D-718): decisions Super Admin rolled back are in the timeline, not here.
+  const nodeTasks = state.tasks.filter((task) => task.nodeId === node.id && !task.rolledBack);
   const latestRound = nodeTasks.reduce((max, task) => Math.max(max, task.round), 0);
   const tasks = nodeTasks.filter((task) => task.round === latestRound);
   // D-273: background work: the people it was given to (their tasks live in Task Management).

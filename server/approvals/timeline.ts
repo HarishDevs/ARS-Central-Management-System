@@ -114,7 +114,17 @@ function describeEventText(event: TimelineEvent, labelOf: (nodeId: string) => st
       return event.userId === event.actorId ? `${nameOf(event.actorId)} stopped following this request` : `${nameOf(event.actorId)} removed ${nameOf(event.userId)} as a collaborator`;
     // v1.94.0 (D-457, D-458): Super Admin's logged overrides and requests raised on someone's behalf.
     case "SUPER_ADMIN_OVERRIDE":
+      // v1.121.0: a rollback / undo has its own line (ROLLED_BACK, DECISION_UNDONE).
+      if (event.action === "ROLLBACK_TO_STEP" || event.action === "UNDO_DECISION") return null;
       return `Changed by Super Admin (${nameOf(event.actorId)}): ${event.summary}. Reason: ${event.reason}`;
+    // v1.121.0 (D-718): Super Admin rolled it back to a step / undid the last decision.
+    case "ROLLED_BACK":
+      return `Rolled back to "${labelOf(event.nodeId)}" by Super Admin (${nameOf(event.actorId)}), round ${event.round}: ${event.reason}. Earlier decisions from that step on are kept, marked rolled back.`;
+    case "DECISION_UNDONE": {
+      const verb = event.decision === "APPROVE" ? (isWork?.(event.nodeId) ? "mark as done" : "approval") : event.decision === "REJECT" ? "rejection" : "request for changes";
+      const who = event.decidedBy !== event.approverId ? `${nameOf(event.decidedBy)} (for ${nameOf(event.approverId)})` : nameOf(event.approverId);
+      return `Super Admin (${nameOf(event.actorId)}) undid ${who}'s ${verb} at "${labelOf(event.nodeId)}"; ${nameOf(event.approverId)} decides again (round ${event.round}): ${event.reason}`;
+    }
     case "CREATED_ON_BEHALF":
       return `Created by Super Admin (${nameOf(event.actorId)}) on behalf of ${nameOf(event.onBehalfOf)}`;
     case "BRANCH_TAKEN":
@@ -185,6 +195,8 @@ export function eventKind(event: TimelineEvent): TimelineKind {
     case "DELETED":
     case "VERSION_MIGRATED":
     case "SUPER_ADMIN_OVERRIDE":
+    case "ROLLED_BACK":
+    case "DECISION_UNDONE":
       return "admin";
     case "CREATED_ON_BEHALF":
       return "submit";
@@ -194,6 +206,35 @@ export function eventKind(event: TimelineEvent): TimelineKind {
     default:
       return "info";
   }
+}
+
+// v1.121.0 (D-718): which timeline rows record a decision Super Admin rolled
+// back: the TASK_DECIDED rows of those tasks, and the outcome lines written with
+// them (same moment: request approved / rejected / sent back, the step done).
+// Rows are oldest first. Pure.
+export function rolledBackRows(rows: readonly { id: number; createdAt: Date; payload: TimelineEvent }[]): Set<number> {
+  const tasks = new Set<string>();
+  for (const row of rows) {
+    if (row.payload.type === "ROLLED_BACK") row.payload.rolledBackTaskIds.forEach((id) => tasks.add(id));
+    else if (row.payload.type === "DECISION_UNDONE") tasks.add(row.payload.taskId);
+  }
+  const marked = new Set<number>();
+  if (tasks.size === 0) return marked;
+  const moments = new Map<number, Set<string>>();
+  for (const row of rows) {
+    if (row.payload.type === "TASK_DECIDED" && tasks.has(row.payload.taskId)) {
+      marked.add(row.id);
+      const at = row.createdAt.getTime();
+      moments.set(at, (moments.get(at) ?? new Set()).add(row.payload.nodeId));
+    }
+  }
+  for (const row of rows) {
+    const nodes = moments.get(row.createdAt.getTime());
+    if (!nodes) continue;
+    const event = row.payload;
+    if (event.type === "INSTANCE_APPROVED" || event.type === "INSTANCE_REJECTED" || event.type === "CHANGES_REQUESTED" || (event.type === "NODE_APPROVED" && nodes.has(event.nodeId))) marked.add(row.id);
+  }
+  return marked;
 }
 
 // "2 h ago" style, against a given now (pure). v1.89.0 (D-425): the app's one formatter;

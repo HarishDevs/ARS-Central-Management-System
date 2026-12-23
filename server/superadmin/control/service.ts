@@ -821,7 +821,12 @@ export async function overrideRequestItem(
     ? {
         ok: true,
         value: undefined,
-        message: "Changed. The timeline shows it as changed by Super Admin.",
+        message:
+          input.action === "ROLLBACK_TO_STEP"
+            ? "Rolled back. The timeline shows it, and the people involved are told."
+            : input.action === "UNDO_DECISION"
+              ? "Decision undone. The approver is asked again, and the timeline shows it."
+              : "Changed. The timeline shows it as changed by Super Admin.",
       }
     : fail(result.message, result.fieldErrors);
 }

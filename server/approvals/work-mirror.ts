@@ -28,9 +28,17 @@ export function workMirrorLink(formData: unknown): WorkMirrorLink | null {
   return typeof link.requestId === "number" && typeof link.taskKey === "string" ? { requestId: link.requestId, taskKey: link.taskKey } : null;
 }
 
+// v1.121.0 (D-716): a Super Admin rollback / undo in this change. rolledBackKeys:
+// the approval tasks whose decision was rolled back.
+export interface RollbackContext {
+  actorId: number;
+  reason: string;
+  rolledBackKeys: readonly string[];
+}
+
 // Brings a request's work-step tasks in line with its steps. Runs in the same
 // transaction as every change to the request (after syncTasks).
-export async function mirrorWorkTasks(requestId: number, db: Queryable): Promise<void> {
+export async function mirrorWorkTasks(requestId: number, db: Queryable, rollback?: RollbackContext): Promise<void> {
   await linkBackgroundWork(requestId, db);
   const [steps] = await db.query<RowDataPacket[]>(
     `SELECT t.task_key, t.node_id, t.node_label, t.approver_id, t.status, t.due_at, t.decided_by, r.title, r.request_no, r.requester_id, r.deleted_at, r.workflow_version_id
@@ -46,6 +54,7 @@ export async function mirrorWorkTasks(requestId: number, db: Queryable): Promise
     [requestId],
   );
   const byKey = new Map(mirrors.map((row) => [String(row.task_key), row]));
+  if (rollback) await settleRolledBackWork(requestId, steps, byKey, rollback, db);
   // v1.50.0 (owner): the work step's priority (its due date is already the step's due time).
   const version = await findWorkflowVersion(Number(steps[0]!.workflow_version_id), db);
   const priorityOf = (nodeId: string) => {
@@ -122,6 +131,74 @@ export async function mirrorWorkTasks(requestId: number, db: Queryable): Promise
 
 const OPEN_TASK = ["OPEN", "IN_PROGRESS", "BLOCKED"];
 
+// v1.121.0 (D-716, owner: rollback never silently undoes or repeats work). Runs
+// before the usual sync, inside the rollback's transaction:
+// - an open work-step task whose step now asks the same person again (a new
+//   pending approval on the same step) is carried over to it: no duplicate,
+//   nothing lost, the history says why;
+// - an open one not carried over: untouched (only its creation in the history)
+//   → left to the usual sync, which cancels it ("the step closed"); touched
+//   (a comment, a file, time, a subtask, any change) → kept open and unlinked
+//   from the step (it no longer decides it; like background work), with a note;
+// - a done one whose decision was rolled back stays done, with a note.
+async function settleRolledBackWork(requestId: number, steps: RowDataPacket[], byKey: Map<string, RowDataPacket>, rollback: RollbackContext, db: Queryable): Promise<void> {
+  const requestNo = String(steps[0]!.request_no);
+  const note = `${requestNo} was rolled back by Super Admin: ${rollback.reason}`.slice(0, 1000);
+  const claimed = new Set<string>();
+  for (const step of steps) {
+    const key = String(step.task_key);
+    const mirror = byKey.get(key);
+    if (!mirror) continue;
+    if (step.status === "PENDING") continue;
+    if (OPEN_TASK.includes(String(mirror.status))) {
+      const next = steps.find((other) => other.status === "PENDING" && String(other.node_id) === String(step.node_id) && Number(other.approver_id) === Number(step.approver_id) && !byKey.has(String(other.task_key)) && !claimed.has(String(other.task_key)));
+      if (next) {
+        const nextKey = String(next.task_key);
+        await underTaskLock(Number(mirror.id), requestId, db, async (task) => {
+          const formData = { ...(task.formData ?? {}), [WORK_MIRROR_KEY]: { requestId, taskKey: nextKey } };
+          if (!(await updateTask(task.id, task.rowVersion, { form_data_json: formData }, db))) return false;
+          await appendTaskEvent(task.id, { actorId: rollback.actorId, type: ROLLBACK_EVENT, from: task.status, to: task.status, body: `${note}. This task carries on for the step asked again.`, payload: { requestId, fromKey: key, toKey: nextKey } }, db);
+          return true;
+        });
+        claimed.add(nextKey);
+        byKey.delete(key);
+        byKey.set(nextKey, { ...mirror, task_key: nextKey });
+        continue;
+      }
+      if (await touched(Number(mirror.id), db)) {
+        await underTaskLock(Number(mirror.id), requestId, db, async (task) => {
+          const rest = Object.fromEntries(Object.entries(task.formData ?? {}).filter(([name]) => name !== WORK_MIRROR_KEY));
+          const formData = { ...rest, [WORK_LINK_KEY]: { requestId, key: `rb:${key}`, nodeId: String(step.node_id) } };
+          if (!(await updateTask(task.id, task.rowVersion, { form_data_json: formData }, db))) return false;
+          await appendTaskEvent(task.id, { actorId: rollback.actorId, type: ROLLBACK_EVENT, from: task.status, to: task.status, body: `${note}. Work had started on this task, so it is kept; it no longer decides the request's step.`, payload: { requestId, key, kept: true } }, db);
+          return true;
+        });
+        byKey.delete(key);
+      }
+      continue;
+    }
+    if (String(mirror.status) === "COMPLETED" && rollback.rolledBackKeys.includes(key)) {
+      await appendTaskEvent(Number(mirror.id), { actorId: rollback.actorId, type: ROLLBACK_EVENT, from: "COMPLETED", to: "COMPLETED", body: `${note}. This task stays done; the step may be asked again.`, payload: { requestId, key, kept: true } }, db);
+    }
+  }
+}
+
+export const ROLLBACK_EVENT = "REQUEST_ROLLED_BACK";
+const UNTOUCHED = ["CREATED", "ADDED_TO_PROJECT", "REASSIGN", "FOLLOWER_ADDED", ROLLBACK_EVENT];
+async function touched(taskId: number, db: Queryable): Promise<boolean> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    `SELECT
+       (SELECT COUNT(*) FROM task_events WHERE task_id = ? AND event_type NOT IN (?)) +
+       (SELECT COUNT(*) FROM task_comments WHERE task_id = ?) +
+       (SELECT COUNT(*) FROM task_time_entries WHERE task_id = ?) +
+       (SELECT COUNT(*) FROM record_files WHERE entity_type = 'TASK' AND entity_id = ?) +
+       (SELECT COUNT(*) FROM tasks WHERE parent_task_id = ?) +
+       (SELECT COUNT(*) FROM tasks WHERE id = ? AND status <> 'OPEN') AS n`,
+    [taskId, UNTOUCHED, taskId, taskId, taskId, taskId, taskId],
+  );
+  return Number(rows[0]?.n ?? 0) > 0;
+}
+
 // v1.57.6 (D-347, owner): locks the task row (SELECT … FOR UPDATE on the
 // caller's transaction), re-reads it and applies the change. If the row_version
 // check still fails, it re-reads and tries again, at most 3 times, then logs and
@@ -153,10 +230,13 @@ async function linkBackgroundWork(requestId: number, db: Queryable): Promise<voi
   const have = new Set(made.map((row) => String(row.link_key)));
   let general: Awaited<ReturnType<typeof generalTypeVersion>> | undefined;
   for (const event of events) {
-    const payload = (typeof event.payload_json === "string" ? JSON.parse(event.payload_json) : event.payload_json) as { nodeId: string; label: string; userIds: number[]; slaHours?: number; workPriority?: "LOW" | "NORMAL" | "ELEVATED" | "IMPORTANT" | "HIGH" | "URGENT"; workDueOn?: string };
+    const payload = (typeof event.payload_json === "string" ? JSON.parse(event.payload_json) : event.payload_json) as { nodeId: string; label: string; userIds: number[]; slaHours?: number; workPriority?: "LOW" | "NORMAL" | "ELEVATED" | "IMPORTANT" | "HIGH" | "URGENT"; workDueOn?: string; rerun?: boolean };
+    // v1.121.0 (D-716): handed out again after a rollback: whoever still has
+    // this step's earlier task (open or done) isn't given a second one.
+    const holders = payload.rerun ? await earlierHolders(requestId, payload.nodeId, db) : new Set<number>();
     for (const userId of payload.userIds ?? []) {
       const key = `${String(event.id)}:${userId}`;
-      if (have.has(key)) continue;
+      if (have.has(key) || holders.has(userId)) continue;
       general ??= await generalTypeVersion(db);
       if (!general) return;
       const dueAt = payload.workDueOn ? endOfIndiaDay(payload.workDueOn) : payload.slaHours ? new Date((event.created_at as Date).getTime() + payload.slaHours * 3_600_000) : null;
@@ -185,6 +265,15 @@ async function linkBackgroundWork(requestId: number, db: Queryable): Promise<voi
   }
 }
 
+async function earlierHolders(requestId: number, nodeId: string, db: Queryable): Promise<Set<number>> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    `SELECT DISTINCT assignee_id FROM tasks WHERE related_request_id = ? AND deleted_at IS NULL AND status <> 'CANCELLED' AND assignee_id IS NOT NULL
+       AND JSON_UNQUOTE(JSON_EXTRACT(form_data_json, '$.${WORK_LINK_KEY}.nodeId')) = ?`,
+    [requestId, nodeId],
+  );
+  return new Set(rows.map((row) => Number(row.assignee_id)));
+}
+
 // QA-WF-09 (v1.42.1): work steps already open before this feature (or whose
 // task was missed) get their task on the next job run; D-273: so does
 // background work whose tasks were missed. Idempotent: each
@@ -197,7 +286,7 @@ export async function backfillWorkMirrors(): Promise<{ requests: number }> {
                          AND JSON_UNQUOTE(JSON_EXTRACT(t.form_data_json, '$.${WORK_MIRROR_KEY}.taskKey')) = a.task_key)
      UNION
      SELECT DISTINCT e.request_id FROM approval_events e JOIN approval_requests r ON r.id = e.request_id AND r.deleted_at IS NULL
-     WHERE e.event_type = 'WORK_ASSIGNED'
+     WHERE e.event_type = 'WORK_ASSIGNED' AND JSON_EXTRACT(e.payload_json, '$.rerun') IS NULL
        AND NOT EXISTS (SELECT 1 FROM tasks t WHERE t.related_request_id = e.request_id
                          AND JSON_UNQUOTE(JSON_EXTRACT(t.form_data_json, '$.${WORK_LINK_KEY}.key')) LIKE CONCAT(e.id, ':%'))
      LIMIT 100`,

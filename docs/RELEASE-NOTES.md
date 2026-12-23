@@ -1,5 +1,15 @@
 # Release notes
 
+## v1.121.0 (23 Dec 2026): Super Admin can roll back any approval, at any stage
+Owner, 23 Dec 2026: "I want a rollback approval option for all the approvals at any stage in Super Admin" (D-714..D-718). **No migration, no new setting, no new package.**
+- **Roll back to step…** (Super Admin → Control panel → a request → Modify): the steps the request has reached, in route order, with who decided each; pick any one, the first too. A new round starts there: that step and every step after it are asked again (parallel, any-one, any-N and conditional steps work as usual; conditions are checked again), the steps before it keep their decisions, approvals waiting now are withdrawn. For requests in progress, on hold, sent back, approved, rejected or cancelled.
+- **Undo last decision:** the most recent approve, reject or send-back is undone; that approver decides again, and what it set off on the route (the next steps, the final status) is withdrawn.
+- **Kept on record:** nothing is deleted. Old decisions stay on the timeline tagged **Rolled back**; a line says **Rolled back to "step" by Super Admin (name), round N: reason**. A reason (5–500 characters) is required; never on your own request; a page left open while someone else acted is refused (reload); recorded in the audit log.
+- **Nothing runs twice:** the confirm box lists what the request already set off (work tasks, amendments, follow-ups, approval date, messages sent). Work-step tasks are carried over when the same person is asked again, otherwise cancelled if untouched or kept (unlinked) if work started; done ones stay done. Automations already sent are not sent again.
+- **People are told** (in the app, email, WhatsApp): the requester; the approvers asked again (one message); approvers whose decision no longer counts or whose waiting approval was withdrawn. Two new WhatsApp templates to create in CEOITBox: `ars_request_rolled_back_v1` and `ars_approval_rolled_back_v1` (docs/NOTIFICATION-TEMPLATES.md); until they are approved, those two messages go by email and in the app.
+
+**Owner steps:** GoDaddy → **Update Preview** (nothing to migrate) → raise a test request with three steps, approve two → Super Admin → Control panel → open it → **Roll back to step…** → pick step 2 → reason → **Roll back**: the request is In progress, round 2, step 2 waits again, the timeline shows the rollback → approve step 2 → **Undo last decision** → it waits for step 2 again → **Publish to Live**. Optionally create the two WhatsApp templates in CEOITBox and record their names in Super Admin → Connections → WhatsApp → Templates. Never use Database Manager → Import.
+
 ## v1.120.0 (23 Dec 2026): Dealer 360, your Salesforce accounts in ARS CMS
 Owner, 23 Dec 2026: "since we have connected CMS with Salesforce, can we get these data in the CMS" (D-707..D-713). **No migration, no new setting, no new package; nothing from Salesforce is stored in ARS.**
 - **Dealer 360** in the sidebar (and Ctrl K) for people with Salesforce access: the dealer accounts, read **live** from Salesforce each time, **read-only**.

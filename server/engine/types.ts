@@ -189,6 +189,12 @@ export interface ApprovalTask {
   // EN-07: who held this task before an approver handed it on (this round),
   // so it can't be passed round in a circle.
   previousApprovers?: number[];
+  // v1.121.0 (D-714, D-715): Super Admin rolled this decision back. The
+  // decision stays on record (who, when, what, the comment); it no longer
+  // counts. ROLLBACK: the step was rolled back (a new round; the status is
+  // kept as it was, like a reopen). UNDO: this one decision was undone in its
+  // own round, so the task is closed (CANCELLED) and `was` keeps what it was.
+  rolledBack?: { kind: "ROLLBACK" | "UNDO"; at: string; by: number; reason: string; round: number; was?: TaskStatus };
 }
 
 export interface NodeState {
@@ -221,7 +227,11 @@ export interface InstanceState {
   // DR-02: the request reached End with no human approval, so this approval
   // step was given to the requester's HOD (or blocked for IT). Approving it
   // finishes the request at endNodeId.
-  humanCheck?: { nodeId: string; endNodeId: string };
+  // v1.121.0: `was` = the anchor step's state before the check took its place.
+  humanCheck?: { nodeId: string; endNodeId: string; was?: NodeStatus };
+  // v1.121.0 (D-715): the human check that was passed last, so undoing that
+  // approval puts the check back.
+  humanCheckDone?: { nodeId: string; endNodeId: string; at: string; was?: NodeStatus };
   seq: number;
 }
 
@@ -250,7 +260,9 @@ export type EngineEvent =
   // DR-02: nobody approved anything, so a human approval was asked for.
   | { type: "HUMAN_APPROVAL_ROUTED"; nodeId: string; to: "HOD" | "IT"; userIds: number[] }
   | { type: "NOTIFIED"; nodeId: string; userIds: number[]; note?: string }
-  | { type: "WORK_ASSIGNED"; nodeId: string; label: string; userIds: number[]; slaHours?: number; workPriority?: "LOW" | "NORMAL" | "ELEVATED" | "IMPORTANT" | "HIGH" | "URGENT"; workDueOn?: string }
+  // rerun (v1.121.0, D-716): handed out again after a Super Admin rollback; a
+  // person who still has the earlier task of this step isn't given a second one.
+  | { type: "WORK_ASSIGNED"; nodeId: string; label: string; userIds: number[]; slaHours?: number; workPriority?: "LOW" | "NORMAL" | "ELEVATED" | "IMPORTANT" | "HIGH" | "URGENT"; workDueOn?: string; rerun?: boolean }
   | { type: "BLOCK_RESOLVED"; nodeId: string; actorId: number; action: BlockAction["action"]; userIds?: number[]; reason: string }
   | { type: "TASK_REASSIGNED"; taskId: string; nodeId: string; fromId: number; toId: number; actorId: number; reason?: string; byApprover?: boolean }
   | { type: "WITHDRAWN"; actorId: number; reason?: string; closedTaskIds: string[]; approverIds: number[] }
@@ -267,9 +279,50 @@ export type EngineEvent =
   // decisions stay on record). notifyIds: the people involved who are told.
   | { type: "SUPER_ADMIN_OVERRIDE"; actorId: number; action: SuperAdminOverrideAction; reason: string; summary: string; notifyIds: number[]; before?: Record<string, unknown>; after?: Record<string, unknown> }
   // v1.94.0 (D-458, owner: "on behalf of"): Super Admin raised it for the requester.
-  | { type: "CREATED_ON_BEHALF"; actorId: number; onBehalfOf: number };
+  | { type: "CREATED_ON_BEHALF"; actorId: number; onBehalfOf: number }
+  // v1.121.0 (D-714): Super Admin rolled the request back to a step it had
+  // reached: a new round from there. resetNodeIds: the chosen step and the
+  // steps after it that had been reached; restartNodeIds: other steps that run
+  // again (open, closed or rejected ones feeding the reset part);
+  // rolledBackTaskIds / rolledBackApproverIds: decisions that no longer count
+  // (kept on record); withdrawn*: approvals that were waiting and were closed.
+  | {
+      type: "ROLLED_BACK";
+      actorId: number;
+      reason: string;
+      nodeId: string;
+      fromStatus: InstanceStatus;
+      round: number;
+      resetNodeIds: string[];
+      restartNodeIds: string[];
+      rolledBackTaskIds: string[];
+      rolledBackApproverIds: number[];
+      withdrawnTaskIds: string[];
+      withdrawnApproverIds: number[];
+    }
+  // v1.121.0 (D-715): Super Admin undid the last decision: its approver
+  // decides again (newTaskId); what it caused is withdrawn (resetNodeIds,
+  // withdrawn*); steps it closed open again (reopenedNodeIds).
+  | {
+      type: "DECISION_UNDONE";
+      actorId: number;
+      reason: string;
+      nodeId: string;
+      taskId: string;
+      approverId: number;
+      decidedBy: number;
+      decision: Decision;
+      decidedAt: string;
+      fromStatus: InstanceStatus;
+      round: number;
+      newTaskId: string;
+      resetNodeIds: string[];
+      reopenedNodeIds: string[];
+      withdrawnTaskIds: string[];
+      withdrawnApproverIds: number[];
+    };
 
-export type SuperAdminOverrideAction = "EDIT_FIELDS" | "CHANGE_APPROVER" | "ADD_APPROVER" | "SKIP_STEP" | "FORCE_STATUS" | "REOPEN" | "ARCHIVE" | "UNARCHIVE" | "BIN" | "RESTORE";
+export type SuperAdminOverrideAction = "EDIT_FIELDS" | "CHANGE_APPROVER" | "ADD_APPROVER" | "SKIP_STEP" | "FORCE_STATUS" | "REOPEN" | "ROLLBACK_TO_STEP" | "UNDO_DECISION" | "ARCHIVE" | "UNARCHIVE" | "BIN" | "RESTORE";
 
 export type Decision = "APPROVE" | "REJECT" | "REQUEST_CHANGES";
 

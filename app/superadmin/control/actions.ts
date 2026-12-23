@@ -145,6 +145,10 @@ export async function overrideAction(_previous: ActionResult | null, formData: F
         status: text(formData, "status") as "APPROVED" | "REJECTED" | "CANCELLED",
       };
     else if (action === "REOPEN") input = { action };
+    // v1.121.0 (D-714, D-715): roll back to a step; undo the last decision.
+    else if (action === "ROLLBACK_TO_STEP" && text(formData, "nodeId")) input = { action, nodeId: text(formData, "nodeId") };
+    else if (action === "UNDO_DECISION") input = { action, ...(text(formData, "taskKey") ? { taskKey: text(formData, "taskKey") } : {}) };
+    else if (action === "ROLLBACK_TO_STEP") return { ok: false, message: "Choose the step to roll back to." };
     else return { ok: false, message: "Choose what to change." };
     return run("request override", () => overrideRequestItem(id, { ...input, reason, expectedStateVersion: version }, me));
   }

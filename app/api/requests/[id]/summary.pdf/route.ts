@@ -86,7 +86,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
         ...linkOf(view.form.find((item) => item.key === field.key)?.type === "URL" ? safeHref(field.value) : null),
       })),
       stages: withIndiaTimes(view.stages),
-      timeline: view.timeline.map((entry) => ({ at: formatIndiaTime(entry.at), text: entry.text })),
+      timeline: view.timeline.map((entry) => ({ at: formatIndiaTime(entry.at), text: entry.rolledBack ? `${entry.text} (rolled back)` : entry.text })),
       attachments: view.attachments.map((file) => ({ name: file.name, size: file.size })),
       generatedAt: formatIndiaTime(new Date()),
       generatedBy: session.user.name,

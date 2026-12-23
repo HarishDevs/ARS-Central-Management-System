@@ -145,3 +145,10 @@ A healthy pending request is never listed. This is covered by `tests/integration
 - **workPurge** (the 30-day purge of tasks deleted by their creators) now leaves out every task in the Super Admin bin (`purgeTaskCandidates` checks `superadmin_bin.active_key`), so a binned task is removed for good only by the Super Admin.
 - **ticketConfirmations** (reminders and auto-close) leaves out tickets in the bin. Every other job already left out binned requests and tasks through their `deleted_at` (D-086, D-368).
 - **Recovery:** a binned item comes back with **Restore** in Super Admin → Deleted items; a permanently deleted item only from a backup (its audit records stay).
+## v1.121.0 (23 Dec 2026): Super Admin roll back (D-714..D-718)
+- **No new automation.** A rollback / undo runs only when the Super Admin presses it.
+- **SLA, reminders and escalation:** approvals asked again are new `approval_tasks` rows with fresh due and escalation times; withdrawn ones are CANCELLED, so the SLA job, the overdue report, Waiting at my end and the counts follow at once.
+- **Notification rules (automations):** sends are keyed per rule, record and stage in `notification_rule_sends`, so a stage reached again after a rollback does not send twice.
+- **Work mirror / background work:** a background work step handed out again after a rollback (`WORK_ASSIGNED.rerun`) gives no second task to someone who still has the earlier one; `backfillWorkMirrors` leaves rerun events out.
+- **Outbox:** the rollback's messages go through `notification_outbox` like every request message (delivered after the response; the outbox job retries).
+- **Recovery:** a rollback is itself the recovery for a wrong decision; to reverse a rollback, roll back or reopen again (every step is on the timeline and in the audit log).

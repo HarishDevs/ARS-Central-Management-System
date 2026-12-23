@@ -17,6 +17,8 @@ import { personLabel } from "@/lib/people/label";
 import { formatIndiaTime } from "@/server/notifications/security-messages";
 import { ALL_TASK_PRIORITIES, TICKET_PRIORITIES } from "@/server/modules/settings";
 import { loadControlItem, MODULE_LABEL, type ControlModule } from "@/server/superadmin/control/service";
+import { lastDecision, rollbackTargets, type RollbackTarget } from "@/server/engine";
+import { rollbackImpact, type RollbackImpact } from "@/server/approvals/rollback-impact";
 
 export const metadata: Metadata = { title: "Control panel item" };
 export const dynamic = "force-dynamic";
@@ -28,6 +30,40 @@ const SLUG: Record<string, ControlModule> = {
 };
 // Fields the panel edits as plain values (the rest stay as they are).
 const EDITABLE = new Set(["TEXT", "LONG_TEXT", "NUMBER", "CURRENCY", "DATE", "URL", "CHOICE", "RADIO"]);
+
+// v1.121.0 (D-714, D-716): the steps a rollback can go back to, and what was already set off.
+const STEP_TONE: Partial<Record<RollbackTarget["status"], "success" | "warning" | "danger" | "neutral" | "info">> = { APPROVED: "success", ACTIVE: "info", BLOCKED: "warning", REJECTED: "danger", SKIPPED: "neutral", CANCELLED: "neutral" };
+const DECISION_WORD: Record<string, string> = { APPROVED: "Approved", REJECTED: "Rejected", CHANGES_REQUESTED: "Sent back" };
+function stepStatus(target: RollbackTarget): string {
+  if (target.status === "APPROVED") return target.work ? "Done" : "Approved";
+  return { ACTIVE: "Waiting now", BLOCKED: "Blocked", REJECTED: "Rejected", SKIPPED: "Skipped", CANCELLED: "Closed", WAITING: "Not reached" }[target.status];
+}
+const TASK_WORD: Record<string, string> = { OPEN: "open", IN_PROGRESS: "in progress", BLOCKED: "blocked", COMPLETED: "done", CANCELLED: "cancelled" };
+function ImpactList({ impact }: { impact: RollbackImpact }) {
+  const lines = [
+    ...impact.workTasks.map((task) => `Work task ${task.taskNo} (${TASK_WORD[task.status] ?? task.status}${task.assignee ? `, ${task.assignee}` : ""}): ${task.status === "COMPLETED" ? "stays done" : task.kind === "STEP" ? "carried over if the same person is asked again; otherwise cancelled if untouched, kept if work started" : "kept as it is"}`),
+    ...impact.amendments.map((entry) => `Amendment ${entry.requestNo} (${entry.status.toLowerCase().replace(/_/g, " ")}): a separate request, not changed`),
+    ...impact.followUps.map((entry) => `Follow-up ${entry.requestNo} (${entry.status.toLowerCase().replace(/_/g, " ")}): a separate request, not changed`),
+    ...(impact.validUntil ? [`Valid until ${formatIndiaTime(impact.validUntil)}: cleared while it is open; set again when it is approved again`] : []),
+    ...(impact.approvedNoticeSent ? ["The \u201capproved\u201d message was already sent; it is sent again only if it is approved again"] : []),
+    ...(impact.automationSends ? [`${impact.automationSends} automation message${impact.automationSends === 1 ? "" : "s"} already sent: not sent again`] : []),
+  ];
+  return (
+    <div className="rounded-md border border-line bg-surface px-3 py-2" data-testid="rollback-impact">
+      <p className="text-label font-semibold">Already set off by this request</p>
+      {lines.length === 0 ? (
+        <p className="text-caption text-ink-muted">Nothing yet: no work tasks, amendments, follow-ups or approval notices.</p>
+      ) : (
+        <ul className="list-disc space-y-1 pl-5 text-caption text-ink-muted">
+          {lines.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+      )}
+      <p className="mt-1 text-caption text-ink-muted">A rollback undoes none of this, and approving again repeats none of it.</p>
+    </div>
+  );
+}
 
 // v1.94.0 (D-451..D-457): one item in the Super Admin control panel: what it
 // is, then Modify (logged override), Archive / Un-archive and Move to the bin,
@@ -61,6 +97,13 @@ export default async function ControlItemPage({ params }: { params: Promise<{ mo
         .map(([nodeId]) => nodeId)
     : [];
   const editable = version ? version.form.filter((field) => EDITABLE.has(field.type)) : [];
+  // v1.121.0 (D-714, D-715): Roll back to step / Undo last decision, with what it already set off.
+  const targets = request && version ? rollbackTargets(version.definition, request.state) : [];
+  const last = request ? lastDecision(request.state) : null;
+  const impact = request && !ownRequest && !item.archivedAt ? await rollbackImpact(item.id) : null;
+  const deciders = await userNames([...targets.flatMap((target) => target.decisions.flatMap((entry) => [entry.approverId, ...(entry.decidedBy ? [entry.decidedBy] : [])])), ...(last ? [last.approverId, last.decidedBy ?? last.approverId] : [])]);
+  const who = (id: number | undefined) => (id === undefined ? "" : (deciders.get(id) ?? `#${id}`));
+  const lastWork = last ? version?.definition.nodes.some((node) => node.id === last.nodeId && node.kind === "APPROVAL" && node.mode === "WORK") : false;
   const raw = (key: string) => {
     const value = request?.formData[key];
     return value === undefined || value === null ? "" : typeof value === "object" ? JSON.stringify(value) : String(value);
@@ -233,6 +276,69 @@ export default async function ControlItemPage({ params }: { params: Promise<{ mo
                     submitLabel="Reopen"
                     testId="reopen"
                   />
+                )}
+                {targets.length > 0 && (
+                  <ControlActionForm
+                    kind="override"
+                    hidden={{
+                      ...hidden,
+                      action: "ROLLBACK_TO_STEP",
+                      version: item.rowVersion,
+                    }}
+                    label="Roll back to step…"
+                    title="Roll back to a step"
+                    note="A new round starts from the step you choose: it and every step after it are asked again; steps before it keep their decisions. Approvals waiting now are withdrawn. Earlier decisions stay on the timeline, marked rolled back. The requester and the approvers involved are told."
+                    submitLabel="Roll back"
+                    danger
+                    testId="rollback"
+                  >
+                    <fieldset className="space-y-2">
+                      <legend className="field-label">Roll back to</legend>
+                      {targets.map((target, index) => (
+                        <label key={target.nodeId} className="flex items-start gap-2 rounded-md border border-line bg-surface px-3 py-2 text-label" data-testid="rollback-step">
+                          <input type="radio" name="nodeId" value={target.nodeId} required defaultChecked={index === 0} className="mt-1" />
+                          <span className="min-w-0">
+                            <span className="font-semibold">
+                              {index + 1}. {target.label}
+                            </span>{" "}
+                            <Badge tone={STEP_TONE[target.status] ?? "neutral"}>{stepStatus(target)}</Badge>
+                            {target.decisions.length > 0 && (
+                              <span className="block text-caption text-ink-muted">
+                                {target.decisions
+                                  .map((entry) => `${DECISION_WORD[entry.status] ?? entry.status} by ${who(entry.decidedBy ?? entry.approverId)}${entry.decidedBy && entry.decidedBy !== entry.approverId ? ` for ${who(entry.approverId)}` : ""}${entry.decidedAt ? `, ${formatIndiaTime(entry.decidedAt)}` : ""}`)
+                                  .join(" · ")}
+                              </span>
+                            )}
+                          </span>
+                        </label>
+                      ))}
+                    </fieldset>
+                    {impact && <ImpactList impact={impact} />}
+                  </ControlActionForm>
+                )}
+                {last && (
+                  <ControlActionForm
+                    kind="override"
+                    hidden={{
+                      ...hidden,
+                      action: "UNDO_DECISION",
+                      taskKey: last.id,
+                      version: item.rowVersion,
+                    }}
+                    label="Undo last decision"
+                    title="Undo the last decision"
+                    note="That person's approval goes back to waiting and they decide again; whatever the decision set off on the route (the next steps opened, the request finished) is withdrawn. The decision stays on the timeline, marked rolled back."
+                    submitLabel="Undo decision"
+                    danger
+                    testId="undo-decision"
+                  >
+                    <p className="rounded-md border border-line bg-surface px-3 py-2 text-label" data-testid="undo-decision-summary">
+                      <span className="font-semibold">{last.status === "APPROVED" ? (lastWork ? "Marked done" : "Approved") : last.status === "REJECTED" ? "Rejected" : "Sent back for changes"}</span> by {who(last.decidedBy ?? last.approverId)}
+                      {last.decidedBy && last.decidedBy !== last.approverId ? ` for ${who(last.approverId)}` : ""} at &ldquo;{labelOf(last.nodeId)}&rdquo;
+                      {last.decidedAt ? `, ${formatIndiaTime(last.decidedAt)}` : ""}
+                    </p>
+                    {impact && <ImpactList impact={impact} />}
+                  </ControlActionForm>
                 )}
                 <ControlActionForm
                   kind="override"

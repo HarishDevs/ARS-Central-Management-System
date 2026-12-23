@@ -17,6 +17,7 @@ import {
   type InstanceState,
   type InstanceStatus,
   type JoinNode,
+  type NodeState,
   type WorkflowDefinition,
   type WorkflowEdge,
   type WorkflowNode,
@@ -273,10 +274,13 @@ class Run {
     // D-273: work that doesn't hold the request up is handed out (as linked
     // tasks, by the service) and the request moves on at once.
     if (isWork(node) && node.background) {
+      // v1.121.0 (D-716): a step a Super Admin rollback reset keeps who had
+      // the work; handing it out again is marked `rerun` (no second task each).
+      const rerun = (nodeState.assigned ?? []).length > 0;
       nodeState.status = "APPROVED";
       nodeState.completedAt = this.context.now;
       nodeState.assigned = approvers;
-      this.events.push({ type: "WORK_ASSIGNED", nodeId: node.id, label: node.label, userIds: approvers, ...(node.slaHours ? { slaHours: node.slaHours } : {}), ...(node.workPriority ? { workPriority: node.workPriority } : {}), ...(node.workDueOn ? { workDueOn: node.workDueOn } : {}) });
+      this.events.push({ type: "WORK_ASSIGNED", nodeId: node.id, label: node.label, userIds: approvers, ...(node.slaHours ? { slaHours: node.slaHours } : {}), ...(node.workPriority ? { workPriority: node.workPriority } : {}), ...(node.workDueOn ? { workDueOn: node.workDueOn } : {}), ...(rerun ? { rerun: true } : {}) });
       this.advanceFrom(node.id);
       return;
     }
@@ -342,7 +346,7 @@ class Run {
   // step blocks instead, so IT is told and chooses who decides. Steps skipped
   // by a rule IT set, or by IT itself, still count as decided by design.
   private blockIfNobodyDecided(): boolean {
-    const decided = this.state.tasks.some((task) => task.status === "APPROVED" && !isWork(this.graph.node(task.nodeId)));
+    const decided = this.state.tasks.some((task) => task.status === "APPROVED" && !task.rolledBack && !isWork(this.graph.node(task.nodeId)));
     if (decided) return false;
     const skipped = [...this.graph.nodes.values()].filter((node) => node.kind === "APPROVAL" && !isWork(node) && this.state.nodes[node.id]?.status === "SKIPPED" && this.state.nodes[node.id]?.reason === "NO_APPROVER");
     const last = skipped.at(-1);
@@ -371,7 +375,7 @@ class Run {
   private hasHumanApproval(): boolean {
     return this.state.tasks.some((task) => {
       const node = this.graph.nodes.get(task.nodeId);
-      return task.status === "APPROVED" && node?.kind === "APPROVAL" && !isWork(node) && this.state.nodes[task.nodeId]?.status === "APPROVED";
+      return task.status === "APPROVED" && !task.rolledBack && node?.kind === "APPROVAL" && !isWork(node) && this.state.nodes[task.nodeId]?.status === "APPROVED";
     });
   }
 
@@ -388,7 +392,8 @@ class Run {
       approvals.at(-1);
     if (!anchor) throw new EngineError("INVALID_WORKFLOW", "Workflow has no approval step.");
     const hod = resolveApprovers([{ type: "REQUESTER_DEPARTMENT_HOD" }], this.context, this.directory);
-    this.state.humanCheck = { nodeId: anchor.id, endNodeId };
+    const was = this.state.nodes[anchor.id]?.status;
+    this.state.humanCheck = { nodeId: anchor.id, endNodeId, ...(was ? { was } : {}) };
     const nodeState = (this.state.nodes[anchor.id] ??= { status: "WAITING" });
     nodeState.completedAt = undefined;
     this.events.push({ type: "HUMAN_APPROVAL_ROUTED", nodeId: anchor.id, to: hod.length ? "HOD" : "IT", userIds: hod });
@@ -447,6 +452,8 @@ class Run {
       const check = this.state.humanCheck;
       if (check?.nodeId === node.id) {
         // DR-02: the human approval was given; the request finishes.
+        // v1.121.0: remembered, so undoing this approval puts the check back.
+        this.state.humanCheckDone = { ...check, at: this.context.now };
         delete this.state.humanCheck;
         this.activate(this.graph.node(check.endNodeId));
         return;
@@ -576,7 +583,8 @@ export function decide(
   // v1.9.0 (audit AUD-05, D-147): one person, one vote per step. Someone who
   // already decided another task of this step in this round (e.g. as a
   // delegate and as a named approver) can't decide again.
-  if (state.tasks.some((other) => other.id !== task.id && other.nodeId === task.nodeId && other.round === task.round && other.decidedBy === input.actorId)) {
+  // v1.121.0: a decision Super Admin undid doesn't count (they decide again).
+  if (state.tasks.some((other) => other.id !== task.id && other.nodeId === task.nodeId && other.round === task.round && other.decidedBy === input.actorId && !other.rolledBack)) {
     throw new EngineError("ALREADY_DECIDED", "You've already decided this step. Someone else has to decide the other part.");
   }
   const comment = input.comment?.trim();
@@ -797,7 +805,7 @@ function resubmitFromAffected(
 // D-390 (QA logic #2): the DR-02 human check survives "changes required",
 // a recall and an approver's change of details.
 function keptHumanCheck(state: InstanceState): { humanCheck?: { nodeId: string; endNodeId: string } } {
-  return state.humanCheck ? { humanCheck: { ...state.humanCheck } } : {};
+  return state.humanCheck ? { humanCheck: { nodeId: state.humanCheck.nodeId, endNodeId: state.humanCheck.endNodeId } } : {};
 }
 
 // Start a restart point again. The step that stood in for the DR-02 human
@@ -910,7 +918,7 @@ export function reassignTask(
   if (clash) throw new EngineError("INVALID_REASSIGN", "That person is already an approver on this step.");
   // D-390 (QA logic #6): one person, one vote per step (D-147). Someone who
   // already decided this step (e.g. as a delegate) could never decide it again.
-  const voted = state.tasks.some((other) => other.id !== task.id && other.nodeId === task.nodeId && other.round === task.round && other.decidedBy === input.toUserId);
+  const voted = state.tasks.some((other) => other.id !== task.id && other.nodeId === task.nodeId && other.round === task.round && other.decidedBy === input.toUserId && !other.rolledBack);
   if (voted) throw new EngineError("INVALID_REASSIGN", "That person has already decided this step, so they can't take another part of it.");
   const fromId = task.approverId;
   task.previousApprovers = [...(task.previousApprovers ?? []), fromId];
@@ -1253,5 +1261,317 @@ export function overrideReopen(definition: WorkflowDefinition, previous: Instanc
   const run = new Run(graph, state, context, directory);
   run.events.push({ type: "REOPENED", actorId: input.actorId, reason, round: state.round });
   run.activate(graph.start());
+  return { state, events: run.events };
+}
+
+// ------------------------------------------------ Super Admin roll back --
+// v1.121.0 (D-714..D-718, owner 23 Dec 2026: "I want a rollback approval
+// option for all the approvals at any stage in Super Admin"). Two pure moves,
+// each locked, version-checked and appended after a SUPER_ADMIN_OVERRIDE event
+// by the caller. Nothing is deleted: decisions that no longer count are marked
+// `rolledBack` and stay on record (and in the timeline's TASK_DECIDED events).
+//   overrideRollback      roll back to a step the request reached: a new round
+//                         from that step (the steps before it keep their outcome)
+//   overrideUndoDecision  undo the last decision that still stands in this
+//                         round: its approver decides again; what it caused is
+//                         withdrawn
+
+const DECIDED: readonly string[] = ["APPROVED", "REJECTED", "CHANGES_REQUESTED"];
+const DONE_NODE = (status: string | undefined) => status === "APPROVED" || status === "SKIPPED";
+const decisionOf = (status: string): Decision => (status === "APPROVED" ? "APPROVE" : status === "REJECTED" ? "REJECT" : "REQUEST_CHANGES");
+
+// Every node reachable from `id` (not `id` itself; the graph has no cycles).
+function downstreamOf(graph: Graph, id: string): Set<string> {
+  const seen = new Set<string>();
+  const stack = (graph.outgoing.get(id) ?? []).map((edge) => edge.to);
+  while (stack.length) {
+    const next = stack.pop()!;
+    if (seen.has(next)) continue;
+    seen.add(next);
+    for (const edge of graph.outgoing.get(next) ?? []) stack.push(edge.to);
+  }
+  return seen;
+}
+
+// Approval steps outside `region` in one of `statuses` that still feed it: a
+// path leads from them into the region without passing a step that is done
+// (approved or skipped) outside it. Their branch runs again with the region.
+function feedingSteps(graph: Graph, nodes: InstanceState["nodes"], region: ReadonlySet<string>, statuses: readonly string[]): string[] {
+  const out: string[] = [];
+  for (const node of graph.nodes.values()) {
+    if (node.kind !== "APPROVAL" || region.has(node.id) || !statuses.includes(nodes[node.id]?.status ?? "WAITING")) continue;
+    const seen = new Set<string>();
+    const stack = (graph.outgoing.get(node.id) ?? []).map((edge) => edge.to);
+    let feeds = false;
+    while (stack.length && !feeds) {
+      const next = stack.pop()!;
+      if (seen.has(next)) continue;
+      seen.add(next);
+      if (region.has(next)) feeds = true;
+      else if (!DONE_NODE(nodes[next]?.status)) for (const edge of graph.outgoing.get(next) ?? []) stack.push(edge.to);
+    }
+    if (feeds) out.push(node.id);
+  }
+  return out;
+}
+
+// The decisions on a step that stand now: the step's latest round, decided,
+// not rolled back (a step a resubmission kept carries its older round).
+function standingDecisions(state: InstanceState, nodeId: string): ApprovalTask[] {
+  const tasks = state.tasks.filter((task) => task.nodeId === nodeId);
+  const latest = tasks.reduce((max, task) => Math.max(max, task.round), 0);
+  return tasks.filter((task) => task.round === latest && DECIDED.includes(task.status) && !task.rolledBack);
+}
+
+export interface RollbackTarget {
+  nodeId: string;
+  label: string;
+  status: NodeState["status"];
+  work: boolean;
+  decisions: { taskId: string; approverId: number; decidedBy?: number; status: ApprovalTask["status"]; decidedAt?: string }[];
+}
+
+// The steps a Super Admin can roll back to: approval and work steps the
+// current run has reached (anything but Waiting), in route order.
+export function rollbackTargets(definition: WorkflowDefinition, state: InstanceState): RollbackTarget[] {
+  const graph = new Graph(definition);
+  const depth = routeDepth(graph);
+  const order = new Map(definition.nodes.map((node, index) => [node.id, index]));
+  return definition.nodes
+    .filter((node): node is ApprovalNode => node.kind === "APPROVAL" && (state.nodes[node.id]?.status ?? "WAITING") !== "WAITING")
+    .sort((a, b) => (depth.get(a.id) ?? 0) - (depth.get(b.id) ?? 0) || (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0))
+    .map((node) => ({
+      nodeId: node.id,
+      label: node.label,
+      status: state.nodes[node.id]!.status,
+      work: node.mode === "WORK",
+      decisions: standingDecisions(state, node.id).map((task) => ({ taskId: task.id, approverId: task.approverId, ...(task.decidedBy ? { decidedBy: task.decidedBy } : {}), status: task.status, ...(task.decidedAt ? { decidedAt: task.decidedAt } : {}) })),
+    }));
+}
+
+// The decision "Undo last decision" undoes: the newest approve / reject /
+// send-back by a person in the current round that still stands. None on a
+// cancelled request (the last thing that happened there was the cancellation).
+export function lastDecision(state: InstanceState): ApprovalTask | null {
+  if (state.status === "CANCELLED") return null;
+  const seqOf = (task: ApprovalTask) => Number(task.id.replace(/\D/g, "")) || 0;
+  const decided = state.tasks.filter((task) => task.round === state.round && DECIDED.includes(task.status) && task.decidedBy !== undefined && task.decidedAt && !task.rolledBack);
+  decided.sort((a, b) => (a.decidedAt! < b.decidedAt! ? -1 : a.decidedAt! > b.decidedAt! ? 1 : seqOf(a) - seqOf(b)));
+  return decided.at(-1) ?? null;
+}
+
+// Background work steps that run again remember who already has the work.
+function keepAssigned(previous: InstanceState, state: InstanceState, ids: Iterable<string>): void {
+  for (const id of ids) {
+    const assigned = previous.nodes[id]?.assigned;
+    if (assigned?.length && state.nodes[id]?.status === "WAITING") state.nodes[id] = { status: "WAITING", assigned: [...assigned] };
+  }
+}
+
+function needReason(raw: string): string {
+  const reason = raw.trim();
+  if (!reason) throw new EngineError("COMMENT_REQUIRED", "Please give a reason.");
+  return reason;
+}
+
+// Roll back to a step (D-714). Allowed in every state, a cancelled request
+// included. A new round: the chosen step and every step after it start again
+// (skip rules and choice steps are evaluated again; parallel branches, any-one,
+// any-N and joins work as usual); steps before it keep their outcome; steps
+// outside it that were still open, closed or rejected and feed it run again
+// too. Every approval still waiting is withdrawn. A hold, a question and a
+// "sent back for changes" are cleared. The DR-02 human check is worked out
+// again when the route reaches End.
+export function overrideRollback(definition: WorkflowDefinition, previous: InstanceState, input: { nodeId: string; actorId: number; reason: string }, context: EngineContext, directory: Directory): EngineResult {
+  notOwnRequest(input.actorId, context);
+  const reason = needReason(input.reason);
+  const graph = new Graph(definition);
+  const target = graph.nodes.get(input.nodeId);
+  const targetState = previous.nodes[input.nodeId];
+  if (!target || target.kind !== "APPROVAL" || !targetState || targetState.status === "WAITING") {
+    throw new EngineError("INVALID_ACTION", "Choose a step the request has already reached. Reload the page.");
+  }
+  const reset = new Set([target.id, ...downstreamOf(graph, target.id)]);
+  // The DR-02 check is opened again by the route if it is still needed.
+  const anchor = previous.humanCheck && !reset.has(previous.humanCheck.nodeId) ? previous.humanCheck : null;
+  const restart = feedingSteps(graph, previous.nodes, reset, ["ACTIVE", "BLOCKED", "CANCELLED", "REJECTED"]).filter((id) => id !== anchor?.nodeId);
+  const restartBelow = new Set(restart.flatMap((id) => [...downstreamOf(graph, id)]));
+  const points = restart.filter((id) => !restartBelow.has(id));
+
+  const state = freshState(definition, previous.round + 1, previous.seq, previous);
+  state.tasks = previous.tasks.map((task) => ({ ...task }));
+  for (const [id, nodeState] of Object.entries(previous.nodes)) {
+    if (!graph.nodes.has(id) || reset.has(id) || restart.includes(id) || id === anchor?.nodeId) continue;
+    if (restartBelow.has(id)) continue; // runs again from its restart point
+    state.nodes[id] = nodeState.status === "ACTIVE" || nodeState.status === "BLOCKED" ? { ...nodeState, status: "CANCELLED", reason: "NOT_REQUIRED", completedAt: context.now } : { ...nodeState };
+  }
+  if (anchor) state.nodes[anchor.nodeId] = { status: anchor.was && anchor.was !== "ACTIVE" && anchor.was !== "BLOCKED" ? anchor.was : "WAITING" };
+  keepAssigned(previous, state, [...reset, ...restartBelow]);
+  const rerunFrom = new Set([...reset, ...restart]);
+  for (const [joinId, edgeIds] of Object.entries(previous.failedJoinEdges ?? {})) {
+    if (reset.has(joinId)) continue;
+    const kept = edgeIds.filter((edgeId) => {
+      const from = definition.edges.find((edge) => edge.id === edgeId)?.from;
+      return from !== undefined && !rerunFrom.has(from) && !restartBelow.has(from);
+    });
+    if (kept.length) (state.failedJoinEdges ??= {})[joinId] = kept;
+  }
+  keepJoinArrivals(definition, previous, state);
+
+  const run = new Run(graph, state, context, directory);
+  // Decisions on the steps that run again no longer count; kept on record.
+  const rolledBack: ApprovalTask[] = [];
+  for (const id of [...reset, ...restart, ...restartBelow, ...(anchor ? [anchor.nodeId] : [])]) {
+    for (const task of standingDecisions(previous, id)) {
+      const copy = state.tasks.find((candidate) => candidate.id === task.id)!;
+      if (copy.rolledBack) continue;
+      copy.rolledBack = { kind: "ROLLBACK", at: context.now, by: input.actorId, reason, round: state.round };
+      rolledBack.push(copy);
+    }
+  }
+  const waiting = state.tasks.filter((task) => task.status === "PENDING");
+  run.events.push({
+    type: "ROLLED_BACK",
+    actorId: input.actorId,
+    reason,
+    nodeId: target.id,
+    fromStatus: previous.status,
+    round: state.round,
+    resetNodeIds: [...reset].filter((id) => (previous.nodes[id]?.status ?? "WAITING") !== "WAITING" && graph.node(id).kind === "APPROVAL"),
+    restartNodeIds: restart,
+    rolledBackTaskIds: rolledBack.map((task) => task.id),
+    rolledBackApproverIds: [...new Set(rolledBack.map((task) => task.decidedBy ?? task.approverId))],
+    withdrawnTaskIds: waiting.map((task) => task.id),
+    withdrawnApproverIds: [...new Set(waiting.map((task) => task.approverId))],
+  });
+  run.closeTasks(null, "CANCELLED");
+  const depth = routeDepth(graph);
+  for (const id of [target.id, ...points].sort((a, b) => (depth.get(a) ?? 0) - (depth.get(b) ?? 0))) {
+    if (state.status !== "IN_PROGRESS") break;
+    if (state.nodes[id]?.status !== "WAITING") continue; // reached already by an earlier one's flow
+    run.activate(graph.node(id));
+  }
+  return { state, events: run.events };
+}
+
+// Undo the last decision (D-715). Same round: that decision is marked rolled
+// back (the task closes; it stays on record) and its approver gets a new
+// pending approval on the same step; the step's other decisions stand. What
+// the decision caused is withdrawn: the steps after it go back to waiting
+// (their pending approvals withdrawn, join arrivals and branch endings
+// removed); steps it closed (the other approvers of an any-one / any-N step,
+// parallel branches ended by a rejection or a send-back, a DR-02 check) open
+// again for the people who had not decided. The request is In progress again;
+// a hold is lifted. `taskId`: the decision the page showed (stale protection).
+export function overrideUndoDecision(definition: WorkflowDefinition, previous: InstanceState, input: { actorId: number; reason: string; taskId?: string }, context: EngineContext, directory: Directory): EngineResult {
+  notOwnRequest(input.actorId, context);
+  const reason = needReason(input.reason);
+  if (previous.status === "CANCELLED") throw new EngineError("NOT_OPEN", "A cancelled request has no decision to undo. Roll it back to a step instead.");
+  const last = lastDecision(previous);
+  if (!last) throw new EngineError("INVALID_ACTION", "There is no decision in this round to undo. Roll it back to a step instead.");
+  if (input.taskId && input.taskId !== last.id) throw new EngineError("INVALID_ACTION", "That is no longer the last decision. Reload the page.");
+  const graph = new Graph(definition);
+  const node = graph.nodes.get(last.nodeId);
+  if (!node || node.kind !== "APPROVAL") throw new EngineError("INVALID_ACTION", "That decision's step is no longer on the route. Roll it back to a step instead.");
+  const below = downstreamOf(graph, node.id);
+  const region = new Set([node.id, ...below]);
+  const state = clone(previous);
+  const run = new Run(graph, state, context, directory);
+  const round = state.round;
+
+  // The decision itself: kept on record, no longer counts.
+  const undone = state.tasks.find((task) => task.id === last.id)!;
+  undone.rolledBack = { kind: "UNDO", at: context.now, by: input.actorId, reason, round, was: undone.status };
+  undone.status = "CANCELLED";
+
+  // The DR-02 check: one this decision opened is withdrawn; one this decision passed comes back.
+  let check = state.humanCheck ?? null;
+  if (check && check.nodeId !== node.id) {
+    if (!region.has(check.nodeId)) {
+      state.nodes[check.nodeId] = { status: check.was && check.was !== "ACTIVE" && check.was !== "BLOCKED" ? check.was : "WAITING" };
+      run.closeTasks(check.nodeId, "CANCELLED");
+    }
+    delete state.humanCheck;
+    check = null;
+  }
+  if (!check && state.humanCheckDone?.nodeId === node.id && state.humanCheckDone.at === last.decidedAt) {
+    const { at: _at, ...restored } = state.humanCheckDone;
+    void _at;
+    state.humanCheck = restored;
+  }
+  delete state.humanCheckDone;
+
+  // What it caused, withdrawn: pending approvals after the step, the steps after it.
+  const waiting = state.tasks.filter((task) => task.status === "PENDING" && below.has(task.nodeId));
+  for (const id of new Set(waiting.map((task) => task.nodeId))) run.closeTasks(id, "CANCELLED");
+  const resetNodeIds = [...below].filter((id) => (previous.nodes[id]?.status ?? "WAITING") !== "WAITING" && graph.node(id).kind === "APPROVAL");
+  for (const id of below) {
+    state.nodes[id] = { status: "WAITING" };
+    delete state.joins[id];
+  }
+  keepAssigned(previous, state, below);
+  for (const [joinId, arrived] of Object.entries(previous.joins)) {
+    if (!below.has(joinId)) continue;
+    const kept = arrived.filter((edgeId) => {
+      const from = definition.edges.find((edge) => edge.id === edgeId)?.from;
+      return from !== undefined && !region.has(from) && DONE_NODE(state.nodes[from]?.status);
+    });
+    if (kept.length) {
+      state.joins[joinId] = kept;
+      state.nodes[joinId] = { status: "ACTIVE", activatedAt: previous.nodes[joinId]?.activatedAt };
+    }
+  }
+  for (const [joinId, edgeIds] of Object.entries(state.failedJoinEdges ?? {})) {
+    const kept = edgeIds.filter((edgeId) => {
+      const from = definition.edges.find((edge) => edge.id === edgeId)?.from;
+      return from !== undefined && !region.has(from);
+    });
+    if (kept.length) state.failedJoinEdges![joinId] = kept;
+    else delete state.failedJoinEdges![joinId];
+  }
+
+  state.status = "IN_PROGRESS";
+  delete state.hold;
+  delete state.changesRequested;
+
+  // Steps that open again: the decided step, and closed steps feeding it.
+  const reopened = [node.id, ...feedingSteps(graph, state.nodes, region, ["CANCELLED"])];
+  const before = state.tasks.length;
+  let newTaskId = "";
+  for (const id of reopened) {
+    const step = graph.node(id) as ApprovalNode;
+    const tasks = state.tasks.filter((task) => task.nodeId === id && task.round === round);
+    const people = new Set(tasks.filter((task) => task.status === "PENDING" || (DECIDED.includes(task.status) && !task.rolledBack)).flatMap((task) => [task.approverId, ...(task.decidedBy ? [task.decidedBy] : [])]));
+    const again = [...new Set([...(id === node.id ? [undone.approverId] : []), ...tasks.filter((task) => (task.status === "CANCELLED" || task.status === "NOT_REQUIRED") && !task.decidedBy).map((task) => task.approverId)])].filter((userId) => !people.has(userId));
+    const nodeState = state.nodes[id]!;
+    if (tasks.length === 0 && id !== node.id) {
+      run.activate(step);
+      continue;
+    }
+    nodeState.completedAt = undefined;
+    nodeState.reason = undefined;
+    if (again.length) run.openTasks(step, again);
+    else nodeState.status = "ACTIVE";
+    if (id === node.id) newTaskId = state.tasks.slice(before).find((task) => task.nodeId === id && task.approverId === undone.approverId)?.id ?? "";
+  }
+
+  run.events.unshift({
+    type: "DECISION_UNDONE",
+    actorId: input.actorId,
+    reason,
+    nodeId: node.id,
+    taskId: last.id,
+    approverId: last.approverId,
+    decidedBy: last.decidedBy!,
+    decision: decisionOf(last.status),
+    decidedAt: last.decidedAt!,
+    fromStatus: previous.status,
+    round,
+    newTaskId,
+    resetNodeIds,
+    reopenedNodeIds: reopened.filter((id) => id !== node.id),
+    withdrawnTaskIds: waiting.map((task) => task.id),
+    withdrawnApproverIds: [...new Set(waiting.map((task) => task.approverId))],
+  });
   return { state, events: run.events };
 }

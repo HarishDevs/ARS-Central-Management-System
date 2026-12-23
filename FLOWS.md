@@ -3667,7 +3667,7 @@ flowchart TD
   SA[Super Admin → Control → Control panel] --> F[Find: number, title or person; module; state Any / Open / Finished / Archived; newest 50]
   F --> I[Item page /superadmin/control/&lt;module&gt;/&lt;id&gt;]
   I --> M{Modify: logged override, a reason each time}
-  M -- approval --> MA[Change an approver · Add an approver to a waiting step · Skip a waiting step · Force Approved / Rejected / Cancelled · Reopen a finished one · Edit title and plain fields]
+  M -- approval --> MA[Change an approver · Add an approver to a waiting step · Skip a waiting step · Force Approved / Rejected / Cancelled · Reopen a finished one · Edit title and plain fields · v1.121.0: Roll back to a step · Undo the last decision: F-SA-ROLLBACK]
   M -- task --> MT[Edit title, description, priority, due date, assignee · Force status · Reopen]
   M -- ticket --> MK[Edit subject, description, priority, required date · Assign · Force In progress / Closed · Reopen]
   MA & MT & MK --> L[One transaction: row lock + version check · SUPER_ADMIN_OVERRIDE event with reason and before/after · engine events · audit · people involved told]
@@ -3684,6 +3684,31 @@ flowchart TD
 - **Linked tasks:** a request's work step, a ticket's or a meeting's task changes status / assignee (and goes to the bin) with that item.
 - **Who is told:** requester / creator, assignee, approvers waiting before and after, coordinators, collaborators; never the Super Admin.
 
+
+## F-SA-ROLLBACK: Super Admin rolls an approval back, at any stage (v1.121.0, D-714..D-718)
+Owner (23 Dec 2026): "I want a rollback approval option for all the approvals at any stage in Super Admin." Two actions on a request's Control panel page (Modify), both a logged override (reason 5–500 characters, Super Admin only, checked on the server, never on one's own request, the page's state version checked under the request's row lock).
+```mermaid
+flowchart TD
+  P[Super Admin → Control panel → a request → Modify] --> W{Which?}
+  W -- Roll back to step --> S[Choose a step the request has reached: approval and work steps in route order, each with its status and who decided]
+  W -- Undo last decision --> U[Shown only when the current round has a decision that still stands: who, what, when, at which step]
+  S & U --> IMP[Confirm box lists what was already triggered: work tasks (open / done), amendments and follow-ups raised from it, validity date, the approved message already sent; nothing of it is undone]
+  IMP --> R[Reason 5–500 + Confirm]
+  R --> TX[One transaction: row lock · state version check · Super Admin role · not own request]
+  TX --> RB{Roll back to step}
+  RB --> RB1[New round N+1 · the chosen step and every step after it reset · steps before it keep their outcome · open, cancelled or rejected steps that feed the reset part start again · hold, question and sent-back state cleared]
+  RB1 --> RB2[Every pending approval withdrawn · decisions on the reset steps marked rolled back, kept on record · the engine re-runs from the chosen step: skip rules and choice steps evaluated again, parallel / any-one / N-of-M / joins as normal, DR-02 human check worked out again]
+  TX --> UD{Undo last decision}
+  UD --> UD1[Same round · that decision marked rolled back, kept on record · a new pending approval for the same approver at the same step · other decisions at the step stand]
+  UD1 --> UD2[What it caused is withdrawn: steps it opened (and their pending approvals) reset · join arrivals and branch endings it caused removed · steps it closed (other approvers on any-one / N-of-M, parallel branches ended by a rejection or sent back, the DR-02 human check) open again for the people who had not decided · the request goes back to In progress; a hold is lifted]
+  RB2 & UD2 --> EV[Append-only events: SUPER_ADMIN_OVERRIDE then ROLLED_BACK / DECISION_UNDONE, then the engine's own · audit REQUEST_ROLLED_BACK / REQUEST_DECISION_UNDONE · nothing deleted]
+  EV --> WT[Work: an open work-step task carries over when the same person is asked again; otherwise untouched → cancelled, touched → kept open, unlinked · done work stays done (history note) · background work isn't handed out twice]
+  EV --> N[Told by email + WhatsApp + in-app: requester (rolled back to step / decision undone, reason) · approvers whose decision was rolled back (reason) · approvers asked again (the usual Approval needed) · approvers whose pending approval was withdrawn and are not asked again]
+  N --> V[Request page: timeline line 'Rolled back to &lt;step&gt; by Super Admin, round N: reason' / 'Super Admin undid &lt;name&gt;s decision at &lt;step&gt;: reason'; earlier decisions tagged Rolled back; the step map shows only decisions that stand · new due / escalation times for every re-opened approval · Waiting for me, Waiting at my end, counts, overdue and analytics follow the new state]
+```
+- **States:** Roll back to step: In progress, On hold, Sent back (changes requested), Approved, Rejected and Cancelled (a withdrawn or cancelled request comes back to life from the chosen step). Undo last decision: In progress, On hold, Sent back, Approved, Rejected; not Cancelled (the last thing that happened there was the cancellation, not a decision: roll back to a step instead).
+- **Which steps can be chosen:** approval and work steps whose state in the current run is anything but Waiting (reached, decided, skipped, blocked, or closed). FYI, choice, split and join steps are passed through, never chosen.
+- **No double execution:** the request is approved again only by new decisions; a re-approval sends the approved message again, while done work, amendments, follow-ups, downloaded PDFs and automation stages already sent are not repeated or undone (automation sends are keyed per stage).
 ## F-SA-BIN: Deleted items: move to the bin, restore (v1.94.0, D-452, D-454, D-459)
 ```mermaid
 flowchart TD
