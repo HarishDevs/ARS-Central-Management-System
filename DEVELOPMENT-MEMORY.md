@@ -1107,6 +1107,9 @@
 
 ## 5. Work log (newest first)
 
+### 23 Dec 2026 (v1.119.5 released; CI green)
+- v1.119.5 = faeb9751 pushed fast-forward onto c5e12688 (the main CI 51239858313 on that docs commit was cancelled by the coordinator; its integration job had failed on KF-88, which v1.119.5 fixes). Tag v1.119.5 on faeb9751 (tag == HEAD), pushed main then tag, ls-remote confirmed. CI 51249839174 (full SHA faeb97510f7271ea0371f82638b9a1a833563a33) green: lint / typecheck / unit 2,607 / 2,607 / build; integration 1,199 / 1,199; e2e 684 passed, 56 skipped, 0 failed (1.4 h). PLAN V11195-7 ticked. Owner publishes v1.119.5 (includes v1.119.4).
+
 ### 23 Dec 2026 (v1.119.5: a task's Cancel reason is optional; owner decisions on Q-041, Q-042, Q-043 and respond-by; D-703..D-706)
 - Owner decisions (23 Dec 2026): Q-043 → make it optional (D-703, built); Q-041 → no office hours (D-704, TD-125 won't do); Q-042 → no ticket priority targets (D-705, TD-124 won't do); "Changes requested" respond-by stays 2 working days, Super Admin can change it (D-706, confirms D-661 / D-678).
 - Built (D-703): `needsReason` without CANCEL; `reasonProblem(action, reason)` pure rule used by `actOnTask`; the task's Cancel card says "Reason (optional)", box not required, Cancel task enabled with it empty. Impact assessment: one UI path (TaskDetail's actions on the page, pane and phone sheet); no list / bulk / board / API cancel exists; notifications and activity never printed a cancel reason; history shows who and when with a NULL body. No migration, no new data, no permission change.
