@@ -36,7 +36,7 @@ Legend: `[ ]` to do · `[>]` in progress · `[x]` done · `[~]` not applicable (
 - [x] V11192-1 (22 Dec 2026) mysql2 3.25.0 exact (fixed advisory, no key-retrieval block; D-701, TD-147); connection checked after FLUSH PRIVILEGES; full integration + unit
 - [x] V11192-2 (22 Dec 2026) Released v1.119.2 (6975d78a, tag v1.119.2); CI 51014235950: all green except one flaky e2e (v142 phone request page, KF-87)
 - [x] V11193-1 (22 Dec 2026) Test fix: v142 phone test waits before measuring (KF-87)
-- [ ] V11193-2 Release v1.119.3 (bump, tag, push main then tag, CI by full SHA); docs follow-up
+- [x] V11193-2 (22 Dec 2026) Released v1.119.3 (86ebc185, tag v1.119.3); CI 51037088109 green
 - [x] V1119-8 (22 Dec 2026) Released v1.119.0 (056eb92f, tag v1.119.0); CI 51005568054 failed only the production dependency audit (mysql2 advisory published after v1.118.1): fixed forward in v1.119.1
 - **Before (17 Dec 2026): v1.118.1, urgent fix** (owner: "all attachments are not working"; the live host's edge answers any address with a query parameter named `inline` with its own text "404 page not found"): the preview switch is `?view=1` (D-693).
 - [x] V11181-1 (17 Dec 2026) Grep every `inline=` / `searchParams.get("inline")` in app, features, server, lib, scripts, emails, WhatsApp, PDFs, rich images, report links, tests; switch every preview address to `?view=1` (`previewUrl` / `wantsPreview` in `server/attachments/files.ts`); the server still reads `?inline=1`
