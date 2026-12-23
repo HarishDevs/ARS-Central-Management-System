@@ -1,5 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
-import { db, phoneLayoutCookie, sessionCookie } from "./db";
+import { db, ensureApprovedRequest, phoneLayoutCookie, sessionCookie } from "./db";
 
 // v1.89.0 stage 3c (UI unification batch 3, the module pages; D-423):
 //   UIQA-CON-01: every list page on the shared toolbar (Portfolios, Admin
@@ -85,6 +85,8 @@ test("CON-01: Portfolios, Admin Records, the coordinator board and the audit log
 });
 
 test("RESP-01: the tables that were squeezed on phones are cards (390)", async ({ page, context }) => {
+  // CI split: the approvers dashboard and Records need decided requests; make one when this shard has none.
+  await ensureApprovedRequest(page);
   await page.setViewportSize({ width: 390, height: 844 });
   for (const [login, path] of [
     ["E2E_ADMIN", "/admin/insights/dashboards/approvers"],
