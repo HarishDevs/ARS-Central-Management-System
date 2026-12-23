@@ -327,7 +327,8 @@ export async function MyWorkOverview({
                           <TaskCheck taskId={task.id} done={task.status === "COMPLETED"} disabled={task.assigneeId !== user.id || task.status === "CANCELLED"} label={task.title} />
                         </td>
                         <td className="min-w-0 py-2.5 pr-3">
-                          <Link href={links.open(task.id)} scroll={false} className="block font-semibold hover:underline">
+                          {/* CI split: a long unbroken title wraps here as on the cards (it pushed the home page 1,379 px sideways). */}
+                          <Link href={links.open(task.id)} scroll={false} className="block font-semibold [overflow-wrap:anywhere] hover:underline">
                             {task.title}
                           </Link>
                           {task.approval && (
