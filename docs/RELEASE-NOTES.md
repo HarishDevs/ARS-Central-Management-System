@@ -1,5 +1,16 @@
 # Release notes
 
+## v1.123.0 (23 Dec 2026): Dealer 360 becomes a dealer performance review dashboard
+Owner, 23 Dec 2026: "Dealer 360 should be like a dashboard that will show all the performances so that a review can be done with the Dealer along with management" (D-728..D-734). **No migration, no new setting, no new package; nothing from Salesforce is stored.**
+- **Tabs on the account page:** Overview (v1.122.0, unchanged), **Yearly Performance · Sales**, **Yearly Performance · SSS**, **Monthly Performance · Sales**, **Monthly Performance · SSS**. Each has its own address (shareable, bookmarkable); the tab bar stays under the top bar as you scroll.
+- **Sales:** Dealer Targets, Dispatch Orders and Invoices from Salesforce: target, dispatched and invoiced (tonnes and ₹), **achievement = invoiced ÷ target**, growth against the previous year (the current year against the same months), by financial year (April–March, up to five years) and month by month (this month highlighted, months to come empty, last year as a dashed line, running YTD totals).
+- **SSS (secondary sales):** Secondary Orders placed with the dealer and the dealer's Site Leads: orders, tonnes, ₹, leads created, converted and converted %, leads by status, against the previous year.
+- **Financial year selector and Quantity / Value / Count switch** above each tab (kept in the address); every chart has a legend, a pointer / arrow-key readout and **Show as a table**; one axis per chart.
+- **Print / Save as PDF** on each tab: a clean page for the review meeting (dealer, customer code, year, generated time, "Data from Salesforce", the figures and tables; no menus), light even if you use dark mode.
+- Figures are added up inside Salesforce (no single order, invoice or lead reaches ARS), with the same access rules, cache and Refresh as the rest of Dealer 360. A source Salesforce hides shows as — with a note. Privacy policy and Terms updated (the printed review may go only to that dealer and the people in the review).
+
+**Owner steps:** GoDaddy → **Update Preview** (nothing to migrate) → open Dealer 360 → an account → each tab: compare a year's invoiced tonnes and a month's dispatch with Salesforce reports, try the year selector and Print / Save as PDF. The Salesforce integration user needs read access to Dealer Targets, Orders, Invoices, Secondary Orders and Site Leads. Please confirm the rules in Q-046 (what counts as dispatched), Q-047 (secondary sales direction and converted leads) and Q-048 (target month and unit, invoice value).
+
 ## v1.122.0 (23 Dec 2026): Dealer 360 account page becomes an analysis Overview
 Owner, 23 Dec 2026, with a mockup: "along with what we have completed so far redesign the screen to show the analysis of that dealer as well" (D-720..D-727). **No migration, no new setting, no new package; nothing from Salesforce is stored.**
 - **One Overview** (no tab bar while it is the only view): the account card (name, Active / Inactive, customer category, customer code, parent account, phone, email, city) with **Refresh**, **Open in Salesforce** and **Last updated**.

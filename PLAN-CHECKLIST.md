@@ -22,9 +22,21 @@ Legend: `[ ]` to do · `[>]` in progress · `[x]` done · `[~]` not applicable (
 - [x] CI-SHARD-1b (23 Dec 2026) Self-sufficient specs, no assertion changed: v121-records (an approved request), v160-workspace RD-01/RD-03 (approval-flow's resubmitted laptop request), v172-lists (two of Ravi's requests), v1890-ui-modules RESP-01 (a decided request); helpers in `tests/e2e/db.ts`
 - [x] CI-SHARD-1c (23 Dec 2026) Real bug found by zz-site-audit in a shard: the home My work table did not wrap a long unbroken task title (page 1,379 px sideways); fixed in `features/home/MyWorkOverview.tsx` (hidden in the single job because older tasks pushed it off the widget)
 - [x] CI-SHARD-1d (23 Dec 2026) 6 shards instead of 4 (v1730-crawl alone is about 26 min); DEPLOYMENT Part M note; KNOWN-FAILURES KF-84 closed, KF-90 (flaky) added; CI 51355675351 green (4591b196), longest shard 34 min
-- [ ] CI-SHARD-1e Owner: merge `v1122ci` into main
+- [x] CI-SHARD-1e (23 Dec 2026) Merged `v1122ci` into main after v1.123.0 was released (CI 51363447185 green on b0737abd)
 
-- **Now (23 Dec 2026): v1.122.0, Dealer 360 Overview: the account page as an analysis of the dealer** (owner's mockup, 23 Dec 2026: "along with what we have completed so far redesign the screen to show the analysis of that dealer as well"; D-720..D-727, Q-045; build status `docs/ops/build-status/v1.122.0.md`)
+- **Now (23 Dec 2026): v1.123.0 released (CI 51346850889 green; next: owner answers Q-046..Q-048 and publishes), Dealer 360 performance review dashboard** (owner, 23 Dec 2026: "Dealer 360 should be like a dashboard that will show all the performances so that a review can be done with the Dealer along with management …"; D-728..D-734, Q-046..Q-048). Five views on the account page: Overview, Yearly Performance · Sales / SSS, Monthly Performance · Sales / SSS; FY selector, measure switch, Print / Save as PDF.
+- [x] V1123-1 (23 Dec 2026) Analysis + change impact: Salesforce describe only (Organization fiscal year April; Dealer_Target__c, Order, Invoice__c, Secondary_Order__c, Site_Lead__c; Target_Master__c and DO_Booking_Control__c not used); rules in one config file (D-729), Q-046..Q-048
+- [x] V1123-2 (23 Dec 2026) FLOWS F-DEALER-360 steps 10–11 + diagram (views, per-source reads, review tab, print)
+- [x] V1123-3 (23 Dec 2026) Server: config, pure SOQL builder + FY bucketing + maths (`dealer360-performance*.ts`), `getAccount` views + per-source cache / failure (D-730..D-732), API `/api/dealer-360/accounts/[id]/performance`
+- [x] V1123-4 (23 Dec 2026) UI: sticky tab bar (`?view=`), four review tabs (tiles, charts by the dataviz method, review tables), FY selector, measure switch, Print / Save as PDF with a print stylesheet (D-733, D-734)
+- [x] V1123-5 (23 Dec 2026) Tests: unit 28, integration 10, e2e 7 (new); v1.122.0 e2e updated for the tab bar (D-728 supersedes D-720)
+- [x] V1123-6 (23 Dec 2026) General pages: privacy, terms, Help, User Guide, tour step + test, release notes, API_REFERENCE, DEPLOYMENT Part AR; checklist / landing / menu / DATA_MODEL / AUTOMATION_INVENTORY checked, no change
+- [x] V1123-7 (23 Dec 2026) Local gates: lint clean, typecheck clean, full unit 2,707 / 2,707 + integration 1,246 / 1,246, e2e on a production build 39 / 39 (v1123, v1122 ×2, v1120, tour, session6, nav-roles, picbot) + site audit 1 / 1, screenshots `D:\Omniroute\reference-images\v1123\`
+- [x] V1123-8 (23 Dec 2026) Released v1.123.0 (c7792b0d, tag v1.123.0, rebased onto b359215a after v1.122.0 CI 51323084297 green; CI 51346850889 green) and docs follow-up
+- [ ] V1123-9 Owner: answer Q-046 (dispatched), Q-047 (SSS direction, converted leads), Q-048 (target month / unit, invoice value); publish on GoDaddy (the Salesforce integration user can read the five objects)
+- Next (deferred, owner): the mockup's other tabs (Orders, Invoices, Visits, …), a dealer-vs-dealer or region review, product-wise split (line items), the Dealers menu pages
+
+- **Before (23 Dec 2026): v1.122.0 released (CI 51323084297 green; next: owner answers Q-045 and publishes), Dealer 360 Overview: the account page as an analysis of the dealer** (owner's mockup, 23 Dec 2026: "along with what we have completed so far redesign the screen to show the analysis of that dealer as well"; D-720..D-727, Q-045; build status `docs/ops/build-status/v1.122.0.md`)
 - [x] V1122-1 (23 Dec 2026) Analysis + change impact: Salesforce describe only (Invoice__c, Dealer_Target__c, AccountHistory, Account; no records read); monthly source = Invoice__c by Invoice Date (D-721); Recent Activity = AccountHistory with a derived fallback (D-722); no tab bar, KYC unchanged (D-720)
 - [x] V1122-2 (23 Dec 2026) FLOWS F-DEALER-360 steps 7–9 + diagram (Overview, the two extra reads, the map)
 - [x] V1122-3 (23 Dec 2026) Server: `dealer360-analysis.ts` (pure: KPI maths, financial-year buckets in India time, invoice + history SOQL, events, map links), `dealer360-insights.ts` (cached with the account, Refresh-aware, falls back, D-727), `getAccount` adds `values` + `insights`, 5 ERP fields (D-725)
@@ -33,7 +45,7 @@ Legend: `[ ]` to do · `[>]` in progress · `[x]` done · `[~]` not applicable (
 - [x] V1122-6 (23 Dec 2026) Tests: unit 21 (new), integration 8 (new), e2e 4 (new) + v1.120.0 spec updated for All details; 2 CSP tests updated to the new policy
 - [x] V1122-7 (23 Dec 2026) General pages: privacy (OpenStreetMap coordinates, Google Maps on click, invoice sums, field history; effective 23 Dec 2026), Help, User Guide, tour step text + test, release notes, API_REFERENCE, DEPLOYMENT Part AQ; terms / first-use checklist / landing / menu / DATA_MODEL / AUTOMATION_INVENTORY: no change (work log)
 - [x] V1122-8 (23 Dec 2026) Local gates: lint, typecheck, full unit 2,678 / 2,678 + integration 1,236 / 1,236, affected e2e 16 / 16 on a production build, screenshots `D:\Omniroute\reference-images\v1122\`
-- [ ] V1122-9 Release: 1.122.0, tag `v1.122.0`, push (after v1.121.1 green on main), CI by full SHA, docs follow-up
+- [x] V1122-9 (23 Dec 2026) Released v1.122.0 (7d271fc5, tag v1.122.0, CI 51323084297 green: lint / unit / build, integration, e2e; no rerun) and docs follow-up
 - [ ] V1122-10 Owner: answer Q-045 (the chart's measure); publish on GoDaddy (Update Preview; the Salesforce integration user can read Invoice__c and Account history)
 - Next (deferred, owner): the mockup's other tabs (Orders, Invoices, Visits, …) and the Dealers menu pages; a tab bar only when a second tab exists (D-720)
 

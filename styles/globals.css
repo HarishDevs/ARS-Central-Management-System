@@ -2587,3 +2587,57 @@ html:has(.picbot-launcher) .queue-bulk-sticky {
 .rt-editor .ProseMirror .tableWrapper table { display: table; }
 .rt-editor .ProseMirror img.ProseMirror-selectednode { outline: 2px solid var(--color-primary-600); }
 .rt-editor .ProseMirror ul[data-type="taskList"] li > label input { cursor: pointer; }
+
+/* v1.123.0 (D-734): Dealer 360 performance tabs, Print / Save as PDF. Only the
+   review: a header (dealer, code, financial year, generated time, "Data from
+   Salesforce"), the KPI tiles, the charts and the tables. The app's top bar,
+   sidebar, breadcrumbs, tabs, filters and buttons are left out, and the page
+   prints in the light palette even when the app is dark (a dark page would
+   print light text on no background). */
+@media print {
+  :root:root:has(.d360-print-root) {
+    color-scheme: light;
+    --color-text-primary: #0e1b2c;
+    --color-text-secondary: #44556b;
+    --color-text-placeholder: #56677d;
+    --color-border-default: #dbe4ee;
+    --color-border-strong: #c2cfde;
+    --color-surface-white: #ffffff;
+    --color-surface-muted: #f1f5fa;
+    --color-surface-page: #ffffff;
+    --color-surface-raised: #ffffff;
+    --color-primary-50: #eef4fb;
+    --color-primary-600: #0053a0;
+    --color-primary-700: #003f75;
+    --color-success-600: #137333;
+    --color-warning-600: #b93c0b;
+    --color-warning-50: #ffedd5;
+    --color-chart-1: #2a78d6;
+    --color-chart-2: #eb6834;
+    --color-chart-3: #1baf7a;
+  }
+  html:has(.d360-print-root) body {
+    background: #ffffff !important;
+  }
+  html:has(.d360-print-root) :is(header, aside, nav, [data-testid="dealer360-header"], .d360-noprint, .print\:hidden) {
+    display: none !important;
+  }
+  .d360-print-root .d360-print-header {
+    display: block !important;
+  }
+  .d360-print-root {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .d360-print-root .card {
+    box-shadow: none;
+    break-inside: avoid;
+  }
+  .d360-print-root .d360-table {
+    font-size: 10px;
+  }
+  .d360-print-root .d360-table :is(th, td) {
+    position: static !important;
+    padding: 3px 6px;
+  }
+}

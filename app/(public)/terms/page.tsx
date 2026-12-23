@@ -147,6 +147,12 @@ export default function TermsPage() {
           If IT gives you Salesforce access, Dealer 360 shows dealer accounts from Salesforce, read-only, as your access allows. It is ARS&apos;s confidential customer information: use it only
           for your work, don&apos;t copy it out of ARS or share it with anyone outside ARS, and make any change in Salesforce itself. Opening an account is recorded in the audit log.
         </p>
+        {/* v1.123.0 (D-734): the performance review's Print / Save as PDF, the one allowed copy out of ARS. */}
+        <p>
+          The performance review tabs (since 23 December 2026) can be printed or saved as a PDF for a review meeting. Such a copy may be shown or given only to the dealer it is about
+          and to the ARS people in that review; never another dealer&apos;s figures, and nothing else from Dealer 360. Keep saved copies as safely as the rest of ARS&apos;s confidential
+          information and delete them when they are no longer needed.
+        </p>
         <h2>Google Calendar</h2>
         <p>
           Connecting your Google Calendar is optional. You can disconnect it at any time from Profile → Calendar. A calendar event never approves, completes or acknowledges anything in ARS CMS:

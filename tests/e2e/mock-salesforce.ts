@@ -145,7 +145,7 @@ const DESCRIBE = {
 };
 
 // v1.122.0 (D-721, D-722): the invoice source and Account field history.
-const INVOICE_DESCRIBE = { name: "Invoice__c", queryable: true, fields: ["Id", "Name", "Dealer_Distributor__c", "Invoice_Date__c", "Total_Weight_in_MT__c", "Status__c", "PAN_No__c"].map((name) => ({ name, label: name === "PAN_No__c" ? "PAN No" : name, type: "string" })) };
+const INVOICE_DESCRIBE = { name: "Invoice__c", queryable: true, fields: ["Id", "Name", "Dealer_Distributor__c", "Invoice_Date__c", "Total_Weight_in_MT__c", "Invoice_Amount_Without_GST_LC__c", "Status__c", "PAN_No__c"].map((name) => ({ name, label: name === "PAN_No__c" ? "PAN No" : name, type: "string" })) };
 const HISTORY_DESCRIBE = { name: "AccountHistory", queryable: true, fields: ["Id", "AccountId", "Field", "OldValue", "NewValue", "CreatedDate"].map((name) => ({ name, label: name, type: "string" })) };
 // Made-up monthly invoice sums: the previous financial year whole, the current one up to this month.
 function invoiceMonths(soql: string): Record<string, unknown>[] {
@@ -159,6 +159,42 @@ function invoiceMonths(soql: string): Record<string, unknown>[] {
     const month = ((index + 3) % 12) + 1;
     if (year > ist.getUTCFullYear() || (year === ist.getUTCFullYear() && month > ist.getUTCMonth() + 1)) break;
     rows.push({ calYear: year, calMonth: month, qty: index < 12 ? 70 + ((index * 7) % 25) : 80 + ((index * 11) % 30) });
+  }
+  return rows;
+}
+// v1.123.0 (D-728..D-734): the performance review's objects (describe only the
+// fields the app asks for, plus one sensitive-looking field it must never ask
+// for) and made-up monthly sums for the five financial years, up to this month.
+// Dealer 8 has no figures at all (the empty state).
+const PERF_DESCRIBES: Record<string, string[]> = {
+  Dealer_Target__c: ["Id", "Dealer__c", "Start_Date__c", "Target__c", "Status__c"],
+  Order: ["Id", "AccountId", "EffectiveDate", "Type", "Status", "Total_Quantity__c", "Total_Order_Amount__c"],
+  Secondary_Order__c: ["Id", "Dealer_Distributor__c", "Order_date__c", "Quantity_in_MT__c", "Total_Price__c", "Status__c"],
+  Site_Lead__c: ["Id", "Dealer__c", "CreatedDate", "Status__c", "Total_Estimated_Steel_Requirement_MT__c", "Final_Converted_Qty__c", "Contact_Person_Mobile__c"],
+};
+function performanceMonths(soql: string): Record<string, unknown>[] {
+  const object = /FROM (\w+)/.exec(soql)?.[1] ?? "";
+  if (soql.includes(`'${accountId(8)}'`)) return [];
+  const from = /(?:Date__c|EffectiveDate|Order_date__c|CreatedDate) >= (\d{4})-04-01/.exec(soql);
+  if (!from) return [];
+  const first = Number(from[1]);
+  const ist = new Date(Date.now() + 5.5 * 3600 * 1000);
+  const rows: Record<string, unknown>[] = [];
+  for (let index = 0; index < 60; index += 1) {
+    const year = first + Math.floor((index + 3) / 12);
+    const month = ((index + 3) % 12) + 1;
+    if (year > ist.getUTCFullYear() || (year === ist.getUTCFullYear() && month > ist.getUTCMonth() + 1)) break;
+    const fy = Math.floor(index / 12); // 0 = oldest
+    const wave = (index * 7) % 13;
+    if (object === "Dealer_Target__c") rows.push({ calYear: year, calMonth: month, n: 1, qty: 90 + fy * 5 });
+    else if (object === "Order") rows.push({ calYear: year, calMonth: month, n: 3 + (wave % 3), qty: 70 + fy * 4 + wave, amt: (70 + fy * 4 + wave) * 52000 });
+    else if (object === "Invoice__c") rows.push({ calYear: year, calMonth: month, n: 4 + (wave % 4), qty: 65 + fy * 4 + wave, amt: (65 + fy * 4 + wave) * 50000 });
+    else if (object === "Secondary_Order__c") rows.push({ calYear: year, calMonth: month, n: 5 + (wave % 5) + fy, qty: 12 + fy * 2 + (wave % 6), amt: (12 + fy * 2 + (wave % 6)) * 55000 });
+    else if (object === "Site_Lead__c") {
+      rows.push({ calYear: year, calMonth: month, n: 4 + (wave % 4), qty: 40 + wave, convQty: 0, grp: "In Progress" });
+      rows.push({ calYear: year, calMonth: month, n: 1 + (wave % 3), qty: 15 + wave, convQty: 12 + (wave % 5), grp: "Converted" });
+      rows.push({ calYear: year, calMonth: month, n: wave % 2, qty: 5, convQty: 0, grp: "Lost" });
+    }
   }
   return rows;
 }
@@ -212,10 +248,16 @@ export function startMockSalesforce(): Promise<http.Server> {
     if (url.pathname.endsWith("/sobjects/Account/describe")) return send(200, DESCRIBE);
     if (url.pathname.endsWith("/sobjects/Invoice__c/describe")) return send(200, INVOICE_DESCRIBE);
     if (url.pathname.endsWith("/sobjects/AccountHistory/describe")) return send(200, HISTORY_DESCRIBE);
+    const perfObject = /\/sobjects\/(\w+)\/describe$/.exec(url.pathname)?.[1];
+    if (perfObject && PERF_DESCRIBES[perfObject]) return send(200, { name: perfObject, queryable: true, fields: PERF_DESCRIBES[perfObject]!.map((name) => ({ name, label: name, type: "string" })) });
     if (url.pathname.endsWith("/query")) {
       const soql = url.searchParams.get("q") ?? "";
       received.push(soql);
       if (soql.startsWith("SELECT Id FROM User")) return send(200, { totalSize: 1, done: true, records: soql.includes(`'${E2E_SF_OWNER_EMAIL}'`) ? [{ Id: E2E_SF_OWNER }] : [] });
+      if (soql.includes("COUNT(Id) n")) {
+        const records = performanceMonths(soql);
+        return send(200, { totalSize: records.length, done: true, records });
+      }
       if (soql.includes("FROM Invoice__c")) {
         const records = invoiceMonths(soql);
         return send(200, { totalSize: records.length, done: true, records });
