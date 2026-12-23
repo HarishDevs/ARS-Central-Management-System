@@ -1130,6 +1130,10 @@
 
 ## 5. Work log (newest first)
 
+### 23 Dec 2026 (v1.122.0 released; CI green)
+- v1.122.0 = 7d271fc5d64a35a00406994db8eeca43e8381408 (tag v1.122.0), rebased onto 5da822e2 (v1.121.1 docs, after v1.121.1 CI 51302677337 green). CI 51323084297 (by full SHA): Lint, typecheck, unit tests, build: success; Integration tests (MySQL 8): success; End-to-end tests (Playwright): success. No KF, no rerun.
+- Owner next: answer Q-045 (the chart's measure); GoDaddy → Update Preview (nothing to migrate) → DEPLOYMENT Part AQ checks (open an account: Overview, chart, map, activity; the Salesforce integration user needs read access to Invoice__c and Account field history, otherwise the page shows yearly bars and derived events) → Publish to Live.
+
 ### 23 Dec 2026 (v1.122.0: Dealer 360 Overview, the account page as an analysis of the dealer; D-720..D-727, Q-045)
 - Owner, 23 Dec 2026, with a mockup: "along with what we have completed so far redesign the screen to show the analysis of that dealer as well". Owner decisions: Overview tab only, KYC stays hidden (Contact = Email + Phone), no New Order / New Visit / Actions, map = OpenStreetMap + Open in Google Maps.
 - Worktree `.claude/worktrees/v1122` from origin/main, rebased onto v1.121.0 then v1.121.1 (5da822e2); v1.121.0's Refresh + Last updated kept in the new header card.

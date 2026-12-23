@@ -17,7 +17,7 @@ Legend: `[ ]` to do · `[>]` in progress · `[x]` done · `[~]` not applicable (
 **Multi-level approvals in any custom manner.** The engine must support any number of levels in any combination: sequential, parallel, any-one, any-N-of-M, conditional and hybrid. Approvers can come from any source, and levels can be added or skipped by rules. Build the engine for this from the first engine phase (P2). The drag-and-drop designer (P3) is only the screen for building it. Check every task against this.
 
 ## Now / Next
-- **Now (23 Dec 2026): v1.122.0, Dealer 360 Overview: the account page as an analysis of the dealer** (owner's mockup, 23 Dec 2026: "along with what we have completed so far redesign the screen to show the analysis of that dealer as well"; D-720..D-727, Q-045; build status `docs/ops/build-status/v1.122.0.md`)
+- **Now (23 Dec 2026): v1.122.0 released (CI 51323084297 green; next: owner answers Q-045 and publishes), Dealer 360 Overview: the account page as an analysis of the dealer** (owner's mockup, 23 Dec 2026: "along with what we have completed so far redesign the screen to show the analysis of that dealer as well"; D-720..D-727, Q-045; build status `docs/ops/build-status/v1.122.0.md`)
 - [x] V1122-1 (23 Dec 2026) Analysis + change impact: Salesforce describe only (Invoice__c, Dealer_Target__c, AccountHistory, Account; no records read); monthly source = Invoice__c by Invoice Date (D-721); Recent Activity = AccountHistory with a derived fallback (D-722); no tab bar, KYC unchanged (D-720)
 - [x] V1122-2 (23 Dec 2026) FLOWS F-DEALER-360 steps 7–9 + diagram (Overview, the two extra reads, the map)
 - [x] V1122-3 (23 Dec 2026) Server: `dealer360-analysis.ts` (pure: KPI maths, financial-year buckets in India time, invoice + history SOQL, events, map links), `dealer360-insights.ts` (cached with the account, Refresh-aware, falls back, D-727), `getAccount` adds `values` + `insights`, 5 ERP fields (D-725)
@@ -26,7 +26,7 @@ Legend: `[ ]` to do · `[>]` in progress · `[x]` done · `[~]` not applicable (
 - [x] V1122-6 (23 Dec 2026) Tests: unit 21 (new), integration 8 (new), e2e 4 (new) + v1.120.0 spec updated for All details; 2 CSP tests updated to the new policy
 - [x] V1122-7 (23 Dec 2026) General pages: privacy (OpenStreetMap coordinates, Google Maps on click, invoice sums, field history; effective 23 Dec 2026), Help, User Guide, tour step text + test, release notes, API_REFERENCE, DEPLOYMENT Part AQ; terms / first-use checklist / landing / menu / DATA_MODEL / AUTOMATION_INVENTORY: no change (work log)
 - [x] V1122-8 (23 Dec 2026) Local gates: lint, typecheck, full unit 2,678 / 2,678 + integration 1,236 / 1,236, affected e2e 16 / 16 on a production build, screenshots `D:\Omniroute\reference-images\v1122\`
-- [ ] V1122-9 Release: 1.122.0, tag `v1.122.0`, push (after v1.121.1 green on main), CI by full SHA, docs follow-up
+- [x] V1122-9 (23 Dec 2026) Released v1.122.0 (7d271fc5, tag v1.122.0, CI 51323084297 green: lint / unit / build, integration, e2e; no rerun) and docs follow-up
 - [ ] V1122-10 Owner: answer Q-045 (the chart's measure); publish on GoDaddy (Update Preview; the Salesforce integration user can read Invoice__c and Account history)
 - Next (deferred, owner): the mockup's other tabs (Orders, Invoices, Visits, …) and the Dealers menu pages; a tab bar only when a second tab exists (D-720)
 
