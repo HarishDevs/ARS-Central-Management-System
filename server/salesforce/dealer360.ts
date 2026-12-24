@@ -11,6 +11,22 @@ import { ACCOUNT_SECTIONS, ALL_DETAIL_FIELDS, LIST_FIELDS, type FieldKind } from
 import { loadInsights, type Insights } from "@/server/salesforce/dealer360-insights";
 import { FAMILY_SOURCES, PERFORMANCE_SOURCES, PERFORMANCE_UNIT, type PerformanceFamily } from "@/server/salesforce/dealer360-performance-config";
 import { aggregateRowsOf, availableYears, buildPerformanceSoql, figuresOf, fyWindow, sourceReadable, unavailableFigures, type SourceFigures } from "@/server/salesforce/dealer360-performance";
+import { buildSubAccountsSoql, resolveScope, subAccountsOf, type AccountScope, type SubAccount, type SubChoice } from "@/server/salesforce/dealer360-scope";
+import { isRecordId, parseSssFilters, type SssFilters } from "@/server/salesforce/dealer360-sss";
+import { relatedRecordUrl } from "@/server/salesforce/dealer360-analysis";
+import {
+  executiveNames,
+  loadExecutivePerformance,
+  loadSecondaryOrder,
+  loadSecondaryOrders,
+  loadSiteLead,
+  loadSiteLeads,
+  type ExecutivePerformance,
+  type SecondaryOrderDetail,
+  type SecondaryOrderList,
+  type SiteLeadDetail,
+  type SiteLeadList,
+} from "@/server/salesforce/dealer360-sss-loader";
 import {
   buildCountSoql,
   buildDetailSoql,
@@ -91,17 +107,24 @@ export interface ReadOptions {
   fresh?: boolean;
 }
 
-// v1.123.0 (D-728): the account page's tabs (?view=). The Overview is v1.122.0's
-// page; the four performance views read their family of sources.
-export const DEALER360_VIEWS = ["overview", "sales-yearly", "sss-yearly", "sales-monthly", "sss-monthly"] as const;
+// v1.123.0 (D-728): the account page's tabs (?view=). v1.126.0 (D-758; the
+// owner's tab order): Overview, Yearly Performance, Monthly Performance, Site
+// Leads, Secondary Orders, Executive Performance, All Details. The v1.123.0
+// addresses still open: sales-/sss-yearly → yearly, sales-/sss-monthly → monthly.
+export const DEALER360_VIEWS = ["overview", "yearly", "monthly", "site-leads", "secondary-orders", "executives", "details"] as const;
 export type Dealer360View = (typeof DEALER360_VIEWS)[number];
+const LEGACY_VIEWS: Record<string, Dealer360View> = { "sales-yearly": "yearly", "sss-yearly": "yearly", "sales-monthly": "monthly", "sss-monthly": "monthly" };
 export const parseView = (value: string | string[] | undefined): Dealer360View => {
-  const one = Array.isArray(value) ? value[0] : value;
-  return (DEALER360_VIEWS as readonly string[]).includes(one ?? "") ? (one as Dealer360View) : "overview";
+  const one = (Array.isArray(value) ? value[0] : value) ?? "";
+  if ((DEALER360_VIEWS as readonly string[]).includes(one)) return one as Dealer360View;
+  return LEGACY_VIEWS[one] ?? "overview";
 };
-export const familyOf = (view: Dealer360View): PerformanceFamily | null => (view === "overview" ? null : view.startsWith("sales") ? "sales" : "sss");
+// The tabs whose figures are the Target vs Actual and secondary-sales sums.
+export const PERFORMANCE_VIEWS: readonly Dealer360View[] = ["overview", "yearly", "monthly"];
 export interface AccountReadOptions extends ReadOptions {
   view?: Dealer360View;
+  sub?: SubChoice; // v1.126.0 (D-754): Self (default), All or one sub-account
+  params?: Record<string, string | string[] | undefined>; // v1.126.0 (D-763): the list tabs' filters, ?lead= / ?order=
 }
 
 // v1.123.0 (D-729..D-732): one family's figures, the last five financial years.
@@ -112,6 +135,13 @@ export interface Performance {
   years: number[]; // offered in the selector, newest first
   unit: string;
   sources: SourceFigures[];
+}
+
+// v1.126.0 (D-757): the account's assigned people, by name (never the employee code).
+export interface AssignedPerson {
+  name: string | null; // null = not assigned, or the name can't be read
+  assigned: boolean;
+  url: string | null; // the Executive record in Salesforce
 }
 
 export interface AccountDetail {
@@ -125,9 +155,18 @@ export interface AccountDetail {
   // v1.122.0 (D-720..D-727): the Overview: every readable value by API name, and the analysis reads.
   values: Record<string, FieldValue>;
   insights: Insights;
-  // v1.123.0 (D-728): the view read, and its figures (performance views only).
+  // v1.123.0 (D-728): the view read. v1.126.0: both families' figures (Overview, Yearly, Monthly) for the selected account(s).
   view: Dealer360View;
-  performance?: Performance;
+  performance?: { sales: Performance; sss: Performance };
+  // v1.126.0 (D-754): the account selector; every figure below is for scope.ids.
+  selection: AccountScope;
+  assigned: { sales: AssignedPerson; mde: AssignedPerson };
+  filters?: SssFilters; // the list tabs' filters as read
+  siteLeads?: SiteLeadList;
+  siteLead?: SiteLeadDetail;
+  secondaryOrders?: SecondaryOrderList;
+  secondaryOrder?: SecondaryOrderDetail;
+  executivePerformance?: ExecutivePerformance;
 }
 
 // ---------- the short in-memory cache (never the database) ----------
@@ -242,12 +281,20 @@ export async function listAccounts(person: Dealer360Person, input: ListQuery, op
     const refresh = outcome(fresh, Boolean(pageEntry.stale || totalEntry.stale || facetsEntry.stale), cooling, fetchedAt);
     const fields = readableFields(LIST_FIELDS, readable);
     const reachable = Math.min(total, MAX_OFFSET + PAGE_SIZE);
+    // v1.126.0 (D-757): the Assigned Sales Executive by name (never the employee code).
+    const rows = page.filter((record) => typeof record.Id === "string" && isAccountId(record.Id)).map((record) => ({ id: record.Id as string, values: valuesOf(record, fields) }));
+    const execFields = fields.filter((field) => field.kind === "executive").map((field) => field.name);
+    if (execFields.length) {
+      const listCache = async <T,>(part: string, load: () => Promise<T>): Promise<T> => (await cachedEntry(`${key}:${part}`, CACHE_MS, load, fresh)).value;
+      const names = await executiveNames(listCache, rows.flatMap((row) => execFields.map((name) => row.values[name])).filter(isRecordId));
+      for (const row of rows) for (const name of execFields) row.values[name] = isRecordId(row.values[name]) ? (names.get(row.values[name] as string)?.name ?? null) : null;
+    }
     return {
       ok: true,
       value: {
         scope,
         columns: fields.map(({ name, label, kind }) => ({ name, label, kind })),
-        rows: page.filter((record) => typeof record.Id === "string" && isAccountId(record.Id)).map((record) => ({ id: record.Id as string, values: valuesOf(record, fields) })),
+        rows,
         total,
         page: input.page,
         pages: Math.max(1, Math.ceil(reachable / PAGE_SIZE)),
@@ -265,7 +312,6 @@ export async function listAccounts(person: Dealer360Person, input: ListQuery, op
 export async function getAccount(person: Dealer360Person & { sessionId?: string | null }, id: string, options: AccountReadOptions = {}): Promise<Dealer360Result<AccountDetail>> {
   if (!isAccountId(id)) return { ok: false, code: "NOT_FOUND", message: "That account wasn't found." };
   const view = options.view ?? "overview";
-  const family = familyOf(view);
   try {
     const context = await contextFor(person);
     if (!context.ok) return context;
@@ -276,14 +322,7 @@ export async function getAccount(person: Dealer360Person & { sessionId?: string 
     const record = entry.value;
     // OWN: an account someone else owns is "not found", never "not yours" (nothing is confirmed).
     if (!record) return { ok: false, code: "NOT_FOUND", message: "That account wasn't found, or it isn't one you can see." };
-    const sections = ACCOUNT_SECTIONS.map((section) => {
-      const fields = readableFields(section.fields, readable);
-      const values = valuesOf(record, fields);
-      return { key: section.key, title: section.title, fields: fields.map((field) => ({ name: field.name, label: field.label, kind: field.kind, wide: Boolean(field.wide), value: values[field.name] ?? null })) };
-    }).filter((section) => section.fields.length > 0);
-    const name = typeof record.Name === "string" && record.Name.trim() ? record.Name.trim() : "Account";
-    const values = valuesOf(record, readableFields(ALL_DETAIL_FIELDS, readable));
-    // v1.122.0: same cache, renewed by Refresh. v1.123.0: each part remembers when it was read and whether it is a stale copy.
+    // v1.123.0: each part remembers when it was read and whether it is a stale copy.
     let oldest = entry.at;
     let stale = Boolean(entry.stale);
     const partCache = async <T,>(part: string, load: () => Promise<T>): Promise<T> => {
@@ -292,15 +331,79 @@ export async function getAccount(person: Dealer360Person & { sessionId?: string 
       if (got.stale) stale = true;
       return got.value;
     };
-    // v1.123.0: the performance views don't read the Overview's chart or history.
-    const insights = await loadInsights({ id, ownerId, record, values, readable, instanceUrl, lite: family !== null }, partCache);
-    const performance = family ? await loadPerformance(family, id, ownerId, partCache) : undefined;
-    const fetchedAt = family ? oldest : entry.at;
-    const refresh = outcome(fresh, family ? stale : Boolean(entry.stale), cooling, fetchedAt);
-    await recordAudit({ actorUserId: person.id, action: "DEALER360_ACCOUNT_VIEWED", entityType: "SALESFORCE_ACCOUNT", entityId: id, sessionId: person.sessionId ?? null, metadata: { scope, view } }).catch((error) => logError("dealer 360 audit failed", error));
+    // v1.126.0 (D-757): the assigned Sales Executive and MDE/BD by name.
+    const execIds = [record.Employee__c, record.MDE__c].filter(isRecordId);
+    const names = await executiveNames(partCache, execIds);
+    const values = valuesOf(record, readableFields(ALL_DETAIL_FIELDS, readable));
+    for (const name of ["Employee__c", "MDE__c"]) if (name in values) values[name] = isRecordId(record[name]) ? (names.get(record[name] as string)?.name ?? null) : null;
+    const sections = ACCOUNT_SECTIONS.map((section) => {
+      const fields = readableFields(section.fields, readable);
+      return { key: section.key, title: section.title, fields: fields.map((field) => ({ name: field.name, label: field.label, kind: field.kind, wide: Boolean(field.wide), value: values[field.name] ?? null })) };
+    }).filter((section) => section.fields.length > 0);
+    const name = typeof record.Name === "string" && record.Name.trim() ? record.Name.trim() : "Account";
+    // v1.126.0 (D-754): the sub-accounts (Accounts whose Parent Account is this one) and the selection.
+    const subs = await (async (): Promise<{ accounts: SubAccount[]; capped: boolean }> => {
+      if (!readable.has("ParentId")) return { accounts: [], capped: false };
+      try {
+        return subAccountsOf(await partCache(`subs:${id}`, async () => ((await salesforceGet(query(buildSubAccountsSoql(id, readable, ownerId)))) as { records?: Record<string, unknown>[] }).records ?? []), id);
+      } catch (error) {
+        logError("dealer 360 sub-accounts failed", error, { operation: "sub-accounts" });
+        return { accounts: [], capped: false };
+      }
+    })();
+    const accountScope = resolveScope(id, options.sub ?? "self", subs.accounts, subs.capped);
+    const idsKey = [...accountScope.ids].sort().join(",");
+    const sssContext = { ids: accountScope.ids, hierarchy: [id, ...subs.accounts.map((item) => item.id)], ownerId, cache: partCache, idsKey };
+    const params = options.params ?? {};
+    const now = new Date();
+    const insights = await loadInsights({ id, ownerId, record, values, readable, instanceUrl, lite: view !== "details" }, partCache);
+    const extra: Partial<AccountDetail> = {};
+    if (PERFORMANCE_VIEWS.includes(view)) {
+      const [sales, sss] = await Promise.all([loadPerformance("sales", accountScope.ids, ownerId, partCache, now), loadPerformance("sss", accountScope.ids, ownerId, partCache, now)]);
+      extra.performance = { sales, sss };
+    }
+    if (view === "site-leads" || view === "secondary-orders" || view === "executives") extra.filters = parseSssFilters(params, now, view === "executives" ? "fy" : "all");
+    const one = (key: string) => {
+      const value = params[key];
+      return Array.isArray(value) ? value[0] : value;
+    };
+    if (view === "site-leads") {
+      const lead = one("lead");
+      if (isRecordId(lead)) extra.siteLead = await loadSiteLead(sssContext, lead);
+      else extra.siteLeads = await loadSiteLeads(sssContext, extra.filters!);
+    }
+    if (view === "secondary-orders") {
+      const order = one("order");
+      if (isRecordId(order)) extra.secondaryOrder = await loadSecondaryOrder(sssContext, order);
+      else extra.secondaryOrders = await loadSecondaryOrders(sssContext, extra.filters!);
+    }
+    if (view === "executives") extra.executivePerformance = await loadExecutivePerformance(sssContext, extra.filters!);
+    const fetchedAt = oldest;
+    const refresh = outcome(fresh, stale, cooling, fetchedAt);
+    const accountUrl = lightningUrl(instanceUrl, id, process.env.E2E_LOCAL_HTTP === "1");
+    const person_ = (field: string): AssignedPerson => {
+      const raw = record[field];
+      const assigned = isRecordId(raw);
+      return { assigned, name: assigned ? (names.get(raw as string)?.name ?? null) : null, url: assigned && readable.has(field) ? relatedRecordUrl(accountUrl, "Employee__c", raw) : null };
+    };
+    await recordAudit({ actorUserId: person.id, action: "DEALER360_ACCOUNT_VIEWED", entityType: "SALESFORCE_ACCOUNT", entityId: id, sessionId: person.sessionId ?? null, metadata: { scope, view, sub: accountScope.sub === "self" || accountScope.sub === "all" ? accountScope.sub : "one" } }).catch((error) => logError("dealer 360 audit failed", error));
     return {
       ok: true,
-      value: { id, name, scope, salesforceUrl: lightningUrl(instanceUrl, id, process.env.E2E_LOCAL_HTTP === "1"), sections, values, insights, view, ...(performance ? { performance } : {}), fetchedAt: new Date(fetchedAt).toISOString(), ...(refresh ? { refresh } : {}) },
+      value: {
+        id,
+        name,
+        scope,
+        salesforceUrl: accountUrl,
+        sections,
+        values,
+        insights,
+        view,
+        selection: accountScope,
+        assigned: { sales: person_("Employee__c"), mde: person_("MDE__c") },
+        ...extra,
+        fetchedAt: new Date(fetchedAt).toISOString(),
+        ...(refresh ? { refresh } : {}),
+      } as AccountDetail,
     };
   } catch (error) {
     return failure(error, "detail");
@@ -311,7 +414,8 @@ export async function getAccount(person: Dealer360Person & { sessionId?: string 
 // (after the account itself was found, so OWN is already checked; the query
 // names the owner as well). A source Salesforce hides is "not readable"; one
 // that fails is "unavailable": neither fails the page or the other sources.
-async function loadPerformance(family: PerformanceFamily, id: string, ownerId: string | null, cache: <T>(part: string, load: () => Promise<T>) => Promise<T>, now = new Date()): Promise<Performance> {
+async function loadPerformance(family: PerformanceFamily, ids: string[], ownerId: string | null, cache: <T>(part: string, load: () => Promise<T>) => Promise<T>, now = new Date()): Promise<Performance> {
+  const idsKey = [...ids].sort().join(",");
   const window = fyWindow(now);
   const sources = await Promise.all(
     FAMILY_SOURCES[family].map(async (sourceKey): Promise<SourceFigures> => {
@@ -328,8 +432,8 @@ async function loadPerformance(family: PerformanceFamily, id: string, ownerId: s
         if (!fields) return unavailableFigures(source, "NOT_READABLE");
         const readable = new Set(fields);
         if (!sourceReadable(source, readable)) return unavailableFigures(source, "NOT_READABLE");
-        const soql = buildPerformanceSoql(source, id, now, readable, ownerId);
-        const records = await cache(`perf:${source.key}:${id}:${window.current}`, async () => ((await salesforceGet(query(soql))) as { records?: Record<string, unknown>[] }).records ?? []);
+        const soql = buildPerformanceSoql(source, ids, now, readable, ownerId);
+        const records = await cache(`perf:${source.key}:${idsKey}:${window.current}`, async () => ((await salesforceGet(query(soql))) as { records?: Record<string, unknown>[] }).records ?? []);
         return figuresOf(source, aggregateRowsOf(records), now, readable);
       } catch (error) {
         logError("dealer 360 performance failed", error, { operation: `performance:${source.key}` });

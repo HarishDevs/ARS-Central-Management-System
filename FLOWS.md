@@ -18,7 +18,7 @@ The number of levels and how they combine is unlimited. There are no fixed "Leve
 | ID | Flow | Status |
 |---|---|---|
 | A-01…A-12 | Asana reference flows | Reference |
-| F-DEALER-360 | Dealer 360: Salesforce Accounts, live and read-only (list, search, filters, account sections) | Built 23 Dec 2026 (v1.120.0, D-707..D-713); Refresh v1.121.0 (D-719); Overview v1.122.0 (D-720..D-727); performance review tabs v1.123.0 (D-728..D-734) |
+| F-DEALER-360 | Dealer 360: Salesforce Accounts, live and read-only (list, search, filters, account sections) | Built 23 Dec 2026 (v1.120.0, D-707..D-713); Refresh v1.121.0 (D-719); Overview v1.122.0 (D-720..D-727); performance review tabs v1.123.0 (D-728..D-734); sub-accounts, quantity only, Site Leads / Secondary Orders / Executive Performance v1.126.0 (D-753..D-764) |
 | F-REASON-CARD | Every action that asks for a reason or remark: one reason card | Built 8 Dec 2026 (v1.117.0, D-685) |
 | F-RICH-TEXT | Every long text: formatting toolbar and formatted view | Built 8 Dec 2026 (v1.114.0..v1.114.2); three layouts v1.116.0 (D-683) |
 | F-WAITING-AT-MY-END | Approval Management: what waits at my end as an approver (Pending / Hold / Changes requested), department × priority, by due date | Built 7 Dec 2026 (v1.115.0) |
@@ -1084,6 +1084,28 @@ flowchart TD
   T -->|sales / sss, yearly or monthly| P[Each source of the family: describe readable?]
   P -->|no / failing| PN[That source shows — with a note]
   P -->|yes| PQ[One aggregate SOQL per source, 5 FYs, cached with the account] --> PB[FY + month buckets, maths] --> PV[Tiles, chart, review table; Print / Save as PDF]
+```
+12. **v1.126.0 (D-753..D-764; owner 24 Dec 2026: the workflow stays in Salesforce, the CMS shows it; one release; analytics only inside each dealer's page):**
+   - **Accounts selector:** after the account is found, its sub-accounts (`ParentId` = this account, ≤ 199, cached) → **Self** (default) / **All** / one sub-account (`?sub=`; anything else = Self). Every read below uses `IN (<selected ids>)`, so a record counts once. Kept in every tab link, the FY link and Print.
+   - **Seven tabs:** Overview, Yearly Performance, Monthly Performance, Site Leads, Secondary Orders, Executive Performance, All Details (old `sales-*` / `sss-*` → yearly / monthly). Overview, Yearly and Monthly read both families (Sales: Dealer_Target__c + Invoice__c via the Dealer Target, quantity only; SSS: Secondary_Order__c + Site_Lead__c); Dispatch and ₹ removed (D-755, D-758). Overview: Account Profile removed, Assigned Sales Executive / MDE/BD by name (Employee__c), Contact + Recent Activity on All Details (D-757).
+   - **List tabs:** validated filters (FY / dates, executive, MDE/BD, status, site status, site lead, search, page) → aggregate SOQL for tiles and splits + one page of 25 records (WITH USER_MODE, `assertSafe`, cached 3 minutes with the account; D-763) → tiles, site-status distribution (picklist values only, D-764), table, pager. A detail (`&lead=` / `&order=`) is read only if it belongs to the selected accounts (else not found), then its orders / visits / field history.
+   - Nothing is written to Salesforce; a missing field shows "not in Salesforce" (Q-051..Q-054).
+```mermaid
+flowchart TD
+  AC[Account found: scope, Own, 30 a minute, audit with view + sub] --> SA[Sub-accounts: ParentId = account, cached]
+  SA --> SEL{?sub=}
+  SEL -->|self / unknown| IDS1[ids = account]
+  SEL -->|all| IDS2[ids = account + sub-accounts]
+  SEL -->|a sub-account| IDS3[ids = that sub-account]
+  IDS1 --> TAB{?view=}
+  IDS2 --> TAB
+  IDS3 --> TAB
+  TAB -->|overview / yearly / monthly| PF[Targets + invoices via Dealer Target; secondary orders + site leads: aggregate SOQL IN ids] --> PFV[Tiles in MT, Target vs Actual chart, growth ▲▼, tables, Print]
+  TAB -->|site-leads / secondary-orders / executives| FL[Validate filters: picklist values, dates, ids] --> LQ[Aggregate SOQL for tiles + splits; one page of 25 rows; Employee__c names] --> LV[Tiles, site-status distribution, table, pager]
+  LV -->|&lead= / &order=| DT{Record in the selected accounts?}
+  DT -->|no| NF[Not found]
+  DT -->|yes| DV[Fields, quantities, its orders, visits, field-history timeline; missing fields: not in Salesforce]
+  TAB -->|details| AD[Contact, Recent Activity, every section open]
 ```
 
 ## F-REASON-CARD One reason card for every action that asks for a reason (v1.117.0, D-685, D-686)

@@ -248,6 +248,7 @@ export function historyFields(readable: ReadonlySet<string>): AccountField[] {
   return ALL_DETAIL_FIELDS.filter(
     (field) =>
       readable.has(field.name) &&
+      field.kind !== "executive" && // v1.126.0 (D-757): a lookup's history row names the employee CODE, never shown
       !NEVER_FIELDS.includes(field.name) &&
       !SECRET_FIELD.test(field.name) &&
       !SECRET_FIELD.test(field.label),
@@ -321,11 +322,11 @@ export function historyEvents(
           : null,
     );
     if (
-      field.kind === "lookup" &&
+      (field.kind === "lookup" || field.kind === "executive") && // v1.126.0: never an executive's raw id
       values.some((value) => typeof value === "string" && SF_ID.test(value))
     )
       continue;
-    const kind: FieldKind = field.kind === "lookup" ? "text" : field.kind;
+    const kind: FieldKind = field.kind === "lookup" || field.kind === "executive" ? "text" : field.kind;
     const [from, to] = values.map((value) =>
       short(format(value as FieldValue, kind)),
     );

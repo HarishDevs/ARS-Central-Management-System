@@ -14,7 +14,11 @@
 //    relationship (Parent.Name, Region__r.Name, …), never as raw ids.
 //  - A field the connected Salesforce user can't read (describe) is skipped.
 
-export type FieldKind = "text" | "number" | "currency" | "percent" | "date" | "datetime" | "boolean" | "email" | "phone" | "lookup";
+// v1.126.0 (D-757): "executive" = a lookup to Salesforce's Executive object
+// (Employee__c). Only the id is read with the account; the person's NAME
+// (Employee_Name__c) is looked up separately (never the record's Name, which is
+// the employee code, and never its password / session fields).
+export type FieldKind = "text" | "number" | "currency" | "percent" | "date" | "datetime" | "boolean" | "email" | "phone" | "lookup" | "executive";
 
 export interface AccountField {
   name: string; // Salesforce API name
@@ -132,7 +136,9 @@ export const ACCOUNT_SECTIONS: readonly AccountSection[] = [
   {
     key: "executive",
     title: "Executive Details",
-    fields: [f("Employee__c", "Employee", "lookup"), f("Employee_Code__c", "Employee Code"), f("MDE__c", "MDE", "lookup")],
+    // v1.126.0 (D-757; owner: "Change the Name of Employee as Assigned Sales Executive & MDE as Assigned MDE/BD,
+    // Remove Employee Code"): names from the Executive object, no employee code.
+    fields: [f("Employee__c", "Assigned Sales Executive", "executive"), f("MDE__c", "Assigned MDE/BD", "executive")],
   },
   {
     key: "login",
@@ -193,7 +199,7 @@ export const LIST_FIELDS: readonly AccountField[] = [
   f("Region__c", "Region", "lookup"),
   f("City__c", "City", "lookup"),
   f("Status__c", "Status"),
-  f("Employee__c", "Employee", "lookup"),
+  f("Employee__c", "Assigned Sales Executive", "executive"),
 ];
 
 export const ALL_DETAIL_FIELDS: readonly AccountField[] = ACCOUNT_SECTIONS.flatMap((section) => section.fields);

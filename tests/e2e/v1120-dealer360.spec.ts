@@ -17,6 +17,7 @@ import { accountId, MOCK_SALESFORCE_PORT } from "./mock-salesforce";
 //    nowhere on the page nor in any query Salesforce received;
 //  - OWN: only the person's 5 accounts; another's account is "not found";
 //  - Ctrl K finds it; light and dark pass axe; a phone shows one column with no sideways scroll.
+//  v1.126.0 (D-757, intentional, noted in the work log): the list's last column is "Assigned Sales Executive" (a name); the sections live on the All Details tab, open.
 // Screenshots go to V1120_SHOTS when set.
 test.describe.configure({ mode: "serial" });
 const SHOTS = process.env.V1120_SHOTS ?? "";
@@ -100,7 +101,7 @@ test("all accounts: the list pages, searches and filters; an account shows its s
   await expect(page.getByRole("heading", { name: "Dealer 360", level: 1 })).toBeVisible();
   await expect(page.getByTestId("dealer360-count")).toHaveText("30 accounts");
   const table = page.getByTestId("dealer360-table");
-  await expect(table.getByRole("columnheader")).toHaveText(["Account Name", "Customer Code", "Customer category", "Region", "City", "Status", "Employee"]);
+  await expect(table.getByRole("columnheader")).toHaveText(["Account Name", "Customer Code", "Customer category", "Region", "City", "Status", "Assigned Sales Executive"]); // v1.126.0 (D-757, intentional): the executive by name
   await expect(table.locator("tbody tr")).toHaveCount(25);
   await axe(page);
   await shot(page, "dealer360-list-light.png");
@@ -125,8 +126,9 @@ test("all accounts: the list pages, searches and filters; an account shows its s
   await expect(page).toHaveURL(new RegExp(`/users/dealer-360/${accountId(5)}$`));
   await expect(page).toHaveTitle(/^Demo Dealer 05 · Dealer 360 · /);
   await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText("Dealer 360");
-  // v1.122.0 (D-720): the sections now sit, folded, under "All details" below the Overview.
-  await page.getByTestId("dealer360-all-details").locator("summary").first().click();
+  // v1.122.0 (D-720): the sections sit under "All details". v1.126.0 (D-757, intentional): on the All Details tab, open.
+  await page.getByRole("navigation", { name: "Dealer 360 views" }).getByRole("link", { name: "All Details" }).click();
+  await expect(page).toHaveURL(/view=details/);
   const sections = page.getByTestId("dealer360-sections");
   await expect(sections.locator("summary h2")).toHaveText(["Account Details", "Dealer Performance", "Business", "Geo Location", "Dealer Order Status", "Contact", "Executive Details", "Login details", "Address Information", "Delivery Address", "Consignee Details"]);
   const contact = page.getByTestId("dealer360-section-contact");
@@ -175,17 +177,15 @@ test("dark theme and a phone: readable, one column, no sideways scroll; axe pass
   await expect(page.getByTestId("dealer360-table")).toBeVisible();
   await axe(page);
   await shot(page, "dealer360-list-dark.png");
-  await page.goto(`/users/dealer-360/${accountId(7)}`);
-  await page.getByTestId("dealer360-all-details").locator("summary").first().click(); // v1.122.0
+  await page.goto(`/users/dealer-360/${accountId(7)}?view=details`); // v1.126.0: the All Details tab
   await expect(page.getByTestId("dealer360-section-account")).toBeVisible();
   await axe(page);
   await shot(page, "dealer360-account-dark.png");
   await page.setViewportSize({ width: 375, height: 812 });
-  for (const address of ["/users/dealer-360", `/users/dealer-360/${accountId(7)}`]) {
+  for (const address of ["/users/dealer-360", `/users/dealer-360/${accountId(7)}?view=details`]) {
     await page.goto(address);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
   }
-  await page.getByTestId("dealer360-all-details").locator("summary").first().click(); // v1.122.0
   // One column on a phone: the first two fields of a section sit one above the other.
   const fields = page.getByTestId("dealer360-section-account").locator("dl > div");
   const [first, second] = [(await fields.nth(0).boundingBox())!, (await fields.nth(1).boundingBox())!];

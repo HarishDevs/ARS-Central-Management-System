@@ -1061,6 +1061,32 @@ To roll back the code: publish the previous version; leave the three tables (har
 4. Raise a test ticket with a heading and a numbered list; open your email: the comment / ticket shows formatted, and WhatsApp (if on) shows the words only.
 5. **Publish to Live**.
 
+## Part AU: v1.126.0 (Dealer 360: sub-accounts, quantity-only performance, Site Leads, Secondary Orders, Executive Performance)
+
+### AU1. Migration and settings
+- None. No table, migration, environment variable, cron job, setting, WhatsApp template or npm package. Nothing from Salesforce is stored in the database; pages are kept in the server's memory for 3 minutes (Refresh reads again).
+- **Read-only:** Dealer 360 never writes to Salesforce and needs no new Salesforce object or field. The work (site leads, secondary orders, dealer approval, conversion, visits, site closure) stays in Salesforce.
+- **The connected Salesforce integration user needs read access** (object Read + field-level Read) to:
+  - **Account**: `ParentId`, `Consignee_Code__c`, `Customer_Code__c`, `Eligible_Limit__c`, `Ledger_Balance__c`, `Employee__c`, `MDE__c` (plus the fields of v1.120.0–v1.122.0).
+  - **Dealer_Target__c**: `Dealer__c`, `Start_Date__c`, `Target__c`, `Status__c`.
+  - **Invoice__c**: `Dealer_TargetInvoice__c`, `Invoice_Date__c`, `Total_Quantity__c`, `Status__c`.
+  - **Secondary_Order__c**: `Name`, `Dealer_Distributor__c`, `Site__c` (its site lead), `Executive__c`, `MDE__c`, `Status__c`, `Order_date__c`, `Required_Date__c`, `Quantity_in_MT__c`, `Requested_Dealer_Approval_Date__c`, `Approved_Date__c`, `Conversion_Date__c`, `Conversion_Quantity__c`, `Order_Type__c`, `Source__c`, `Dealer_Rejected_Reason__c`, `Converted_Dealer_Distributor__c`, `Item__c`, `CreatedDate`, `LastModifiedDate`.
+  - **Site_Lead__c**: `Name`, `Site_Name__c`, `Dealer__c`, `Executive__c`, `Created_by__c`, `Status__c`, `Site_Status__c`, `Sub_Status__c`, `Site_Conversion_Status__c`, `Leadstage__c`, `ARS_Lead_Stage__c`, `Total_Estimated_Steel_Requirement_MT__c`, `Immediate_Steel_Requirement_MT__c`, `Final_Converted_Qty__c`, `Next_Required_Quantity__c`, `Next_Requirement_Date__c`, `Required_Grade__c`, `Conversion_Date__c`, `Conversion_Number__c`, `Lost_Reason__c`, `Site_Type__c`, `Type_of_Building__c`, `Construction_Stage__c`, `Source__c`, `Site_Refered_by__c`, `Contact_PersonType__c`, `City__c`, `Last_Visit_Detail__c`, `CreatedDate`, `LastModifiedDate`. (The contact person's name and mobile are never read.)
+  - **Visit__c**: `Name`, `Site__c` (and `Site__r.Dealer__c`), `Account__c`, `Executive__c`, `Visit_date__c`, `Visit_Type__c`, `Visit_Status__c`, `Visit_Activity__c`, `Lead_Conversion_Status__c`, `Next_Followup_Date__c`.
+  - **Employee__c** (label "Executive"): `Employee_Name__c`, `Designation__c` (`Name` is the employee code and is not shown).
+  - **Site_Lead__History**, **Secondary_Order__History** and **AccountHistory** (field history, for the timelines).
+  A field or object the user can't read is left out or shows "not readable" with a note; the rest still show.
+- Publish v1.126.0 (it includes v1.125.0).
+
+### AU2. After publishing
+1. GoDaddy → **Update Preview** (nothing to migrate).
+2. Dealer 360 → a parent dealer: the **Accounts** box shows Self, All and its sub-accounts (with consignee codes); pick one and switch tabs: the choice stays in the address.
+3. Overview: Target, Actual (MT), Achievement, Average monthly sales, Eligible Credit Limit, Ledger Balance; **Assigned Sales Executive** and **Assigned MDE/BD** show names, never employee codes; no Account Profile card.
+4. Compare one dealer's current-year Actual with a Salesforce report of the Total Line Items Quantity of its invoices tagged to its Dealer Target (cancelled left out), and the Target with its Dealer Targets.
+5. Site Leads, Secondary Orders, Executive Performance: the counts match a Salesforce list view for the same dealer; open a site lead and an order; the timeline and visits show.
+6. **Print / Save as PDF** on Yearly Performance shows "Accounts: …".
+7. **Publish to Live**. Never Database Manager → Import. Answer Q-051..Q-056 (see DEVELOPMENT-MEMORY).
+
 ## Part AT: v1.125.0 (Super Admin: every change to one request, grouped)
 
 ### AT1. Migration and settings

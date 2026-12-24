@@ -16,7 +16,9 @@ import {
 import { Badge } from "@/features/ui/Display";
 import { KpiTile } from "@/features/analytics/kpi/KpiTile";
 import { displayValue, EMPTY } from "@/features/dealer360/format";
-import { PerformanceChart } from "@/features/dealer360/overview/PerformanceChart";
+import { OverviewChart } from "@/features/dealer360/overview/OverviewChart";
+import { Growth } from "@/features/dealer360/Growth";
+import { fmtMt, fmtPct, fyName, overviewFigures } from "@/features/dealer360/performance/model";
 import { formatDate, formatDateTime } from "@/lib/format/date";
 import {
   ALL_DETAIL_FIELDS,
@@ -24,13 +26,11 @@ import {
 } from "@/server/salesforce/dealer360-config";
 import type { FieldValue } from "@/server/salesforce/dealer360-soql";
 import {
-  achievementPercent,
   coordinatesOf,
   creditUsedPercent,
   googleMapsUrl,
   num,
   osmEmbedUrl,
-  yearGrowth,
 } from "@/server/salesforce/dealer360-analysis";
 import type { AccountDetail } from "@/server/salesforce/dealer360";
 
@@ -286,209 +286,99 @@ export function OverviewHeader({
   );
 }
 
-export function KpiRow({ values }: { values: Values }) {
-  const target = num(values.Current_Year_Target__c);
-  const actual = num(values.Current_Year_Actual__c);
-  const achieved = achievementPercent(actual, target);
-  const n = (value: number | null) =>
-    value === null ? EMPTY : plain.format(value);
-  const r = (value: number | null) =>
-    value === null ? EMPTY : rupees.format(value);
+// v1.126.0 (D-756; owner: "Current Year Target … Dealer_Target__c, Target__c
+// … Current Year Actual … Total Line Items Quantity … Eligible Credit Limit
+// and Ledger Balance from Account"): the six tiles, for the account selector's
+// choice. Target / Actual / Achievement / Average monthly sales come from the
+// Target vs Actual figures (quantity, MT); the two money tiles from the
+// Account (the selected sub-account's own; under All, the accounts added up).
+export function accountMoney(account: AccountDetail, field: "Eligible_Limit__c" | "Ledger_Balance__c"): { value: number | null; note: string | null } {
+  const key = field === "Eligible_Limit__c" ? "eligibleLimit" : "ledgerBalance";
+  const selection = account.selection;
+  if (selection.account) return { value: selection.account[key], note: selection.account.name };
+  const own = num(account.values[field]);
+  if (selection.sub !== "all" || selection.options.length === 0) return { value: own, note: null };
+  const all = [own, ...selection.options.map((item) => item[key])].filter((value): value is number => value !== null);
+  return { value: all.length ? all.reduce((sum, value) => sum + value, 0) : null, note: `Added up over ${selection.options.length + 1} accounts` };
+}
+
+export function KpiRow({ account }: { account: AccountDetail }) {
+  const figures = account.performance ? overviewFigures(account.performance.sales, account.performance.sss) : null;
+  const r = (value: number | null) => (value === null ? EMPTY : rupees.format(value));
+  const eligible = accountMoney(account, "Eligible_Limit__c");
+  const ledger = accountMoney(account, "Ledger_Balance__c");
+  const achieved = figures?.achievement ?? null;
   return (
-    <div
-      className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-3 min-[1760px]:grid-cols-6"
-      data-testid="dealer360-kpis"
-    >
-      <KpiTile
-        icon={Target}
-        tint="blue"
-        label="Current Year Target"
-        value={n(target)}
-        testid="kpi-target"
-      />
-      <KpiTile
-        icon={TrendingUp}
-        tint="blue"
-        label="Current Year Actual"
-        value={n(actual)}
-        testid="kpi-actual"
-      />
-      <KpiTile
-        icon={Gauge}
-        tint={achieved !== null && achieved >= 100 ? "green" : "blue"}
-        label="Target Achievement"
-        value={achieved === null ? EMPTY : pct(achieved)}
-        testid="kpi-achievement"
-      >
-        <p
-          className={`text-caption ${achieved !== null && achieved >= 100 ? "font-medium text-success-600" : "text-ink-muted"}`}
-          data-testid="kpi-achievement-note"
-        >
-          {achieved === null
-            ? "Needs a target and an actual"
-            : achieved >= 100
-              ? "✓ Target met"
-              : "Actual ÷ Target"}
+    <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-3 min-[1760px]:grid-cols-6" data-testid="dealer360-kpis">
+      <KpiTile icon={Target} tint="blue" label="Current Year Target" value={fmtMt(figures?.target)} testid="kpi-target">
+        <p className="text-caption text-ink-muted">{figures ? fyName(figures.fy) : EMPTY} · Dealer Targets</p>
+      </KpiTile>
+      <KpiTile icon={TrendingUp} tint="blue" label="Current Year Actual" value={fmtMt(figures?.actual)} testid="kpi-actual">
+        <p className="text-caption text-ink-muted">Invoiced quantity to date</p>
+      </KpiTile>
+      <KpiTile icon={Gauge} tint={achieved !== null && achieved >= 100 ? "green" : "blue"} label="Target Achievement" value={fmtPct(achieved)} testid="kpi-achievement">
+        <p className={`text-caption ${achieved !== null && achieved >= 100 ? "font-medium text-success-600" : "text-ink-muted"}`} data-testid="kpi-achievement-note">
+          {achieved === null ? "Needs a target and an actual" : achieved >= 100 ? "✓ Target met" : "Actual ÷ Target"}
         </p>
       </KpiTile>
-      <KpiTile
-        icon={CalendarRange}
-        tint="blue"
-        label="Current Year Avg Monthly Sales"
-        value={n(num(values.Current_Year_Avg_Monthly_Sales__c))}
-        testid="kpi-avg"
-      />
-      <KpiTile
-        icon={BadgeIndianRupee}
-        tint="blue"
-        label="Eligible Credit Limit"
-        value={r(num(values.Eligible_Limit__c))}
-        testid="kpi-eligible"
-      />
-      <KpiTile
-        icon={Wallet}
-        tint="blue"
-        label="Ledger Balance"
-        value={r(num(values.Ledger_Balance__c))}
-        testid="kpi-ledger"
-      />
+      <KpiTile icon={CalendarRange} tint="blue" label="Current Year Avg Monthly Sales" value={fmtMt(figures?.averageMonthly)} testid="kpi-avg">
+        <p className="text-caption text-ink-muted" data-testid="kpi-avg-note">
+          {figures && figures.wholeMonths > 0 ? `Over ${figures.wholeMonths} whole month${figures.wholeMonths === 1 ? "" : "s"}` : "No whole month yet this year"}
+        </p>
+      </KpiTile>
+      <KpiTile icon={BadgeIndianRupee} tint="blue" label="Eligible Credit Limit" value={r(eligible.value)} testid="kpi-eligible">
+        {eligible.note && <p className="text-caption text-ink-muted">{eligible.note}</p>}
+      </KpiTile>
+      <KpiTile icon={Wallet} tint="blue" label="Ledger Balance" value={r(ledger.value)} testid="kpi-ledger">
+        {ledger.note && <p className="text-caption text-ink-muted">{ledger.note}</p>}
+      </KpiTile>
     </div>
   );
 }
 
-function YearlyBars({ values }: { values: Values }) {
-  const bars = [
-    { label: "Current Year Target", value: num(values.Current_Year_Target__c) },
-    { label: "Current Year Actual", value: num(values.Current_Year_Actual__c) },
-    {
-      label: "Previous Year Actual",
-      value: num(values.Previous_Year_Actual__c),
-    },
-  ];
-  const max = Math.max(0, ...bars.map((bar) => bar.value ?? 0));
-  return (
-    <ul
-      className="space-y-3"
-      data-testid="dealer360-yearly-bars"
-      aria-label="Target and actuals"
-    >
-      {bars.map((bar) => (
-        <li
-          key={bar.label}
-          className="grid grid-cols-[minmax(0,9rem)_1fr] items-center gap-3 text-label"
-        >
-          <span className="text-ink-muted">{bar.label}</span>
-          <span className="flex min-w-0 items-center gap-2">
-            {bar.value !== null && max > 0 && (
-              <span
-                aria-hidden="true"
-                className="h-3 rounded-r-[4px]"
-                style={{
-                  width: `${Math.max(1, (bar.value / max) * 75)}%`,
-                  background: "var(--color-chart-1)",
-                }}
-              />
-            )}
-            <span className="font-medium tabular-nums">
-              {bar.value === null ? EMPTY : plain.format(bar.value)}
-            </span>
-          </span>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
+// v1.126.0 (D-755, D-758): Dealer Performance, quantity only: this year's
+// Target and Actual by month with last year's Actual as a dashed line, and the
+// year's figures beside it (no money).
 export function PerformanceCard({ account }: { account: AccountDetail }) {
-  const v = account.values;
-  const monthly = account.insights.monthly;
-  const growth = yearGrowth(
-    num(v.Year_to_Year_Growth__c),
-    num(v.Current_Year_Actual__c),
-    num(v.Previous_Year_Actual__c),
-  );
+  const performance = account.performance;
+  if (!performance) return null;
+  const figures = overviewFigures(performance.sales, performance.sss);
+  const thisFy = fyName(performance.sales.currentFy);
+  const missing = performance.sales.sources.filter((source) => source.status !== "OK");
   return (
-    <Card
-      title="Dealer Performance"
-      testid="dealer360-performance"
-      className="md:col-span-2"
-      aside={
-        <span className="text-caption text-ink-muted">
-          {monthly.source === "INVOICES"
-            ? `${monthly.currentLabel} vs ${monthly.previousLabel} · from invoices`
-            : "Yearly figures"}
-        </span>
-      }
-    >
+    <Card title="Dealer Performance" testid="dealer360-performance" className="md:col-span-2" aside={<span className="text-caption text-ink-muted">{thisFy} · quantity (MT)</span>}>
       <div className="grid gap-5 2xl:grid-cols-[minmax(0,1fr)_17rem]">
         <div className="min-w-0">
-          {monthly.source === "INVOICES" ? (
-            <PerformanceChart
-              title={`Invoiced quantity by month, ${monthly.currentLabel} against ${monthly.previousLabel}`}
-              labels={monthly.labels}
-              unit={`Invoiced ${monthly.unit}`}
-              series={[
-                {
-                  key: "current",
-                  label: monthly.currentLabel,
-                  values: monthly.current,
-                  colorVar: "--color-chart-1",
-                },
-                {
-                  key: "previous",
-                  label: monthly.previousLabel,
-                  values: monthly.previous,
-                  colorVar: "--color-chart-2",
-                  dashed: true,
-                },
-              ]}
-            />
-          ) : (
-            <>
-              <YearlyBars values={v} />
-              <p
-                className="mt-3 text-caption text-ink-muted"
-                data-testid="dealer360-monthly-missing"
-              >
-                {monthly.reason === "NOT_READABLE"
-                  ? "Month-by-month sales aren't available: Salesforce doesn't let ARS read this dealer's invoices."
-                  : "Month-by-month sales couldn't be read from Salesforce just now. Try Refresh in a few minutes."}
-              </p>
-            </>
+          {missing.length > 0 && (
+            <p className="mb-2 text-caption text-ink-muted" data-testid="dealer360-monthly-missing">
+              {missing.map((source) => (source.key === "targets" ? "Dealer Targets" : "Invoices")).join(" and ")}{" "}
+              {missing.every((source) => source.status === "NOT_READABLE") ? "can't be read: Salesforce doesn't let ARS read them." : "couldn't be read from Salesforce just now. Try Refresh in a few minutes."}
+            </p>
           )}
+          <OverviewChart sales={performance.sales} />
         </div>
-        <Fields
-          values={v}
-          rows={[
-            { name: "Previous_Year_Avg_Monthly_Sales__c" },
-            { name: "Previous_Year_Actual__c" },
-            { name: "Current_Month_SSS__c" },
-            { name: "Previous_Month_SSS__c" },
-            {
-              name: "Year_to_Year_Growth__c",
-              node:
-                growth === null ? (
-                  <span className="font-normal text-ink-faint">{EMPTY}</span>
-                ) : (
-                  <span
-                    className={
-                      growth.value >= 0 ? "text-success-600" : "text-danger-600"
-                    }
-                    data-testid="dealer360-growth"
-                  >
-                    {growth.value >= 0 ? "▲" : "▼"}{" "}
-                    {pct(Math.abs(growth.value))}
-                    {growth.computed && (
-                      <span className="block text-caption font-normal text-ink-muted">
-                        computed from the actuals
-                      </span>
-                    )}
-                  </span>
-                ),
-            },
-          ]}
-        />
+        <dl className="grid content-start" data-testid="dealer360-performance-figures">
+          {[
+            { label: "Previous Year Actual", value: fmtMt(figures.previousActual), testid: "d360-prev-actual" },
+            { label: "Previous Year Avg Monthly Sales", value: fmtMt(figures.previousAverageMonthly), testid: "d360-prev-avg" },
+            { label: "Current Month SSS", value: fmtMt(figures.thisMonthSss), testid: "d360-sss-this" },
+            { label: "Previous Month SSS", value: fmtMt(figures.lastMonthSss), testid: "d360-sss-last" },
+          ].map((item) => (
+            <div key={item.label} className="flex min-w-0 items-baseline justify-between gap-3 border-b border-line py-2" data-testid={item.testid}>
+              <dt className="text-label text-ink-muted">{item.label}</dt>
+              <dd className={`text-right text-label font-medium tabular-nums ${item.value === EMPTY ? "font-normal text-ink-faint" : ""}`}>{item.value}</dd>
+            </div>
+          ))}
+          <div className="flex min-w-0 items-baseline justify-between gap-3 py-2">
+            <dt className="text-label text-ink-muted">Year to Year Growth</dt>
+            <dd className="text-right text-label">
+              <Growth value={figures.growth} testid="dealer360-growth" />
+              {figures.growth !== null && <span className="block text-caption text-ink-muted">vs the same months last year</span>}
+            </dd>
+          </div>
+        </dl>
       </div>
+      <p className="mt-2 text-caption text-ink-muted">SSS = secondary orders&apos; required quantity placed with the selected account(s).</p>
     </Card>
   );
 }
@@ -678,7 +568,7 @@ function MapCard({ values }: { values: Values }) {
   );
 }
 
-function ActivityCard({ account }: { account: AccountDetail }) {
+export function ActivityCard({ account }: { account: AccountDetail }) {
   const { source, events } = account.insights.activity;
   return (
     <Card
@@ -730,77 +620,75 @@ function ActivityCard({ account }: { account: AccountDetail }) {
   );
 }
 
+// v1.126.0 (D-757; owner: "Remove this" Account Profile; "Change the Name as
+// Assigned Sales Executive and Assigned MDE/BD … not the Employee Code";
+// Contact and Recent Activity moved to All Details): the Overview's cards.
 export function OverviewCards({ account }: { account: AccountDetail }) {
   const v = account.values;
-  const links = account.insights.links;
   return (
-    <div
-      className="mb-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3"
-      data-testid="dealer360-overview"
-    >
+    <div className="mb-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3" data-testid="dealer360-overview">
       <PerformanceCard account={account} />
       <CreditCard values={v} />
-      <Card
-        title="Account Profile"
-        testid="dealer360-profile"
-        className="xl:col-span-2"
-      >
-        <Fields
-          columns={2}
-          values={v}
-          rows={[
-            { name: "Company_Code__c" },
-            { name: "Last_Visit_Detail__c", href: links.visit, external: true },
-            { name: "Type" },
-            { name: "Created_BY_ERP__c" },
-            { name: "Account_Type__c" },
-            { name: "Created_Date_ERP__c" },
-            { name: "Country__c" },
-            { name: "Modified_Date_ERP__c" },
-            { name: "Login_Status__c", badge: true },
-            { name: "STD_Code__c" },
-            { name: "Payment_Due_Date__c" },
-          ]}
-        />
-      </Card>
       <Card title="Business Potential" testid="dealer360-business">
         <Fields
           values={v}
           rows={[
             { name: "Overall_Business_Experience__c" },
             { name: "Other_Business__c" },
-            {
-              name: "ARS_Share__c",
-              node:
-                typeof v.ARS_Share__c === "number"
-                  ? pct(v.ARS_Share__c)
-                  : undefined,
-            },
-            {
-              name: "Other_Business_Share__c",
-              node:
-                typeof v.Other_Business_Share__c === "number"
-                  ? pct(v.Other_Business_Share__c)
-                  : undefined,
-            },
+            { name: "ARS_Share__c", node: typeof v.ARS_Share__c === "number" ? pct(v.ARS_Share__c) : undefined },
+            { name: "Other_Business_Share__c", node: typeof v.Other_Business_Share__c === "number" ? pct(v.Other_Business_Share__c) : undefined },
             { name: "No_of_Years_with_ARS__c" },
             { name: "Dealing_Brands_in_TMT__c" },
             { name: "Overall_Potential__c" },
           ]}
         />
       </Card>
-      <Card title="Assigned Team" testid="dealer360-team">
-        <Fields
-          values={v}
-          rows={[
-            { name: "Employee__c", href: links.employee, external: true },
-            { name: "Employee_Code__c" },
-            { name: "MDE__c", href: links.mde, external: true },
-          ]}
-        />
-      </Card>
+      <AssignedCard account={account} />
       <MapCard values={v} />
-      <Card title="Contact" testid="dealer360-contact">
+    </div>
+  );
+}
+
+export function AssignedCard({ account }: { account: AccountDetail }) {
+  const people = [
+    { key: "sales", label: "Assigned Sales Executive", person: account.assigned.sales },
+    { key: "mde", label: "Assigned MDE/BD", person: account.assigned.mde },
+  ];
+  return (
+    <Card title="Assigned Team" testid="dealer360-team">
+      <dl className="grid content-start">
+        {people.map(({ key, label, person }) => (
+          <div key={key} className="flex min-w-0 items-baseline justify-between gap-3 border-b border-line py-2 last:border-b-0" data-testid={`dealer360-assigned-${key}`}>
+            <dt className="text-label text-ink-muted">{label}</dt>
+            <dd className="min-w-0 max-w-[60%] text-right text-label font-medium [overflow-wrap:break-word]">
+              {!person.assigned ? (
+                <span className="font-normal text-ink-faint">Not assigned</span>
+              ) : !person.name ? (
+                <span className="font-normal text-ink-faint" title="The Executive record's name can't be read">
+                  Name not available
+                </span>
+              ) : person.url ? (
+                <a href={person.url} target="_blank" rel="noopener noreferrer" className="link inline-flex items-center gap-1">
+                  {person.name}
+                  <ExternalLink aria-hidden="true" className="h-3.5 w-3.5" />
+                  <span className="sr-only">(opens Salesforce in a new tab)</span>
+                </a>
+              ) : (
+                person.name
+              )}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </Card>
+  );
+}
+
+// v1.126.0 (D-757): on the All Details tab.
+export function ContactCard({ account }: { account: AccountDetail }) {
+  const v = account.values;
+  return (
+    <Card title="Contact" testid="dealer360-contact">
         <dl className="grid gap-2 text-label">
           <div className="flex items-center justify-between gap-3">
             <dt className="flex items-center gap-2 text-ink-muted">
@@ -840,7 +728,5 @@ export function OverviewCards({ account }: { account: AccountDetail }) {
           </div>
         </dl>
       </Card>
-      <ActivityCard account={account} />
-    </div>
   );
 }

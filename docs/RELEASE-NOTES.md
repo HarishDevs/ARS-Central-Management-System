@@ -1,5 +1,19 @@
 # Release notes
 
+## v1.126.0 (24 Dec 2026): Dealer 360 by sub-account, in quantity, with Site Leads, Secondary Orders and Executive Performance
+Owner, 24 Dec 2026 (the Dealer 360 & secondary order notes in `docs/specs/dealer360-secondary-orders-v1126.md`; decisions: the workflow stays in Salesforce and the CMS shows it; one release; the analytics only inside each dealer's Dealer 360) (D-753..D-764). **No migration, no new setting, no new package; nothing from Salesforce is stored and nothing is written to Salesforce.**
+- **Self / All / a sub-account:** a searchable **Accounts** box above the tabs: Self (default), All (the account and every sub-account, each record once) or one sub-account (with its consignee code). Every tile, chart, table and tab follows it; it stays in the address.
+- **Quantity only:** Current Year **Target** (Dealer Targets) and **Actual** (Total Line Items Quantity of the invoices booked against a Dealer Target, cancelled left out), **Achievement %**, **Average monthly sales** (whole months finished only), Eligible Credit Limit and Ledger Balance. Dispatch Orders and rupee amounts are gone from the performance sections. Growth against last year shows a green ▲, a red ▼ or ▬ (— when last year has nothing).
+- **Seven tabs:** Overview, Yearly Performance, Monthly Performance, **Site Leads**, **Secondary Orders**, **Executive Performance**, All Details (the old Sales / SSS tabs are merged; their links still open).
+- **Site Leads:** tiles, the site-status split (Salesforce's own values), lead status, filters (year or dates, executive, status, site status, search), 25 a page; a site lead opens with its quantities (required, converted, remaining), its secondary orders, visits and a timeline from Salesforce's history.
+- **Secondary Orders:** required, converted and pending quantity, the lifecycle (awaiting dealer approval, approved, rejected, converted, …), filters, and each order's detail, linked to its site lead.
+- **Executive Performance:** per executive (by name) for this dealer: site leads, converted leads, active and closed sites, orders, quantities, conversion % and visits.
+- **Overview:** Account Profile removed; **Assigned Sales Executive** and **Assigned MDE/BD** show names (never employee codes); Contact and Recent Activity moved to **All Details**.
+- What Salesforce has no field for (an approved quantity, partial conversions, who converted, a site closure date, an MDE on site leads) shows **not in Salesforce**; owner questions Q-051..Q-056.
+- Privacy policy updated (24 Dec 2026); Help, User Guide and the tour updated.
+
+**Owner steps:** give the Salesforce integration user read access to the objects and fields in DEPLOYMENT Part AU → GoDaddy → **Update Preview** (nothing to migrate) → check one parent dealer's Self / All / sub-account figures and its Site Leads against Salesforce → **Publish to Live**. Answer Q-051..Q-056.
+
 ## v1.125.0 (24 Dec 2026): every change to one approval request, from Super Admin, grouped
 Owner, 24 Dec 2026: "any kind of Modifications that can be done in the Approvals should be Done from Super Admin" (D-743..D-752). **One migration (runs by itself on publish); no new setting, WhatsApp template or package.**
 - **Grouped:** Super Admin → Control → a request → **Modify** is now in six groups: **Steps**, **Approvers**, **Dates**, **Details**, **Status**, **Files & comments**. Every change asks once more with a plain summary of what was chosen and the reason before it is applied.

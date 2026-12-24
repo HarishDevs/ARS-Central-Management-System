@@ -54,7 +54,7 @@ export function KpiTile({
   icon: LucideIcon;
   tint: KpiTint;
   label: string;
-  value: string;
+  value: React.ReactNode; // v1.126.0: a node too (Dealer 360's growth arrow)
   href?: string;
   note?: React.ReactNode;
   compare?: { now: number; before: number; against?: string };

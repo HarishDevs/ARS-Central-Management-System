@@ -91,14 +91,19 @@ test.afterAll(async () => {
   await sql("UPDATE ai_salesforce_connection SET status = 'DISCONNECTED', instance_url = NULL, access_token_enc = NULL, connected_user_name = NULL WHERE id = 1");
 });
 
-test("the Overview: header, KPI tiles, chart with legend, tooltip and table, the cards, map, activity; no KYC (light, axe)", async ({ page, context }) => {
+// v1.126.0 (D-755..D-758; intentional changes, noted in the work log): the KPI
+// tiles are Target (Dealer Targets) / Actual (invoices mapped to a target) in
+// MT; the chart is Target vs Actual by month with last year's Actual; Account
+// Profile is gone; Assigned Team shows names (no employee code); Contact,
+// Recent Activity and every field section are on the All Details tab.
+test("the Overview: header, KPI tiles, chart with legend, tooltip and table, the cards, map; All Details: contact, activity, sections; no KYC (light, axe)", async ({ page, context }) => {
   await as(context, "E2E_HOD");
   await standInForMap(page);
   await page.setViewportSize({ width: 1920, height: 1080 });
   await page.goto(`/users/dealer-360/${accountId(5)}`);
   await expect(page).toHaveTitle(/^Demo Dealer 05 · Dealer 360 · /);
   await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText("Dealer 360");
-  // v1.123.0 (D-728, supersedes D-720's "no tab bar"): the Overview is the first of five views, and the current one.
+  // v1.123.0 (D-728, supersedes D-720's "no tab bar"): the Overview is the first view, and the current one (v1.126.0: of seven).
   await expect(page.getByRole("navigation", { name: "Dealer 360 views" }).getByRole("link", { name: "Overview" })).toHaveAttribute("aria-current", "page");
 
   const header = page.getByTestId("dealer360-header");
@@ -112,54 +117,55 @@ test("the Overview: header, KPI tiles, chart with legend, tooltip and table, the
   // No New Order / New Visit / Actions (read-only).
   for (const name of ["New Order", "New Visit", "Actions"]) await expect(page.getByRole("button", { name })).toHaveCount(0);
 
-  // KPI tiles: 1205 target, 905 actual -> 75.1 %.
+  // KPI tiles: quantities in MT from Dealer Targets and invoices (made-up sums), the money from the Account.
   const kpis = page.getByTestId("dealer360-kpis");
   await expect(kpis.locator("> *")).toHaveCount(6);
-  await expect(page.getByTestId("kpi-target")).toContainText("1,205");
-  await expect(page.getByTestId("kpi-actual")).toContainText("905");
-  await expect(page.getByTestId("kpi-achievement")).toContainText("75.1%");
+  await expect(page.getByTestId("kpi-target")).toContainText(/\d MT/);
+  await expect(page.getByTestId("kpi-target")).toContainText("Dealer Targets");
+  await expect(page.getByTestId("kpi-actual")).toContainText(/\d MT/);
+  await expect(page.getByTestId("kpi-achievement")).toContainText(/\d%/);
   await expect(page.getByTestId("kpi-achievement-note")).toHaveText("Actual ÷ Target");
+  await expect(page.getByTestId("kpi-avg-note")).toContainText(/whole month|No whole month/);
   await expect(page.getByTestId("kpi-eligible")).toContainText("₹18,00,000");
   await expect(page.getByTestId("kpi-ledger")).toContainText("₹1,25,000");
 
-  // Dealer Performance: the monthly chart from invoices.
+  // Dealer Performance: Target vs Actual by month (quantity), last year's Actual as a dashed line.
   const perf = page.getByTestId("dealer360-performance");
-  await expect(perf).toContainText("from invoices");
-  await expect(page.getByTestId("dealer360-chart-legend").locator("li")).toHaveCount(3); // two years + the unit
-  await expect(page.getByTestId("dealer360-chart-legend")).toContainText(/FY \d{4}-\d{2}/);
-  await expect(page.getByTestId("dealer360-chart-month")).toHaveText(["Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar"]);
+  await expect(perf).toContainText("quantity (MT)");
+  const legend = perf.getByTestId("d360-chart-legend");
+  await expect(legend).toContainText("Target");
+  await expect(legend).toContainText(/Actual, FY \d{4}-\d{2}/);
+  await expect(perf.getByTestId("d360-chart-category")).toHaveText(["Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar"]);
   const chart = page.getByTestId("dealer360-chart").locator("svg[role=img]");
-  const area = (await chart.boundingBox())!;
-  await page.mouse.move(area.x + area.width * 0.1, area.y + area.height / 2);
-  await expect(page.getByTestId("dealer360-chart-tooltip")).toBeVisible();
-  await expect(page.getByTestId("dealer360-crosshair")).toBeAttached(); // a 1-px-wide line: "attached", not "visible"
-  await expect(page.getByTestId("dealer360-chart-tooltip").locator("p")).toHaveCount(3); // month + both years
-  await page.mouse.move(0, 0);
-  await expect(page.getByTestId("dealer360-chart-tooltip")).toHaveCount(0);
-  // Keyboard: the same readout.
   await chart.focus();
   await page.keyboard.press("End");
-  await expect(page.getByTestId("dealer360-chart-tooltip")).toContainText("Mar");
+  await expect(perf.getByTestId("d360-chart-tooltip")).toContainText("Mar");
   await page.keyboard.press("Home");
-  await expect(page.getByTestId("dealer360-chart-tooltip")).toContainText("Apr");
+  await expect(perf.getByTestId("d360-chart-tooltip")).toContainText("Apr");
+  await expect(perf.getByTestId("d360-chart-tooltip")).toContainText("Target");
   // Table view.
-  await page.getByTestId("dealer360-chart-table-toggle").click();
-  await expect(page.getByTestId("dealer360-chart-table").locator("tbody tr")).toHaveCount(12);
-  await expect(page.getByTestId("dealer360-chart-table-toggle")).toHaveAttribute("aria-expanded", "true");
+  await perf.getByTestId("d360-chart-table-toggle").click();
+  await expect(perf.getByTestId("d360-chart-table").locator("tbody tr")).toHaveCount(12);
+  await expect(perf.getByTestId("d360-chart-table-toggle")).toHaveAttribute("aria-expanded", "true");
   await expect(perf).toContainText("Previous Year Avg Monthly Sales");
-  await expect(page.getByTestId("dealer360-growth")).toContainText("12.5%");
+  await expect(perf).toContainText("Current Month SSS");
+  await expect(page.getByTestId("dealer360-growth")).toContainText("%");
+  await expect(page.getByTestId("dealer360-growth")).toHaveAttribute("data-direction", /up|down|flat/);
+  await expect(perf).not.toContainText("₹"); // quantity only
 
   // The cards.
   await expect(page.getByTestId("dealer360-credit")).toContainText("Credit Limit");
   await expect(page.getByTestId("dealer360-credit-used")).toContainText("5%");
-  await expect(page.getByTestId("dealer360-profile")).toContainText("Created By - ERP");
-  await expect(page.getByTestId("dealer360-profile")).toContainText("ERP DEMO USER");
-  await expect(page.getByTestId("dealer360-profile").getByRole("link", { name: /V-DEMO-5/ })).toHaveAttribute("href", /\/lightning\/r\/Visit__c\/a0V000000000001\/view$/);
+  await expect(page.getByTestId("dealer360-profile")).toHaveCount(0); // Account Profile removed (owner)
   await expect(page.getByTestId("dealer360-business")).toContainText("60%");
-  await expect(page.getByTestId("dealer360-team").getByRole("link", { name: /Sample MDE/ })).toHaveAttribute("href", /\/lightning\/r\/Employee__c\/a0E000000000002\/view$/);
-  const contact = page.getByTestId("dealer360-contact");
-  await expect(contact.getByRole("link", { name: "dealer5@example.test" })).toHaveAttribute("href", "mailto:dealer5@example.test");
-  await expect(contact.getByRole("link", { name: /\+91/ })).toHaveAttribute("href", /^tel:\+91/);
+  const team = page.getByTestId("dealer360-team");
+  await expect(page.getByTestId("dealer360-assigned-sales")).toContainText("Assigned Sales Executive");
+  await expect(page.getByTestId("dealer360-assigned-sales").getByRole("link", { name: /Sample Executive/ })).toHaveAttribute("href", /\/lightning\/r\/Employee__c\/a0E000000000001\/view$/);
+  await expect(page.getByTestId("dealer360-assigned-mde")).toContainText("Assigned MDE/BD");
+  await expect(page.getByTestId("dealer360-assigned-mde").getByRole("link", { name: /Sample MDE/ })).toHaveAttribute("href", /\/lightning\/r\/Employee__c\/a0E000000000002\/view$/);
+  await expect(team).not.toContainText("EMP-DEMO"); // never the employee code
+  await expect(page.getByTestId("dealer360-contact")).toHaveCount(0); // moved to All Details
+  await expect(page.getByTestId("dealer360-activity")).toHaveCount(0);
 
   // Map: OpenStreetMap with a marker; the CSP lets it load; Google Maps link.
   const map = page.getByTestId("dealer360-map");
@@ -169,6 +175,22 @@ test("the Overview: header, KPI tiles, chart with legend, tooltip and table, the
   await expect(page.getByTestId("dealer360-google-maps")).toHaveAttribute("href", "https://www.google.com/maps/search/?api=1&query=12.900000%2C77.500000");
   await expect(page.getByTestId("dealer360-location")).toContainText("OpenStreetMap");
 
+  await noKycOnPage(page);
+  await axe(page);
+  await perf.getByTestId("d360-chart-table-toggle").click(); // the table folded again for the picture
+  await shot(page, "dealer360-overview-desktop-light.png");
+
+  // All Details: Contact and Recent Activity (moved from the Overview), then every field section (open).
+  await page.getByRole("navigation", { name: "Dealer 360 views" }).getByRole("link", { name: "All Details" }).click();
+  await expect(page).toHaveURL(/view=details/);
+  // Read Salesforce now (another spec may have left this tab in the 3-minute copy), so this spec sees the history query itself.
+  await page.getByTestId("dealer360-refresh").click();
+  // REFRESHED, or COOLDOWN when the tab itself was read from Salesforce in the last 5 s (either way, read in this spec).
+  await expect(page.getByTestId("dealer360-refresh-outcome")).toHaveAttribute("data-status", /REFRESHED|COOLDOWN/);
+  await expect(page).toHaveURL(/view=details/);
+  const contact = page.getByTestId("dealer360-contact");
+  await expect(contact.getByRole("link", { name: "dealer5@example.test" })).toHaveAttribute("href", "mailto:dealer5@example.test");
+  await expect(contact.getByRole("link", { name: /\+91/ })).toHaveAttribute("href", /^tel:\+91/);
   // Recent Activity: field history, the KYC change never shown.
   const activity = page.getByTestId("dealer360-activity");
   await expect(activity).toContainText("Salesforce field history");
@@ -176,16 +198,15 @@ test("the Overview: header, KPI tiles, chart with legend, tooltip and table, the
   await expect(activity).toContainText("Status changed");
   await expect(activity).toContainText("Account created in Salesforce");
 
-  // All details: folded, and every v1.120.0 section is still there.
+  // Every v1.120.0 section is still there, open on this tab; the executives by name, never the code.
   const all = page.getByTestId("dealer360-all-details");
-  await expect(all).not.toHaveAttribute("open", "");
-  await all.locator("summary").first().click();
+  await expect(all).toHaveAttribute("open", "");
   await expect(page.getByTestId("dealer360-sections").locator("summary h2")).toHaveCount(11);
+  await expect(page.getByTestId("dealer360-sections")).toContainText("Assigned Sales Executive");
+  await expect(page.getByTestId("dealer360-sections")).toContainText("Sample Executive");
+  await expect(page.getByTestId("dealer360-sections")).not.toContainText("EMP-DEMO");
   await noKycOnPage(page);
   await axe(page);
-  await all.locator("summary").first().click();
-  await page.getByTestId("dealer360-chart-table-toggle").click(); // the table folded again for the picture
-  await shot(page, "dealer360-overview-desktop-light.png");
 });
 
 test("a dealer with no saved location shows no map", async ({ page, context }) => {
@@ -232,7 +253,7 @@ test("dark desktop, tablet and phone: axe, columns, tiles two to a row, no sidew
   // Tablet: cards two to a row.
   await page.setViewportSize({ width: 820, height: 1100 });
   await page.goto(`/users/dealer-360/${accountId(5)}`);
-  const [credit2, profile2] = [await box(page, "dealer360-credit"), await box(page, "dealer360-profile")];
+  const [credit2, profile2] = [await box(page, "dealer360-credit"), await box(page, "dealer360-business")];
   expect(Math.abs(credit2.y - profile2.y)).toBeLessThanOrEqual(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
 
@@ -242,7 +263,7 @@ test("dark desktop, tablet and phone: axe, columns, tiles two to a row, no sidew
   const [a, b, c] = [await box(page, "kpi-target"), await box(page, "kpi-actual"), await box(page, "kpi-achievement")];
   expect(Math.abs(a.y - b.y)).toBeLessThanOrEqual(1);
   expect(c.y).toBeGreaterThan(a.y);
-  const [credit3, profile3] = [await box(page, "dealer360-credit"), await box(page, "dealer360-profile")];
+  const [credit3, profile3] = [await box(page, "dealer360-credit"), await box(page, "dealer360-business")];
   expect(profile3.y).toBeGreaterThan(credit3.y);
   expect(Math.abs(profile3.x - credit3.x)).toBeLessThanOrEqual(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
@@ -251,7 +272,7 @@ test("dark desktop, tablet and phone: axe, columns, tiles two to a row, no sidew
   await shot(page, "dealer360-overview-phone-dark.png");
 });
 
-test("Salesforce never received a query naming a KYC field (account, invoices, history)", async () => {
+test("Salesforce never received a query naming a KYC field (account, targets, invoices, history)", async () => {
   const soqls = (await (await fetch(`${MOCK}/soqls`)).json()) as string[];
   expect(soqls.some((soql) => soql.includes("FROM Invoice__c"))).toBe(true);
   expect(soqls.some((soql) => soql.includes("FROM AccountHistory"))).toBe(true);

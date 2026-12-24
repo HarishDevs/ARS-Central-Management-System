@@ -56,3 +56,20 @@ export function sumTo(values: readonly (number | null)[], lastIndex: number): nu
   return round2(values.slice(0, lastIndex + 1).reduce<number>((sum, value) => sum + (value ?? 0), 0));
 }
 
+
+// v1.126.0 (D-756; owner: "Average of the Whole Months of the selected Year"):
+// the average over the year's completed months only. A past year: all twelve.
+// The current year: April up to last month (the month running now is not whole
+// yet); in April there is no whole month yet, so null ("—"). Months with no
+// figure count as 0 (a month with no invoices is a month of zero sales).
+export function averageOfWholeMonths(months: readonly (number | null)[], wholeMonths: number): number | null {
+  if (!(wholeMonths > 0)) return null;
+  const sum = months.slice(0, wholeMonths).reduce<number>((total, value) => total + (value ?? 0), 0);
+  return round2(sum / wholeMonths);
+}
+// How many whole months a financial year has had: 12 for a past year, this month's index for the current one.
+export const wholeMonthsOf = (fy: number, currentFy: number, monthIndex: number): number => (fy < currentFy ? 12 : fy === currentFy ? monthIndex : 0);
+
+// v1.126.0 (D-758): growth direction for the arrow (green up, red down, grey level / none).
+export type GrowthDirection = "up" | "down" | "flat" | "none";
+export const growthDirection = (value: number | null | undefined): GrowthDirection => (value === null || value === undefined ? "none" : value > 0.05 ? "up" : value < -0.05 ? "down" : "flat");

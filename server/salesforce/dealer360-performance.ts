@@ -5,7 +5,7 @@ import { FY_WINDOW, type PerformanceSource } from "@/server/salesforce/dealer360
 import type { FyFigures, Measure, SourceFigures } from "@/server/salesforce/dealer360-performance-math";
 export * from "@/server/salesforce/dealer360-performance-math";
 
-// v1.123.0 (D-728..D-734): Dealer 360 performance review, the pure part (no
+// v1.123.0 (D-728..D-734), v1.126.0 (D-754, D-755): Dealer 360 performance review, the pure part (no
 // Salesforce calls; the loader is dealer360.ts). One aggregate query per
 // source and account covers the last FY_WINDOW Indian financial years
 // (April–March): COUNT and SUM grouped by calendar year and month in
@@ -29,12 +29,28 @@ export function fyWindow(now: Date): FyWindow {
 // ---------- SOQL ----------
 // The fields a source needs before it can run at all (the lookup and the date).
 export function sourceReadable(source: PerformanceSource, readable: ReadonlySet<string>): boolean {
-  return readable.has(source.account) && readable.has(source.date) && (!source.only || readable.has(source.only.field));
+  return readable.has(source.accountCheck ?? source.account) && readable.has(source.date) && (!source.only || readable.has(source.only.field));
 }
 
 function checkName(name: string): string {
   if (!FIELD.test(name) || SECRET_FIELD.test(name)) throw new Dealer360Refused("A protected field was about to be read; the query was stopped.");
   return name;
+}
+// v1.126.0: a lookup path (Dealer_TargetInvoice__r.Dealer__c): each part a field name.
+function checkPath(path: string): string {
+  const parts = path.split(".");
+  if (parts.length > 3) throw new Dealer360Refused("A protected field was about to be read; the query was stopped.");
+  parts.forEach(checkName);
+  return path;
+}
+
+// v1.126.0 (D-754): the selected account(s) as a SOQL list: ids checked by
+// pattern, at least one, never more than MAX_SCOPE_IDS (a parent and its sub-accounts).
+export const MAX_SCOPE_IDS = 200;
+export function idList(ids: readonly string[]): string {
+  const unique = [...new Set(ids)];
+  if (!unique.length || unique.length > MAX_SCOPE_IDS || !unique.every(isAccountId)) throw new Dealer360Refused("Not an account id.");
+  return `(${unique.map((id) => `'${id}'`).join(", ")})`;
 }
 
 // The date column as grouped: a date-time is moved to India time first, so a
@@ -44,8 +60,9 @@ const dateExpr = (source: PerformanceSource) => (source.dateKind === "datetime" 
 // One aggregate SOQL for a source, an account and the window. Only fields the
 // connected user may read are used (a missing quantity or value is left out
 // and comes back as "—"); OWN adds the account's owner through the lookup.
-export function buildPerformanceSoql(source: PerformanceSource, accountId: string, now: Date, readable: ReadonlySet<string>, ownerId: string | null): string {
-  if (!isAccountId(accountId)) throw new Dealer360Refused("Not an account id.");
+// v1.126.0 (D-754): for the selected account(s) (Self, one sub-account, or All = the account and its sub-accounts).
+export function buildPerformanceSoql(source: PerformanceSource, accountIds: string | readonly string[], now: Date, readable: ReadonlySet<string>, ownerId: string | null): string {
+  const ids = idList(typeof accountIds === "string" ? [accountIds] : accountIds);
   if (ownerId !== null && !USER_ID.test(ownerId)) throw new Dealer360Refused("Unexpected Salesforce user id.");
   if (!sourceReadable(source, readable)) throw new Dealer360Refused("This source can't be read.");
   const { current, first } = fyWindow(now);
@@ -53,16 +70,17 @@ export function buildPerformanceSoql(source: PerformanceSource, accountId: strin
   const day = dateExpr(source);
   const from = `${first}-04-01`;
   const to = `${current + 1}-03-31`;
-  const where = [`${checkName(source.account)} = '${accountId}'`];
+  const where = [`${checkPath(source.account)} IN ${ids}`];
   if (source.dateKind === "datetime") where.push(`${date} >= ${from}T00:00:00+05:30`, `${date} <= ${to}T23:59:59+05:30`);
   else where.push(`${date} >= ${from}`, `${date} <= ${to}`);
   if (source.only && readable.has(source.only.field)) where.push(`${checkName(source.only.field)} = ${literal(source.only.equals)}`);
   if (source.excludeStatus && readable.has(source.excludeStatus.field) && source.excludeStatus.values.length) where.push(`${checkName(source.excludeStatus.field)} NOT IN (${source.excludeStatus.values.map((value) => literal(value)).join(", ")})`);
-  if (ownerId !== null) where.push(`${checkName(source.accountRelation)}.OwnerId = '${ownerId}'`);
+  if (ownerId !== null) where.push(`${checkPath(source.accountRelation)}.OwnerId = '${ownerId}'`);
   const select = [`CALENDAR_YEAR(${day}) calYear`, `CALENDAR_MONTH(${day}) calMonth`, "COUNT(Id) n"];
   if (source.quantity && readable.has(source.quantity)) select.push(`SUM(${checkName(source.quantity)}) qty`);
   if (source.value && readable.has(source.value)) select.push(`SUM(${checkName(source.value)}) amt`);
   if (source.converted?.quantity && readable.has(source.converted.quantity)) select.push(`SUM(${checkName(source.converted.quantity)}) convQty`);
+  else if (source.conversion && readable.has(source.conversion.quantity)) select.push(`SUM(${checkName(source.conversion.quantity)}) convQty`);
   const group = [`CALENDAR_YEAR(${day})`, `CALENDAR_MONTH(${day})`];
   if (source.groupBy && readable.has(source.groupBy)) {
     select.push(`${checkName(source.groupBy)} grp`);
@@ -128,7 +146,8 @@ export function figuresOf(source: PerformanceSource, rows: readonly AggregateRow
   const hasValue = Boolean(source.value && readable.has(source.value));
   const converted = Boolean(source.converted && readable.has(source.converted.field));
   const convertedQuantity = Boolean(source.converted?.quantity && readable.has(source.converted.quantity));
-  const blank = () => emptyMeasure(hasQuantity, hasValue, converted, convertedQuantity);
+  const conversion = Boolean(source.conversion && readable.has(source.conversion.quantity)); // v1.126.0: every record's converted quantity
+  const blank = () => emptyMeasure(hasQuantity, hasValue, converted || conversion, convertedQuantity || conversion);
   const years: FyFigures[] = [];
   for (let fy = window.current; fy >= window.first; fy -= 1) {
     years.push({
@@ -147,7 +166,7 @@ export function figuresOf(source: PerformanceSource, rows: readonly AggregateRow
     const month = year.months[fyIndex(row.month)];
     if (!month) continue; // a month to come (a future-dated record) isn't shown
     const isConverted = converted && row.group !== null && convertedValues.has(row.group);
-    const part = { count: row.count, quantity: row.quantity, value: row.value, converted: isConverted ? row.count : 0, convertedQuantity: isConverted ? row.convertedQuantity : 0 };
+    const part = { count: row.count, quantity: row.quantity, value: row.value, converted: isConverted ? row.count : 0, convertedQuantity: isConverted || conversion ? row.convertedQuantity : 0 };
     add(month, part);
     add(year.total, part);
     if (year.groups) {

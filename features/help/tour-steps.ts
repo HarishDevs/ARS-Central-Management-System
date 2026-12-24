@@ -248,6 +248,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
     target: 'section[aria-labelledby="gcal-title"]',
   },
   // v1.120.0 (D-707): Dealer 360, only for people offered it (Salesforce access; AppShell leaves it out otherwise).
+  // v1.126.0 (D-754..D-762): the account selector, quantity-only performance, Site Leads / Secondary Orders / Executive Performance.
   {
     id: "dealer-360",
     section: "Everyday",
@@ -255,8 +256,9 @@ export const TOUR_STEPS: readonly TourStep[] = [
     intro: "Dealer accounts from Salesforce, read live each time and read-only.",
     points: [
       "Search by account name, customer code or city, and filter by customer category, status and region.",
-      "Open an account for its Overview: KPI tiles, this year against last by month, credit, profile, team, a map and recent activity; All details keeps every Salesforce section. Open in Salesforce changes it there.",
-      "Review tabs for a dealer meeting: Yearly and Monthly Performance for Sales (targets, dispatch orders, invoices) and SSS (secondary orders, site leads), by financial year, with Print / Save as PDF.",
+      "Open an account for its Overview: KPI tiles (target, actual and average in MT, credit), this year's target and actual by month, credit, business, the assigned Sales Executive and MDE/BD by name, and a map; All details keeps contact, recent activity and every Salesforce section. Open in Salesforce changes it there.",
+      "Pick Self, All or one sub-account (searchable) at the top: every tab follows it. Yearly and Monthly Performance compare Target and Actual in quantity, with growth against last year (green ▲, red ▼), by financial year, with Print / Save as PDF.",
+      "Site Leads, Secondary Orders and Executive Performance show the dealer's sites, orders and executives from Salesforce (quantities, status, timeline, visits), with filters; the work itself stays in Salesforce.",
       "You see your own accounts or all of them, as your Salesforce access allows. Customer KYC is never shown.",
     ],
     path: "/users/dealer-360",

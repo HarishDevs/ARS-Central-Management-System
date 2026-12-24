@@ -28,10 +28,16 @@ describe("section config", () => {
 
   it("shows the owner's lookups as names through their relationship", () => {
     const lookups = ALL_DETAIL_FIELDS.filter((field) => field.kind === "lookup").map((field) => field.label);
-    for (const label of ["Parent Account", "Last Visit Detail", "Employee", "MDE", "Region", "District", "City"]) expect(lookups).toContain(label);
+    for (const label of ["Parent Account", "Last Visit Detail", "Region", "District", "City"]) expect(lookups).toContain(label);
+    // v1.126.0 (D-757, intentional): the Employee / MDE lookups are "executive" fields: only the id is read with
+    // the account and the NAME comes from the Executive object (Employee__r.Name is the employee CODE, never shown).
+    const executives = ALL_DETAIL_FIELDS.filter((field) => field.kind === "executive").map((field) => field.label);
+    expect(executives).toEqual(["Assigned Sales Executive", "Assigned MDE/BD"]);
+    expect(ALL_DETAIL_FIELDS.some((field) => field.name === "Employee_Code__c")).toBe(false);
     expect(relationshipName("ParentId")).toBe("Parent");
     expect(relationshipName("Region__c")).toBe("Region__r");
-    expect(selectColumns(LIST_FIELDS)).toEqual(expect.arrayContaining(["Id", "Name", "Region__c", "Region__r.Name", "City__r.Name", "Employee__r.Name"]));
+    expect(selectColumns(LIST_FIELDS)).toEqual(expect.arrayContaining(["Id", "Name", "Region__c", "Region__r.Name", "City__r.Name", "Employee__c"]));
+    expect(selectColumns(LIST_FIELDS)).not.toContain("Employee__r.Name");
   });
 });
 

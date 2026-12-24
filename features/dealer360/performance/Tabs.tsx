@@ -1,5 +1,9 @@
+"use client";
+
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import type { Dealer360View } from "@/server/salesforce/dealer360";
+import { dealer360Href, VIEW_TABS } from "@/features/dealer360/views";
 
 // v1.123.0 (D-728; owner, 23 Dec 2026: "separate the 360 into Yearly
 // Performance (Sales …), Yearly Performance (SSS …), Monthly Performance Sales,
@@ -7,15 +11,12 @@ import type { Dealer360View } from "@/server/salesforce/dealer360";
 // opened in a new tab, shared and bookmarked: ?view=), keyboard reachable with
 // Tab, the open one marked aria-current="page". Sticky under the top bar; on a
 // phone the row scrolls sideways (full names, so the visible text is the name). Hidden when printing.
-export const VIEW_TABS: { view: Dealer360View; label: string }[] = [
-  { view: "overview", label: "Overview" },
-  { view: "sales-yearly", label: "Yearly Performance · Sales" },
-  { view: "sss-yearly", label: "Yearly Performance · SSS" },
-  { view: "sales-monthly", label: "Monthly Performance · Sales" },
-  { view: "sss-monthly", label: "Monthly Performance · SSS" },
-];
-
-export function Dealer360Tabs({ id, view, fy }: { id: string; view: Dealer360View; fy?: number | null }) {
+// A client component so a financial year chosen on a tab (kept in the address
+// without a reload) is carried to the other tabs too.
+export function Dealer360Tabs({ id, view }: { id: string; view: Dealer360View }) {
+  const params = useSearchParams();
+  const sub = params.get("sub");
+  const fy = params.get("fy");
   return (
     <nav
       aria-label="Dealer 360 views"
@@ -27,10 +28,7 @@ export function Dealer360Tabs({ id, view, fy }: { id: string; view: Dealer360Vie
       <ul className="flex min-w-max gap-1">
         {VIEW_TABS.map((tab) => {
           const current = tab.view === view;
-          const params = new URLSearchParams();
-          if (tab.view !== "overview") params.set("view", tab.view);
-          if (tab.view !== "overview" && fy) params.set("fy", String(fy));
-          const href = `/users/dealer-360/${id}${params.size ? `?${params.toString()}` : ""}`;
+          const href = dealer360Href(id, tab.view, { sub, fy });
           return (
             <li key={tab.view}>
               <Link

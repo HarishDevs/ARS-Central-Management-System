@@ -8,12 +8,16 @@ import { requireArea } from "@/server/authorization/guards";
 import { salesforceScopeOf } from "@/server/ai/chat-access";
 import { getAccount, parseView, type AccountDetail, type Dealer360View } from "@/server/salesforce/dealer360";
 import { parseFy } from "@/server/salesforce/dealer360-performance";
-import { Dealer360Tabs, VIEW_TABS } from "@/features/dealer360/performance/Tabs";
+import { Dealer360Tabs } from "@/features/dealer360/performance/Tabs";
+import { VIEW_TABS } from "@/features/dealer360/views";
+import { AccountSelector } from "@/features/dealer360/AccountSelector";
+import { ExecutivesTab, SecondaryOrderDetailView, SecondaryOrdersTab, SiteLeadDetailView, SiteLeadsTab } from "@/features/dealer360/sss/SssTabs";
+import { parseSub } from "@/server/salesforce/dealer360-scope";
 import { PerformanceView } from "@/features/dealer360/performance/PerformanceView";
 import { displayValue, EMPTY } from "@/features/dealer360/format";
 import { Dealer360Problem } from "@/features/dealer360/Problem";
 import { Dealer360Freshness, Dealer360Refresh } from "@/features/dealer360/Refresh";
-import { KpiRow, OverviewCards, OverviewHeader } from "@/features/dealer360/overview/Overview";
+import { ActivityCard, ContactCard, KpiRow, OverviewCards, OverviewHeader } from "@/features/dealer360/overview/Overview";
 
 export const dynamic = "force-dynamic";
 
@@ -32,11 +36,27 @@ export const dynamic = "force-dynamic";
 // v1.123.0 (D-728): ?view= picks the tab (overview, sales-yearly, sss-yearly,
 // sales-monthly, sss-monthly); the performance tabs also take ?fy= (a
 // financial year's start) and ?measure=, read by the tab itself.
-const load = cache(async (id: string, fresh: boolean, view: Dealer360View) => {
+// v1.126.0 (D-754, D-757, D-758, D-763): seven tabs (Overview, Yearly
+// Performance, Monthly Performance, Site Leads, Secondary Orders, Executive
+// Performance, All Details); ?sub= picks Self / All / one sub-account for every
+// tab; the list tabs take their filters, a page (?p=) and a record (?lead= /
+// ?order=). Account Profile is gone; Contact and Recent Activity are on All
+// Details, with every field section.
+const load = cache(async (id: string, fresh: boolean, view: Dealer360View, key: string) => {
   const session = await requireArea("users");
   if (salesforceScopeOf(session.user) === "NONE") redirect("/users/no-access?page=users.dealer360&why=SALESFORCE");
-  return getAccount({ ...session.user, sessionId: session.sessionId }, id, { fresh, view });
+  const params = Object.fromEntries(new URLSearchParams(key));
+  return getAccount({ ...session.user, sessionId: session.sessionId }, id, { fresh, view, sub: parseSub(params.sub), params });
 });
+// The query as one string (React cache needs plain arguments).
+const keyOf = (query: Record<string, string | string[] | undefined>) => {
+  const params = new URLSearchParams();
+  for (const [name, value] of Object.entries(query).sort(([a], [b]) => a.localeCompare(b))) {
+    const one = Array.isArray(value) ? value[0] : value;
+    if (typeof one === "string") params.set(name, one.slice(0, 120));
+  }
+  return params.toString();
+};
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 const isFresh = async (searchParams: Props["searchParams"]) => (await searchParams).fresh === "1";
@@ -44,7 +64,7 @@ const viewOf = async (searchParams: Props["searchParams"]) => parseView((await s
 
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const view = await viewOf(searchParams);
-  const result = await load((await params).id, await isFresh(searchParams), view);
+  const result = await load((await params).id, await isFresh(searchParams), view, keyOf(await searchParams));
   const tab = view === "overview" ? "" : ` · ${VIEW_TABS.find((item) => item.view === view)?.label ?? ""}`;
   return { title: result.ok ? `${result.value.name}${tab} · Dealer 360` : "Dealer 360" };
 }
@@ -52,7 +72,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
 export default async function Dealer360AccountPage({ params, searchParams }: Props) {
   const query = await searchParams;
   const view = parseView(query.view);
-  const result = await load((await params).id, await isFresh(searchParams), view);
+  const result = await load((await params).id, await isFresh(searchParams), view, keyOf(query));
   const crumbs = [{ href: "/users/dealer-360", label: "Dealer 360" }, { label: result.ok ? result.value.name : "Account" }];
   if (!result.ok) {
     return (
@@ -85,31 +105,71 @@ export default async function Dealer360AccountPage({ params, searchParams }: Pro
         }
       />
       {/* v1.123.0 (D-728): the review tabs, sticky under the top bar. */}
-      <Dealer360Tabs id={account.id} view={view} fy={view === "overview" ? null : parseFy(query.fy, new Date())} />
-      {account.performance && view !== "overview" ? (
-        <PerformanceView
-          key={view}
-          view={view}
-          performance={account.performance}
-          dealer={{ name: account.name, code: typeof account.values.Customer_Code__c === "string" ? account.values.Customer_Code__c : null }}
-          fetchedAt={account.fetchedAt}
-          initialFy={parseFy(query.fy, new Date())}
-          initialMeasure={typeof query.measure === "string" ? query.measure : null}
-        />
-      ) : (
-        <OverviewBody account={account} />
-      )}
+      <Dealer360Tabs id={account.id} view={view} />
+      {/* v1.126.0 (D-754): Self / All / one sub-account, for every tab. */}
+      <AccountSelector sub={account.selection.sub} capped={account.selection.capped} options={account.selection.options.map((item) => ({ id: item.id, name: item.name, code: item.consigneeCode ?? item.customerCode }))} />
+      <TabBody account={account} view={view} initialFy={parseFy(query.fy, new Date())} />
     </>
   );
 }
 
-// v1.122.0's Overview, unchanged (the first tab).
-function OverviewBody({ account }: { account: AccountDetail }) {
+function TabBody({ account, view, initialFy }: { account: AccountDetail; view: Dealer360View; initialFy: number }) {
+  const base = { id: account.id, sub: account.selection.sub, years: account.performance?.sales.years ?? yearsTo(initialFy), salesforceUrl: account.salesforceUrl };
+  if ((view === "yearly" || view === "monthly") && account.performance) {
+    return (
+      <PerformanceView
+        key={`${view}:${account.selection.sub}`}
+        view={view}
+        performance={account.performance}
+        dealer={{ name: account.name, code: typeof account.values.Customer_Code__c === "string" ? account.values.Customer_Code__c : null }}
+        selection={account.selection.label}
+        fetchedAt={account.fetchedAt}
+        initialFy={initialFy}
+      />
+    );
+  }
+  if (view === "site-leads" && account.filters) {
+    if (account.siteLead) return <SiteLeadDetailView base={base} filters={account.filters} detail={account.siteLead} />;
+    if (account.siteLeads) return <SiteLeadsTab base={base} filters={account.filters} list={account.siteLeads} />;
+  }
+  if (view === "secondary-orders" && account.filters) {
+    if (account.secondaryOrder) return <SecondaryOrderDetailView base={base} filters={account.filters} detail={account.secondaryOrder} />;
+    if (account.secondaryOrders) return <SecondaryOrdersTab base={base} filters={account.filters} list={account.secondaryOrders} />;
+  }
+  if (view === "executives" && account.filters && account.executivePerformance) return <ExecutivesTab base={base} filters={account.filters} data={account.executivePerformance} />;
+  if (view === "details") return <DetailsBody account={account} />;
   return (
     <>
-      <KpiRow values={account.values} />
+      <KpiRow account={account} />
       <OverviewCards account={account} />
-      <details className="group/all card" data-testid="dealer360-all-details">
+    </>
+  );
+}
+// The five financial years up to the current one, newest first (the list tabs' year choice).
+function yearsTo(current: number): number[] {
+  const now = parseFy(undefined, new Date());
+  return Array.from({ length: 5 }, (_, index) => Math.max(now, current) - index);
+}
+
+// v1.126.0 (D-757): All Details: Contact and Recent Activity (moved from the
+// Overview), then every field Dealer 360 reads in the sections of the
+// Salesforce page (the v1.120.0 sections, open; no field lost).
+function DetailsBody({ account }: { account: AccountDetail }) {
+  return (
+    <div data-testid="dealer360-view-details">
+      <div className="mb-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <ContactCard account={account} />
+        <ActivityCard account={account} />
+      </div>
+      <SectionsBody account={account} />
+    </div>
+  );
+}
+
+function SectionsBody({ account }: { account: AccountDetail }) {
+  return (
+    <>
+      <details open className="group/all card" data-testid="dealer360-all-details">
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-[inherit] px-5 py-3 hover:bg-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 [&::-webkit-details-marker]:hidden">
           <h2 className="text-subhead font-semibold">
             All details

@@ -4,7 +4,6 @@ import {
   salesforceGet,
 } from "@/server/ai/connectors/salesforce-auth";
 import { describeObject } from "@/server/ai/connectors/salesforce-query";
-import { logError } from "@/lib/logging/logger";
 import { displayValue } from "@/features/dealer360/format";
 import {
   isAccountId,
@@ -12,20 +11,12 @@ import {
   type FieldValue,
 } from "@/server/salesforce/dealer360-soql";
 import {
-  bucketByFinancialYear,
   buildHistorySoql,
-  buildMonthlySoql,
   derivedEvents,
-  fyStartYear,
-  istYearMonth,
   historyEvents,
   historyFields,
-  INVOICE_SOURCE,
-  invoiceSourceReadable,
-  monthTotalsOf,
   relatedRecordUrl,
   type Activity,
-  type MonthlySeries,
 } from "@/server/salesforce/dealer360-analysis";
 
 // v1.122.0 (D-720..D-727): the Overview's two extra reads, after the account
@@ -34,12 +25,10 @@ import {
 // same 3 minutes, and Refresh renews it). Neither can break the page: if
 // Salesforce refuses or fails, the chart falls back to the yearly figures and
 // the activity to the account's own dates.
-export type Monthly =
-  | ({ source: "INVOICES"; unit: string } & MonthlySeries)
-  | { source: "YEARLY"; reason: "NOT_READABLE" | "UNAVAILABLE" | "NOT_LOADED" }; // v1.123.0: NOT_LOADED = a performance view (the Overview's chart isn't read)
-
+// v1.126.0 (D-755): the Overview's month-by-month chart now comes from the
+// Target vs Actual figures (dealer360-performance), so the invoice read that
+// was here (D-721) is gone; Recent Activity is read only on the All Details tab.
 export interface Insights {
-  monthly: Monthly;
   activity: Activity;
   links: {
     parent: string | null;
@@ -77,40 +66,13 @@ export async function loadInsights(
     readable: ReadonlySet<string>;
     instanceUrl: string;
     now?: Date;
-    lite?: boolean; // v1.123.0 (D-728): a performance view: links only, no chart or history query
+    lite?: boolean; // v1.123.0 (D-728): links only, no history query (v1.126.0: every tab but All Details)
   },
   cache: Cache,
 ): Promise<Insights> {
-  const { id, ownerId, record, values, readable, instanceUrl } = input;
-  const now = input.now ?? new Date();
+  const { id, record, values, readable, instanceUrl } = input; // ownerId: kept in the input for the callers; the history read is by account id
   const lite = input.lite === true;
-  const [monthly, activity] = await Promise.all([
-    (async (): Promise<Monthly> => {
-      if (lite) return { source: "YEARLY", reason: "NOT_LOADED" };
-      const invoiceFields = await fieldsOf(cache, INVOICE_SOURCE.object);
-      if (!invoiceFields) return { source: "YEARLY", reason: "NOT_READABLE" };
-      const invoiceReadable = new Set(invoiceFields);
-      if (
-        !invoiceReadable.has(INVOICE_SOURCE.account) ||
-        !invoiceSourceReadable(invoiceReadable)
-      )
-        return { source: "YEARLY", reason: "NOT_READABLE" };
-      try {
-        const soql = buildMonthlySoql(id, now, invoiceReadable, ownerId);
-        const rows = await cache(
-          `monthly:${id}:${fyStartYear(istYearMonth(now).year, istYearMonth(now).month)}`,
-          () => records(soql),
-        );
-        return {
-          source: "INVOICES",
-          unit: INVOICE_SOURCE.unit,
-          ...bucketByFinancialYear(monthTotalsOf(rows), now),
-        };
-      } catch (error) {
-        logError("dealer 360 monthly failed", error, { operation: "monthly" });
-        return { source: "YEARLY", reason: "UNAVAILABLE" };
-      }
-    })(),
+  const [activity] = await Promise.all([
     (async (): Promise<Activity> => {
       const derived: Activity = {
         source: "DERIVED",
@@ -148,7 +110,6 @@ export async function loadInsights(
       ? record.ParentId
       : null;
   return {
-    monthly,
     activity,
     links: {
       parent:
@@ -158,6 +119,7 @@ export async function loadInsights(
       visit: readable.has("Last_Visit_Detail__c")
         ? relatedRecordUrl(accountUrl, "Visit__c", record.Last_Visit_Detail__c)
         : null,
+      // v1.126.0: the Executive object's records (Assigned Sales Executive, Assigned MDE/BD).
       employee: readable.has("Employee__c")
         ? relatedRecordUrl(accountUrl, "Employee__c", record.Employee__c)
         : null,
