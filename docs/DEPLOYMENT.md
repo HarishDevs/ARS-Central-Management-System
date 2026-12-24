@@ -1061,6 +1061,21 @@ To roll back the code: publish the previous version; leave the three tables (har
 4. Raise a test ticket with a heading and a numbered list; open your email: the comment / ticket shows formatted, and WhatsApp (if on) shows the words only.
 5. **Publish to Live**.
 
+## Part AT: v1.125.0 (Super Admin: every change to one request, grouped)
+
+### AT1. Migration and settings
+- **One migration, applied by the start script**: `202612251000_superadmin_request_changes.sql`. `request_comments` gets `hidden_at`, `hidden_by`, `hidden_reason` (NULL); `request_attachments` gets `delete_reason` (NULL). Additive; no trigger, so no `-- @optional` block is needed; the existing `trg_request_comments_keep_identity` trigger allows these columns to change. Recovery steps are in the file's header.
+- No environment variable, cron job, setting, WhatsApp template or npm package. Messages use the existing "Changed by Super Admin" and "Approval needed" templates.
+- Publish v1.125.0 (it includes v1.124.0).
+
+### AT2. After publishing
+1. GoDaddy → **Update Preview**; `schema_migrations` lists `202612251000_superadmin_request_changes.sql` once.
+2. Super Admin → Control → an open test request: the six groups show (Steps, Approvers, Dates, Details, Status, Files & comments).
+3. **Rename a step** with a reason → the confirmation repeats the new name and the reason → **Yes, rename step**; the request's timeline shows "Changed by Super Admin: renamed the step …".
+4. **Put on hold** → **Resume** on the same test request; the requester gets one "Changed by Super Admin" message for each.
+5. On a test request with a comment: **Hide a comment** → the request page shows "Hidden by Super Admin." to others; the Super Admin sees the text and the reason.
+6. **Publish to Live**. Never Database Manager → Import.
+
 ## Part AS: v1.124.0 (Super Admin: Add an approver fixed, Add a step)
 
 ### AS1. Migration and settings

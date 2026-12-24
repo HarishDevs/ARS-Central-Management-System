@@ -15,6 +15,9 @@ export interface CommentItem {
   createdAt: Date;
   edited: boolean; // v1.60.0 (D-365): the text was changed (earlier versions kept)
   deleted: boolean;
+  // v1.125.0 (D-751): hidden by Super Admin (never deleted). Others get no text;
+  // Super Admin gets the text and who / when / why.
+  hidden?: { byName: string; at: Date; reason: string } | true;
 }
 
 export async function insertComment(requestId: number, authorId: number, body: string, db: Queryable = getDbPool()): Promise<number> {
@@ -22,12 +25,25 @@ export async function insertComment(requestId: number, authorId: number, body: s
   return result.insertId;
 }
 
-export async function listComments(requestId: number, db: Queryable = getDbPool()): Promise<CommentItem[]> {
-  const [rows] = await db.query<(RowDataPacket & { id: number; author_id: number; name: string; body: string; created_at: Date; edited_at: Date | null; deleted_at: Date | null })[]>(
-    "SELECT c.id, c.author_id, u.name, c.body, c.created_at, c.edited_at, c.deleted_at FROM request_comments c JOIN users u ON u.id = c.author_id WHERE c.request_id = ? ORDER BY c.id",
+export async function listComments(requestId: number, options: { seeHidden?: boolean } = {}, db: Queryable = getDbPool()): Promise<CommentItem[]> {
+  const [rows] = await db.query<(RowDataPacket & { id: number; author_id: number; name: string; body: string; created_at: Date; edited_at: Date | null; deleted_at: Date | null; hidden_at: Date | null; hidden_reason: string | null; hidden_by_name: string | null })[]>(
+    `SELECT c.id, c.author_id, u.name, c.body, c.created_at, c.edited_at, c.deleted_at, c.hidden_at, c.hidden_reason, h.name AS hidden_by_name
+     FROM request_comments c JOIN users u ON u.id = c.author_id LEFT JOIN users h ON h.id = c.hidden_by WHERE c.request_id = ? ORDER BY c.id`,
     [requestId],
   );
-  return rows.map((row) => ({ id: row.id, authorId: row.author_id, authorName: row.name, body: row.deleted_at ? "" : row.body, createdAt: row.created_at, edited: row.edited_at !== null, deleted: row.deleted_at !== null }));
+  return rows.map((row) => {
+    const hidden = row.hidden_at !== null && row.deleted_at === null;
+    return {
+      id: row.id,
+      authorId: row.author_id,
+      authorName: row.name,
+      body: row.deleted_at || (hidden && !options.seeHidden) ? "" : row.body,
+      createdAt: row.created_at,
+      edited: row.edited_at !== null,
+      deleted: row.deleted_at !== null,
+      ...(hidden ? { hidden: options.seeHidden ? { byName: row.hidden_by_name ?? "Super Admin", at: row.hidden_at!, reason: row.hidden_reason ?? "" } : (true as const) } : {}),
+    };
+  });
 }
 
 // The requester plus everyone with a pending task (who hears about a comment).

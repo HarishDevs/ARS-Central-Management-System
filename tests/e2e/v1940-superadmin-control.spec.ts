@@ -53,6 +53,10 @@ test("find a request, force its status with a reason, archive, bin and restore i
   await force.getByLabel("New status").selectOption("APPROVED");
   await force.getByLabel("Reason").fill("Approved by the board offline");
   await force.getByRole("button", { name: "Set status" }).click();
+  // v1.125.0 (D-752): it asks once more, with what was chosen and the reason.
+  await expect(page.getByTestId("control-confirm-summary")).toContainText("New status: Approved");
+  await expect(page.getByTestId("control-confirm-summary")).toContainText("Reason: Approved by the board offline");
+  await page.getByRole("alertdialog").getByRole("button", { name: "Yes, set status" }).click();
   await expect(page.getByTestId("control-item").getByText("Approved", { exact: true })).toBeVisible();
   await page.goto(requestPath);
   await expect(page.getByText(/Changed by Super Admin \(Sam Super\): set the status to Approved\. Reason: Approved by the board offline/)).toBeVisible();

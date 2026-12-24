@@ -26,16 +26,16 @@ export async function listCommentVersions(target: CommentTarget, commentId: numb
 }
 
 // The comment's current text, locked for the change (null: no such comment).
-export async function lockCommentBody(target: CommentTarget, commentId: number, db: Queryable): Promise<{ body: string; authorId: number; parentId: number; deleted: boolean; internal: boolean } | null> {
+export async function lockCommentBody(target: CommentTarget, commentId: number, db: Queryable): Promise<{ body: string; authorId: number; parentId: number; deleted: boolean; internal: boolean; hidden: boolean } | null> {
   const sql =
     target === "REQUEST"
-      ? "SELECT body, author_id, request_id AS parent_id, deleted_at, FALSE AS internal FROM request_comments WHERE id = ? FOR UPDATE"
+      ? "SELECT body, author_id, request_id AS parent_id, deleted_at, FALSE AS internal, hidden_at FROM request_comments WHERE id = ? FOR UPDATE"
       : target === "TICKET"
         ? "SELECT body, author_id, ticket_id AS parent_id, deleted_at, internal FROM ticket_comments WHERE id = ? FOR UPDATE"
         : "SELECT body, author_id, task_id AS parent_id, deleted_at, FALSE AS internal FROM task_comments WHERE id = ? FOR UPDATE";
   const [rows] = await db.query<RowDataPacket[]>(sql, [commentId]);
   const row = rows[0];
-  return row ? { body: String(row.body), authorId: Number(row.author_id), parentId: Number(row.parent_id), deleted: row.deleted_at !== null, internal: Boolean(row.internal) } : null;
+  return row ? { body: String(row.body), authorId: Number(row.author_id), parentId: Number(row.parent_id), deleted: row.deleted_at !== null, internal: Boolean(row.internal), hidden: row.hidden_at !== null && row.hidden_at !== undefined } : null;
 }
 
 const TABLE: Record<CommentTarget, string> = { REQUEST: "request_comments", TICKET: "ticket_comments", TASK: "task_comments" };

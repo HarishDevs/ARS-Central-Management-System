@@ -115,6 +115,7 @@ function describeEventText(event: TimelineEvent, labelOf: (nodeId: string) => st
     // v1.94.0 (D-457, D-458): Super Admin's logged overrides and requests raised on someone's behalf.
     case "SUPER_ADMIN_OVERRIDE":
       // v1.121.0: a rollback / undo has its own line (ROLLED_BACK, DECISION_UNDONE).
+      // v1.125.0: a restore shows as its ROLLED_BACK line, with the word "restored".
       if (event.action === "ROLLBACK_TO_STEP" || event.action === "UNDO_DECISION") return null;
       return `Changed by Super Admin (${nameOf(event.actorId)}): ${event.summary}. Reason: ${event.reason}`;
     // v1.121.0 (D-718): Super Admin rolled it back to a step / undid the last decision.
@@ -127,6 +128,13 @@ function describeEventText(event: TimelineEvent, labelOf: (nodeId: string) => st
     }
     // v1.124.0 (D-736): the SUPER_ADMIN_OVERRIDE line before it says what was added and why.
     case "STEP_ADDED":
+      return null;
+    // v1.125.0 (D-743..D-748): the SUPER_ADMIN_OVERRIDE line before each says what changed and why.
+    case "STEP_REMOVED":
+    case "STEP_RENAMED":
+    case "STEP_RULE_CHANGED":
+    case "STEP_MOVED":
+    case "APPROVER_REMOVED":
       return null;
     case "CREATED_ON_BEHALF":
       return `Created by Super Admin (${nameOf(event.actorId)}) on behalf of ${nameOf(event.onBehalfOf)}`;
@@ -201,6 +209,11 @@ export function eventKind(event: TimelineEvent): TimelineKind {
     case "ROLLED_BACK":
     case "DECISION_UNDONE":
     case "STEP_ADDED":
+    case "STEP_REMOVED":
+    case "STEP_RENAMED":
+    case "STEP_RULE_CHANGED":
+    case "STEP_MOVED":
+    case "APPROVER_REMOVED":
       return "admin";
     case "CREATED_ON_BEHALF":
       return "submit";
@@ -223,6 +236,8 @@ export function rolledBackRows(rows: readonly { id: number; createdAt: Date; pay
     else if (row.payload.type === "DECISION_UNDONE") tasks.add(row.payload.taskId);
     // v1.124.0 (D-737): decisions on the waiting step set aside when a step went before it.
     else if (row.payload.type === "STEP_ADDED") row.payload.setAsideTaskIds.forEach((id) => tasks.add(id));
+    // v1.125.0 (D-743, D-745): decisions on a waiting step that was removed or moved later.
+    else if (row.payload.type === "STEP_REMOVED" || row.payload.type === "STEP_MOVED") row.payload.setAsideTaskIds.forEach((id) => tasks.add(id));
   }
   const marked = new Set<number>();
   if (tasks.size === 0) return marked;

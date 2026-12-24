@@ -68,6 +68,8 @@ export function messagesForEvents(
       whatsappVariables: vars({ step, reason }),
     });
 
+  const bySuperAdmin = (action: string) => events.some((event) => event.type === "SUPER_ADMIN_OVERRIDE" && event.action === action);
+
   for (const event of events) {
     switch (event.type) {
       case "TASK_CREATED":
@@ -129,7 +131,8 @@ export function messagesForEvents(
       // involved hear what changed and why (the event names them).
       case "SUPER_ADMIN_OVERRIDE":
         // v1.121.0: a rollback / undo tells people through its own event below.
-        if (event.action === "ROLLBACK_TO_STEP" || event.action === "UNDO_DECISION") break;
+        // v1.125.0 (D-749): a restore is a rollback and is told the same way.
+        if (event.action === "ROLLBACK_TO_STEP" || event.action === "UNDO_DECISION" || event.action === "RESTORE_TO_PROGRESS") break;
         for (const userId of new Set([request.requesterId, ...event.notifyIds])) {
           if (userId === event.actorId) continue;
           out.push({
@@ -343,6 +346,8 @@ See what changed (sign-in required): ${link}`,
         });
         break;
       case "PUT_ON_HOLD":
+        // v1.125.0 (D-748): Super Admin's hold is told once, as "Changed by Super Admin".
+        if (bySuperAdmin("HOLD")) break;
         out.push({
           eventType: "REQUEST_ON_HOLD",
           userId: request.requesterId,
@@ -397,6 +402,7 @@ ${link}`,
         break;
       }
       case "RESUMED": {
+        if (bySuperAdmin("RESUME")) break;
         const told = new Set<number>([request.requesterId, ...(event.pendingApproverIds ?? [])]);
         told.delete(event.actorId);
         for (const userId of told) {

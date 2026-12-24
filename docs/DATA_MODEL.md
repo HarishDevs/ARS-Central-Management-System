@@ -1308,6 +1308,12 @@ Read only, no schema change: the 14 checks read `approval_requests`, `approval_t
 - **audit_logs:** `REQUEST_ROLLED_BACK`, `REQUEST_DECISION_UNDONE` (plus `REQUEST_SUPER_ADMIN_OVERRIDE`).
 - No table, column, index or trigger changed.
 
+## Super Admin request changes (v1.125.0, D-743..D-751; migration 202612251000_superadmin_request_changes.sql)
+- `request_comments.hidden_at`, `hidden_by` (users.id), `hidden_reason` (500): a comment hidden by the Super Admin; never deleted; others get no text; edits and deletes are refused.
+- `request_attachments.delete_reason` (500): why the Super Admin removed a file (`deleted_at` / `deleted_by` as before; the file stays in storage).
+- Route changes (remove, rename, rule, move a step; remove a named approver) save a new route copy (below). `approval_tasks.node_label` follows a rename; `due_at` (end of the chosen India day), `escalate_at` NULL and `task_reminders` cleared follow a due-date change. A requester change updates `approval_requests.requester_id` and drops the new requester from `request_collaborators`.
+- New engine events in `approval_events`: `STEP_REMOVED`, `STEP_RENAMED`, `STEP_RULE_CHANGED`, `STEP_MOVED`, `APPROVER_REMOVED` (append-only, after `SUPER_ADMIN_OVERRIDE`).
+
 ## Request route copies (v1.124.0, D-736; migration 202612241000_request_route_copies.sql)
 - When the Super Admin adds a step to one request, the request moves to its **own route copy**: a `workflow_versions` row with `instance_request_id` = the request, `based_on_version_id` = the approval type's version it came from, the same `workflow_id` and `version_no` (the request still reads "version N"), `status` ARCHIVED, the changed `definition_json` and the same form and builder.
 - Every change makes a new copy (versions are never edited) and `approval_requests.workflow_version_id` points at the newest. The unique version number applies to the type's own versions only (`uq_workflow_versions_template_no` on `workflow_id, template_version_no`, NULL for copies).

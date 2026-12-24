@@ -240,7 +240,7 @@ export function buildStepMap(
     return out;
   };
 
-  if (spec) return withRouteOnlySteps(definition, mapStages(spec.stages, false), mapAny);
+  if (spec) return inRouteOrder(definition, withRouteOnlySteps(definition, mapStages(spec.stages, false), mapAny));
   return graphOrder(definition).map((node) => ({ kind: "STEP", label: node.label, steps: [mapAny(node)] }));
 }
 
@@ -301,6 +301,33 @@ function withRouteOnlySteps(definition: WorkflowDefinition, stages: MapStage[], 
     shown.add(node.id);
   }
   return out;
+}
+
+// v1.125.0 (D-745): Super Admin swapped two steps on the request's own route;
+// the builder layout still has them the other way round. Two neighbouring
+// single-step levels whose route runs the second into the first are swapped
+// back into route order (in every list, choice paths included). Pure.
+export function inRouteOrder(definition: WorkflowDefinition, stages: MapStage[]): MapStage[] {
+  const links = new Set(definition.edges.map((edge) => `${edge.from}>${edge.to}`));
+  const fix = (list: MapStage[]): MapStage[] => {
+    const out = list.map((stage) => (stage.paths ? { ...stage, paths: stage.paths.map((path) => ({ ...path, stages: fix(path.stages) })) } : stage));
+    for (let pass = 0; pass < out.length; pass++) {
+      let swapped = false;
+      for (let index = 0; index + 1 < out.length; index++) {
+        const a = out[index]!;
+        const b = out[index + 1]!;
+        if (a.kind !== "STEP" || b.kind !== "STEP" || a.steps.length !== 1 || b.steps.length !== 1) continue;
+        if (links.has(`${b.steps[0]!.nodeId}>${a.steps[0]!.nodeId}`)) {
+          out[index] = b;
+          out[index + 1] = a;
+          swapped = true;
+        }
+      }
+      if (!swapped) break;
+    }
+    return out;
+  };
+  return fix(stages);
 }
 
 // Everyone the page needs a name for.

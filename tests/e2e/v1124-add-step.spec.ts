@@ -103,6 +103,10 @@ test("Add an approver offers only people who can be added; Add a step before the
   await shot(addStep, "add-step-dark");
   await page.emulateMedia({ colorScheme: "light" });
   await addStep.getByRole("button", { name: "Add step" }).click();
+  // v1.125.0 (D-752): it asks once more, repeating "What happens" and the reason.
+  await expect(page.getByTestId("control-confirm-summary")).toContainText('"Finance check" goes before "Final approval"');
+  await expect(page.getByTestId("control-confirm-summary")).toContainText("Reason: Finance must check this amount");
+  await page.getByRole("alertdialog").getByRole("button", { name: "Yes, add step" }).click();
   await expect(page.getByText("Step added to this request. The timeline shows it, and the people involved are told.")).toBeVisible();
   // Roll back lists the steps reached, the new one included; "Final approval" went back to waiting (not reached now).
   await page.getByTestId("rollback-open").click();

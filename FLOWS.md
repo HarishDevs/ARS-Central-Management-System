@@ -3688,7 +3688,7 @@ flowchart TD
   SA[Super Admin → Control → Control panel] --> F[Find: number, title or person; module; state Any / Open / Finished / Archived; newest 50]
   F --> I[Item page /superadmin/control/&lt;module&gt;/&lt;id&gt;]
   I --> M{Modify: logged override, a reason each time}
-  M -- approval --> MA[Change an approver · Add an approver to a waiting or blocked step · v1.124.0: Add a step to this request: F-SA-ADD-STEP · Skip a waiting step · Force Approved / Rejected / Cancelled · Reopen a finished one · Edit title and plain fields · v1.121.0: Roll back to a step · Undo the last decision: F-SA-ROLLBACK]
+  M -- approval --> MA[v1.125.0: grouped Steps · Approvers · Dates · Details · Status · Files & comments, a confirmation summary each: F-SA-MODIFY · Change / add / remove an approver · Add a step: F-SA-ADD-STEP · remove / rename / reorder steps, how a step decides · Skip a waiting step · due dates · change the requester · hold / resume / cancel / restore · Force Approved / Rejected / Cancelled · Reopen a finished one · Edit title and fields · files, watchers, hide a comment · v1.121.0: Roll back to a step · Undo the last decision: F-SA-ROLLBACK]
   M -- task --> MT[Edit title, description, priority, due date, assignee · Force status · Reopen]
   M -- ticket --> MK[Edit subject, description, priority, required date · Assign · Force In progress / Closed · Reopen]
   MA & MT & MK --> L[One transaction: row lock + version check · SUPER_ADMIN_OVERRIDE event with reason and before/after · engine events · audit · people involved told]
@@ -3753,6 +3753,34 @@ flowchart TD
 - **Why a route copy:** the engine runs every request on a versioned definition. A per-request copy (immutable, one per change) keeps that model, so every reader (journey, step map, timeline, Waiting for me, reports, rollback, reopen) sees the added step without special cases, and the approval type is never changed (D-736).
 - **States:** In progress (anywhere not decided); On hold (after a step, or before one not reached; resume to put one before the step waiting now); Sent back for changes: not offered (D-737).
 - **Root cause of the Add an approver fault (D-735):** the person list was everyone active while the server accepts only approver-eligible people for an approval step and nobody already on it, so most choices were refused after Add approver; a blocked step was listed and then refused by the engine. Both fixed; the list now matches the server's rules.
+
+## F-SA-MODIFY: Every Super Admin change to one approval request, grouped (v1.125.0, D-743..D-752)
+Owner (24 Dec 2026): "any kind of Modifications that can be done in the Approvals should be Done from Super Admin". The request's Control panel page groups every change into **Steps, Approvers, Dates, Details, Status, Files & comments**. Each one: Super Admin only (checked on the server), never on one's own request, a reason of 5–500 characters, a **plain confirmation summary** (what will happen, the choices made, the reason) before it is applied, one transaction (row lock + the page's state version), append-only events (SUPER_ADMIN_OVERRIDE with a summary and before / after, then the engine's own), audit `REQUEST_SUPER_ADMIN_OVERRIDE`, and only this request changes (its route copy, D-736; the approval type never).
+```mermaid
+flowchart TD
+  P[Super Admin → Control panel → a request] --> G{Section}
+  G -- Steps --> ST[Add a step (F-SA-ADD-STEP) · Remove a step not decided yet · Rename · How it decides: All / Any one / N of M · Move earlier / later · Skip the step waiting now]
+  G -- Approvers --> AP[Change an approver · Add an approver · Remove an approver (never the last person who can still approve)]
+  G -- Dates --> DT[Due date of the step waiting now · the request's needed-by date (the form's needed-by field, if it has one)]
+  G -- Details --> DE[Edit title and fields (amounts, priority incl.; before / after) · Change the requester]
+  G -- Status --> SS[Put on hold / Resume · Cancel / force Approved or Rejected · Restore a cancelled or rejected request to in progress · Reopen · Roll back to a step · Undo the last decision (F-SA-ROLLBACK)]
+  G -- Files & comments --> FC[Add files · Remove a file (hidden, kept) · Add / remove watchers (collaborators) · Hide a comment (never deleted)]
+  ST & AP & DT & DE & SS & FC --> C[Confirmation summary: what happens, the choices, the reason → Apply change]
+  C --> TX[One transaction: Super Admin role · not own request · row lock · state version · rules again under the lock]
+  TX --> R{Changes the route?}
+  R -- yes: remove / rename / rule / move / named approver dropped --> RC[New route copy for this request, validated · events STEP_REMOVED / STEP_RENAMED / STEP_RULE_CHANGED / STEP_MOVED / APPROVER_REMOVED]
+  R -- no --> NS[State as it is, or the engine's hold / resume / rollback · DB rows: due dates, requester, files, watchers, comment hidden]
+  RC & NS --> EV[SUPER_ADMIN_OVERRIDE (summary, reason, before / after) first · engine events · audit · nothing deleted]
+  EV --> N[Told through the existing messages: Changed by Super Admin (app + email + the existing WhatsApp template) to the requester and the people affected · the usual Approval needed to anyone a step now waits for · no new WhatsApp template]
+```
+- **Remove a step (D-743):** a step not decided yet (not reached, waiting now, blocked); never the last approval step, a parallel branch's only step, or the DR-02 human check; not the step waiting now while on hold. It leaves the route (unlike Skip). Waiting now: its approvals are withdrawn, decisions given on it this round set aside (kept on record), and the request goes on to what came after it.
+- **Rename / How it decides (D-744):** steps not decided yet. On the step waiting now the approvals already given count: when they meet the new rule the step finishes now (not while on hold); a rule the people on it can't meet is refused ("add an approver first"). A step blocked for "not enough approvers" is tried again under the new rule.
+- **Move (D-745):** swaps two steps one after the other on a single line, both not decided yet; when the step waiting now moves later, the other one waits now and the moved one asks again when it is reached.
+- **Remove an approver (D-746):** waiting step: their open approval closes; never the last person who could still approve; if the people left already meet the rule the step finishes. Not reached yet: a named person is dropped from this request's route, never the only approver.
+- **Dates (D-747):** the waiting step's due date moves to the end of the chosen day (India), reminders start again; the needed-by date is the form's needed-by field (Edit fields), shown here when the form has one.
+- **Status (D-748, D-749):** hold / resume (Super Admin, like IT's resume); Cancel = force Cancelled; Restore = a rollback to the step that rejected it or where it stopped.
+- **Details (D-750):** title and every plain form field (amounts, priority) with before / after; change the requester: active, not break-glass, not the Super Admin, never someone on a step not decided yet or who decided a standing approval on it. Category: not in the model (Q-050).
+- **Files & comments (D-751):** files added by Super Admin are general attachments (checked like any upload); a removed file is hidden, kept in storage with who, when and why; watchers follow the collaborator rules; a hidden comment is never deleted: others see "Hidden by Super Admin", Super Admin sees the text and the reason, the audit log keeps it.
 
 ## F-SA-BIN: Deleted items: move to the bin, restore (v1.94.0, D-452, D-454, D-459)
 ```mermaid

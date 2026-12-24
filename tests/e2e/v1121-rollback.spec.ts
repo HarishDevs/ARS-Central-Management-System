@@ -96,6 +96,10 @@ test("roll back to step 2 of 3, then undo the last decision; requester and appro
   await shot(form, "rollback-dialog-dark");
   await page.emulateMedia({ colorScheme: "light" });
   await form.getByRole("button", { name: "Roll back" }).click();
+  // v1.125.0 (D-752): it asks once more, with the step chosen and the reason.
+  await expect(page.getByTestId("control-confirm-summary")).toContainText("Roll back to: 2. HOD");
+  await expect(page.getByTestId("control-confirm-summary")).toContainText("Reason: HOD must check the revised quote");
+  await page.getByRole("alertdialog").getByRole("button", { name: "Yes, roll back" }).click();
   await expect(page.getByText("Rolled back. The timeline shows it, and the people involved are told.")).toBeVisible();
 
   // The requester: the rollback line with the round; the HOD's earlier approval marked rolled back.
@@ -132,6 +136,8 @@ test("roll back to step 2 of 3, then undo the last decision; requester and appro
   await undo.getByLabel("Reason").fill("Approved before the quote arrived");
   await shot(undo, "undo-dialog-light");
   await undo.getByRole("button", { name: "Undo decision" }).click();
+  await expect(page.getByTestId("control-confirm-summary")).toContainText("Approved by Harini HOD");
+  await page.getByRole("alertdialog").getByRole("button", { name: "Yes, undo decision" }).click();
   await expect(page.getByText("Decision undone. The approver is asked again, and the timeline shows it.")).toBeVisible();
 
   // The approver sees it waiting for them again, with the reason on the timeline.

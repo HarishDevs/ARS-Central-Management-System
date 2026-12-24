@@ -341,9 +341,76 @@ export type EngineEvent =
       withdrawnTaskIds: string[];
       withdrawnApproverIds: number[];
       setAsideTaskIds: string[];
-    };
+    }
+  // v1.125.0 (D-743): Super Admin removed a step not decided yet from this
+  // request's own route (unlike a skip, it is no longer on the route). When it
+  // was waiting, its open approvals were withdrawn and decisions given on it this
+  // round set aside (kept on record); the request moved on to what came after it.
+  | {
+      type: "STEP_REMOVED";
+      actorId: number;
+      reason: string;
+      nodeId: string;
+      label: string;
+      wasStatus: NodeStatus;
+      withdrawnTaskIds: string[];
+      withdrawnApproverIds: number[];
+      setAsideTaskIds: string[];
+    }
+  // v1.125.0 (D-744): a step not decided yet renamed on this request's route.
+  | { type: "STEP_RENAMED"; actorId: number; reason: string; nodeId: string; from: string; to: string }
+  // v1.125.0 (D-744): how a step not decided yet decides (All / Any one / N of M).
+  // completedNow: the approvals already given meet the new rule, so the step finished.
+  | { type: "STEP_RULE_CHANGED"; actorId: number; reason: string; nodeId: string; from: CompletionRule; to: CompletionRule; completedNow: boolean }
+  // v1.125.0 (D-745): two steps not decided yet swapped places (nodeId moved
+  // earlier / later past otherNodeId). When the step waiting now moved later,
+  // its open approvals were withdrawn and decisions this round set aside.
+  | {
+      type: "STEP_MOVED";
+      actorId: number;
+      reason: string;
+      nodeId: string;
+      otherNodeId: string;
+      direction: "EARLIER" | "LATER";
+      withdrawnTaskIds: string[];
+      withdrawnApproverIds: number[];
+      setAsideTaskIds: string[];
+    }
+  // v1.125.0 (D-746): a person taken off a step not decided yet: their open
+  // approval closed (taskIds) and / or named-person source dropped from the
+  // route copy. completedStep: the people left had already met the rule.
+  | { type: "APPROVER_REMOVED"; actorId: number; reason: string; nodeId: string; userId: number; taskIds: string[]; fromRoute: boolean; completedStep: boolean };
 
-export type SuperAdminOverrideAction = "EDIT_FIELDS" | "CHANGE_APPROVER" | "ADD_APPROVER" | "SKIP_STEP" | "FORCE_STATUS" | "REOPEN" | "ROLLBACK_TO_STEP" | "UNDO_DECISION" | "ADD_STEP" | "ARCHIVE" | "UNARCHIVE" | "BIN" | "RESTORE";
+export type SuperAdminOverrideAction =
+  | "EDIT_FIELDS"
+  | "CHANGE_APPROVER"
+  | "ADD_APPROVER"
+  | "SKIP_STEP"
+  | "FORCE_STATUS"
+  | "REOPEN"
+  | "ROLLBACK_TO_STEP"
+  | "UNDO_DECISION"
+  | "ADD_STEP"
+  | "ARCHIVE"
+  | "UNARCHIVE"
+  | "BIN"
+  | "RESTORE"
+  // v1.125.0 (D-743..D-752): the rest of the Super Admin modification set.
+  | "REMOVE_STEP"
+  | "RENAME_STEP"
+  | "CHANGE_RULE"
+  | "MOVE_STEP"
+  | "REMOVE_APPROVER"
+  | "SET_STEP_DUE"
+  | "CHANGE_REQUESTER"
+  | "ADD_ATTACHMENT"
+  | "REMOVE_ATTACHMENT"
+  | "HOLD"
+  | "RESUME"
+  | "RESTORE_TO_PROGRESS"
+  | "ADD_WATCHER"
+  | "REMOVE_WATCHER"
+  | "HIDE_COMMENT";
 
 export type Decision = "APPROVE" | "REJECT" | "REQUEST_CHANGES";
 

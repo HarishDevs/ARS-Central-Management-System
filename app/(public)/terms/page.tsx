@@ -59,7 +59,7 @@ export default function TermsPage() {
             does it. Only the Super Admin removes the IT Admin role from another IT Admin.
           </li>
           <li>
-            The Super Admin (the IT head&apos;s account) may, for ARS, change any approval request, task or ticket (including who approves it, adding an approval step to that one request, and its status), archive it, move it to
+            The Super Admin (the IT head&apos;s account) may, for ARS, change any approval request, task or ticket (including who approves it; adding an approval step to that one request, or removing, renaming or reordering one of its steps or changing how it decides; its due date, details, requester, files, watchers and status; and hiding a comment, which is never deleted), archive it, move it to
             Deleted items, restore it, delete it permanently after 30 days in the bin, and raise one on a person&apos;s behalf. Every such action needs a reason, is shown on the item as done by
             the Super Admin, is recorded in the audit log and is told to the people involved; an item raised on someone&apos;s behalf is theirs, with every usual rule (nobody approves their own
             request, and the Super Admin never overrides a request they raised). Use these powers only for genuine business needs.

@@ -522,15 +522,29 @@ export default async function RequestPage({
                         <span className="font-medium">{comment.authorName}</span> <span className="text-caption text-ink-muted">· {formatIndiaTime(comment.createdAt)}</span>
                       </p>
                       {/* v1.52.2 (owner): comments show their formatting. v1.60.0 (D-365): the author and IT edit or delete; earlier versions kept. */}
-                      <EditableComment
-                        target="REQUEST"
-                        commentId={comment.id}
-                        body={comment.body}
-                        edited={comment.edited}
-                        deleted={comment.deleted}
-                        canChange={comment.authorId === user.id || user.roles.includes("IT_ADMIN") || user.roles.includes("SUPER_ADMIN")}
-                        maxLength={2000}
-                      />
+                      {/* v1.125.0 (D-751): hidden by Super Admin, never deleted: others see only that it was hidden. */}
+                      {comment.hidden === true ? (
+                        <p className="text-label italic text-ink-muted" data-testid="comment-hidden">
+                          Hidden by Super Admin.
+                        </p>
+                      ) : (
+                        <>
+                          {comment.hidden && (
+                            <p className="text-caption text-warning-700" data-testid="comment-hidden-note">
+                              Hidden from everyone else by {comment.hidden.byName}, {formatIndiaTime(comment.hidden.at)}: {comment.hidden.reason}
+                            </p>
+                          )}
+                          <EditableComment
+                            target="REQUEST"
+                            commentId={comment.id}
+                            body={comment.body}
+                            edited={comment.edited}
+                            deleted={comment.deleted}
+                            canChange={!comment.hidden && (comment.authorId === user.id || user.roles.includes("IT_ADMIN") || user.roles.includes("SUPER_ADMIN"))}
+                            maxLength={2000}
+                          />
+                        </>
+                      )}
                     </li>
                   ))}
                 </ul>

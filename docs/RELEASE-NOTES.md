@@ -1,5 +1,19 @@
 # Release notes
 
+## v1.125.0 (24 Dec 2026): every change to one approval request, from Super Admin, grouped
+Owner, 24 Dec 2026: "any kind of Modifications that can be done in the Approvals should be Done from Super Admin" (D-743..D-752). **One migration (runs by itself on publish); no new setting, WhatsApp template or package.**
+- **Grouped:** Super Admin → Control → a request → **Modify** is now in six groups: **Steps**, **Approvers**, **Dates**, **Details**, **Status**, **Files & comments**. Every change asks once more with a plain summary of what was chosen and the reason before it is applied.
+- **Steps (new):** **Remove a step** not decided yet (it leaves this request's route; unlike Skip; never the last one), **Rename a step**, **Change how a step decides** (All / Any one / Any N of M; completes the step at once when the approvals given already meet it), **Move a step** (swap two neighbouring steps not decided yet). With **Add a step** and **Skip a step** (unchanged).
+- **Approvers (new):** **Remove an approver** from a step not decided yet (a step always keeps one).
+- **Dates (new):** the due date of the step waiting now (reminders and escalation start again from it). A needed-by date is a form field (Details).
+- **Details (new):** **Change the requester** (never someone who approves a step not decided yet or already approved it; never the Super Admin). Edit the details shows each value as before → after in the confirmation.
+- **Status (new):** **Put on hold**, **Resume**, **Restore to in progress** (a cancelled or rejected request, from the step where it stopped: a new round; earlier decisions stay on record). Cancel stays under Force the status.
+- **Files & comments (new):** **Add a file**, **Remove a file** (hidden, kept in storage with the reason), **Add / Remove a watcher**, **Hide a comment** (never deleted: others see "Hidden by Super Admin"; the Super Admin still sees the text and why; it can't be edited any more).
+- **Same rules for all:** Super Admin only (checked on the server), never on their own request, a reason, a stale page refused, one change at a time, only that request (its approval type never changes), the timeline's **Changed by Super Admin** line and the audit log; nobody approves their own request. People are told through the existing messages (Changed by Super Admin; Approval needed when a step now waits for them).
+- Privacy policy and Terms updated (24 Dec 2026). Not built: a request **category** (the model has none; the approval type is its category, and changing it is not offered: Q-050).
+
+**Owner steps:** GoDaddy → **Update Preview**: the start script applies migration `202612251000_superadmin_request_changes.sql` by itself (three columns on `request_comments`, one on `request_attachments`; nothing to run by hand) → Super Admin → Control → a test request: try a rename and a hold / resume → **Publish to Live**. No WhatsApp template to register.
+
 ## v1.124.0 (24 Dec 2026): Super Admin "Add an approver" fixed, and "Add a step" to one request
 Owner, 24 Dec 2026: "in add an approver step i am not able to create or add any steps" (D-735..D-742). **One migration (runs by itself on publish); no new setting, WhatsApp template or package.**
 - **Add an approver, fixed:** the person list offered everyone active, but the server accepts only people who can approve (Manager and above) for an approval step, and nobody already on the step, so most choices were refused only after pressing Add approver. It now lists, for the step chosen, only people who can be added (anyone active for a work step; never the requester or someone already on it) and says why. A **blocked** step was offered and then refused; adding a person now unblocks it.

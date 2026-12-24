@@ -1346,6 +1346,365 @@ export function overrideAddStep(definition: WorkflowDefinition, previous: Instan
   return { state, events: run.events, definition: next };
 }
 
+// ------------------------------- Super Admin: change steps and approvers --
+// v1.125.0 (D-743..D-746, owner 24 Dec 2026: "any kind of Modifications that
+// can be done in the Approvals should be Done from Super Admin"). Each works on
+// THIS request's own route (the caller keeps a returned definition as the
+// request's route copy, D-736; the approval type never changes), only on steps
+// not decided yet, and is appended after the caller's SUPER_ADMIN_OVERRIDE
+// event. Decisions already given are never deleted: on a step that stops
+// waiting they are set aside (rolledBack UNDO, kept on record).
+
+export interface StepOption {
+  nodeId: string;
+  label: string;
+  status: NodeStatus;
+  work: boolean;
+  completion: CompletionRule;
+  // null = allowed; otherwise why not (plain words for the page).
+  remove: string | null;
+  rule: string | null;
+  earlier: string | null; // move it before the step before it
+  later: string | null; // move it after the step after it
+  people: number; // people on it this round (pending or decided, standing): for N of M
+  namedPeople: number[]; // the route's named-person approvers (USER sources)
+}
+
+const isApprovalMode = (node: WorkflowNode | undefined): node is ApprovalNode => node?.kind === "APPROVAL" && node.mode !== "WORK";
+
+// The two steps a move swaps, in route order, or why it can't be done. Only two
+// approval / work steps next to each other on one line (one way in, one way
+// out), both not decided yet; a move that would make another step wait now
+// needs the request in progress (not on hold).
+function movePair(graph: Graph, state: InstanceState, nodeId: string, direction: "EARLIER" | "LATER"): { first: ApprovalNode; second: ApprovalNode } | string {
+  const node = graph.nodes.get(nodeId);
+  if (!node || node.kind !== "APPROVAL") return "Only an approval or work step can be moved.";
+  const neighbourEdge = direction === "EARLIER" ? graph.incoming.get(nodeId) ?? [] : graph.outgoing.get(nodeId) ?? [];
+  const other = neighbourEdge.length === 1 ? graph.nodes.get(direction === "EARLIER" ? neighbourEdge[0]!.from : neighbourEdge[0]!.to) : undefined;
+  if (!other || other.kind !== "APPROVAL") return direction === "EARLIER" ? "There is no step right before it on the same line." : "There is no step right after it on the same line.";
+  const [first, second] = direction === "EARLIER" ? [other, node] : [node, other];
+  if ((graph.outgoing.get(first.id) ?? []).length !== 1 || (graph.incoming.get(second.id) ?? []).length !== 1 || (graph.outgoing.get(second.id) ?? []).length !== 1) return "Only steps one after the other on a single line can swap places.";
+  for (const step of [first, second]) {
+    const status = state.nodes[step.id]?.status ?? "WAITING";
+    if (!UNDECIDED.includes(status)) return `"${step.label}" is already decided. Roll it back first.`;
+    if (step.mode === "WORK" && step.background) return `"${step.label}" doesn't hold the request up, so its place can't change.`;
+    if (state.humanCheck?.nodeId === step.id) return `"${step.label}" is the request's one human approval now.`;
+  }
+  if ((state.nodes[second.id]?.status ?? "WAITING") !== "WAITING") return "Only a step not reached yet can move ahead of another.";
+  if (state.status === "ON_HOLD" && (state.nodes[first.id]?.status ?? "WAITING") !== "WAITING") return "It is on hold, so the step waiting now can't change. Resume it first.";
+  return { first, second };
+}
+
+// Why a step can't be removed (null: it can). Never the last approval step on
+// the route (a request always needs one), never a parallel branch's only step
+// (an empty branch would count as finished at once), never the DR-02 check.
+function removeBlock(definition: WorkflowDefinition, graph: Graph, state: InstanceState, node: ApprovalNode): string | null {
+  const status = state.nodes[node.id]?.status ?? "WAITING";
+  if (!UNDECIDED.includes(status)) return "It is already decided. Roll it back first.";
+  if (state.humanCheck?.nodeId === node.id) return "It is the request's one human approval now. Change its approver, or force the status.";
+  if (state.status === "ON_HOLD" && status !== "WAITING") return "It is on hold, so the step waiting now can't be removed. Resume it first.";
+  const others = definition.nodes.filter((candidate) => candidate.id !== node.id && isApprovalMode(candidate) && !(candidate.mode === "WORK" && candidate.background));
+  if (others.length === 0) return "It is the only approval step left. Change its approvers instead, or force the status.";
+  const outs = graph.outgoing.get(node.id) ?? [];
+  const ins = graph.incoming.get(node.id) ?? [];
+  const next = outs.length === 1 ? graph.nodes.get(outs[0]!.to) : undefined;
+  if (!next) return "It can't be taken off the route here. Skip it instead.";
+  if (next.kind === "JOIN" && ins.length !== 1) return "It can't be taken off the route here. Skip it instead.";
+  if (next.kind === "JOIN" && ins.some((edge) => graph.nodes.get(edge.from)?.kind === "SPLIT")) return "It is the only step in a parallel branch. Skip it instead.";
+  return null;
+}
+
+// What the Control page offers for each step not decided yet, in route order.
+export function stepOptions(definition: WorkflowDefinition, state: InstanceState): StepOption[] {
+  if (state.status !== "IN_PROGRESS" && state.status !== "ON_HOLD") return [];
+  const graph = new Graph(definition);
+  const depth = routeDepth(graph);
+  const order = new Map(definition.nodes.map((node, index) => [node.id, index]));
+  return definition.nodes
+    .filter((node): node is ApprovalNode => node.kind === "APPROVAL" && !(node.mode === "WORK" && node.background) && UNDECIDED.includes(state.nodes[node.id]?.status ?? "WAITING") && depth.has(node.id))
+    .sort((a, b) => (depth.get(a.id) ?? 0) - (depth.get(b.id) ?? 0) || (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0))
+    .map((node) => {
+      const status = state.nodes[node.id]?.status ?? "WAITING";
+      const on = state.tasks.filter((task) => task.nodeId === node.id && task.round === state.round && (task.status === "PENDING" || (DECIDED.includes(task.status) && !task.rolledBack)));
+      const early = movePair(graph, state, node.id, "EARLIER");
+      const late = movePair(graph, state, node.id, "LATER");
+      return {
+        nodeId: node.id,
+        label: node.label,
+        status,
+        work: node.mode === "WORK",
+        completion: node.completion,
+        remove: removeBlock(definition, graph, state, node),
+        rule: state.humanCheck?.nodeId === node.id ? "It is the request's one human approval now: one approval finishes it." : state.status === "ON_HOLD" && status !== "WAITING" ? "It is on hold. Resume it first." : null,
+        earlier: typeof early === "string" ? early : null,
+        later: typeof late === "string" ? late : null,
+        people: new Set(on.map((task) => task.approverId)).size,
+        namedPeople: node.approvers.flatMap((source) => (source.type === "USER" ? [source.userId] : [])),
+      };
+    });
+}
+
+// A waiting step stops waiting: its open approvals are withdrawn and the
+// decisions given on it this round no longer count (kept on record).
+function standDown(run: Run, state: InstanceState, nodeId: string, input: { actorId: number; reason: string; now: string }): { withdrawn: ApprovalTask[]; setAside: ApprovalTask[] } {
+  const withdrawn = state.tasks.filter((task) => task.nodeId === nodeId && task.status === "PENDING");
+  const setAside = state.tasks.filter((task) => task.nodeId === nodeId && task.round === state.round && DECIDED.includes(task.status) && !task.rolledBack);
+  for (const task of setAside) {
+    task.rolledBack = { kind: "UNDO", at: input.now, by: input.actorId, reason: input.reason, round: state.round, was: task.status };
+    task.status = "CANCELLED";
+  }
+  run.closeTasks(nodeId, "CANCELLED");
+  return { withdrawn, setAside };
+}
+
+function openOnly(previous: InstanceState, what: string): void {
+  if (previous.status === "CHANGES_REQUIRED") throw new EngineError("NOT_IN_PROGRESS", `It is with the requester for changes. ${what} after they send it again, or roll it back to a step first.`);
+  if (previous.status !== "IN_PROGRESS" && previous.status !== "ON_HOLD") throw new EngineError("NOT_IN_PROGRESS", `Only an open request's steps can change. Reopen it first.`);
+}
+
+function checked(next: WorkflowDefinition, what: string): void {
+  const check = validateWorkflow(next);
+  if (!check.valid) throw new EngineError("INVALID_WORKFLOW", `${what}: ${check.errors[0]?.message ?? "the route would not be valid"}`);
+}
+
+function undecidedStep(definition: WorkflowDefinition, state: InstanceState, nodeId: string): ApprovalNode {
+  const node = definition.nodes.find((candidate) => candidate.id === nodeId);
+  if (!node || node.kind !== "APPROVAL") throw new EngineError("INVALID_ACTION", "That step is no longer on the route. Reload the page.");
+  if (!UNDECIDED.includes(state.nodes[nodeId]?.status ?? "WAITING")) throw new EngineError("INVALID_ACTION", `"${node.label}" is already decided. Roll it back to it first. Reload the page.`);
+  if (node.mode === "WORK" && node.background) throw new EngineError("INVALID_ACTION", `"${node.label}" is handed out as tasks and doesn't hold the request up.`);
+  return node;
+}
+
+// Remove a step not decided yet (D-743). Its connections close up around it
+// (what led to it now leads to what came after it; those connections keep
+// their ids, so joins and choices still recognise them). When it was waiting
+// (or blocked), the request moves on as if it had finished.
+export function overrideRemoveStep(definition: WorkflowDefinition, previous: InstanceState, input: { nodeId: string; actorId: number; reason: string }, context: EngineContext, directory: Directory): EngineResult & { definition: WorkflowDefinition } {
+  notOwnRequest(input.actorId, context);
+  const reason = needReason(input.reason);
+  openOnly(previous, "Remove the step");
+  const node = undecidedStep(definition, previous, input.nodeId);
+  const before = new Graph(definition);
+  const block = removeBlock(definition, before, previous, node);
+  if (block) throw new EngineError("INVALID_ACTION", `"${node.label}" can't be removed: ${block}`);
+  const out = before.outgoing.get(node.id)![0]!;
+  const ins = before.incoming.get(node.id) ?? [];
+  const next: WorkflowDefinition = {
+    nodes: definition.nodes.filter((candidate) => candidate.id !== node.id),
+    edges: definition.edges.filter((edge) => edge.id !== out.id).map((edge) => (edge.to === node.id ? { ...edge, to: out.to } : { ...edge })),
+  };
+  checked(next, `"${node.label}" can't be removed there`);
+  const graph = new Graph(next);
+  const state = clone(previous);
+  const run = new Run(graph, state, context, directory);
+  const wasStatus = state.nodes[node.id]?.status ?? "WAITING";
+  const waiting = wasStatus === "ACTIVE" || wasStatus === "BLOCKED";
+  const { withdrawn, setAside } = waiting ? standDown(run, state, node.id, { actorId: input.actorId, reason, now: context.now }) : { withdrawn: [], setAside: [] };
+  delete state.nodes[node.id];
+  run.events.unshift({
+    type: "STEP_REMOVED",
+    actorId: input.actorId,
+    reason,
+    nodeId: node.id,
+    label: node.label,
+    wasStatus,
+    withdrawnTaskIds: withdrawn.map((task) => task.id),
+    withdrawnApproverIds: [...new Set(withdrawn.map((task) => task.approverId))],
+    setAsideTaskIds: setAside.map((task) => task.id),
+  });
+  if (waiting && state.status === "IN_PROGRESS") {
+    // The request goes on from where the removed step led.
+    const arrived = next.edges.find((edge) => edge.id === ins[0]?.id);
+    if (arrived) run.arrive(arrived);
+    else run.activate(graph.node(out.to));
+  }
+  return { state, events: run.events, definition: next };
+}
+
+// Rename a step not decided yet (D-744).
+export function overrideRenameStep(definition: WorkflowDefinition, previous: InstanceState, input: { nodeId: string; label: string; actorId: number; reason: string }, context: EngineContext): EngineResult & { definition: WorkflowDefinition } {
+  notOwnRequest(input.actorId, context);
+  const reason = needReason(input.reason);
+  openOnly(previous, "Rename the step");
+  const node = undecidedStep(definition, previous, input.nodeId);
+  const label = input.label.trim().replace(/\s+/g, " ");
+  if (label.length < 2 || label.length > 80) throw new EngineError("INVALID_ACTION", "Name the step (2 to 80 characters).");
+  if (label === node.label) throw new EngineError("INVALID_ACTION", "That is already its name.");
+  const next: WorkflowDefinition = { nodes: definition.nodes.map((candidate) => (candidate.id === node.id ? { ...candidate, label } : candidate)), edges: definition.edges.map((edge) => ({ ...edge })) };
+  return { state: clone(previous), events: [{ type: "STEP_RENAMED", actorId: input.actorId, reason, nodeId: node.id, from: node.label, to: label }], definition: next };
+}
+
+const ruleWords = (rule: CompletionRule) => (rule.type === "ALL" ? "all must approve" : rule.type === "ANY_ONE" ? "any one" : `any ${rule.n}`);
+
+// Change how a step not decided yet decides (D-744): All, Any one, or N of M.
+// On the step waiting now the approvals already given count: when they meet
+// the new rule the step finishes now (not while on hold); a rule the people on
+// it can no longer meet is refused (add an approver first).
+export function overrideChangeRule(definition: WorkflowDefinition, previous: InstanceState, input: { nodeId: string; completion: CompletionRule; actorId: number; reason: string }, context: EngineContext, directory: Directory): EngineResult & { definition: WorkflowDefinition } {
+  notOwnRequest(input.actorId, context);
+  const reason = needReason(input.reason);
+  openOnly(previous, "Change how the step decides");
+  const node = undecidedStep(definition, previous, input.nodeId);
+  if (previous.humanCheck?.nodeId === node.id) throw new EngineError("INVALID_ACTION", "It is the request's one human approval now: one approval finishes it.");
+  const rule: CompletionRule = input.completion.type === "ANY_N" ? { type: "ANY_N", n: Math.trunc(input.completion.n) } : { type: input.completion.type };
+  if (rule.type === "ANY_N" && (!Number.isFinite(rule.n) || rule.n < 2 || rule.n > 20)) throw new EngineError("INVALID_ACTION", "For “N of M”, choose a number from 2 to 20.");
+  if (JSON.stringify(rule) === JSON.stringify(node.completion)) throw new EngineError("INVALID_ACTION", "The step already decides that way.");
+  const status = previous.nodes[node.id]?.status ?? "WAITING";
+  const round = previous.round;
+  const tasks = previous.tasks.filter((task) => task.nodeId === node.id && task.round === round && task.status !== "CANCELLED" && task.status !== "NOT_REQUIRED");
+  const approved = tasks.filter((task) => task.status === "APPROVED").length;
+  const pending = tasks.filter((task) => task.status === "PENDING").length;
+  const needNow = required(rule, tasks.length);
+  if (status === "ACTIVE") {
+    if (rule.type === "ANY_N" && rule.n > tasks.length) throw new EngineError("INVALID_ACTION", `Only ${tasks.length} ${tasks.length === 1 ? "person is" : "people are"} on "${node.label}". Choose ${tasks.length} or fewer, or add an approver first.`);
+    if (approved + pending < needNow) throw new EngineError("INVALID_ACTION", `The people left on "${node.label}" can't meet that rule. Add an approver first.`);
+    if (approved >= needNow && previous.status === "ON_HOLD") throw new EngineError("INVALID_ACTION", `With that rule "${node.label}" is already complete, so it would move on. Resume the request first.`);
+  }
+  const named = node.approvers.every((source) => source.type === "USER") ? new Set(node.approvers.map((source) => (source as { userId: number }).userId)).size : null;
+  if (status === "WAITING" && rule.type === "ANY_N" && named !== null && rule.n > named) throw new EngineError("INVALID_ACTION", `"${node.label}" names ${named} ${named === 1 ? "person" : "people"}. Choose ${named} or fewer, or add an approver when it is reached.`);
+  const next: WorkflowDefinition = { nodes: definition.nodes.map((candidate) => (candidate.id === node.id ? { ...candidate, completion: rule } : candidate)), edges: definition.edges.map((edge) => ({ ...edge })) };
+  checked(next, `"${node.label}" can't decide that way`);
+  const graph = new Graph(next);
+  const state = clone(previous);
+  const run = new Run(graph, state, context, directory);
+  const completedNow = status === "ACTIVE" && approved >= needNow;
+  run.events.push({ type: "STEP_RULE_CHANGED", actorId: input.actorId, reason, nodeId: node.id, from: node.completion, to: rule, completedNow });
+  const updated = graph.node(node.id) as ApprovalNode;
+  if (completedNow) run.evaluateApprovalNode(updated);
+  // A step blocked for "not enough approvers" is tried again under the new rule.
+  else if (status === "BLOCKED" && state.nodes[node.id]?.reason === "NOT_ENOUGH_APPROVERS" && state.status === "IN_PROGRESS") run.activate(updated);
+  return { state, events: run.events, definition: next };
+}
+
+// Swap a step not decided yet with the one right before / after it (D-745).
+// When the step waiting now moves later, the other step waits now instead and
+// the moved one asks its approvers again when it is reached.
+export function overrideMoveStep(definition: WorkflowDefinition, previous: InstanceState, input: { nodeId: string; direction: "EARLIER" | "LATER"; actorId: number; reason: string }, context: EngineContext, directory: Directory): EngineResult & { definition: WorkflowDefinition } {
+  notOwnRequest(input.actorId, context);
+  const reason = needReason(input.reason);
+  openOnly(previous, "Move the step");
+  const node = undecidedStep(definition, previous, input.nodeId);
+  const before = new Graph(definition);
+  const pair = movePair(before, previous, node.id, input.direction);
+  if (typeof pair === "string") throw new EngineError("INVALID_ACTION", `"${node.label}" can't move ${input.direction === "EARLIER" ? "earlier" : "later"}: ${pair}`);
+  const { first, second } = pair;
+  const link = before.outgoing.get(first.id)![0]!;
+  const after = before.outgoing.get(second.id)![0]!;
+  const edges = definition.edges.map((edge) => {
+    if (edge.id === link.id) return { ...edge, from: second.id, to: first.id };
+    if (edge.id === after.id) return { ...edge, from: first.id };
+    if (edge.to === first.id) return { ...edge, to: second.id };
+    return { ...edge };
+  });
+  const nodes = [...definition.nodes];
+  const a = nodes.findIndex((candidate) => candidate.id === first.id);
+  const b = nodes.findIndex((candidate) => candidate.id === second.id);
+  [nodes[a], nodes[b]] = [nodes[b]!, nodes[a]!];
+  const next: WorkflowDefinition = { nodes, edges };
+  checked(next, `"${node.label}" can't move there`);
+  const graph = new Graph(next);
+  const state = clone(previous);
+  const run = new Run(graph, state, context, directory);
+  const firstWaiting = ["ACTIVE", "BLOCKED"].includes(state.nodes[first.id]?.status ?? "WAITING");
+  const { withdrawn, setAside } = firstWaiting ? standDown(run, state, first.id, { actorId: input.actorId, reason, now: context.now }) : { withdrawn: [], setAside: [] };
+  run.events.unshift({
+    type: "STEP_MOVED",
+    actorId: input.actorId,
+    reason,
+    nodeId: node.id,
+    otherNodeId: node.id === first.id ? second.id : first.id,
+    direction: input.direction,
+    withdrawnTaskIds: withdrawn.map((task) => task.id),
+    withdrawnApproverIds: [...new Set(withdrawn.map((task) => task.approverId))],
+    setAsideTaskIds: setAside.map((task) => task.id),
+  });
+  if (firstWaiting) {
+    state.nodes[first.id] = { status: "WAITING" };
+    run.activate(graph.node(second.id));
+  }
+  return { state, events: run.events, definition: next };
+}
+
+// Take a person off a step not decided yet (D-746). On the step waiting now:
+// their open approval closes (withdrawn); never the last person who could
+// still approve (change the approver or remove the step instead); when the
+// people left have already met the rule the step finishes now (not while on
+// hold). On a step not reached yet (or blocked): a named person is dropped from
+// this request's route, never its only approver. A named-person source of the
+// waiting step is dropped too, so a rollback doesn't bring them back.
+export function overrideRemoveApprover(definition: WorkflowDefinition, previous: InstanceState, input: { nodeId: string; userId: number; actorId: number; reason: string }, context: EngineContext, directory: Directory): EngineResult & { definition?: WorkflowDefinition } {
+  notOwnRequest(input.actorId, context);
+  const reason = needReason(input.reason);
+  openOnly(previous, "Change the step's approvers");
+  const node = undecidedStep(definition, previous, input.nodeId);
+  const status = previous.nodes[node.id]?.status ?? "WAITING";
+  const round = previous.round;
+  const named = node.approvers.filter((source) => source.type === "USER" && source.userId === input.userId);
+  const keepSources = node.approvers.filter((source) => !(source.type === "USER" && source.userId === input.userId));
+  const state = clone(previous);
+  let taskIds: string[] = [];
+  let completedStep = false;
+  if (status === "ACTIVE") {
+    const mine = state.tasks.filter((task) => task.nodeId === node.id && task.round === round && task.status === "PENDING" && task.approverId === input.userId);
+    if (mine.length === 0) throw new EngineError("INVALID_ACTION", "That person has no approval waiting on this step. Reload the page.");
+    const tasks = state.tasks.filter((task) => task.nodeId === node.id && task.round === round && task.status !== "CANCELLED" && task.status !== "NOT_REQUIRED");
+    const left = tasks.filter((task) => !mine.includes(task));
+    const approved = left.filter((task) => task.status === "APPROVED").length;
+    const pending = left.filter((task) => task.status === "PENDING").length;
+    if (approved + pending === 0) throw new EngineError("INVALID_ACTION", `They are the last person on "${node.label}". Change the approver, or remove the step instead.`);
+    const need = previous.humanCheck?.nodeId === node.id ? 1 : required(node.completion, left.length);
+    if (approved + pending < need) throw new EngineError("INVALID_ACTION", `Without them "${node.label}" can't meet its rule (${ruleWords(node.completion)}). Change how it decides first, or change the approver instead.`);
+    completedStep = approved >= need && approved > 0;
+    if (completedStep && previous.status === "ON_HOLD") throw new EngineError("INVALID_ACTION", `Without them "${node.label}" is already complete, so it would move on. Resume the request first.`);
+    for (const task of mine) {
+      task.status = "CANCELLED";
+      task.decidedAt = context.now;
+    }
+    taskIds = mine.map((task) => task.id);
+  } else {
+    if (named.length === 0) throw new EngineError("INVALID_ACTION", "Only a person named on a step not reached yet can be removed. Reload the page.");
+    if (keepSources.length === 0) throw new EngineError("INVALID_ACTION", `They are the only approver of "${node.label}". Remove the step instead, or change its approver when it is reached.`);
+    if (node.completion.type === "ANY_N" && keepSources.every((source) => source.type === "USER") && keepSources.length < node.completion.n) throw new EngineError("INVALID_ACTION", `"${node.label}" needs ${node.completion.n} approvals. Change how it decides first.`);
+  }
+  const fromRoute = named.length > 0 && keepSources.length > 0 && !(node.completion.type === "ANY_N" && keepSources.every((source) => source.type === "USER") && keepSources.length < node.completion.n);
+  const next: WorkflowDefinition | undefined = fromRoute ? { nodes: definition.nodes.map((candidate) => (candidate.id === node.id ? { ...candidate, approvers: keepSources } : candidate)), edges: definition.edges.map((edge) => ({ ...edge })) } : undefined;
+  if (next) checked(next, `"${node.label}" can't lose that approver`);
+  const graph = new Graph(next ?? definition);
+  const run = new Run(graph, state, context, directory);
+  run.events.push({ type: "APPROVER_REMOVED", actorId: input.actorId, reason, nodeId: node.id, userId: input.userId, taskIds, fromRoute, completedStep });
+  if (taskIds.length) run.events.push({ type: "TASKS_CLOSED", nodeId: node.id, taskIds, status: "CANCELLED" });
+  if (completedStep) run.evaluateApprovalNode(graph.node(node.id) as ApprovalNode);
+  return { state, events: run.events, ...(next ? { definition: next } : {}) };
+}
+
+// Super Admin puts a request in progress on hold (D-748). It stays open and
+// counts as pending; nothing new starts waiting until it is resumed (by Super
+// Admin, IT or the approver of the held step, F-27).
+export function overrideHold(previous: InstanceState, input: { actorId: number; reason: string }, context: EngineContext): EngineResult {
+  notOwnRequest(input.actorId, context);
+  const reason = needReason(input.reason);
+  if (previous.status !== "IN_PROGRESS") throw new EngineError("NOT_IN_PROGRESS", previous.status === "ON_HOLD" ? "It is already on hold." : "Only a request in progress can be put on hold.");
+  const state = clone(previous);
+  const nodeId = Object.entries(state.nodes).find(([, nodeState]) => nodeState.status === "ACTIVE" || nodeState.status === "BLOCKED")?.[0] ?? "";
+  state.status = "ON_HOLD";
+  state.hold = { nodeId, by: input.actorId, at: context.now, reason, kind: "HOLD" };
+  return { state, events: [{ type: "PUT_ON_HOLD", nodeId, actorId: input.actorId, reason }] };
+}
+
+// Super Admin resumes a request on hold (D-748), a question to the requester included.
+export function overrideResume(previous: InstanceState, input: { actorId: number }, context: EngineContext, directory: Directory): EngineResult {
+  notOwnRequest(input.actorId, context);
+  return resume(previous, { actorId: input.actorId, isAdmin: true, requesterId: context.requesterId }, directory);
+}
+
+// The step a cancelled or rejected request is restored from (D-749): the step
+// that rejected it, else the last step it had reached (a rollback to it, D-714).
+export function restoreTarget(definition: WorkflowDefinition, state: InstanceState): RollbackTarget | null {
+  if (state.status !== "CANCELLED" && state.status !== "REJECTED") return null;
+  const targets = rollbackTargets(definition, state);
+  return targets.find((target) => target.status === "REJECTED") ?? targets.filter((target) => target.status === "CANCELLED" || target.status === "ACTIVE" || target.status === "BLOCKED").at(-1) ?? targets.at(-1) ?? null;
+}
+
 // Force an open request to Approved, Rejected or Cancelled. Open approvals
 // close (not needed / cancelled); decisions already made stay on record.
 export function overrideForceStatus(

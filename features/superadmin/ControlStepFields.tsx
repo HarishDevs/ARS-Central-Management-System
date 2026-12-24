@@ -148,7 +148,7 @@ export function AddStepFields({ anchors, approvers, onHold }: { anchors: AddStep
         {onHold ? " It is on hold, so a step can't go before the step waiting now." : ""} Only this request changes; its approval type stays as it is.
       </p>
       {summary && (
-        <p className="rounded-md border border-line bg-surface px-3 py-2 text-label" data-testid="add-step-summary">
+        <p className="rounded-md border border-line bg-surface px-3 py-2 text-label" data-confirm-line data-testid="add-step-summary">
           <span className="font-semibold">What happens: </span>
           {summary}
         </p>

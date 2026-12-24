@@ -119,7 +119,8 @@ export async function loadRequestView(requestId: number, viewer: Actor): Promise
   });
   const names = await userNames([...new Set([request.requesterId, ...peopleInState(state), ...personFieldIds, ...actorIds, ...revisionPeople])]);
   const lookupNames = version.form.some((field) => field.type === "LOOKUP") ? await loadLookupNames() : undefined;
-  const labels = new Map(version.definition.nodes.map((node) => [node.id, node.label]));
+  // v1.125.0 (D-743): a step Super Admin removed from the route keeps its name on the timeline.
+  const labels = new Map<string, string>([...timelineRows.flatMap((row) => (row.payload.type === "STEP_REMOVED" ? [[row.payload.nodeId, row.payload.label] as [string, string]] : [])), ...version.definition.nodes.map((node) => [node.id, node.label] as [string, string])]);
   const labelOf = (nodeId: string) => labels.get(nodeId) ?? nodeId;
   const nameOf = (userId: number) => names.get(userId) ?? `User #${userId}`;
 
@@ -226,7 +227,8 @@ export async function loadRequestView(requestId: number, viewer: Actor): Promise
         ? myPending.map((task) => ({ taskKey: task.id, label: labelOf(task.nodeId), forName: task.approverId === viewer.id ? null : nameOf(task.approverId), work: workNodes.has(task.nodeId) }))
         : [],
     blockedSteps,
-    comments: await listComments(requestId),
+    // v1.125.0 (D-751): a comment Super Admin hid shows its text and reason to Super Admin only.
+    comments: await listComments(requestId, { seeHidden: viewer.roles.includes("SUPER_ADMIN") }),
     attachments: attachmentRows.map((file) => ({ id: file.id, name: file.name, size: formatSize(file.sizeBytes), uploadedBy: file.uploadedBy, uploaderName: file.uploaderName, createdAt: file.createdAt, round: file.round, preview: previewKind(file.contentType), fieldLabel: file.fieldKey ? (version.form.find((field) => field.key === file.fieldKey)?.label ?? null) : null })),
     changes: (() => {
       if (state.round <= 1) return null;

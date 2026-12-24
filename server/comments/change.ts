@@ -44,11 +44,13 @@ export async function changeComment(target: CommentTarget, commentId: number, ch
   if ("body" in change && (!checked.ok || text.length < 1)) return { ok: false, message: `Write 1 to ${LIMIT[target].toLocaleString("en-IN")} characters.` };
   const peek = await lockCommentBody(target, commentId, getDbPool());
   if (!peek || peek.deleted || !(await seesParent(target, peek.parentId, peek.internal, actor))) return { ok: false, message: NOT_FOUND };
+  // v1.125.0 (D-751): a comment Super Admin hid stays as it is (never edited or deleted); others can't see it at all.
+  if (peek.hidden) return { ok: false, message: actor.roles.includes("SUPER_ADMIN") ? "This comment is hidden by Super Admin, so it can't be changed." : NOT_FOUND };
   if (!mayChangeComment(peek.authorId, actor)) return { ok: false, message: "Only its author and IT can change a comment." };
   if (await isArchived(target, peek.parentId)) return { ok: false, message: ARCHIVED_MESSAGE }; // v1.94.0 (D-456)
   const outcome = await withTransaction(async (connection: Queryable) => {
     const current = await lockCommentBody(target, commentId, connection);
-    if (!current || current.deleted) return "gone" as const;
+    if (!current || current.deleted || current.hidden) return "gone" as const;
     if ("body" in change && current.body === text) return "same" as const;
     await applyCommentChange(target, commentId, current.body, "body" in change ? { body: text } : { delete: true }, actor.id, connection);
     await recordAudit(
@@ -77,5 +79,6 @@ export async function commentVersions(target: CommentTarget, commentId: number, 
   }
   const peek = await lockCommentBody(target, commentId, getDbPool());
   if (!peek || !(await seesParent(target, peek.parentId, peek.internal, actor))) return { ok: false, message: NOT_FOUND };
+  if (peek.hidden && !actor.roles.includes("SUPER_ADMIN")) return { ok: false, message: NOT_FOUND }; // v1.125.0 (D-751)
   return { ok: true, value: await listCommentVersions(target, commentId) };
 }

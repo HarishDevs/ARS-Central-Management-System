@@ -5,6 +5,8 @@ import { requireApiArea } from "@/server/authorization/guards";
 import { getActionContext } from "@/lib/http/request-context";
 import { logError } from "@/lib/logging/logger";
 import type { ActionResult } from "@/lib/http/action-result";
+import { filesFrom, prepareFiles } from "@/server/attachments/service";
+import { MAX_FILES_PER_UPLOAD } from "@/server/attachments/files";
 import {
   archiveItem,
   binItem,
@@ -162,6 +164,39 @@ export async function overrideAction(_previous: ActionResult | null, formData: F
     else if (action === "ROLLBACK_TO_STEP" && text(formData, "nodeId")) input = { action, nodeId: text(formData, "nodeId") };
     else if (action === "UNDO_DECISION") input = { action, ...(text(formData, "taskKey") ? { taskKey: text(formData, "taskKey") } : {}) };
     else if (action === "ROLLBACK_TO_STEP") return { ok: false, message: "Choose the step to roll back to." };
+    // v1.125.0 (D-743..D-751): the rest of the set; every value is checked again by the service.
+    else if (action === "REMOVE_STEP" || action === "MOVE_STEP" || action === "RENAME_STEP" || action === "CHANGE_RULE" || action === "REMOVE_APPROVER" || action === "SET_STEP_DUE") {
+      const nodeId = text(formData, "nodeId");
+      if (!nodeId) return { ok: false, message: "Choose the step." };
+      if (action === "REMOVE_STEP") input = { action, nodeId };
+      else if (action === "MOVE_STEP") input = { action, nodeId, direction: text(formData, "direction") === "EARLIER" ? "EARLIER" : "LATER" };
+      else if (action === "RENAME_STEP") input = { action, nodeId, label: text(formData, "label") };
+      else if (action === "CHANGE_RULE") {
+        const rule = text(formData, "completion");
+        if (!["ALL", "ANY_ONE", "ANY_N"].includes(rule)) return { ok: false, message: "Choose how the step decides." };
+        input = { action, nodeId, completion: rule as "ALL" | "ANY_ONE" | "ANY_N", ...(rule === "ANY_N" ? { n: Number(text(formData, "n")) || 0 } : {}) };
+      } else if (action === "REMOVE_APPROVER") input = { action, nodeId, userId: idOf(text(formData, "userId")) ?? 0 };
+      else input = { action, nodeId, dueOn: text(formData, "dueOn") };
+    } else if (action === "CHANGE_REQUESTER") input = { action, userId: idOf(text(formData, "userId")) ?? 0 };
+    else if (action === "ADD_ATTACHMENT") {
+      const files = filesFrom(formData, "files");
+      if (files.length === 0) return { ok: false, message: "Choose at least one file." };
+      if (files.length > MAX_FILES_PER_UPLOAD) return { ok: false, message: `Add at most ${MAX_FILES_PER_UPLOAD} files at a time.` };
+      const prepared = await prepareFiles(files);
+      if (!prepared.ok) return { ok: false, message: prepared.message };
+      input = { action, files: prepared.files };
+    } else if (action === "REMOVE_ATTACHMENT") input = { action, attachmentId: idOf(text(formData, "attachmentId")) ?? 0 };
+    else if (action === "HOLD" || action === "RESUME" || action === "RESTORE_TO_PROGRESS") input = { action };
+    else if (action === "ADD_WATCHER")
+      input = {
+        action,
+        userIds: formData
+          .getAll("userIds")
+          .map((value) => (typeof value === "string" ? idOf(value) : null))
+          .filter((value): value is number => value !== null),
+      };
+    else if (action === "REMOVE_WATCHER") input = { action, userId: idOf(text(formData, "userId")) ?? 0 };
+    else if (action === "HIDE_COMMENT") input = { action, commentId: idOf(text(formData, "commentId")) ?? 0 };
     else return { ok: false, message: "Choose what to change." };
     return run("request override", () => overrideRequestItem(id, { ...input, reason, expectedStateVersion: version }, me));
   }

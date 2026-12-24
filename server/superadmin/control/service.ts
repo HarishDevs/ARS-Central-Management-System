@@ -806,6 +806,23 @@ async function purgeTicketRows(ticketId: number, childTasks: readonly number[], 
 
 // ---- Modify: logged override -------------------------------------------------------------
 export { type RequestOverride };
+// v1.125.0: what the panel says after each change.
+const CHANGE_MESSAGE: Partial<Record<RequestOverride["action"], string>> = {
+  REMOVE_STEP: "Step removed from this request's route. The timeline shows it, and the people involved are told.",
+  RENAME_STEP: "Step renamed on this request. The timeline shows it.",
+  CHANGE_RULE: "The step's rule changed on this request. The timeline shows it.",
+  MOVE_STEP: "Step moved on this request's route. The timeline shows it.",
+  REMOVE_APPROVER: "Approver removed from the step. They and the requester are told.",
+  SET_STEP_DUE: "Due date changed. The approvers and the requester are told.",
+  CHANGE_REQUESTER: "Requester changed. Both people are told, and the timeline shows it.",
+  ADD_ATTACHMENT: "Files added. The timeline shows them as added by Super Admin.",
+  REMOVE_ATTACHMENT: "File removed (hidden; kept on record). The timeline shows it.",
+  HOLD: "Put on hold. The requester and the approvers are told.",
+  RESUME: "Resumed. The requester and the approvers are told.",
+  ADD_WATCHER: "Watchers added. They are told.",
+  REMOVE_WATCHER: "Watcher removed. They are told.",
+  HIDE_COMMENT: "Comment hidden (never deleted). Its author is told.",
+};
 export async function overrideRequestItem(
   requestId: number,
   input: RequestOverride & {
@@ -830,7 +847,9 @@ export async function overrideRequestItem(
               ? "Decision undone. The approver is asked again, and the timeline shows it."
               : input.action === "ADD_STEP"
                 ? "Step added to this request. The timeline shows it, and the people involved are told."
-              : "Changed. The timeline shows it as changed by Super Admin.",
+                : input.action === "RESTORE_TO_PROGRESS"
+                  ? "Restored to in progress. The timeline shows it, and the people involved are told."
+                  : (CHANGE_MESSAGE[input.action] ?? "Changed. The timeline shows it as changed by Super Admin."),
       }
     : fail(result.message, result.fieldErrors);
 }
