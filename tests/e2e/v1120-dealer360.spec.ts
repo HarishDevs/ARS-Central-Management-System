@@ -222,10 +222,10 @@ test("the tour has the Dealer 360 step for someone with Salesforce access, on it
 test("general pages: privacy, terms and Help describe Dealer 360", async ({ page, context }) => {
   await page.goto("/privacy");
   await expect(page.getByRole("heading", { name: "Dealer 360 (Salesforce accounts)" })).toBeVisible();
-  await expect(page.getByText("Effective 23 December 2026")).toBeVisible();
+  await expect(page.getByText("Effective 24 December 2026")).toBeVisible();
   await page.goto("/terms");
   await expect(page.getByRole("heading", { name: "Dealer 360 (Salesforce accounts)" })).toBeVisible();
-  await expect(page.getByText("Effective 23 December 2026")).toBeVisible();
+  await expect(page.getByText("Effective 24 December 2026")).toBeVisible();
   await as(context, "E2E_MGR");
   await page.goto("/users/help");
   await expect(page.getByText("Dealer 360 (Salesforce accounts)").first()).toBeVisible();

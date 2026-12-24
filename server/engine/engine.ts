@@ -18,6 +18,7 @@ import {
   type InstanceStatus,
   type JoinNode,
   type NodeState,
+  type NodeStatus,
   type WorkflowDefinition,
   type WorkflowEdge,
   type WorkflowNode,
@@ -1202,18 +1203,147 @@ export function overrideAddApprover(definition: WorkflowDefinition, previous: In
   if (previous.status !== "IN_PROGRESS" && previous.status !== "ON_HOLD") throw new EngineError("NOT_IN_PROGRESS", "Only an open request's steps take more approvers.");
   const graph = new Graph(definition);
   const node = graph.nodes.get(input.nodeId);
-  if (!node || node.kind !== "APPROVAL" || previous.nodes[input.nodeId]?.status !== "ACTIVE") throw new EngineError("INVALID_ACTION", "Only a step that is waiting now takes another approver. Reload the page.");
+  const status = previous.nodes[input.nodeId]?.status;
+  // v1.124.0 (D-735): a blocked step (nobody could approve) is offered too; the
+  // person added unblocks it, as IT's "assign" does (D-098).
+  if (!node || node.kind !== "APPROVAL" || (status !== "ACTIVE" && status !== "BLOCKED")) throw new EngineError("INVALID_ACTION", "Only a step that is waiting now takes another approver. Reload the page.");
   if (!directory.isActive(input.userId)) throw new EngineError("INVALID_ACTION", "Choose an active person.");
   if (node.mode !== "WORK" && input.userId === context.requesterId) throw new EngineError("INVALID_ACTION", "The requester can't approve their own request.");
   const round = previous.round;
-  if (previous.tasks.some((task) => task.nodeId === node.id && task.round === round && (task.approverId === input.userId || task.decidedBy === input.userId) && task.status !== "CANCELLED")) {
+  if (previous.tasks.some((task) => task.nodeId === node.id && task.round === round && (task.approverId === input.userId || task.decidedBy === input.userId) && task.status !== "CANCELLED" && task.status !== "NOT_REQUIRED")) {
     throw new EngineError("INVALID_ACTION", "That person is already on this step.");
   }
   const state = clone(previous);
+  if (status === "BLOCKED") {
+    const run = new Run(graph, state, context, directory);
+    run.openTasks(node, [input.userId]);
+    return { state, events: run.events };
+  }
   state.seq += 1;
   const task: ApprovalTask = { id: `t${state.seq}`, nodeId: node.id, round, approverId: input.userId, status: "PENDING", createdAt: context.now };
   state.tasks.push(task);
   return { state, events: [{ type: "TASK_CREATED", taskId: task.id, nodeId: node.id, approverId: input.userId }] };
+}
+
+// ------------------------------------------------- Super Admin: add a step --
+// v1.124.0 (D-736..D-739, owner 24 Dec 2026: "in add an approver step i am not
+// able to create or add any steps"). A new approval step on THIS request's own
+// route, placed before or after a step not decided yet. The caller keeps the
+// returned definition as the request's own copy (the approval type's version is
+// never changed) and appends the events after its SUPER_ADMIN_OVERRIDE event.
+//   after X   X → new → (what X led to)
+//   before X  (what led to X) → new → X. When X is the step waiting now, its
+//             open approvals are withdrawn and decisions already given on it in
+//             this round no longer count (kept on record, marked withdrawn);
+//             the new step waits now, and X asks its approvers again after it.
+export type AddStepPosition = "BEFORE" | "AFTER";
+export interface AddStepAnchor {
+  nodeId: string;
+  label: string;
+  status: NodeStatus;
+  work: boolean;
+  before: boolean; // a step may go before it now
+  after: boolean; // a step may go after it now
+}
+
+const UNDECIDED: readonly NodeStatus[] = ["WAITING", "ACTIVE", "BLOCKED"];
+
+// The steps a new step can be placed next to: approval and work steps not
+// decided yet (not reached, waiting now, blocked), in route order. Never the
+// DR-02 human check (approving it finishes the request), never a background
+// work step (it moves on at once).
+export function addStepAnchors(definition: WorkflowDefinition, state: InstanceState): AddStepAnchor[] {
+  if (state.status !== "IN_PROGRESS" && state.status !== "ON_HOLD") return [];
+  const graph = new Graph(definition);
+  const depth = routeDepth(graph);
+  const order = new Map(definition.nodes.map((node, index) => [node.id, index]));
+  return definition.nodes
+    .filter((node): node is ApprovalNode => node.kind === "APPROVAL" && !(node.mode === "WORK" && node.background) && UNDECIDED.includes(state.nodes[node.id]?.status ?? "WAITING") && state.humanCheck?.nodeId !== node.id && depth.has(node.id))
+    .sort((a, b) => (depth.get(a.id) ?? 0) - (depth.get(b.id) ?? 0) || (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0))
+    .map((node) => {
+      const status = state.nodes[node.id]?.status ?? "WAITING";
+      // On hold: nothing new may start waiting, so not before a step that waits now.
+      const before = !(state.status === "ON_HOLD" && status !== "WAITING");
+      return { nodeId: node.id, label: node.label, status, work: node.mode === "WORK", before, after: true };
+    });
+}
+
+export interface AddStepInput {
+  newNodeId: string;
+  edgeId: string; // the one new connection
+  label: string;
+  approverIds: readonly number[];
+  completion: "ALL" | "ANY_ONE";
+  position: AddStepPosition;
+  anchorNodeId: string;
+  actorId: number;
+  reason: string;
+}
+
+export function overrideAddStep(definition: WorkflowDefinition, previous: InstanceState, input: AddStepInput, context: EngineContext, directory: Directory): EngineResult & { definition: WorkflowDefinition } {
+  notOwnRequest(input.actorId, context);
+  const reason = needReason(input.reason);
+  if (previous.status === "CHANGES_REQUIRED") throw new EngineError("NOT_IN_PROGRESS", "It is with the requester for changes. Add the step after they send it again, or roll it back to a step first.");
+  if (previous.status !== "IN_PROGRESS" && previous.status !== "ON_HOLD") throw new EngineError("NOT_IN_PROGRESS", "Only an open request takes a new step. Reopen it first.");
+  const label = input.label.trim().replace(/\s+/g, " ");
+  if (label.length < 2 || label.length > 80) throw new EngineError("INVALID_ACTION", "Name the step (2 to 80 characters).");
+  if (definition.nodes.some((node) => node.id === input.newNodeId) || definition.edges.some((edge) => edge.id === input.edgeId)) throw new EngineError("INVALID_ACTION", "Please try again.");
+  const people = [...new Set(input.approverIds)];
+  if (people.length === 0) throw new EngineError("INVALID_ACTION", "Choose at least one approver.");
+  if (people.length > 10) throw new EngineError("INVALID_ACTION", "Choose at most 10 approvers for one step.");
+  if (people.includes(context.requesterId)) throw new EngineError("INVALID_ACTION", "The requester can't approve their own request.");
+  if (people.some((id) => !directory.isActive(id))) throw new EngineError("INVALID_ACTION", "Choose active people.");
+  const anchor = addStepAnchors(definition, previous).find((candidate) => candidate.nodeId === input.anchorNodeId);
+  if (!anchor) throw new EngineError("INVALID_ACTION", "A new step goes next to a step not decided yet. To go before a decided step, roll it back first. Reload the page.");
+  if (input.position === "BEFORE" && !anchor.before) throw new EngineError("INVALID_ACTION", "It is on hold, so a step can't go before the step waiting now. Resume it first, or place the step after.");
+
+  // The request's own route: the new step and one new connection; the anchor's
+  // connections keep their ids (joins and choices still recognise them).
+  const step: ApprovalNode = { id: input.newNodeId, kind: "APPROVAL", label, approvers: people.map((userId) => ({ type: "USER", userId })), completion: { type: input.completion }, onNoApprover: "BLOCK", mode: "APPROVE" };
+  const index = definition.nodes.findIndex((node) => node.id === anchor.nodeId);
+  const nodes = [...definition.nodes];
+  nodes.splice(input.position === "BEFORE" ? index : index + 1, 0, step);
+  const edges =
+    input.position === "AFTER"
+      ? [...definition.edges.map((edge) => (edge.from === anchor.nodeId ? { ...edge, from: step.id } : { ...edge })), { id: input.edgeId, from: anchor.nodeId, to: step.id }]
+      : [...definition.edges.map((edge) => (edge.to === anchor.nodeId ? { ...edge, to: step.id } : { ...edge })), { id: input.edgeId, from: step.id, to: anchor.nodeId }];
+  const next: WorkflowDefinition = { nodes, edges };
+  const check = validateWorkflow(next);
+  if (!check.valid) throw new EngineError("INVALID_WORKFLOW", `The step can't go there: ${check.errors[0]?.message ?? "the route would not be valid"}`);
+
+  const graph = new Graph(next);
+  const state = clone(previous);
+  state.nodes[step.id] = { status: "WAITING" };
+  const run = new Run(graph, state, context, directory);
+  const waitingNow = input.position === "BEFORE" && (anchor.status === "ACTIVE" || anchor.status === "BLOCKED");
+  const withdrawn = waitingNow ? state.tasks.filter((task) => task.nodeId === anchor.nodeId && task.status === "PENDING") : [];
+  const setAside = waitingNow ? state.tasks.filter((task) => task.nodeId === anchor.nodeId && task.round === state.round && DECIDED.includes(task.status) && !task.rolledBack) : [];
+  run.events.push({
+    type: "STEP_ADDED",
+    actorId: input.actorId,
+    reason,
+    nodeId: step.id,
+    label,
+    position: input.position,
+    anchorNodeId: anchor.nodeId,
+    approverIds: people,
+    completion: input.completion,
+    waitingNow,
+    withdrawnTaskIds: withdrawn.map((task) => task.id),
+    withdrawnApproverIds: [...new Set(withdrawn.map((task) => task.approverId))],
+    setAsideTaskIds: setAside.map((task) => task.id),
+  });
+  if (waitingNow) {
+    // Decisions already given on the waiting step this round no longer count (kept on record).
+    for (const task of setAside) {
+      task.rolledBack = { kind: "UNDO", at: context.now, by: input.actorId, reason, round: state.round, was: task.status };
+      task.status = "CANCELLED";
+    }
+    run.closeTasks(anchor.nodeId, "CANCELLED");
+    state.nodes[anchor.nodeId] = { status: "WAITING" };
+    run.activate(step);
+  }
+  return { state, events: run.events, definition: next };
 }
 
 // Force an open request to Approved, Rejected or Cancelled. Open approvals

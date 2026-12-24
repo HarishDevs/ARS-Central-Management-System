@@ -1,4 +1,4 @@
-import { lastDecision, overrideAddApprover, overrideForceStatus, overrideReopen, overrideRollback, overrideSkipStep, overrideUndoDecision } from "@/server/engine";
+import { lastDecision, overrideAddApprover, overrideAddStep, overrideForceStatus, overrideReopen, overrideRollback, overrideSkipStep, overrideUndoDecision } from "@/server/engine";
 import "server-only";
 import { departmentOfUser, mayRaise } from "@/server/approvals/raisers";
 import { afterResponse } from "@/lib/http/after-response";
@@ -14,6 +14,7 @@ import {
   findRequest,
   findWorkflow,
   findWorkflowVersion,
+  insertRouteCopy,
   insertRequest,
   insertWorkflow,
   insertWorkflowVersion,
@@ -605,7 +606,9 @@ export async function submitRequest(
 }
 
 type StepContext = { version: WorkflowVersionRecord; snapshot: DirectorySnapshot };
-type Step = (request: RequestRecord, definition: WorkflowDefinition, directory: ReturnType<typeof toDirectory>, extra: StepContext) => EngineResult & { formData?: Record<string, unknown> };
+// definition (v1.124.0, D-736): the step changed this request's own route; it is
+// kept as the request's route copy in the same transaction.
+type Step = (request: RequestRecord, definition: WorkflowDefinition, directory: ReturnType<typeof toDirectory>, extra: StepContext) => EngineResult & { formData?: Record<string, unknown>; definition?: WorkflowDefinition };
 
 // One locked read-modify-write for every action on an existing request.
 // D-248: optional checks before the change and work after it, in the same
@@ -632,11 +635,14 @@ async function mutate(requestId: number, actor: Actor, step: Step, hooks: Mutate
       if (!(await saveRequestState(request.id, request.stateVersion, result.state, result.formData ?? null, connection))) {
         throw new ServiceError("CONFLICT", "Someone else just changed this request. Reload and try again.");
       }
+      // v1.124.0 (D-736): a changed route becomes the request's own copy (the type's version is untouched).
+      const definition = result.definition ?? version.definition;
+      if (result.definition) await insertRouteCopy(request.id, version, result.definition, actor.id, connection);
       if (hooks.afterSave) await hooks.afterSave(request, connection);
       // v1.57.6 (D-347, owner): "withdraw on close": advice still asked on a request that has now ended is withdrawn, in this transaction.
       if (FINAL_STATUSES.has(result.state.status)) await withdrawOpenConsultations(request.id, connection);
       const calendar = await loadWorkingCalendar(connection);
-      await syncTasks(request.id, result.state, version.definition.nodes, connection, calendar);
+      await syncTasks(request.id, result.state, definition.nodes, connection, calendar);
       await appendEvents(request.id, result.events, actor.id, connection);
       // RD-03: a new round keeps what was submitted in it (and, for a
       // request from before v1.6.0, what the previous round had).
@@ -644,7 +650,7 @@ async function mutate(requestId: number, actor: Actor, step: Step, hooks: Mutate
         await insertRevision(request.id, request.round, request.title, request.formData, request.requesterId, connection);
         await insertRevision(request.id, result.state.round, request.title, result.formData ?? request.formData, actor.id, connection);
       }
-      await afterChange(request.id, result.events, version.definition.nodes, actor, connection, calendar);
+      await afterChange(request.id, result.events, definition.nodes, actor, connection, calendar);
       // D-269: work steps in Task Management, after afterChange has moved due times (QA-WF-02).
       // v1.121.0 (D-716): after a Super Admin rollback / undo, work is carried over, kept or noted.
       await mirrorWorkTasks(request.id, connection, rollbackContext(result.events, actor.id));
@@ -652,7 +658,7 @@ async function mutate(requestId: number, actor: Actor, step: Step, hooks: Mutate
         request: { ...request, state: result.state, status: result.state.status, round: result.state.round, stateVersion: request.stateVersion + 1 },
         events: result.events,
         requesterName: await requesterName(request.requesterId, connection),
-        nodes: version.definition.nodes,
+        nodes: definition.nodes,
       };
       return { ...change, outboxIds: await queueMessages(change, connection) };
     });
@@ -830,6 +836,8 @@ export async function changeDetailsAsApprover(
   if (input.levels) {
     const workflow = await findWorkflow(currentVersion.workflowId);
     if (!workflow || workflow.kind !== "CUSTOM" || !currentVersion.builder) return { ok: false, code: "INVALID_ACTION", message: "This request's levels are set by its approval type, so they can't be changed here." };
+    // v1.124.0 (D-740): Super Admin changed this request's steps; rebuilding its levels here would drop that change.
+    if (currentVersion.instanceRequestId !== null) return { ok: false, code: "INVALID_ACTION", message: "Super Admin changed this request's steps, so its levels can't be changed here. Ask Super Admin." };
     const applied = applyLevelEdits(currentVersion.builder, task.nodeId, input.levels, freshStepId);
     if (!applied.ok) return { ok: false, code: "INVALID_WORKFLOW", message: applied.message };
     if (applied.changed) {
@@ -1182,10 +1190,15 @@ export type RequestOverride =
   // v1.121.0 (D-714): back to a step the request reached; a new round from there.
   | { action: "ROLLBACK_TO_STEP"; nodeId: string }
   // v1.121.0 (D-715): undo the last decision; taskKey = the one the page showed.
-  | { action: "UNDO_DECISION"; taskKey?: string };
+  | { action: "UNDO_DECISION"; taskKey?: string }
+  // v1.124.0 (D-736..D-739): a new approval step on this request's own route.
+  | { action: "ADD_STEP"; label: string; userIds: number[]; completion: "ALL" | "ANY_ONE"; position: "BEFORE" | "AFTER"; anchorNodeId: string };
 
 const pendingApproverIds = (state: { tasks: readonly { status: string; approverId: number }[] }) => [...new Set(state.tasks.filter((task) => task.status === "PENDING").map((task) => task.approverId))];
 const OWN_REQUEST = "You can't override a request you raised yourself. Ask another Super Admin.";
+// v1.124.0 (D-736): ids for a step and connection Super Admin adds (unique within the route).
+let routeSeq = 0;
+const routeId = (prefix: string) => `${prefix}${Date.now().toString(36)}${(routeSeq++ % 1296).toString(36)}`.slice(0, 30);
 
 export async function overrideRequest(requestId: number, input: RequestOverride & { reason: string; expectedStateVersion?: number | null }, actor: Actor): Promise<Result<{ status: string }>> {
   if (!actor.roles.includes("SUPER_ADMIN")) return { ok: false, code: "NOT_FOUND", message: "Not found." };
@@ -1195,7 +1208,7 @@ export async function overrideRequest(requestId: number, input: RequestOverride 
   const lookups = input.action === "EDIT_FIELDS" ? await loadFieldLookups() : undefined;
   // Names for the timeline sentence (read before the lock; the step itself is synchronous).
   const seen = await findRequest(requestId);
-  const names = await userNames([...(seen?.state.tasks.flatMap((task) => [task.approverId, ...(task.decidedBy ? [task.decidedBy] : [])]) ?? []), ...("toUserId" in input ? [input.toUserId] : []), ...("userId" in input ? [input.userId] : [])]);
+  const names = await userNames([...(seen?.state.tasks.flatMap((task) => [task.approverId, ...(task.decidedBy ? [task.decidedBy] : [])]) ?? []), ...("toUserId" in input ? [input.toUserId] : []), ...("userId" in input ? [input.userId] : []), ...("userIds" in input ? input.userIds : [])]);
   let newTitle: string | null = null;
   return mutate(
     requestId,
@@ -1208,7 +1221,7 @@ export async function overrideRequest(requestId: number, input: RequestOverride 
       const nameOf = (id: number) => names.get(id) ?? `#${id}`;
       const labelOf = (nodeId: string) => definition.nodes.find((node) => node.id === nodeId)?.label ?? nodeId;
       const before = pendingApproverIds(request.state);
-      let result: EngineResult & { formData?: Record<string, unknown> };
+      let result: EngineResult & { formData?: Record<string, unknown>; definition?: WorkflowDefinition };
       let summary: string;
       let extra: { before?: Record<string, unknown>; after?: Record<string, unknown> } = {};
       if (input.action === "EDIT_FIELDS") {
@@ -1248,10 +1261,37 @@ export async function overrideRequest(requestId: number, input: RequestOverride 
         const node = definition.nodes.find((candidate) => candidate.id === input.nodeId);
         const work = node?.kind === "APPROVAL" && node.mode === "WORK";
         const target = snapshot.users.find((user) => user.id === input.userId);
+        if (!input.userId) throw new EngineError("INVALID_ACTION", "Choose the person to add.");
         if (!target || !target.active || target.isBreakGlass) throw new EngineError("INVALID_ACTION", "Choose an active person.");
         if (!work && target.approver === false) throw new EngineError("INVALID_ACTION", "Choose someone who can approve (Manager and above).");
         summary = `added ${nameOf(input.userId)} as an approver of "${labelOf(input.nodeId)}"`;
         result = overrideAddApprover(definition, request.state, { nodeId: input.nodeId, userId: input.userId, actorId: actor.id }, ctx, directory);
+      } else if (input.action === "ADD_STEP") {
+        // D-739: approvers are approver-eligible, active, never the requester.
+        for (const userId of new Set(input.userIds)) {
+          const target = snapshot.users.find((user) => user.id === userId);
+          if (!target || !target.active || target.isBreakGlass) throw new EngineError("INVALID_ACTION", "Choose active people.");
+          if (target.approver === false) throw new EngineError("INVALID_ACTION", `${nameOf(userId)} can't approve (Manager and above). Choose someone who can.`);
+        }
+        const added = overrideAddStep(
+          definition,
+          request.state,
+          { newNodeId: routeId("sa"), edgeId: routeId("se"), label: input.label, approverIds: input.userIds, completion: input.completion, position: input.position, anchorNodeId: input.anchorNodeId, actorId: actor.id, reason },
+          ctx,
+          directory,
+        );
+        const event = added.events.find((item) => item.type === "STEP_ADDED");
+        const how = input.completion === "ANY_ONE" ? "any one of them approves" : "all of them approve";
+        const people = [...new Set(input.userIds)].map(nameOf).join(", ");
+        const label = event?.type === "STEP_ADDED" ? event.label : input.label.trim();
+        summary =
+          input.position === "AFTER"
+            ? `added the step "${label}" after "${labelOf(input.anchorNodeId)}" (approvers: ${people}; ${how})`
+            : event?.type === "STEP_ADDED" && event.waitingNow
+              ? `added the step "${label}" before "${labelOf(input.anchorNodeId)}", which was waiting: it now waits for "${label}" (approvers: ${people}; ${how}), then asks its approvers again`
+              : `added the step "${label}" before "${labelOf(input.anchorNodeId)}" (approvers: ${people}; ${how})`;
+        extra = { after: { step: added.definition.nodes.find((node) => node.id === event?.nodeId) ?? null, position: input.position, anchor: input.anchorNodeId } };
+        result = added;
       } else if (input.action === "SKIP_STEP") {
         summary = `skipped the step "${labelOf(input.nodeId)}"`;
         result = overrideSkipStep(definition, request.state, { nodeId: input.nodeId, actorId: actor.id }, ctx, directory);
@@ -1275,14 +1315,18 @@ export async function overrideRequest(requestId: number, input: RequestOverride 
       // v1.121.0 (D-717): a rollback / undo tells people through its own event (who
       // is told what differs), so the generic message names nobody.
       const rolling = input.action === "ROLLBACK_TO_STEP" || input.action === "UNDO_DECISION";
-      const notifyIds = rolling ? [] : [...new Set([...before, ...pendingApproverIds(result.state)])];
+      // v1.124.0 (D-741): an added step tells the requester (this message) and the
+      // approvers it withdrew; its new approvers get the usual "Approval needed".
+      const added = result.events.find((event) => event.type === "STEP_ADDED");
+      const askedNow = new Set(result.events.flatMap((event) => (event.type === "TASK_CREATED" ? [event.approverId] : [])));
+      const notifyIds = rolling ? [] : added?.type === "STEP_ADDED" ? added.withdrawnApproverIds.filter((id) => !askedNow.has(id)) : [...new Set([...before, ...pendingApproverIds(result.state)])];
       const override: EngineEvent = { type: "SUPER_ADMIN_OVERRIDE", actorId: actor.id, action: input.action, reason, summary, notifyIds, ...extra };
       return { ...result, events: [override, ...result.events] };
     },
     {
       afterSave: async (request, connection) => {
         if (newTitle) await connection.query("UPDATE approval_requests SET title = ? WHERE id = ?", [newTitle, request.id]);
-        await recordAudit({ actorUserId: actor.id, action: "REQUEST_SUPER_ADMIN_OVERRIDE", entityType: "REQUEST", entityId: request.id, metadata: { requestNo: request.requestNo, override: input.action, reason } }, connection);
+        await recordAudit({ actorUserId: actor.id, action: "REQUEST_SUPER_ADMIN_OVERRIDE", entityType: "REQUEST", entityId: request.id, metadata: { requestNo: request.requestNo, override: input.action, reason, ...(input.action === "ADD_STEP" ? { step: input.label.trim(), position: input.position, anchorNodeId: input.anchorNodeId, approverIds: [...new Set(input.userIds)], completion: input.completion } : {}) } }, connection);
       },
     },
   );

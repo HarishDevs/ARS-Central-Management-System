@@ -125,6 +125,9 @@ function describeEventText(event: TimelineEvent, labelOf: (nodeId: string) => st
       const who = event.decidedBy !== event.approverId ? `${nameOf(event.decidedBy)} (for ${nameOf(event.approverId)})` : nameOf(event.approverId);
       return `Super Admin (${nameOf(event.actorId)}) undid ${who}'s ${verb} at "${labelOf(event.nodeId)}"; ${nameOf(event.approverId)} decides again (round ${event.round}): ${event.reason}`;
     }
+    // v1.124.0 (D-736): the SUPER_ADMIN_OVERRIDE line before it says what was added and why.
+    case "STEP_ADDED":
+      return null;
     case "CREATED_ON_BEHALF":
       return `Created by Super Admin (${nameOf(event.actorId)}) on behalf of ${nameOf(event.onBehalfOf)}`;
     case "BRANCH_TAKEN":
@@ -197,6 +200,7 @@ export function eventKind(event: TimelineEvent): TimelineKind {
     case "SUPER_ADMIN_OVERRIDE":
     case "ROLLED_BACK":
     case "DECISION_UNDONE":
+    case "STEP_ADDED":
       return "admin";
     case "CREATED_ON_BEHALF":
       return "submit";
@@ -217,6 +221,8 @@ export function rolledBackRows(rows: readonly { id: number; createdAt: Date; pay
   for (const row of rows) {
     if (row.payload.type === "ROLLED_BACK") row.payload.rolledBackTaskIds.forEach((id) => tasks.add(id));
     else if (row.payload.type === "DECISION_UNDONE") tasks.add(row.payload.taskId);
+    // v1.124.0 (D-737): decisions on the waiting step set aside when a step went before it.
+    else if (row.payload.type === "STEP_ADDED") row.payload.setAsideTaskIds.forEach((id) => tasks.add(id));
   }
   const marked = new Set<number>();
   if (tasks.size === 0) return marked;

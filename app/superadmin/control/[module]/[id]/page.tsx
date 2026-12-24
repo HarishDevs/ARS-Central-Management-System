@@ -10,6 +10,8 @@ import { RichEditor } from "@/features/ui/RichEditor";
 import { PersonSelect } from "@/features/ui/PersonSelect";
 import { DateField } from "@/features/ui/DateField";
 import { ControlActionForm } from "@/features/superadmin/ControlForms";
+import { AddApproverFields, AddStepFields } from "@/features/superadmin/ControlStepFields";
+import { listApproverOptions } from "@/lib/db/repositories/approvers.repository";
 import { listActiveUserOptions } from "@/lib/db/repositories/admin-users.repository";
 import { findRequest, findWorkflowVersion, userNames } from "@/lib/db/repositories/approvals.repository";
 import { daysUntilPurge } from "@/lib/db/repositories/superadmin-bin.repository";
@@ -17,7 +19,7 @@ import { personLabel } from "@/lib/people/label";
 import { formatIndiaTime } from "@/server/notifications/security-messages";
 import { ALL_TASK_PRIORITIES, TICKET_PRIORITIES } from "@/server/modules/settings";
 import { loadControlItem, MODULE_LABEL, type ControlModule } from "@/server/superadmin/control/service";
-import { lastDecision, rollbackTargets, type RollbackTarget } from "@/server/engine";
+import { addStepAnchors, lastDecision, rollbackTargets, type RollbackTarget } from "@/server/engine";
 import { rollbackImpact, type RollbackImpact } from "@/server/approvals/rollback-impact";
 
 export const metadata: Metadata = { title: "Control panel item" };
@@ -96,6 +98,33 @@ export default async function ControlItemPage({ params }: { params: Promise<{ mo
         .filter(([nodeId, node]) => (node.status === "ACTIVE" || node.status === "BLOCKED") && version?.definition.nodes.find((candidate) => candidate.id === nodeId)?.kind === "APPROVAL")
         .map(([nodeId]) => nodeId)
     : [];
+  // v1.124.0 (D-735): Add an approver offers, per step, only people the server
+  // accepts: approver-eligible for an approval step (anyone active for a work
+  // step), never the requester or someone already on that step this round.
+  const approverPeople = request
+    ? (await listApproverOptions()).filter((person) => person.id !== item.ownerId).map((person) => ({ id: person.id, label: personLabel(person), detail: person.departmentName ?? undefined }))
+    : [];
+  const everyone = people.filter((person) => person.id !== item.ownerId);
+  const addApproverSteps = request
+    ? activeSteps.map((nodeId) => {
+        const node = version?.definition.nodes.find((candidate) => candidate.id === nodeId);
+        return {
+          nodeId,
+          label: labelOf(nodeId),
+          work: node?.kind === "APPROVAL" && node.mode === "WORK",
+          blocked: request.state.nodes[nodeId]?.status === "BLOCKED",
+          onStep: [
+            ...new Set(
+              request.state.tasks
+                .filter((task) => task.nodeId === nodeId && task.round === request.state.round && task.status !== "CANCELLED" && task.status !== "NOT_REQUIRED")
+                .flatMap((task) => [task.approverId, ...(task.decidedBy ? [task.decidedBy] : [])]),
+            ),
+          ],
+        };
+      })
+    : [];
+  // v1.124.0 (D-736, D-737): where a new step can go (steps not decided yet).
+  const anchors = request && version ? addStepAnchors(version.definition, request.state) : [];
   const editable = version ? version.form.filter((field) => EDITABLE.has(field.type)) : [];
   // v1.121.0 (D-714, D-715): Roll back to step / Undo last decision, with what it already set off.
   const targets = request && version ? rollbackTargets(version.definition, request.state) : [];
@@ -188,7 +217,7 @@ export default async function ControlItemPage({ params }: { params: Promise<{ mo
                     <PersonSelect name="userId" options={people.filter((person) => person.id !== item.ownerId)} ariaLabel="New approver" placeholder="New approver…" required />
                   </ControlActionForm>
                 )}
-                {activeSteps.length > 0 && (
+                {activeSteps.length > 0 && (item.status === "IN_PROGRESS" || item.status === "ON_HOLD") && (
                   <ControlActionForm
                     kind="override"
                     hidden={{
@@ -198,21 +227,34 @@ export default async function ControlItemPage({ params }: { params: Promise<{ mo
                     }}
                     label="Add an approver"
                     title="Add an approver to a step that is waiting"
+                    note="One more person on a step waiting now: an any-one step gains a choice; an all-must-approve step waits for them too. To add a whole new step, use Add a step."
                     submitLabel="Add approver"
                     testId="add-approver"
                   >
-                    <label className="field-label" htmlFor="add-step">
-                      Step
-                    </label>
-                    <select id="add-step" name="nodeId" className="field-input" required>
-                      {activeSteps.map((nodeId) => (
-                        <option key={nodeId} value={nodeId}>
-                          {labelOf(nodeId)}
-                        </option>
-                      ))}
-                    </select>
-                    <PersonSelect name="userId" options={people.filter((person) => person.id !== item.ownerId)} ariaLabel="Approver to add" placeholder="Approver to add…" required />
+                    <AddApproverFields steps={addApproverSteps} approvers={approverPeople} everyone={everyone} />
                   </ControlActionForm>
+                )}
+                {(item.status === "IN_PROGRESS" || item.status === "ON_HOLD") && anchors.length > 0 && (
+                  <ControlActionForm
+                    kind="override"
+                    hidden={{
+                      ...hidden,
+                      action: "ADD_STEP",
+                      version: item.rowVersion,
+                    }}
+                    label="Add a step"
+                    title="Add an approval step to this request"
+                    note="A new approval step on this request's route only (its approval type is not changed). The new approvers are told when it reaches them; the requester is told now."
+                    submitLabel="Add step"
+                    testId="add-step"
+                  >
+                    <AddStepFields anchors={anchors} approvers={approverPeople} onHold={item.status === "ON_HOLD"} />
+                  </ControlActionForm>
+                )}
+                {item.status === "CHANGES_REQUIRED" && (
+                  <p className="text-label text-ink-muted md:col-span-2" data-testid="add-step-not-now">
+                    It is with the requester for changes, so steps and approvers can&apos;t be added now. Add them after it is sent again, or roll it back to a step first.
+                  </p>
                 )}
                 {activeSteps.length > 0 && item.status === "IN_PROGRESS" && (
                   <ControlActionForm

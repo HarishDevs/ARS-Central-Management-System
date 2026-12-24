@@ -320,9 +320,30 @@ export type EngineEvent =
       reopenedNodeIds: string[];
       withdrawnTaskIds: string[];
       withdrawnApproverIds: number[];
+    }
+  // v1.124.0 (D-736, D-737): Super Admin added an approval step to this
+  // request's own route (the approval type is not changed), before or after a
+  // step not decided yet. waitingNow: it went before the step waiting now, so
+  // that step's open approvals were withdrawn (withdrawn*) and decisions given
+  // on it this round set aside (setAsideTaskIds, kept on record); its people
+  // are asked again after the new step.
+  | {
+      type: "STEP_ADDED";
+      actorId: number;
+      reason: string;
+      nodeId: string;
+      label: string;
+      position: "BEFORE" | "AFTER";
+      anchorNodeId: string;
+      approverIds: number[];
+      completion: "ALL" | "ANY_ONE";
+      waitingNow: boolean;
+      withdrawnTaskIds: string[];
+      withdrawnApproverIds: number[];
+      setAsideTaskIds: string[];
     };
 
-export type SuperAdminOverrideAction = "EDIT_FIELDS" | "CHANGE_APPROVER" | "ADD_APPROVER" | "SKIP_STEP" | "FORCE_STATUS" | "REOPEN" | "ROLLBACK_TO_STEP" | "UNDO_DECISION" | "ARCHIVE" | "UNARCHIVE" | "BIN" | "RESTORE";
+export type SuperAdminOverrideAction = "EDIT_FIELDS" | "CHANGE_APPROVER" | "ADD_APPROVER" | "SKIP_STEP" | "FORCE_STATUS" | "REOPEN" | "ROLLBACK_TO_STEP" | "UNDO_DECISION" | "ADD_STEP" | "ARCHIVE" | "UNARCHIVE" | "BIN" | "RESTORE";
 
 export type Decision = "APPROVE" | "REJECT" | "REQUEST_CHANGES";
 

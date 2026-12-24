@@ -174,6 +174,9 @@ erDiagram
         json builder_json
         bigint published_workflow_id UK "generated"
         int draft_revision
+        bigint instance_request_id "set: one request's route copy (v1.124.0)"
+        bigint based_on_version_id "the type version it was copied from"
+        int template_version_no UK "generated: version_no for type versions only"
     }
     approval_requests {
         bigint id PK
@@ -1304,3 +1307,8 @@ Read only, no schema change: the 14 checks read `approval_requests`, `approval_t
 - **task_events:** `REQUEST_ROLLED_BACK` on a work task carried over, kept or left done by a rollback. A kept task's `form_data_json` swaps `__approvalWork` for `__approvalLink` with key `rb:<taskKey>`.
 - **audit_logs:** `REQUEST_ROLLED_BACK`, `REQUEST_DECISION_UNDONE` (plus `REQUEST_SUPER_ADMIN_OVERRIDE`).
 - No table, column, index or trigger changed.
+
+## Request route copies (v1.124.0, D-736; migration 202612241000_request_route_copies.sql)
+- When the Super Admin adds a step to one request, the request moves to its **own route copy**: a `workflow_versions` row with `instance_request_id` = the request, `based_on_version_id` = the approval type's version it came from, the same `workflow_id` and `version_no` (the request still reads "version N"), `status` ARCHIVED, the changed `definition_json` and the same form and builder.
+- Every change makes a new copy (versions are never edited) and `approval_requests.workflow_version_id` points at the newest. The unique version number applies to the type's own versions only (`uq_workflow_versions_template_no` on `workflow_id, template_version_no`, NULL for copies).
+- `listVersions`, the version history, promotion and version migration leave copies out; a permanent delete of the request deletes its copies.

@@ -1061,6 +1061,20 @@ To roll back the code: publish the previous version; leave the three tables (har
 4. Raise a test ticket with a heading and a numbered list; open your email: the comment / ticket shows formatted, and WhatsApp (if on) shows the words only.
 5. **Publish to Live**.
 
+## Part AS: v1.124.0 (Super Admin: Add an approver fixed, Add a step)
+
+### AS1. Migration and settings
+- **One migration, applied by the start script** (`node scripts/database/migrate.js` runs before `next start`): `202612241000_request_route_copies.sql`. One `ALTER TABLE workflow_versions`: two NULL columns (`instance_request_id`, `based_on_version_id`), a generated column `template_version_no`, the unique key `uq_workflow_versions_template_no (workflow_id, template_version_no)` in place of `uq_workflow_versions_no`, and an index on `instance_request_id`. Existing rows are the approval types' own versions; nothing in them changes. No trigger, so no `-- @optional` block is needed. Recovery steps are in the file's header.
+- No environment variable, cron job, setting, WhatsApp template or npm package. Messages use the existing "Changed by Super Admin" and "Approval needed" templates.
+- Publish v1.124.0 (it includes v1.123.0).
+
+### AS2. After publishing
+1. GoDaddy → **Update Preview**; the log shows the migration applied once (`schema_migrations` has `202612241000_request_route_copies.sql`).
+2. Super Admin → Control → an open test request → **Add an approver**: the step's list shows only people who can approve (Manager and above), not the requester or the step's own approvers.
+3. **Add a step** on the same test request: name, one approver, All must approve, "Before … (waiting now)", a reason; check the What happens line → **Add step**. The request page's journey shows the new step; the timeline shows "Changed by Super Admin: added the step …"; the new approver has it in Waiting for me.
+4. Admin → the approval type's versions: unchanged (no new version).
+5. **Publish to Live**. Never Database Manager → Import.
+
 ## Part AR: v1.123.0 (Dealer 360 performance review dashboard)
 
 ### AR1. Migration and settings

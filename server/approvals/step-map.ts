@@ -240,8 +240,67 @@ export function buildStepMap(
     return out;
   };
 
-  if (spec) return mapStages(spec.stages, false);
+  if (spec) return withRouteOnlySteps(definition, mapStages(spec.stages, false), mapAny);
   return graphOrder(definition).map((node) => ({ kind: "STEP", label: node.label, steps: [mapAny(node)] }));
+}
+
+// v1.124.0 (D-736): a step on the request's route that its builder spec doesn't
+// have (one the Super Admin added to that request) is shown next to the step it
+// was placed after (or before) on the route: its own level beside a level, or
+// within the same parallel group or choice path. Pure.
+function withRouteOnlySteps(definition: WorkflowDefinition, stages: MapStage[], mapAny: (node: ApprovalNode | NotifyNode) => MapStep): MapStage[] {
+  const shown = new Set<string>();
+  const collect = (list: readonly MapStage[]) => {
+    for (const stage of list) {
+      stage.steps.forEach((step) => shown.add(step.nodeId));
+      stage.paths?.forEach((path) => collect(path.stages));
+    }
+  };
+  collect(stages);
+  const missing = graphOrder(definition).filter((node) => !shown.has(node.id));
+  if (missing.length === 0) return stages;
+  const incoming = new Map<string, string[]>();
+  const outgoing = new Map<string, string[]>();
+  for (const edge of definition.edges) {
+    incoming.set(edge.to, [...(incoming.get(edge.to) ?? []), edge.from]);
+    outgoing.set(edge.from, [...(outgoing.get(edge.from) ?? []), edge.to]);
+  }
+  // The nearest shown step along the route (backwards: the one it follows; forwards: the one it precedes).
+  const nearest = (from: string, links: Map<string, string[]>): string | null => {
+    const seen = new Set<string>([from]);
+    const queue = [...(links.get(from) ?? [])];
+    while (queue.length) {
+      const id = queue.shift()!;
+      if (seen.has(id)) continue;
+      seen.add(id);
+      if (shown.has(id)) return id;
+      queue.push(...(links.get(id) ?? []));
+    }
+    return null;
+  };
+  // Put `step` after / before the step `anchor` wherever it is in the tree.
+  const place = (list: MapStage[], anchor: string, step: MapStep, after: boolean): boolean => {
+    for (let index = 0; index < list.length; index++) {
+      const stage = list[index]!;
+      const at = stage.steps.findIndex((candidate) => candidate.nodeId === anchor);
+      if (at >= 0) {
+        if (stage.kind === "PARALLEL") stage.steps.splice(after ? at + 1 : at, 0, step);
+        else list.splice(after ? index + 1 : index, 0, { kind: "STEP", label: step.label, steps: [step] });
+        return true;
+      }
+      for (const path of stage.paths ?? []) if (place(path.stages, anchor, { ...step, ...(path.taken === false ? { notTaken: true } : {}) }, after)) return true;
+    }
+    return false;
+  };
+  const out = stages.map((stage) => ({ ...stage, steps: [...stage.steps], ...(stage.paths ? { paths: stage.paths.map((path) => ({ ...path, stages: [...path.stages] })) } : {}) }));
+  for (const node of missing) {
+    const step = mapAny(node);
+    const before = nearest(node.id, incoming);
+    const after = before === null ? nearest(node.id, outgoing) : null;
+    if (!((before !== null && place(out, before, step, true)) || (after !== null && place(out, after, step, false)))) out.push({ kind: "STEP", label: step.label, steps: [step] });
+    shown.add(node.id);
+  }
+  return out;
 }
 
 // Everyone the page needs a name for.

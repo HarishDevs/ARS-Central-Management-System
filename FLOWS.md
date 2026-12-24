@@ -3688,7 +3688,7 @@ flowchart TD
   SA[Super Admin → Control → Control panel] --> F[Find: number, title or person; module; state Any / Open / Finished / Archived; newest 50]
   F --> I[Item page /superadmin/control/&lt;module&gt;/&lt;id&gt;]
   I --> M{Modify: logged override, a reason each time}
-  M -- approval --> MA[Change an approver · Add an approver to a waiting step · Skip a waiting step · Force Approved / Rejected / Cancelled · Reopen a finished one · Edit title and plain fields · v1.121.0: Roll back to a step · Undo the last decision: F-SA-ROLLBACK]
+  M -- approval --> MA[Change an approver · Add an approver to a waiting or blocked step · v1.124.0: Add a step to this request: F-SA-ADD-STEP · Skip a waiting step · Force Approved / Rejected / Cancelled · Reopen a finished one · Edit title and plain fields · v1.121.0: Roll back to a step · Undo the last decision: F-SA-ROLLBACK]
   M -- task --> MT[Edit title, description, priority, due date, assignee · Force status · Reopen]
   M -- ticket --> MK[Edit subject, description, priority, required date · Assign · Force In progress / Closed · Reopen]
   MA & MT & MK --> L[One transaction: row lock + version check · SUPER_ADMIN_OVERRIDE event with reason and before/after · engine events · audit · people involved told]
@@ -3730,6 +3730,30 @@ flowchart TD
 - **States:** Roll back to step: In progress, On hold, Sent back (changes requested), Approved, Rejected and Cancelled (a withdrawn or cancelled request comes back to life from the chosen step). Undo last decision: In progress, On hold, Sent back, Approved, Rejected; not Cancelled (the last thing that happened there was the cancellation, not a decision: roll back to a step instead).
 - **Which steps can be chosen:** approval and work steps whose state in the current run is anything but Waiting (reached, decided, skipped, blocked, or closed). FYI, choice, split and join steps are passed through, never chosen.
 - **No double execution:** the request is approved again only by new decisions; a re-approval sends the approved message again, while done work, amendments, follow-ups, downloaded PDFs and automation stages already sent are not repeated or undone (automation sends are keyed per stage).
+## F-SA-ADD-STEP: Super Admin adds an approval step to one request; Add an approver fixed (v1.124.0, D-735..D-742)
+Owner (24 Dec 2026): "in add an approver step i am not able to create or add any steps" (with a screenshot of Add an approver). Both are logged overrides on a request's Control panel page (reason 5–500, Super Admin only, checked on the server, never on one's own request, the page's state version checked under the request's row lock).
+```mermaid
+flowchart TD
+  P[Super Admin → Control panel → a request → Modify] --> W{Which?}
+  W -- Add an approver --> A1[Step: a step waiting now or blocked] --> A2[Person list for that step: approval step → approver-eligible (Manager and above); work step → anyone active; never the requester or someone already on the step this round]
+  A2 --> A3[Reason → one transaction: row lock · version · role · eligibility again] --> A4[Waiting step: one more pending approval · blocked step: opened for that person (unblocked)] --> A5[Told: the person (Approval needed); requester and the step's approvers (Changed by Super Admin)]
+  W -- Add a step --> S1{Request state}
+  S1 -- Sent back for changes / finished --> SX[Not offered: add after it is sent again, roll back, or reopen first]
+  S1 -- In progress / On hold --> S2[Name 2–80 · approvers 1–10 approver-eligible, never the requester · All must approve / Any one · Where: before or after a step not decided yet (not reached, waiting now, blocked); never the DR-02 human check or a background work step · on hold: not before the step waiting now]
+  S2 --> S3[What happens line → reason → one transaction: row lock · version · role · not own request]
+  S3 --> S4[Engine overrideAddStep: the request's route + one approval step (USER approvers) + one connection; the anchor's connections keep their ids · route validated]
+  S4 --> S5{Placed}
+  S5 -- After a step / before a step not reached --> S6[Only the route changes; nothing waiting changes]
+  S5 -- Before the step waiting now --> S7[Its pending approvals withdrawn · approvals given on it this round set aside (CANCELLED, rolledBack UNDO, kept on record) · it goes back to waiting · the new step is activated (its approvers get tasks)]
+  S6 & S7 --> S8[New route copy: workflow_versions row with instance_request_id, based_on_version_id, same version number · the request points at it · the approval type's version unchanged]
+  S8 --> EV[Append-only events: SUPER_ADMIN_OVERRIDE (ADD_STEP, summary, the new step) then STEP_ADDED, then the engine's own · audit REQUEST_SUPER_ADMIN_OVERRIDE with step, place, approvers]
+  EV --> N[Told: requester at once (Changed by Super Admin, app + email) · people whose approval was withdrawn · new approvers: the usual Approval needed (app, email, WhatsApp) when it reaches them]
+  N --> V[Request page and journey show the step · Waiting for me · reports and counts follow the state · Roll back to step lists it once reached · Undo works on its decisions · Reopen keeps it]
+```
+- **Why a route copy:** the engine runs every request on a versioned definition. A per-request copy (immutable, one per change) keeps that model, so every reader (journey, step map, timeline, Waiting for me, reports, rollback, reopen) sees the added step without special cases, and the approval type is never changed (D-736).
+- **States:** In progress (anywhere not decided); On hold (after a step, or before one not reached; resume to put one before the step waiting now); Sent back for changes: not offered (D-737).
+- **Root cause of the Add an approver fault (D-735):** the person list was everyone active while the server accepts only approver-eligible people for an approval step and nobody already on it, so most choices were refused after Add approver; a blocked step was listed and then refused by the engine. Both fixed; the list now matches the server's rules.
+
 ## F-SA-BIN: Deleted items: move to the bin, restore (v1.94.0, D-452, D-454, D-459)
 ```mermaid
 flowchart TD

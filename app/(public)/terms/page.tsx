@@ -20,7 +20,7 @@ export default function TermsPage() {
       <Prose>
         <h1>Terms of use</h1>
         {/* v1.109.0: reviewed, no change (final QA of Analytics; Reports links shown only to the people who may use them) */}
-        <p className="text-label text-ink-muted">Effective 23 December 2026 · approved by the head of IT, 2 November 2026</p>
+        <p className="text-label text-ink-muted">Effective 24 December 2026 · approved by the head of IT, 2 November 2026</p>
         <p>
           ARS CMS (approval.arssteels.net) is provided by {COMPANY} (&ldquo;ARS&rdquo;) for its employees to carry out company work. By signing in you agree to these terms and to ARS&apos;s
           policies that apply to company systems.
@@ -59,7 +59,7 @@ export default function TermsPage() {
             does it. Only the Super Admin removes the IT Admin role from another IT Admin.
           </li>
           <li>
-            The Super Admin (the IT head&apos;s account) may, for ARS, change any approval request, task or ticket (including who approves it and its status), archive it, move it to
+            The Super Admin (the IT head&apos;s account) may, for ARS, change any approval request, task or ticket (including who approves it, adding an approval step to that one request, and its status), archive it, move it to
             Deleted items, restore it, delete it permanently after 30 days in the bin, and raise one on a person&apos;s behalf. Every such action needs a reason, is shown on the item as done by
             the Super Admin, is recorded in the audit log and is told to the people involved; an item raised on someone&apos;s behalf is theirs, with every usual rule (nobody approves their own
             request, and the Super Admin never overrides a request they raised). Use these powers only for genuine business needs.

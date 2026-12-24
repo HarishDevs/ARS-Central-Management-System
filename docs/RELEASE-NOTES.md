@@ -1,5 +1,17 @@
 # Release notes
 
+## v1.124.0 (24 Dec 2026): Super Admin "Add an approver" fixed, and "Add a step" to one request
+Owner, 24 Dec 2026: "in add an approver step i am not able to create or add any steps" (D-735..D-742). **One migration (runs by itself on publish); no new setting, WhatsApp template or package.**
+- **Add an approver, fixed:** the person list offered everyone active, but the server accepts only people who can approve (Manager and above) for an approval step, and nobody already on the step, so most choices were refused only after pressing Add approver. It now lists, for the step chosen, only people who can be added (anyone active for a work step; never the requester or someone already on it) and says why. A **blocked** step was offered and then refused; adding a person now unblocks it.
+- **Add a step (new):** Super Admin → Control → a request (in progress or on hold) → **Add a step**: name it, choose approvers (people who can approve; never the requester; up to 10), **All must approve** or **Any one**, and place it **before or after any step not decided yet**. A **What happens** line describes it before you confirm; a reason is required (5–500).
+- **Only that request changes:** it gets its own copy of its route; the approval type and its versions are untouched (lists of versions and version migration leave the copies out).
+- **Before the step waiting now:** its open approvals are withdrawn (approvals already given on it this round stop counting, kept on the timeline), the new step waits now, then that step asks its approvers again. Not on hold (resume first or place it after), not on a request sent back for changes, and never before a decided step (roll back first).
+- **Everywhere:** the journey, the request page, Waiting for me, reports, **Roll back to step** (the added step is listed once reached), **Undo last decision** and **Reopen** (the added step stays) work with it. The timeline says **Changed by Super Admin: added the step "…"** with the reason; the audit log records it.
+- **People are told** through the existing messages: the requester at once (in the app, email); people whose approval was withdrawn; the new approvers get the usual **Approval needed** (app, email, WhatsApp) when it reaches them.
+- Privacy policy and Terms updated (24 Dec 2026).
+
+**Owner steps:** GoDaddy → **Update Preview**: the start script applies migration `202612241000_request_route_copies.sql` by itself (two columns and a key on `workflow_versions`; nothing to run by hand) → Super Admin → Control → an open request → **Add an approver** (only people who can approve are listed) and **Add a step** on a test request → check its journey and timeline → **Publish to Live**. Never Database Manager → Import.
+
 ## v1.123.0 (23 Dec 2026): Dealer 360 becomes a dealer performance review dashboard
 Owner, 23 Dec 2026: "Dealer 360 should be like a dashboard that will show all the performances so that a review can be done with the Dealer along with management" (D-728..D-734). **No migration, no new setting, no new package; nothing from Salesforce is stored.**
 - **Tabs on the account page:** Overview (v1.122.0, unchanged), **Yearly Performance · Sales**, **Yearly Performance · SSS**, **Monthly Performance · Sales**, **Monthly Performance · SSS**. Each has its own address (shareable, bookmarkable); the tab bar stays under the top bar as you scroll.

@@ -756,6 +756,8 @@ async function purgeRequestRows(requestId: number, childTasks: readonly number[]
   }
   await db.query("UPDATE tasks SET related_request_id = NULL WHERE related_request_id = ?", [requestId]);
   await db.query("DELETE FROM approval_requests WHERE id = ? AND deleted_at IS NOT NULL", [requestId]);
+  // v1.124.0 (D-736): its own route copies (Super Admin changed its steps) go with it.
+  await db.query("DELETE FROM workflow_versions WHERE instance_request_id = ?", [requestId]);
   // A custom request's own one-off approval type (named after it) goes too, when nothing else uses it.
   if (request[0].kind === "CUSTOM") {
     await db.query("SAVEPOINT purge_workflow");
@@ -826,6 +828,8 @@ export async function overrideRequestItem(
             ? "Rolled back. The timeline shows it, and the people involved are told."
             : input.action === "UNDO_DECISION"
               ? "Decision undone. The approver is asked again, and the timeline shows it."
+              : input.action === "ADD_STEP"
+                ? "Step added to this request. The timeline shows it, and the people involved are told."
               : "Changed. The timeline shows it as changed by Super Admin.",
       }
     : fail(result.message, result.fieldErrors);

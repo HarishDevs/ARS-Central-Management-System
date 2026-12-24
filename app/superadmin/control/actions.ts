@@ -138,6 +138,19 @@ export async function overrideAction(_previous: ActionResult | null, formData: F
         nodeId: text(formData, "nodeId"),
         userId: idOf(text(formData, "userId")) ?? 0,
       };
+    // v1.124.0 (D-736..D-739): a new approval step on this request's route.
+    else if (action === "ADD_STEP")
+      input = {
+        action,
+        label: text(formData, "label"),
+        userIds: formData
+          .getAll("userIds")
+          .map((value) => (typeof value === "string" ? idOf(value) : null))
+          .filter((value): value is number => value !== null),
+        completion: text(formData, "completion") === "ANY_ONE" ? "ANY_ONE" : "ALL",
+        position: text(formData, "position") === "BEFORE" ? "BEFORE" : "AFTER",
+        anchorNodeId: text(formData, "anchorNodeId"),
+      };
     else if (action === "SKIP_STEP") input = { action, nodeId: text(formData, "nodeId") };
     else if (action === "FORCE_STATUS" && ["APPROVED", "REJECTED", "CANCELLED"].includes(text(formData, "status")))
       input = {

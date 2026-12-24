@@ -51,6 +51,9 @@ export interface WorkflowVersionRecord {
   createdAt: Date;
   publishedAt: Date | null;
   draftRevision: number; // D-241: raised by each save of the open draft
+  // v1.124.0 (D-736): set when this is one request's own route copy (Super Admin changed its steps).
+  instanceRequestId: number | null;
+  basedOnVersionId: number | null;
 }
 
 export async function insertWorkflow(
@@ -120,9 +123,11 @@ type VersionRow = RowDataPacket & {
   created_at: Date;
   published_at: Date | null;
   draft_revision: number | null;
+  instance_request_id: number | null;
+  based_on_version_id: number | null;
 };
 
-const VERSION_COLUMNS = "id, workflow_id, version_no, status, definition_json, form_json, builder_json, created_at, published_at, draft_revision";
+const VERSION_COLUMNS = "id, workflow_id, version_no, status, definition_json, form_json, builder_json, created_at, published_at, draft_revision, instance_request_id, based_on_version_id";
 
 function toVersion(row: VersionRow): WorkflowVersionRecord {
   const json = <T>(value: T | string | null): T | null => (value === null ? null : typeof value === "string" ? (JSON.parse(value) as T) : value);
@@ -137,6 +142,8 @@ function toVersion(row: VersionRow): WorkflowVersionRecord {
     createdAt: row.created_at,
     publishedAt: row.published_at,
     draftRevision: Number(row.draft_revision ?? 0),
+    instanceRequestId: row.instance_request_id === null || row.instance_request_id === undefined ? null : Number(row.instance_request_id),
+    basedOnVersionId: row.based_on_version_id === null || row.based_on_version_id === undefined ? null : Number(row.based_on_version_id),
   };
 }
 
@@ -155,6 +162,26 @@ export async function updateDraftVersion(
   return result.affectedRows === 1 ? expectedRevision + 1 : null;
 }
 
+// v1.124.0 (D-736): a request's own copy of its route, made when Super Admin
+// changes its steps. Same approval type and version number as the version it
+// was copied from; never listed with the type's versions, never published. Each
+// change makes a new copy (versions are not edited) and the request moves to it.
+export async function insertRouteCopy(
+  requestId: number,
+  from: WorkflowVersionRecord,
+  definition: WorkflowDefinition,
+  createdBy: number,
+  db: Queryable = getDbPool(),
+): Promise<number> {
+  const [result] = await db.query<ResultSetHeader>(
+    `INSERT INTO workflow_versions (workflow_id, version_no, status, definition_json, form_json, builder_json, created_by, instance_request_id, based_on_version_id)
+     VALUES (?, ?, 'ARCHIVED', ?, ?, ?, ?, ?, ?)`,
+    [from.workflowId, from.versionNo, JSON.stringify(definition), JSON.stringify(from.form), from.builder ? JSON.stringify(from.builder) : null, createdBy, requestId, from.basedOnVersionId ?? from.id],
+  );
+  await db.query<ResultSetHeader>("UPDATE approval_requests SET workflow_version_id = ? WHERE id = ?", [result.insertId, requestId]);
+  return result.insertId;
+}
+
 export async function findWorkflowVersion(id: number, db: Queryable = getDbPool()): Promise<WorkflowVersionRecord | null> {
   const [rows] = await db.query<VersionRow[]>(`SELECT ${VERSION_COLUMNS} FROM workflow_versions WHERE id = ? LIMIT 1`, [id]);
   return rows[0] ? toVersion(rows[0]) : null;
@@ -169,7 +196,8 @@ export async function findPublishedVersion(workflowId: number, db: Queryable = g
 }
 
 export async function listVersions(workflowId: number, db: Queryable = getDbPool()): Promise<WorkflowVersionRecord[]> {
-  const [rows] = await db.query<VersionRow[]>(`SELECT ${VERSION_COLUMNS} FROM workflow_versions WHERE workflow_id = ? ORDER BY version_no DESC`, [workflowId]);
+  // v1.124.0 (D-736): an approval type's own versions only, never a request's route copy.
+  const [rows] = await db.query<VersionRow[]>(`SELECT ${VERSION_COLUMNS} FROM workflow_versions WHERE workflow_id = ? AND instance_request_id IS NULL ORDER BY version_no DESC`, [workflowId]);
   return rows.map(toVersion);
 }
 
