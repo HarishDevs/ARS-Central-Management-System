@@ -33,7 +33,8 @@ Legend: `[ ]` to do · `[>]` in progress · `[x]` done · `[~]` not applicable (
 - [x] V1126-5 (24 Dec 2026) Tests: unit v1126 (20) + v1120 / v1123 updated; integration v1126 (12) + v1122 / v1123 rewritten; e2e v1126 (7) new, v1120 / v1122 / v1123 updated (intentional changes listed in the work log); mock Salesforce extended with fake leads, orders, visits, executives
 - [x] V1126-6 (24 Dec 2026) General pages: privacy (date 24 Dec 2026), Help, User Guide, tour step + test, release notes, API_REFERENCE, DEPLOYMENT Part AU; terms / checklist / landing / menu / DATA_MODEL / AUTOMATION_INVENTORY checked
 - [x] V1126-7 (24 Dec 2026) Gates: lint clean, typecheck clean, unit 281 files 2,766 / 2,766, integration 145 files 1,277 / 1,277, e2e on a production build 31 / 31 (v1126 ×7, v1123 ×6, v1122 ×4, v1120 ×9, session6 ×2, tour ×3); screenshots `D:\Omniroute\reference-images\v1126\`
-- [ ] V1126-8 Release v1.126.0 (after v1.125.0 green + docs on main: confirmed 87c81eee); CI green; docs follow-up
+- [x] V1126-8a (24 Dec 2026) Released v1.126.0: commit 76672e09 = tag v1.126.0, pushed main then tag (ls-remote confirmed); CI 51581024578 red on two e2e tests outside Dealer 360 (KF-90 again, KF-98) + one flaky (KF-99)
+- [ ] V1126-8 Fix forward v1.126.1 (tests only); CI green; docs follow-up
 - [ ] V1126-9 **Owner:** Salesforce integration user read access (DEPLOYMENT Part AU); publish on GoDaddy; answer Q-051..Q-056
 
 - **Done (24 Dec 2026): v1.124.0 released — Super Admin Add an approver fixed + Add a step** (owner, 24 Dec 2026: "in add an approver step i am not able to create or add any steps", chose Both; D-735..D-742, Q-049; build status `docs/ops/build-status/v1.124.0.md`)

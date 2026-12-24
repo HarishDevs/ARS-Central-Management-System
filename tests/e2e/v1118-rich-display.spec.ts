@@ -4,7 +4,7 @@ import zlib from "node:zlib";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import type { RowDataPacket } from "mysql2/promise";
-import { db, dropCustomDraft, purchaseTemplateId, sessionCookie, toReviewStep } from "./db";
+import { db, dropCustomDraft, motionSettled, purchaseTemplateId, sessionCookie, toReviewStep } from "./db";
 
 // v1.118.0 (owner's screenshot, 8 Dec 2026): a Long text value showed as raw
 // "<p><span style=…>" on the Custom approval form's summary, and text copied
@@ -164,6 +164,9 @@ test("the Admin records drawer and the records download carry words only", async
   await shot(page, "records-drawer-dark.png");
   verify(await details.innerText()).not.toMatch(/<\/?(?:p|span)\b/);
   await settled(page, "record-pane");
+  // KF-90 again (v1.126.1, CI 51581024578 shard 2, both attempts): the pane's entry can start after the
+  // check above; wait until no finite animation runs anywhere on the page, then measure (same rules, same scope).
+  await motionSettled(page);
   await axe(page, "[data-testid='record-details']");
   const csv = await (await page.request.get("/api/admin/records/requests")).text();
   expect(csv).toContain(requestTitle);

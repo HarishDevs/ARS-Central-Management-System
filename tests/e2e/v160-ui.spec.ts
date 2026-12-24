@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
-import { db, phoneLayoutCookie, sessionCookie } from "./db";
+import { db, ensureRequestsBy, phoneLayoutCookie, sessionCookie } from "./db";
 
 // v1.6.0 Phases 1–3 through the real screens: theme choice saved and
 // painted on the first byte, accessibility scans (axe) in light and dark,
@@ -53,6 +53,8 @@ test("UI-02 the theme is chosen in Profile, saved, and painted before the page s
 
 test("RA-03 axe finds no serious problems on the main pages, light and dark", async ({ page, context }) => {
   test.setTimeout(240_000);
+  // v1.126.1 (CI 51581024578 shard 4): self-sufficient: in a shard where no earlier spec raised one, raise E2E_REQ's request here.
+  await ensureRequestsBy(page, 1);
   const requestPath = await anyRequestPath("E2E_REQ");
   // The scan sets the theme by cookie; an account setting would override it.
   const conn = await db();

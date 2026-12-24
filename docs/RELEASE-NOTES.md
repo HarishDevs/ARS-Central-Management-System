@@ -1,5 +1,8 @@
 # Release notes
 
+## v1.126.1 (24 Dec 2026): CI fix forward (tests only)
+No change to the app. v1.126.0's CI (run 51581024578) failed two end-to-end tests outside Dealer 360 after the new test file moved the shard split: one test relied on a request raised by another file (now raises its own, KF-98) and an accessibility check measured a panel mid-animation (now waits for the page to be still, KF-90). **Owner:** publish v1.126.1 (it contains v1.126.0; DEPLOYMENT Part AU).
+
 ## v1.126.0 (24 Dec 2026): Dealer 360 by sub-account, in quantity, with Site Leads, Secondary Orders and Executive Performance
 Owner, 24 Dec 2026 (the Dealer 360 & secondary order notes in `docs/specs/dealer360-secondary-orders-v1126.md`; decisions: the workflow stays in Salesforce and the CMS shows it; one release; the analytics only inside each dealer's Dealer 360) (D-753..D-764). **No migration, no new setting, no new package; nothing from Salesforce is stored and nothing is written to Salesforce.**
 - **Self / All / a sub-account:** a searchable **Accounts** box above the tabs: Self (default), All (the account and every sub-account, each record once) or one sub-account (with its consignee code). Every tile, chart, table and tab follows it; it stays in the address.

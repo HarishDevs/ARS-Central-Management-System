@@ -1178,6 +1178,10 @@
 
 ## 5. Work log (newest first)
 
+### 24 Dec 2026 (v1.126.1: CI fix forward, tests only; KF-98, KF-99, KF-90 again)
+- v1.126.0 = 76672e09 (tag v1.126.0) pushed; CI 51581024578: lint / unit / build, integration, QA, e2e shards 1, 3, 5, 6 green; shard 2 failed `v1118-rich-display` "Admin records drawer" (axe color-contrast mid-animation, KF-90 recurring, both attempts; passed locally) and shard 4 failed `v160-ui` RA-03 (no E2E_REQ request in that shard: the new v1126 spec moved the split; KF-98) with UI-02 flaky (KF-99).
+- Fix forward (tag v1.126.0 not moved): v160-ui RA-03 raises its own request (`ensureRequestsBy`), passed alone on a fresh database; v1118 waits with `motionSettled` before axe. Same assertions; nothing loosened. Version 1.126.1.
+
 ### 24 Dec 2026 (v1.126.0: Dealer 360 by sub-account, quantity only, Site Leads / Secondary Orders / Executive Performance; D-753..D-764, Q-051..Q-056)
 - Owner, 24 Dec 2026: `changes.docx` (notes + 9 screenshots; text copied to `docs/specs/dealer360-secondary-orders-v1126.md`, screenshots not copied: real data) and decisions: the workflow stays in Salesforce and the CMS shows it; one release; the analytics only inside each dealer's Dealer 360. Built in worktree `.claude/worktrees/v1126` after v1.125.0 (CI green, docs on main 87c81eee). The document has no §1–14 / §13 and ends mid-sentence (Q-056); acceptance criteria AC-1..AC-12 derived in the spec file.
 - Salesforce describe only (MCP getObjectSchema; no record read, copied or screenshotted): Account, Dealer_Target__c, Invoice__c, Secondary_Order__c, Site_Lead__c, Visit__c, Employee__c, AccountHistory, Site_Lead__History, Secondary_Order__History.
