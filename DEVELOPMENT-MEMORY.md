@@ -1158,7 +1158,9 @@
 - General pages: privacy (a request's own route copy, kept and deleted with it; effective 24 Dec 2026), terms (Super Admin may add a step to one request; effective 24 Dec 2026), Help (new "Step added by Super Admin", "Changed by Super Admin" mentions it), User Guide §4.y, release notes, DEPLOYMENT Part AS, API_REFERENCE, DATA_MODEL, FLOWS F-SA-ADD-STEP. Tour and first-use checklist: no change (Super Admin control page, not in the tour); landing / menu / AUTOMATION_INVENTORY: no change (no new page, job or automation).
 - Found by the e2e journey check: the request's level map and journey are built from the builder spec for builder-made types, so the added step was missing ("At Final approval"); `buildStepMap` now places a route step the spec doesn't have beside its neighbour (top level, parallel group, choice path; unit test).
 - Gates: lint, typecheck clean; unit 278 files 2,725 / 2,725; integration 143 files 1,253 / 1,253; e2e on a production build 22 / 22 (v1124 ×2, v1121-rollback, v1940-superadmin-control, session6, v1495-nav-roles, v1120-dealer360). Screenshots `D:\Omniroute\reference-images\v1124\`.
+- Released: commit 50282acf = tag v1.124.0, pushed main then tag; CI run 51546708594 green (all jobs, e2e 6 / 6). Scratch DB `ars_v1124mig` dropped; temporary Playwright config deleted.
 - Numbers: D-735..D-742; Q-049 (open); TD-158..TD-159; no KF.
+- Now: owner publishes v1.124.0 (migration automatic). Next: v1.125.0, the rest of the Super Admin modification set (D-742, PLAN V1125-1..8).
 
 ### 23 Dec 2026 (CI split: e2e in parallel shards, CI-SHARD-1)
 - Merged into main (2af66b83). First main run 51372988973: shard 4/6 failed v160-workspace WS-02 (Harini HOD's queue empty: v1.123.0's new tests moved v150.spec.ts to another shard). Fix: `ensureWaitingForHod` in `tests/e2e/db.ts` raises "E2E bulk lamps" and the manager approves it when none waits (WS-01, WS-02); no assertion changed.
