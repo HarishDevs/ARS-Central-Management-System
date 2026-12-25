@@ -1178,6 +1178,10 @@
 
 ## 5. Work log (newest first)
 
+### 24 Dec 2026 (v1.126.1 released; CI green)
+- v1.126.1 = ebb1c84095163b03412c56611e1604d60c6c17ed (tag v1.126.1; v1.126.0 tag unchanged at 76672e09). CI 51587913291 (by full SHA): lint / typecheck / unit / build, integration (MySQL 8), QA + origin lock, e2e shards 1–6: all success.
+- Owner next: give the Salesforce integration user read access (DEPLOYMENT Part AU) → GoDaddy Update Preview (nothing to migrate) → checks → Publish to Live; answer Q-051..Q-056.
+
 ### 24 Dec 2026 (v1.126.1: CI fix forward, tests only; KF-98, KF-99, KF-90 again)
 - v1.126.0 = 76672e09 (tag v1.126.0) pushed; CI 51581024578: lint / unit / build, integration, QA, e2e shards 1, 3, 5, 6 green; shard 2 failed `v1118-rich-display` "Admin records drawer" (axe color-contrast mid-animation, KF-90 recurring, both attempts; passed locally) and shard 4 failed `v160-ui` RA-03 (no E2E_REQ request in that shard: the new v1126 spec moved the split; KF-98) with UI-02 flaky (KF-99).
 - Fix forward (tag v1.126.0 not moved): v160-ui RA-03 raises its own request (`ensureRequestsBy`), passed alone on a fresh database; v1118 waits with `motionSettled` before axe. Same assertions; nothing loosened. Version 1.126.1.
