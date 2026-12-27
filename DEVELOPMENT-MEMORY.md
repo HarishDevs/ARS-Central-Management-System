@@ -1199,6 +1199,9 @@
 
 ## 5. Work log (newest first)
 
+### 27 Dec 2026 (v1.130.0 released; CI green)
+- Tag v1.130.0 = 6f27acf5 (main), pushed main then the tag; `git ls-remote` shows both. CI 52091627662 green: lint / typecheck / unit / build, integration (MySQL 8), QA suite + origin lock 31 + 1, e2e 6 shards 694 (one flaky: v1118-rich-display axe contrast mid-animation, KF-90 again, passed on retry). Released before v1.128.0 / v1.129.0 (out of order, D-829). Owner: publish, then DEPLOYMENT Part AW (integration-user read access, first rule).
+
 ### 27 Dec 2026 (v1.130.0: Dealer 360 removed; tasks from Salesforce records in project rules; D-820..D-829, Q-075, Q-076)
 - Owner, 27 Dec 2026 (verbatim in RELEASE-NOTES / FLOWS F-SALESFORCE-RULE): remove Dealer 360 completely; in Projects, read Salesforce objects and create tasks on conditions. Answers: remove Dealer 360 only (keep the connection and Pico Bot); read-only (writes later: Q-075, Super Admin picks objects and fields); extend the existing Rules; owners / admins build; Super Admin switch.
 - Removed: 60 files (`server/salesforce/dealer360*.ts`, `features/dealer360/**`, pages, API, tests v1120 / v1122 / v1123 / v1126 e2e + 4 integration + 5 unit), nav entry, tour step, Help / guide / privacy / terms text, CSP OpenStreetMap frame, print CSS. Old addresses: retired page (200) / API 410 (D-821). Data left in place (TD-180, Q-076).
