@@ -1187,6 +1187,10 @@
 
 ## 5. Work log (newest first)
 
+### 27 Dec 2026 (v1.127.1 released; CI green)
+- v1.127.1 = 2c9541e558ebc1c58edaddb1ada8a890ad5aaf67 (tag v1.127.1; v1.127.0 tag unchanged at 13d0789b). CI 52064123727 (by full SHA): lint / typecheck / unit / build, integration (MySQL 8), QA + origin lock, e2e shards 1–6: all success.
+- Owner next: GoDaddy Update Preview (migration `202612271000_changes_respond_by.sql` runs by itself; switch Super Admin → Security → General "Create a task for the requester when changes are requested" Off first only if requests already sent back should not get a task) → DEPLOYMENT Part AV checks → Publish to Live; answer Q-057, Q-058.
+
 ### 27 Dec 2026 (v1.127.1: CI fix forward, tests only; KF-101)
 - v1.127.0 = 13d0789b3bb4bf7648c592b9f738a674f8807886 (tag v1.127.0) pushed; CI 52060405753: lint / typecheck / unit / build, integration (MySQL 8), QA + origin lock, e2e shards 1, 3, 4, 5, 6 green; shard 2 failed `v1120-dealer360` and `v1124-add-step` "general pages" on both attempts: they pinned the privacy policy's date (24 December), which v1.127.0 moved to 27 December (KF-101; missed locally because those specs were not in the affected-spec run: lesson, grep the tests for the old effective date whenever the date moves).
 - Fix forward (tag v1.127.0 not moved): both specs check 27 December 2026 for the privacy policy; the v1127 spec gains a privacy + Help check. 6 / 6 locally on the production build. Version 1.127.1. No app change.
