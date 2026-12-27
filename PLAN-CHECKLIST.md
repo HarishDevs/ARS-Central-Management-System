@@ -17,6 +17,24 @@ Legend: `[ ]` to do · `[>]` in progress · `[x]` done · `[~]` not applicable (
 **Multi-level approvals in any custom manner.** The engine must support any number of levels in any combination: sequential, parallel, any-one, any-N-of-M, conditional and hybrid. Approvers can come from any source, and levels can be added or skipped by rules. Build the engine for this from the first engine phase (P2). The drag-and-drop designer (P3) is only the screen for building it. Check every task against this.
 
 ## Now / Next
+- **RESERVATIONS (27 Dec 2026, parallel builds; read before numbering anything)**
+  - **v1.128.0 = IT Assets** (agent build, own worktree, weeks). **v1.129.0 = Global Voice Dictation** (agent build, own worktree). Whoever releases first does not take the other's version; a later fix forward of either uses its own patch numbers (v1.128.x / v1.129.x).
+  - Number blocks so the two builds never collide: **IT Assets** keeps the next free numbers (D-772.., Q-059.., TD-164.., KF-102..). **Voice Dictation** uses **D-800..D-819, Q-070..Q-074, TD-170..TD-179, KF-110..KF-119**. The gap is deliberate (not missing history).
+
+- **In progress (agent, 27 Dec 2026): v1.129.0 — Global Voice Dictation** (owner's finalized spec 27 Dec 2026 → `docs/specs/voice-dictation.md`; privacy decision: on-device first, browser speech service with a first-use notice, Admin switch "On-device only"; build status `docs/ops/build-status/v1.129.0.md`)
+- [ ] V1129-1 Analysis + change impact: shared fields (no shared Input / Textarea component exists: 765 raw inputs in 175 files, so one global focus-based layer, not 175 edits), TipTap `RichEditor`, contenteditable (AI rules), form-builder renderers (`FillForm`, `DynamicFields`), user preferences (`user_settings`), settings registry, Permissions-Policy (`microphone=()` today)
+- [ ] V1129-2 FLOWS F-VOICE-DICTATION + diagram
+- [ ] V1129-3 Pure engine: languages (auto + 7 manual), eligibility rules, insertion (cursor, selection, spacing, capitalisation, anchor remap), final-result tracker (no duplicates, Android cumulative finals); unit tests
+- [ ] V1129-4 Adapters: input / textarea (native setter + input event, undo via insertText), contenteditable, TipTap (editor commands, mapped anchor), form-builder fields through the same adapters
+- [ ] V1129-5 UI: GlobalVoiceDictationProvider in AppShell (all three areas), mic button, panel, status, language selector; every state; light / dark / phone; reduced motion; keyboard (Ctrl+Shift+Space, Escape)
+- [ ] V1129-6 Settings: VOICE group (on / off, Automatic or On-device only, excluded fields) edited in Admin → Set-up → Voice dictation (and Super Admin); per-person language and notice in `user_settings`; Permissions-Policy `microphone=(self)`
+- [ ] V1129-7 Field inventory doc (every eligible field per module and its adapter; exclusions) + generator script
+- [ ] V1129-8 Tests: unit, integration (settings and preferences by direct calls), e2e with a mocked SpeechRecognition for every spec case; affected specs; one full regression
+- [ ] V1129-9 General pages: privacy (speech service notice, no audio stored), terms, User Guide, Help, tour + test, first-use checklist, release notes, DEPLOYMENT, docs set (architecture, integration guide, browser + language matrix, QA report, real-device checklist)
+- [ ] V1129-10 Gates + screenshots `D:\Omniroute\reference-images\v1129\`
+- [ ] V1129-11 Release v1.129.0 (rebase on origin/main, tag = HEAD, CI green), docs follow-up
+- [ ] V1129-12 **Owner:** publish; real-device checklist (Chrome / Edge Windows, Chrome Android, Safari iPhone / Mac, Firefox)
+
 - **CI-SHARD-1 e2e in 4 parallel shards (owner 23 Dec 2026)** ("CI split", branch `v1122ci`, merged by the owner; KF-84 superseded)
 - [x] CI-SHARD-1a (23 Dec 2026) Trial 4 shards (run 51334639761): 4 failures from hidden order dependencies + one shard at 46 min
 - [x] CI-SHARD-1b (23 Dec 2026) Self-sufficient specs, no assertion changed: v121-records (an approved request), v160-workspace RD-01/RD-03 (approval-flow's resubmitted laptop request), v172-lists (two of Ravi's requests), v1890-ui-modules RESP-01 (a decided request); helpers in `tests/e2e/db.ts`
