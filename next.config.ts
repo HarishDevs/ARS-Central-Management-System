@@ -28,11 +28,20 @@ const nextConfig: NextConfig = {
   eslint: { ignoreDuringBuilds: true },
   typescript: { ignoreBuildErrors: true },
   env: FIREBASE_PUBLIC_CONFIG,
+  // v1.129.1 (D-811): server-only libraries are loaded by Node at run time
+  // instead of being bundled by webpack, which lowers the build's peak memory
+  // (GoDaddy's build stopped at its ~1.5 GB heap again after v1.128/v1.129).
+  // They are installed on the server (npm ci), so runtime behaviour is the same.
+  serverExternalPackages: ["mysql2", "nodemailer", "web-push", "pdf-lib", "htmlparser2"],
   // Attachments (D-072; D-330: 10 files): up to 10 files of 10 MB in one
   // upload. The middleware limit must match, or big bodies would be cut short.
   experimental: {
     // v1.92.2 (D-445): lower webpack peak memory for GoDaddy's ~1.5 GB heap.
     webpackMemoryOptimizations: true,
+    // v1.129.1 (D-811): keep each compiler (server, edge, client) in its own
+    // short-lived worker. Next turns this off by default once a custom
+    // `webpack` hook exists, so it is set explicitly.
+    webpackBuildWorker: true,
     serverActions: { bodySizeLimit: "102mb" },
     middlewareClientMaxBodySize: "102mb",
   },
@@ -41,6 +50,18 @@ const nextConfig: NextConfig = {
   // segment's loading boundary had streamed and so reached the browser as a
   // <meta http-equiv="refresh"> (axe meta-refresh in WebKit). The page's own
   // redirect stays as the fallback; Utilisation checks the area itself.
+  // v1.129.1 (D-811): GoDaddy's build heap is ~1.5 GB. The client compile of
+  // 200+ pages peaked above that. In production builds only: build fewer
+  // modules at once (webpack's default is 100) and skip the persistent cache,
+  // which keeps a second copy of the module graph in memory while it is
+  // written. Dev builds are unchanged.
+  webpack(config, { dev }) {
+    if (!dev) {
+      config.parallelism = 8;
+      config.cache = false;
+    }
+    return config;
+  },
   async redirects() {
     return [{ source: "/admin/insights/dashboards", destination: "/admin/insights/dashboards/utilisation", permanent: false }];
   },

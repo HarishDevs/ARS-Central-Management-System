@@ -1,5 +1,9 @@
 # Release notes
 
+## v1.129.1 (27 Dec 2026): the build fits GoDaddy's memory again
+The owner's **Update Preview** of main (v1.128.0 + v1.129.0 + v1.130.0) stopped with "JavaScript heap out of memory" (D-811). The new pages made the browser part of the build need more than GoDaddy's ~1.5 GB. The build now leaves server-only libraries (database, e-mail, push, PDF) to be loaded at run time and builds fewer files at once, so it fits in 1.5 GB with room to spare. **Nothing changes for users; no migration, no new package.**
+
+**Owner steps:** GoDaddy → **Update Preview** again, then follow DEPLOYMENT Parts AW, AX and AY as before → **Publish to Live**.
 ## v1.129.0 (27 Dec 2026): Global Voice Dictation
 Owner's spec, 27 Dec 2026 (`docs/specs/voice-dictation.md`; D-800..D-810). **No migration, no new table, no new package; v1.128.0 is reserved for IT Assets.**
 - **Speak into any text box:** click a title, description, comment, remark, note or form answer and a **microphone** appears at its right edge (the box itself doesn't change). Press it or **Ctrl+Shift+Space** (⌘+Shift+Space): a bar shows **Listening**, a timer, the language and the words being heard; finished phrases go in **at the cursor** (or replace the selection), with spaces and capitals, never twice. **Pause / Resume / Stop**, **Esc** to stop. Works in the formatted (rich text) boxes too, with Ctrl+Z undoing a phrase.

@@ -18,6 +18,8 @@ Legend: `[ ]` to do · `[>]` in progress · `[x]` done · `[~]` not applicable (
 
 ## Now / Next
 - **Live (owner confirmed 27 Dec 2026): v1.127.1** is published to Live, so everything up to v1.127.1 is live: v1.123–v1.127 and their migrations (`202612241000_request_route_copies.sql`, `202612251000_superadmin_request_changes.sql`, `202612271000_changes_respond_by.sql`). Owner to-dos left from those releases: answer Q-049..Q-058 (open), check Dealer 360 against Salesforce (TD-162). Released, not yet published: v1.130.0 (DEPLOYMENT Part AW), v1.128.0 (Part AX), v1.129.0 (Part AY); main at v1.129.0 holds all three, so one publish of main brings them together (follow the three parts).
+- **v1.129.1 (27 Dec 2026, D-811):** the owner's Update Preview of main ran out of memory (GoDaddy's ~1.5 GB build heap); fixed in `next.config.ts` (server-only packages external, production webpack parallelism 8 and no persistent cache, build worker explicit); builds at 1536 and 1280 MB. Owner: Update Preview again, then Parts AW, AX, AY, then Publish.
+  - [x] V1291-01 Reproduce the OOM at 1536 MB, fix, measure at 1536 / 1280 MB, docs, release (done 27 Dec 2026)
 - **RESERVATIONS (27 Dec 2026, parallel builds; read before numbering anything)**
   - **v1.128.0 = IT Assets** (agent build, own worktree, weeks). **v1.129.0 = Global Voice Dictation** (agent build, own worktree). Whoever releases first does not take the other's version; a later fix forward of either uses its own patch numbers (v1.128.x / v1.129.x).
   - Number blocks so the two builds never collide: **IT Assets** keeps the next free numbers (D-772.., Q-059.., TD-164.., KF-102..). **Voice Dictation** uses **D-800..D-819, Q-070..Q-074, TD-170..TD-179, KF-110..KF-119**. The gap is deliberate (not missing history).
