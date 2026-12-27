@@ -22,3 +22,7 @@ Affected specs (10 files: voice, Dealer 360 general pages, public pages, changes
 
 ## Not automatable
 Real microphones, real recognition quality, on-device language packs, Safari / Android behaviour, screen readers: `REAL-DEVICE-CHECKLIST.md` (owner).
+
+## CI
+
+Release commit 78b554c58a8105a8fdfe44af0275b15a55b0904b (tag v1.129.0): CI run 52110994365 green (lint / typecheck / unit / build, integration, QA suite and origin lock, e2e 6 / 6 shards).

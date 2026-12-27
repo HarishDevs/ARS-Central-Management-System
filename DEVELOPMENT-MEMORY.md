@@ -1249,6 +1249,11 @@
 
 ## 5. Work log (newest first)
 
+### 27 Dec 2026 (v1.129.0 released; CI green)
+- Tag v1.129.0 = 78b554c5 (main, full SHA 78b554c58a8105a8fdfe44af0275b15a55b0904b), rebased on af7f7488 (v1.128.0 + docs, after v1.130.0); waited for the other release's CI 52106249679 to finish, then pushed main and the tag; `git ls-remote` shows both on the same commit. CI 52110994365 green: lint / typecheck / unit / build, integration (MySQL 8), QA suite and origin lock, e2e 6 / 6 shards (shard 4 the longest, 43 min). No fix forward needed.
+- Scratch databases `ars_approvals_test_v1129e` and `ars_approvals_test_v1129i` dropped (port 3307); the temporary Playwright config deleted before the commit, never committed.
+- Owner next: publish (DEPLOYMENT Part AY, together with Parts AW and AX), then the real-device checklist `docs/voice-dictation/REAL-DEVICE-CHECKLIST.md`; answer Q-070, Q-071.
+
 ### 27 Dec 2026 (v1.129.0: Global Voice Dictation; D-800..D-810, Q-070, Q-071)
 - Owner's finalized spec (27 Dec 2026, `docs/specs/voice-dictation.md`): dictation into every eligible text field, browser Web Speech API only; privacy decision: on-device first, the browser's speech service after a first-use notice, Admin "On-device only" and on / off. Built in the agent worktree `.claude/worktrees/agent-afe87174a8570f81c`; v1.128.0 stays reserved for IT Assets, v1.130.0 for Dealer 360 removal (numbers: PLAN-CHECKLIST RESERVATIONS).
 - Change impact: there is no shared Input / Textarea (765 raw inputs, 175 files), so one global focus-based layer in AppShell (D-806) instead of 175 edits; the TipTap editor registers itself (one effect in `TipTapEditor.tsx`); no server data model change; Permissions-Policy `microphone=(self)` (D-810). Field inventory: 836 field elements in 183 files, 273 eligible (194 inputs, 32 textareas, 46 rich text editors, 1 contenteditable), 563 excluded (`docs/voice-dictation/FIELD-INVENTORY.md`, generator `scripts/dev/voice-field-inventory.mjs`).
