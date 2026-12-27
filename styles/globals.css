@@ -2587,3 +2587,22 @@ html:has(.picbot-launcher) .queue-bulk-sticky {
 .rt-editor .ProseMirror .tableWrapper table { display: table; }
 .rt-editor .ProseMirror img.ProseMirror-selectednode { outline: 2px solid var(--color-primary-600); }
 .rt-editor .ProseMirror ul[data-type="taskList"] li > label input { cursor: pointer; }
+
+/* v1.129.0 (D-809): voice dictation. The listening ring pulses only when motion is welcome. */
+.voice-ring {
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-error-solid) 45%, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .voice-ring {
+    /* a slow loop on the motion tokens (about 1.5 s) */
+    animation: voice-pulse calc(var(--motion-emphasis) * 5) var(--ease-enter) infinite;
+  }
+}
+@keyframes voice-pulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-error-solid) 45%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 8px transparent;
+  }
+}

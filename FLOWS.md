@@ -24,6 +24,7 @@ The number of levels and how they combine is unlimited. There are no fixed "Leve
 | F-ASSET-DEPRECIATION | IT Assets: compute a month → send for approval → locked; later changes post as adjustments | Built 27 Dec 2026 (v1.128.0, D-780, D-781) |
 | F-ASSET-IMPORT | IT Assets: upload → sheet → mapping → preview → import valid rows (one transaction) → error report → reversal | Built 27 Dec 2026 (v1.128.0, D-785) |
 | F-ASSET-EXIT | IT Assets: exit clearance → receive all → release seats → clear | Built 27 Dec 2026 (v1.128.0, D-793) |
+| F-VOICE-DICTATION | Dictate into any eligible text field: focus → microphone → (notice) → listening → final phrases inserted at the cursor → stop; Admin on / off, Automatic or On-device only, excluded fields | Built 27 Dec 2026 (v1.129.0, D-800..D-810) |
 | F-CHANGES-TASK | Ask for changes with a respond-by date and time → the requester's "Make changes" task; closes on resubmit (request page or the task), cancelled on any other way out | Built 27 Dec 2026 (v1.127.0, D-765..D-770) |
 | F-DEALER-360 | Dealer 360: Salesforce Accounts, live and read-only (list, search, filters, account sections) | Built 23 Dec 2026 (v1.120.0, D-707..D-713); Refresh v1.121.0 (D-719); Overview v1.122.0 (D-720..D-727); performance review tabs v1.123.0 (D-728..D-734); sub-accounts, quantity only, Site Leads / Secondary Orders / Executive Performance v1.126.0 (D-753..D-764); **Retired 27 Dec 2026 (v1.130.0, D-820, D-821): see F-SALESFORCE-RULE** |
 | F-REASON-CARD | Every action that asks for a reason or remark: one reason card | Built 8 Dec 2026 (v1.117.0, D-685) |
@@ -730,6 +731,37 @@ Upload (.xlsx / .csv) → choose the sheet → map columns → preview every row
 
 ## F-ASSET-EXIT Exit clearance (v1.128.0, D-793)
 HR or IT Admin starts the clearance for a leaver (no new allocations from then) → list of held assets and licence seats → IT "Receive all" (returns with reason EXIT → inspection) → seats released → Clear (only when nothing is held) → printable clearance note; the employee and their manager are told.
+## F-VOICE-DICTATION Global voice dictation (v1.129.0, D-800..D-810)
+Owner's spec, 27 Dec 2026 (`docs/specs/voice-dictation.md`): dictation in every eligible field, browser Web Speech API only; on-device first, the browser's speech service after a first-use notice; Admin "On-device only" and on / off.
+```mermaid
+flowchart TD
+  P[Page in AppShell] --> C{voice.enabled ON?}
+  C -->|no| X[No provider, no microphone]
+  C -->|yes| F[Person focuses a field]
+  F --> E{eligible? text input / textarea / contenteditable / TipTap; not secret, numeric, date, choice, file, disabled, read-only, opted out, Admin-excluded}
+  E -->|no| X2[No microphone]
+  E -->|yes| M[Microphone over the field's right edge]
+  M -->|click or Ctrl/Cmd+Shift+Space| L[lazy-load engine; one session: any other aborts]
+  L --> S{API present?}
+  S -->|no| U[Not supported in this browser]
+  S -->|yes| G{language known?}
+  G -->|no| GL[Choose a language] --> L
+  G -->|yes| O{on-device available?}
+  O -->|yes| R[Request microphone → Listening on this device]
+  O -->|no, ON_DEVICE_ONLY| D{downloadable?}
+  D -->|yes| DL[Download pack] --> R
+  D -->|no| NA[Not available on this device]
+  O -->|no, AUTO| N{notice seen?}
+  N -->|no| NO[Notice: owner's text → Continue saves voice.notice_seen] --> RS
+  N -->|yes| RS[Request microphone → Listening via the browser's service]
+  R --> T[interim in the bar; finals → FinalTracker → adapter insert at the cursor]
+  RS --> T
+  T -->|Pause / Resume| T
+  T -->|Stop, Esc, shortcut| Z[Stopped: Done]
+  T -->|error| ER[Blocked / No microphone / Network / No speech / Language → Try again]
+  T -->|route change, unmount, hidden tab, field closed or disabled, permission revoked| Q[Abort, microphone released]
+```
+- **Where it runs:** `features/voice/*` in the browser; the server only reads the settings (`server/voice/settings.ts`) and saves the two preferences (`app/users/voice-actions.ts`) and the Admin settings (`app/admin/setup/voice-dictation/actions.ts`). Architecture: `docs/voice-dictation/ARCHITECTURE.md`.
 
 ## F-CHANGES-TASK The requester's "Make changes" task (v1.127.0, D-765..D-770)
 Owner, 27 Dec 2026: "when an approval is asked for changes from the approver it should create a task to that particular requestor … either if the changes is submitted through the approval form then the task should be closed or the Changes provision should be provided in the task itself".

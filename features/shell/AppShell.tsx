@@ -47,6 +47,8 @@ import { THEME_SETTING, parseTheme } from "@/server/ui/theme";
 import { parseTextSize, parseWorkspaceView, TEXT_SCALE, TEXT_SIZE_SETTING, WORKSPACE_VIEW_SETTING } from "@/server/ui/workspace-view";
 import { TextScale } from "@/features/shell/TextScale";
 import { ClassicBar, ClassicForms } from "@/features/shell/Classic";
+import { VoiceDictationProvider } from "@/features/voice/VoiceDictationProvider";
+import { loadVoiceConfig } from "@/server/voice/settings";
 import { classicModules } from "@/features/shell/classic-modules";
 import { NotificationBell } from "@/features/shell/NotificationBell";
 import { isHiddenHref, navAccess } from "@/server/authorization/page-access";
@@ -109,6 +111,7 @@ export async function AppShell({ area, user, nav, children, settingsIndex }: { a
     // D-211: the Classic view's text size.
     area === "users" ? getUserSetting(user.id, TEXT_SIZE_SETTING).catch(() => null) : Promise.resolve(null),
   ]);
+  const voiceConfig = await loadVoiceConfig(user.id).catch(() => null);
   const classic = area === "users" && parseWorkspaceView(savedView) === "CLASSIC";
   const textSize = parseTextSize(savedText);
   const textScale = classic ? TEXT_SCALE[textSize] : null;
@@ -417,6 +420,8 @@ export async function AppShell({ area, user, nav, children, settingsIndex }: { a
           {children}
           {/* v1.59.2 (D-361): every table's columns can be resized. */}
           <TableColumns />
+          {/* v1.129.0 (D-800): voice dictation in every eligible field, when Admin has it on. */}
+          {voiceConfig && <VoiceDictationProvider config={voiceConfig} />}
         </main>
         {/* WEB-15 (v1.10.0): the phone bar holds My approvals destinations, so it
             shows in that space only; Admin and Super Admin use the menu. */}

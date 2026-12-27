@@ -106,6 +106,7 @@ export const PAGES: readonly PageDef[] = [
   { key: "admin.calendar", area: "admin", label: "Working calendar", what: "Working days and holidays.", paths: [under("/admin/calendar")] },
   { key: "admin.ai_analytics", area: "admin", label: "AI analytics", what: "How Pico Bot is used: adoption, questions, speed, tokens and cost, by chat, provider, department and person.", paths: [under("/admin/insights/ai")], apis: [/^\/api\/admin\/insights\/ai\//] },
   { key: "admin.reminders", area: "admin", label: "Reminders & escalations", what: "Rules that remind people and escalate late approvals and tasks.", paths: [under("/admin/setup/reminders")] },
+  { key: "admin.voice_dictation", area: "admin", label: "Voice dictation", what: "The microphone in text fields: on or off, on-device only, and fields left out.", paths: [under("/admin/setup/voice-dictation")] },
   { key: "admin.ai_rules", area: "admin", label: "AI rules", what: "The rules every AI provider follows (company terms, where data is kept).", paths: [under("/admin/setup/ai-rules")] },
   { key: "admin.records", area: "admin", label: "Records", what: "Every approval request, task, information item, ticket and meeting, with the power search, the record pane and (requests, tasks, information) a CSV download.", paths: [under("/admin/records")], apis: [/^\/api\/admin\/records\//] },
   { key: "admin.users", area: "admin", label: "Users & roles", what: "People, roles and hand-overs.", paths: [under("/admin/users")] },

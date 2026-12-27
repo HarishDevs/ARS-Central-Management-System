@@ -53,6 +53,10 @@ describe("onboarding tour steps", () => {
     expect(TOUR_STEPS.find((step) => step.id === "my-requests")!.points.join(" ")).toMatch(/2 working days of being sent back.*Sent Back for Changes/);
   });
 
+  it("v1.129.0: the profile step names voice dictation (D-800, D-809)", () => {
+    expect(TOUR_STEPS.find((step) => step.id === "profile")!.points.join(" ")).toMatch(/microphone \(or Ctrl\+Shift\+Space\).*language/);
+  });
+
   it("v1.127.0: the respond-by and the requester's Make changes task (D-765, D-766)", () => {
     expect(TOUR_STEPS.find((step) => step.id === "queue")!.points.join(" ")).toMatch(/Respond by date and time .*Make changes task/);
     expect(TOUR_STEPS.find((step) => step.id === "my-requests")!.points.join(" ")).toMatch(/Make changes task in My Tasks.*Resubmit for approval.*closes by itself/);

@@ -327,6 +327,8 @@ const ROUTES: Route[] = [
     "/admin/setup/ticket-categories",
     "/admin/setup/ticket-forms",
     () => `/admin/setup/ticket-forms/${ids.ticketForm}`,
+    // v1.129.0 (D-801): voice dictation settings.
+    "/admin/setup/voice-dictation",
     "/admin/users",
     () => `/admin/users/${ids.req}`,
     "/admin/users/new",

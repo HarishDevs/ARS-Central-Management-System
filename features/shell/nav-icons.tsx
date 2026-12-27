@@ -1,4 +1,4 @@
-import { Laptop, Briefcase, Ticket, TicketPlus, Tags, LayoutDashboard as TicketBoard, Columns3 as CoordinatorBoard, AlarmClock, FolderPlus, BookOpenCheck, ChartNoAxesCombined, Sheet, Cloud, Plug, CheckCheck, ChartLine, Archive, FileBarChart, BarChart3, Bot, BellRing, Building2, CalendarDays, ClipboardCheck, FileClock, FilePlus2, FileSearch, FileText, Gauge, HelpCircle, History, CalendarOff, Home, Inbox, KeyRound, LayoutDashboard, ListChecks, MessageSquareText, Scale, Send, Settings, ShieldCheck, Upload, User, UserCog, Users, UsersRound, ListTodo, ClipboardList, Megaphone, MailPlus, Network, Newspaper, Sparkles, MessagesSquare, Database, DatabaseBackup, FileChartColumn, Folder, Files, RefreshCw, Layers, FilePenLine, FileCheck2, CalendarClock, CalendarPlus, CalendarCog, type LucideIcon, Undo2, Activity, Mail, MessageCircle, Smartphone, Lock, ToggleRight, AlertOctagon, ScrollText } from "lucide-react";
+import { Laptop, Mic, Briefcase, Ticket, TicketPlus, Tags, LayoutDashboard as TicketBoard, Columns3 as CoordinatorBoard, AlarmClock, FolderPlus, BookOpenCheck, ChartNoAxesCombined, Sheet, Cloud, Plug, CheckCheck, ChartLine, Archive, FileBarChart, BarChart3, Bot, BellRing, Building2, CalendarDays, ClipboardCheck, FileClock, FilePlus2, FileSearch, FileText, Gauge, HelpCircle, History, CalendarOff, Home, Inbox, KeyRound, LayoutDashboard, ListChecks, MessageSquareText, Scale, Send, Settings, ShieldCheck, Upload, User, UserCog, Users, UsersRound, ListTodo, ClipboardList, Megaphone, MailPlus, Network, Newspaper, Sparkles, MessagesSquare, Database, DatabaseBackup, FileChartColumn, Folder, Files, RefreshCw, Layers, FilePenLine, FileCheck2, CalendarClock, CalendarPlus, CalendarCog, type LucideIcon, Undo2, Activity, Mail, MessageCircle, Smartphone, Lock, ToggleRight, AlertOctagon, ScrollText } from "lucide-react";
 
 // UI-04: one icon per navigation entry. The label always stays beside it.
 const ICONS: Record<string, LucideIcon> = {
@@ -52,6 +52,8 @@ const ICONS: Record<string, LucideIcon> = {
   "/users/ai/assistant": MessagesSquare,
   "/superadmin/connections/ai": Sparkles,
   "/admin/setup/ai-rules": BookOpenCheck,
+  // v1.129.0 (D-801): voice dictation.
+  "/admin/setup/voice-dictation": Mic,
   "/admin/setup/reminders": AlarmClock,
   "/admin/insights/ai": ChartNoAxesCombined,
   "/admin/records/requests": Sheet,

@@ -21,8 +21,10 @@ export default async function GeneralSettingsPage() {
         <div className="min-w-0 space-y-6">
           <SettingsGroupSection group="GENERAL" testId="settings-general" />
           <OverduePreviewPanel people={people} email={session.user.email} />
+          {/* v1.129.0 (D-801): the same switches as Admin → Set-up → Voice dictation. */}
+          <SettingsGroupSection group="VOICE" testId="settings-voice" />
         </div>
-        <SettingsHistory groups={["GENERAL"]} />
+        <SettingsHistory groups={["GENERAL", "VOICE"]} />
       </div>
     </>
   );

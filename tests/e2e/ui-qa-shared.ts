@@ -112,7 +112,7 @@ export function routesFor(role: RoleKey, ids: Ids): Route[] {
       "/admin/setup", "/admin/setup/ai-rules", "/admin/setup/budgets", "/admin/setup/custom-approval", "/admin/setup/doa", "/admin/setup/groups",
       "/admin/setup/information-types", "/admin/setup/information-types/{infoType}", "/admin/setup/meetings", "/admin/setup/notifications",
       "/admin/setup/reminders", "/admin/setup/reminders/new", "/admin/setup/task-settings", "/admin/setup/task-types", "/admin/setup/task-types/{taskType}",
-      "/admin/setup/ticket-categories", "/admin/setup/ticket-forms", "/admin/setup/ticket-forms/{ticketForm}",
+      "/admin/setup/ticket-categories", "/admin/setup/ticket-forms", "/admin/setup/ticket-forms/{ticketForm}", "/admin/setup/voice-dictation",
       "/admin/users", "/admin/users/new", "/admin/users/{req}",
       "/users",
     ],

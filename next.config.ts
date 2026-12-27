@@ -55,7 +55,10 @@ const nextConfig: NextConfig = {
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "X-Frame-Options", value: "DENY" },
-          { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=()" }, // v1.128.0 (D-790): camera for our own pages only (IT Assets QR scanner)
+          // v1.128.0 (D-790): camera for our own pages only (IT Assets QR scanner).
+          // v1.129.0 (D-810): voice dictation needs the microphone on ARS-CMS's own pages
+          // (self) only; frames from other sites still get neither. Location stays off.
+          { key: "Permissions-Policy", value: "camera=(self), microphone=(self), geolocation=()" },
           { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
         ],
       },

@@ -163,6 +163,7 @@ export const ADMIN_ROUTE_PATTERNS: readonly string[] = [
   "^/admin/setup/ticket-categories$",
   "^/admin/setup/ticket-forms$",
   "^/admin/setup/ticket-forms/[^/]+$",
+  "^/admin/setup/voice-dictation$",
   "^/admin/users$",
   "^/admin/users/[^/]+$",
   "^/admin/users/new$",

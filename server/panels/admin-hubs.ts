@@ -41,6 +41,7 @@ export const SETUP_SECTIONS: (SettingsSection & { keywords?: string })[] = [
   { href: "/admin/setup/meetings", label: "Meeting settings", group: "Meetings", description: "Meeting types with their default points, and the Management group." },
   { href: "/admin/setup/reminders", label: "Reminders & escalations", group: "Automation", description: "Rules that remind people and escalate late approvals and tasks." },
   { href: "/admin/setup/notifications", label: "Notifications", group: "Automation", description: "Broadcast notices to everyone or chosen people." },
+  { href: "/admin/setup/voice-dictation", label: "Voice dictation", group: "Accessibility", description: "The microphone in text fields: on or off, on-device only, and fields left out.", keywords: "voice dictation microphone speech typing language on-device privacy" },
   { href: "/admin/setup/ai-rules", label: "AI rules", group: "AI", description: "The rules every AI provider follows (company terms, where data is kept)." },
 ];
 

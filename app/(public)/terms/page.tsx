@@ -173,6 +173,14 @@ export default function TermsPage() {
           </li>
         </ul>
 
+        {/* v1.129.0 (D-800..D-810): voice dictation, a rule of use. */}
+        <h2>Voice dictation</h2>
+        <p>
+          Dictation is a way of typing: what ends up in a field is yours, so read it before you save or send it, especially names, numbers and amounts, which speech recognition can get
+          wrong. Don&apos;t dictate passwords or other secrets, and mind who can hear you. Your browser may send your speech to its own speech service unless IT has set dictation to
+          on-device only, as described in the <Link href="/privacy#voice-dictation" className="link">privacy policy</Link>.
+        </p>
+
         <h2>Google Calendar</h2>
         <p>
           Connecting your Google Calendar is optional. You can disconnect it at any time from Profile → Calendar. A calendar event never approves, completes or acknowledges anything in ARS CMS:

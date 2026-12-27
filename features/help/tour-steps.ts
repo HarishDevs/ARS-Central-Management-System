@@ -295,6 +295,8 @@ export const TOUR_STEPS: readonly TourStep[] = [
     points: [
       "Profile: add your photo and a few words about you; see what IT holds about you.",
       "View: Compact (this layout) or Classic (Tally-style screens with keyboard keys). ☰ folds the sidebar to icons.",
+      // v1.129.0 (D-800, D-809): voice dictation in every text field.
+      "Rather speak than type? Click any text box and press its microphone (or Ctrl+Shift+Space): your words go in at the cursor. Choose the language in the bar; Esc stops.",
     ],
     target: 'button[aria-label^="Account menu"]',
   },

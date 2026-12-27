@@ -1061,6 +1061,21 @@ To roll back the code: publish the previous version; leave the three tables (har
 4. Raise a test ticket with a heading and a numbered list; open your email: the comment / ticket shows formatted, and WhatsApp (if on) shows the words only.
 5. **Publish to Live**.
 
+## Part AY: v1.129.0 (Global Voice Dictation)
+v1.128.0 is reserved for IT Assets (a separate, later release); v1.129.0 can be published on its own.
+
+### AY1. What changes on the server
+- **No migration, no new table, no environment variable, no cron job, no WhatsApp template, no npm package.**
+- **Three settings** (group VOICE, `system_settings`; no row = the default): `voice.enabled` (On), `voice.privacy_mode` (Automatic), `voice.excluded_fields` (empty). Edited at **Admin → Set-up → Voice dictation** or Super Admin → Security → General → Voice dictation; history and audit as for every setting.
+- **Two per-person keys** in `user_settings`, written when someone uses dictation: `voice.language`, `voice.notice_seen`.
+- **Header:** `Permissions-Policy: camera=(self), microphone=(self), geolocation=()` (was `camera=(self), microphone=()` after v1.128.0), from `next.config.ts`. Browsers need HTTPS for the microphone (the site already is).
+- Speech is recognised by the person's browser (on the device, or the browser maker's service after a one-time notice); nothing audio-related reaches the server.
+
+### AY2. After publishing
+1. GoDaddy → **Update Preview**. In the browser's DevTools → Network → any page → Response headers: `permissions-policy` contains `microphone=(self)`.
+2. Admin → Set-up → **Voice dictation** shows On / Automatic. To keep it off for now, switch Off and Save.
+3. On a test task in Chrome: click the title → microphone → the notice → Continue → Allow → speak → the words appear. Then run `docs/voice-dictation/REAL-DEVICE-CHECKLIST.md` on the devices you have.
+4. **Publish to Live.**
 ## Part AX: v1.128.0 (IT Assets module)
 
 ### AX1. What changes

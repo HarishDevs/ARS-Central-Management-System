@@ -13,7 +13,8 @@ const STEPS: { text: string; href: string; link: string }[] = [
   { text: "Run a meeting: schedule it, send the points to the Meeting Owner, then the MOM. Action items become tasks.", href: "/users/meetings", link: "Meetings" },
   { text: "Choose which messages also come by email or WhatsApp (Profile → Notifications). Everything is in your Inbox.", href: "/users/notifications/settings", link: "Notifications" },
   { text: "Install the app and turn on notifications on your phone (Profile → App & devices).", href: "/users/profile/devices", link: "App & devices" },
-  { text: "What does each screen and status mean? Find anything with the search bar at the top.", href: "/users/help", link: "Help" },
+  // v1.129.0 (D-809): voice dictation, named on the step everyone sees (no new step: the count stays eight).
+  { text: "What does each screen and status mean? Find anything with the search bar at the top. Rather speak than type? Click a text box and press its microphone.", href: "/users/help", link: "Help" },
 ];
 
 // v1.128.0 (D-772): shown only while the IT Assets switch is on for the person (the home page says so).

@@ -52,4 +52,6 @@ export const SETTING_GROUP_PAGE: Record<SettingDefinition["group"], string> = {
   BACKUP: "/superadmin/data/backup#settings-BACKUP",
   GDRIVE_BACKUP: "/superadmin/data/backup#settings-GDRIVE_BACKUP",
   RETENTION: "/superadmin/data/retention#settings-RETENTION",
+  // v1.129.0 (D-801): also Admin → Set-up → Voice dictation.
+  VOICE: "/superadmin/security/general#settings-VOICE",
 };

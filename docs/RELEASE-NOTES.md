@@ -1,5 +1,17 @@
 # Release notes
 
+## v1.129.0 (27 Dec 2026): Global Voice Dictation
+Owner's spec, 27 Dec 2026 (`docs/specs/voice-dictation.md`; D-800..D-810). **No migration, no new table, no new package; v1.128.0 is reserved for IT Assets.**
+- **Speak into any text box:** click a title, description, comment, remark, note or form answer and a **microphone** appears at its right edge (the box itself doesn't change). Press it or **Ctrl+Shift+Space** (⌘+Shift+Space): a bar shows **Listening**, a timer, the language and the words being heard; finished phrases go in **at the cursor** (or replace the selection), with spaces and capitals, never twice. **Pause / Resume / Stop**, **Esc** to stop. Works in the formatted (rich text) boxes too, with Ctrl+Z undoing a phrase.
+- **Everywhere, automatically:** one shared layer covers every signed-in page of Users, Admin and Super Admin, form-builder fields included, and any future module (field inventory: `docs/voice-dictation/FIELD-INVENTORY.md`). No microphone in passwords, OTPs, codes, numbers, amounts, dates, e-mail / phone / link boxes, choices, tick boxes or files.
+- **Languages:** Automatic, English (India), English (US), Tamil, Hindi, Telugu, Malayalam, Kannada; the choice is remembered on the account.
+- **Privacy (owner's decision):** on the device where the browser can; otherwise the browser's own speech service after a one-time notice: "Your speech is processed by your browser's speech service (Google/Microsoft); ARS-CMS doesn't store audio." ARS-CMS never receives or stores audio or what was said.
+- **Admin → Set-up → Voice dictation** (also Super Admin → Security → General): On / Off, **Privacy mode** Automatic or **On-device only** (never the online service; "Not available on this device" where it can't), and **Fields without a microphone**.
+- Clear states for an unsupported browser (Firefox), a blocked or missing microphone, no speech, no network and an unavailable language; dictation stops when you leave the page or tab, close the window, or the field closes.
+- The site now allows the microphone for its own pages (`Permissions-Policy: microphone=(self)`).
+- Privacy policy and Terms updated (27 Dec 2026); Help, User Guide, tour and the first-use checklist mention dictation.
+
+**Owner steps:** GoDaddy → **Update Preview** → check the header and try dictation on a test task (DEPLOYMENT Part AY) → run the real-device checklist (`docs/voice-dictation/REAL-DEVICE-CHECKLIST.md`) → **Publish to Live**. Nothing to run by hand.
 ## v1.130.0 (27 Dec 2026): Dealer 360 removed; tasks from Salesforce records in project rules
 Owner, 27 Dec 2026: "Remove Dealer 360 part completely. Instead in Projects use Salesforce Connectors to read and Create the records from objects and create tasks in the projects based on the Conditions" (read-only: tasks only, nothing written to Salesforce).
 

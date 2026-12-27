@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { invalidExclusionLines } from "@/features/voice/config";
 
 // Every configurable setting, edited only in /superadmin (D-016, D-039).
 // A static registry: adding a key is a code change, which keeps validation,
@@ -7,7 +8,7 @@ export type SettingValueType = "STRING" | "NUMBER" | "BOOLEAN";
 
 export interface SettingDefinition {
   key: string;
-  group: "GENERAL" | "AUTHENTICATION" | "EMAIL" | "WHATSAPP" | "FEATURES" | "RETENTION" | "AI" | "AI_DATA" | "BACKUP" | "GDRIVE_BACKUP" | "PUSH";
+  group: "GENERAL" | "AUTHENTICATION" | "EMAIL" | "WHATSAPP" | "FEATURES" | "RETENTION" | "AI" | "AI_DATA" | "BACKUP" | "GDRIVE_BACKUP" | "PUSH" | "VOICE";
   label: string;
   valueType: SettingValueType;
   encrypted: boolean;
@@ -61,6 +62,11 @@ export const SETTING_DEFINITIONS: readonly SettingDefinition[] = [
   { key: "general.overdue_report_sent_back_days", group: "GENERAL", label: "Overdue report: working days a requester has to answer a request sent back for changes before it is listed under Sent Back for Changes (1 to 30; weekly offs and holidays skipped)", valueType: "NUMBER", encrypted: false, schema: z.coerce.number().int().min(1).max(30), defaultValue: "2" },
   // v1.127.0 (D-765, D-770): a "Make changes" task for the requester when an approver sends a request back. On by default.
   { key: "general.changes_task", group: "GENERAL", label: "Create a task for the requester when changes are requested (a \"Make changes\" task in Task Management, due by the respond-by date and time the approver chose; it closes when the request is resubmitted, or is cancelled when the request stops waiting for changes)", valueType: "STRING", encrypted: false, schema: z.enum(["ON", "OFF"]), defaultValue: "ON" },
+  // v1.129.0 (D-801, D-802): voice dictation (Admin → Set-up → Voice dictation; also here). The browser's own
+  // speech recognition only: ARS-CMS receives and stores no audio. On by default (owner's spec, 27 Dec 2026).
+  { key: "voice.enabled", group: "VOICE", label: "Voice dictation (a microphone in text fields; the browser turns speech into text)", valueType: "STRING", encrypted: false, schema: z.enum(["ON", "OFF"]), defaultValue: "ON" },
+  { key: "voice.privacy_mode", group: "VOICE", label: "Where speech is recognised (AUTO = on the device when the browser can, otherwise the browser's speech service after a one-time notice; ON_DEVICE_ONLY = on the device only, never the browser's online service: the microphone says \"Not available on this device\" where it can't)", valueType: "STRING", encrypted: false, schema: z.enum(["AUTO", "ON_DEVICE_ONLY"]), defaultValue: "AUTO" },
+  { key: "voice.excluded_fields", group: "VOICE", label: "Fields without a microphone (one per line: a field name or a CSS selector; passwords, codes, dates, numbers and choices never have one)", valueType: "STRING", encrypted: false, schema: z.string().max(10_000).refine((value) => invalidExclusionLines(value).length === 0, "Use one field name or simple CSS selector per line (up to 200 characters each)."), defaultValue: "" },
   { key: "general.stuck_idle_days", group: "GENERAL", label: "Days without activity before a request is listed as possibly stuck", valueType: "NUMBER", encrypted: false, schema: z.coerce.number().int().min(1).max(90), defaultValue: "7" },
   // Feature switches (Addendum B, D-124): ON, OFF, or IT_ONLY for a trial with
   // the IT team first. A switch only hides or shows a feature; who may see

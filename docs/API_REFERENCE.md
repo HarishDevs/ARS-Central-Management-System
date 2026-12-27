@@ -573,6 +573,12 @@ Design: `docs/specs/it-assets-v1128-design.md` (capability matrix §6). Four new
 - The approval engine: `server/approvals/service.ts mutate()` calls `syncAssetApproval(requestId)` in the same transaction when an IT Assets request finishes; no new action.
 
 **Rate limits:** the four routes 20 a minute per person (`LIMITS.pdf`); `/api/me/quick` 90 a minute; actions use the usual same-origin and session checks. **Audit actions:** `ASSET_*` (e.g. `ASSET_REGISTERED`, `ASSET_EDITED`, `ASSET_HANDOVER_ACKNOWLEDGED`, `ASSET_TRANSFER_REQUESTED`, `ASSET_RETURNED`, `ASSET_MAINTENANCE_OPENED`, `ASSET_LABELS_PRINTED`, `ASSET_DEPRECIATION_COMPUTED`, `ASSET_IMPORT_REVERSED`, `ASSET_APPROVAL_TYPES_SET_UP`, `ASSET_REPORT_EXPORTED`, `ASSET_HANDOVER_PDF_DOWNLOADED`).
+## Voice dictation (v1.129.0, D-800..D-810)
+- No new route handler; speech never reaches the server.
+- `saveVoiceLanguageAction(language)` (`app/users/voice-actions.ts`): any signed-in person (`requireApiArea("users")`, else `{ ok: false, message: "Not found." }`); `language` is `"auto"` or one of `en-IN`, `en-US`, `ta-IN`, `hi-IN`, `te-IN`, `ml-IN`, `kn-IN` (else `{ ok: false }`); writes the caller's own `user_settings.voice.language`.
+- `acknowledgeVoiceNoticeAction()`: same guard; writes the caller's `user_settings.voice.notice_seen` (ISO time).
+- `saveVoiceSettingsAction(prev, formData)` (`app/admin/setup/voice-dictation/actions.ts`): page `admin.voice_dictation` (`getAdminActor`; others refused); fields `voice.enabled` (ON/OFF), `voice.privacy_mode` (AUTO/ON_DEVICE_ONLY), `voice.excluded_fields` (≤ 50 lines, ≤ 200 characters each, names / ids / simple selectors); saved with `saveSettingsGroup("VOICE")` (history + audit `SETTING_CHANGED`); field errors per key.
+- The Super Admin settings action accepts group `VOICE` too.
 
 ## Make-changes task and respond-by (v1.127.0, D-765..D-770)
 - No new route handler. `decideAction` (`app/users/actions.ts`) takes `respondBy` (`YYYY-MM-DDTHH:mm`, India time) with `decision=REQUEST_CHANGES`: empty, unreadable, not in the future or more than a year ahead answers `{ ok: false, fieldErrors: { respondBy } }`; left out (a channel that can't send it), the default is used (sent-back working days at 18:00) and marked `respondByDefault`. Ignored for other decisions.

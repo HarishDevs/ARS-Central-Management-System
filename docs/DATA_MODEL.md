@@ -1328,6 +1328,10 @@ Full design, unique keys and the reason for each: `docs/specs/it-assets-v1128-de
 - **Setting** `features.it_assets` (`system_settings`, ON / OFF / IT_ONLY, default OFF).
 - **Approval types** (rows in `workflow_definitions` / `workflow_versions`, made by IT Assets → Settings, not by the migration): `ASSET_TRANSFER`, `ASSET_RETIRE`, `ASSET_WRITE_OFF`, `ASSET_DISPOSE`, `ASSET_DEPRECIATION` (PREDEFINED, ROLE approvers).
 - **audit_logs:** `ASSET_*` actions (entity types `ASSET`, `ASSET_HANDOVER`, `ASSET_DEP_PERIOD`, `ASSET_IMPORT_BATCH`, `ASSET_REPORT`, `ASSET_SETTINGS`, …).
+## Voice dictation (v1.129.0, D-800..D-810; no migration)
+- No table, column, index or trigger. **No audio and no transcript is stored**; dictated text is saved only as the field's ordinary value.
+- `system_settings` (group `VOICE`): `voice.enabled` ON / OFF (default ON), `voice.privacy_mode` AUTO / ON_DEVICE_ONLY (default AUTO), `voice.excluded_fields` (lines of field names, ids or selectors; default empty). Changes in `settings_change_history` and `audit_logs`.
+- `user_settings`: `voice.language` (`auto` or a BCP-47 code from the list), `voice.notice_seen` (ISO time the person accepted the speech-service notice).
 
 ## Make-changes task and respond-by (v1.127.0, D-765..D-770; migration 202612271000_changes_respond_by.sql)
 - `approval_tasks.respond_by_at` DATETIME NULL (UTC): on the decision row with status `CHANGES_REQUESTED`, the moment the requester should respond by; Super Admin's `SET_RESPOND_BY` updates it. Read by the overdue report (Sent back) and Waiting for me.

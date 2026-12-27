@@ -3,6 +3,8 @@
 import { formatDateTime } from "@/lib/format/date";
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
+import { registerRichText } from "@/features/voice/rich-registry";
+import { tiptapVoiceTarget } from "@/features/voice/tiptap-target";
 import { Extension } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import { BackgroundColor, Color, FontFamily, FontSize, TextStyle } from "@tiptap/extension-text-style";
@@ -589,6 +591,23 @@ export default function TipTapEditor(props: TipTapEditorProps) {
   });
   const editorRef = useRef<Editor | null>(null);
   editorRef.current = editor;
+
+  // v1.129.0 (D-806): voice dictation writes through this editor's own
+  // commands (features/voice/tiptap-target.ts), never into its DOM.
+  useEffect(() => {
+    if (!editor) return;
+    let release: (() => void) | null = null;
+    const attach = () => {
+      const dom = (editor.view as { dom?: unknown }).dom;
+      if (!release && dom instanceof Element) release = registerRichText(dom, tiptapVoiceTarget(editor));
+    };
+    attach();
+    editor.on("mount", attach);
+    return () => {
+      editor.off("mount", attach);
+      release?.();
+    };
+  }, [editor]);
 
   // Format painter: the next selection takes the copied formatting.
   useEffect(() => {
