@@ -1,5 +1,8 @@
 # Release notes
 
+## v1.127.1 (27 Dec 2026): CI fix forward (tests only)
+v1.127.0's CI (run 52060405753) failed in e2e shard 2: two older specs (`v1120-dealer360`, `v1124-add-step`) checked the privacy policy's date "Effective 24 December 2026", which v1.127.0 moved to 27 December (KF-101). They now check the new date; the v1.127.0 spec also checks the privacy and Help text for the Make changes task. No app change; nothing to publish beyond v1.127.0's steps.
+
 ## v1.127.0 (27 Dec 2026): a "Make changes" task for the requester, and a respond-by date and time
 Owner, 27 Dec 2026: "when an approval is asked for changes from the approver it should create a task to that particular requestor … either if the changes is submitted through the approval form then the task should be closed or the Changes provision should be provided in the task itself" (D-765..D-770). **One migration (runs by itself on publish); one new setting (on by default); one new automation; no WhatsApp template or package.**
 - **Respond by (new, required):** **Ask for changes** now asks for a **Respond by** date and time, prefilled with the default (2 working days, the Super Admin's sent-back setting) at **6:00 pm** India time; the approver can change it, and it must be in the future (within a year). The request page shows it, it is the sent-back deadline in the overdue report and Waiting for me, and the history line says "(respond by …)". Where a date can't be chosen the default is used and the history says so.

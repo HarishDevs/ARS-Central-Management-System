@@ -222,7 +222,8 @@ test("the tour has the Dealer 360 step for someone with Salesforce access, on it
 test("general pages: privacy, terms and Help describe Dealer 360", async ({ page, context }) => {
   await page.goto("/privacy");
   await expect(page.getByRole("heading", { name: "Dealer 360 (Salesforce accounts)" })).toBeVisible();
-  await expect(page.getByText("Effective 24 December 2026")).toBeVisible();
+  // v1.127.0 moved the privacy policy's date to 27 December 2026 (the terms stay at 24 December).
+  await expect(page.getByText("Effective 27 December 2026")).toBeVisible();
   await page.goto("/terms");
   await expect(page.getByRole("heading", { name: "Dealer 360 (Salesforce accounts)" })).toBeVisible();
   await expect(page.getByText("Effective 24 December 2026")).toBeVisible();

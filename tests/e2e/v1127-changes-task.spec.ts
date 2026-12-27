@@ -118,6 +118,15 @@ test("way 1: the requester makes the changes inside the task and resubmits; the 
   await shots(page, page.getByTestId("changes-task-link"), "5-request-page-task-done");
 });
 
+test("general pages: privacy and Help describe the Make changes task", async ({ page, context }) => {
+  await page.goto("/privacy");
+  await expect(page.getByText("Effective 27 December 2026")).toBeVisible();
+  await expect(page.getByText(/Changes asked by an approver/)).toBeVisible();
+  await as(context, "E2E_REQ");
+  await page.goto("/users/help");
+  await expect(page.getByText(/Your "Make changes" task/).first()).toBeVisible();
+});
+
 test("way 2: resubmitted on the request page; the task closes as Done", async ({ page, context }) => {
   const request = await toChanges(page, context, `Changes task request page ${tag}`);
   await as(context, "E2E_REQ");

@@ -1187,6 +1187,10 @@
 
 ## 5. Work log (newest first)
 
+### 27 Dec 2026 (v1.127.1: CI fix forward, tests only; KF-101)
+- v1.127.0 = 13d0789b3bb4bf7648c592b9f738a674f8807886 (tag v1.127.0) pushed; CI 52060405753: lint / typecheck / unit / build, integration (MySQL 8), QA + origin lock, e2e shards 1, 3, 4, 5, 6 green; shard 2 failed `v1120-dealer360` and `v1124-add-step` "general pages" on both attempts: they pinned the privacy policy's date (24 December), which v1.127.0 moved to 27 December (KF-101; missed locally because those specs were not in the affected-spec run: lesson, grep the tests for the old effective date whenever the date moves).
+- Fix forward (tag v1.127.0 not moved): both specs check 27 December 2026 for the privacy policy; the v1127 spec gains a privacy + Help check. 6 / 6 locally on the production build. Version 1.127.1. No app change.
+
 ### 27 Dec 2026 (v1.127.0: the requester's "Make changes" task + respond-by date and time; D-765..D-771, Q-057, Q-058)
 - Owner, 27 Dec 2026 (verbatim in RELEASE-NOTES / FLOWS F-CHANGES-TASK): a task for the requester when an approver asks for changes, closed by resubmitting on the request or inside the task. Coordinator scope change the same day: a required Respond by date + time in Ask for changes, prefilled (2 working days, end of the office day), in the future, stored with the decision, the deadline everywhere, shown in messages, page and task. Built in the agent worktree `.claude/worktrees/agent-a9971db93efde88ad` (the brief named `.claude/worktrees/v1127`; the agent was isolated in its own).
 - Server: `respond-by.ts` (pure), `changes-task.ts` (`syncChangesTask` inside `mutate` and `deleteRequest`, closing notes, backfill), engine respondBy on state / event, `approval_tasks.respond_by_at` (migration `202612271000_changes_respond_by.sql`), decideTask validation and default, Super Admin `SET_RESPOND_BY`, messages / timeline / view / overdue report / Waiting at my end, setting `general.changes_task`, automation `changesTasks`. Guards in task actions, task fields (assignee too), delete, toggle, Super Admin task control, delegation, holiday and out-of-office moves.
