@@ -52,7 +52,7 @@ Legend: `[ ]` to do · `[>]` in progress · `[x]` done · `[~]` not applicable (
 - [ ] V1129-11 Release v1.129.0 (rebase on origin/main, tag = HEAD, CI green), docs follow-up
 - [ ] V1129-12 **Owner:** publish; real-device checklist (Chrome / Edge Windows, Chrome Android, Safari iPhone / Mac, Firefox)
 
-- **v1.128.0 — IT Asset Management module (owner spec 27 Dec 2026; agent build in its own worktree; D-772..D-799, Q-059..Q-067, TD-164..TD-169, KF-102..KF-105; build status `docs/ops/build-status/v1.128.0.md`; spec `docs/specs/it-assets-v1128.md`, design `docs/specs/it-assets-v1128-design.md`)**
+- **Released 27 Dec 2026 (tag v1.128.0 = 6d4c6f76, CI 52101165924 green; owner to publish, DEPLOYMENT Part AX): v1.128.0 — IT Asset Management module (owner spec 27 Dec 2026; agent build in its own worktree; D-772..D-799, Q-059..Q-067, TD-164..TD-169, KF-102..KF-105; build status `docs/ops/build-status/v1.128.0.md`; spec `docs/specs/it-assets-v1128.md`, design `docs/specs/it-assets-v1128-design.md`)**
 - [x] V1128-1 (27 Dec 2026) Read the spec, house rules, v1.124–v1.127 releases; reuse inventory (design doc §Reuse); spec copied into the repo
 - [x] V1128-2 (27 Dec 2026) FLOWS F-ASSET-LIFECYCLE, F-ASSET-SCAN, F-ASSET-DEPRECIATION, F-ASSET-IMPORT, F-ASSET-EXIT
 - [x] V1128-3 (27 Dec 2026) Masters: migration `202612281000_it_assets.sql` (30 asset_ tables, record_files / notifications enums widened, no triggers), seed `004_it_assets.sql` (7 roles, sample categories, settings), switch `features.it_assets` (default OFF), asset roles in Admin → Users (Super Admin only)
@@ -66,7 +66,8 @@ Legend: `[ ]` to do · `[>]` in progress · `[x]` done · `[~]` not applicable (
 - [x] V1128-11 (27 Dec 2026) e2e: §18 journeys (register, movements, ops, audit-finance, superadmin) + §23 acceptance on a production build: 23 / 23 (6 specs + screenshots, 6.7 min, one shard); KF-104 fixed on the way
 - [x] V1128-12 (27 Dec 2026) Screenshots (light, dark, phone, fake data) `D:\Omniroute\reference-images\v1128\`: 57 files, 19 pages
 - [x] V1128-13 (27 Dec 2026) Full regression once: lint and typecheck clean; unit 2,849 / 2,849; integration 1,349 / 1,354 in the full run → KF-103 (Sunday date, fixed), KF-105 (load, passes alone), KF-102 (Z: drive, local only); e2e v1128 23 / 23; the full e2e suite runs in CI (6 shards)
-- [ ] V1128-14 Release chain: rebase on origin/main, version 1.128.0, tag, push, CI by full SHA, docs follow-up
+- [x] V1128-14 (27 Dec 2026) Release chain: rebased on a6de2732 (v1.130.0 + docs), commit "v1.128.0: …" 6d4c6f7658f9561fe100c3792cc33c619e7b03ed, tag v1.128.0 = HEAD, pushed main then the tag (`git ls-remote` shows both), CI 52101165924 green (lint / typecheck / unit / build, integration, QA suite, e2e 6 / 6 shards; shard 4 41.7 min with v1730-crawl 26.2 min and KF-21 flaky once, no IT Assets spec in it); this docs follow-up
+- [ ] V1128-15 **Owner:** publish (DEPLOYMENT Part AX: back up, Update Preview, switch IT Assets on, assign asset roles, Set up approval types, name a repair ticket form, Finance confirms the sample depreciation values, assets.arssteels.net DNS), then the UAT checklist `docs/qa/UAT-v1128-it-assets.md`
 - **CI-SHARD-1 e2e in 4 parallel shards (owner 23 Dec 2026)** ("CI split", branch `v1122ci`, merged by the owner; KF-84 superseded)
 - [x] CI-SHARD-1a (23 Dec 2026) Trial 4 shards (run 51334639761): 4 failures from hidden order dependencies + one shard at 46 min
 - [x] CI-SHARD-1b (23 Dec 2026) Self-sufficient specs, no assertion changed: v121-records (an approved request), v160-workspace RD-01/RD-03 (approval-flow's resubmitted laptop request), v172-lists (two of Ravi's requests), v1890-ui-modules RESP-01 (a decided request); helpers in `tests/e2e/db.ts`
