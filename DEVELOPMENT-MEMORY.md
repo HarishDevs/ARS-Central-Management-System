@@ -1250,6 +1250,11 @@
 
 ## 5. Work log (newest first)
 
+### 27 Dec 2026 (v1.129.1 released; CI green)
+- Tag v1.129.1 = 1edb0ba5 (main, full SHA 1edb0ba5773a39e5f4a6ec08a973d415566429f7); `git ls-remote` shows main and the tag on the same commit. CI 52129554606 green: lint / typecheck / unit / build, integration (MySQL 8), QA suite and origin lock, e2e 6 / 6 shards.
+- The docs commit before it (457e7749, CI 52116374648) had failed e2e shard 4: `v1730-crawl` "every route" in all three modes on `…/whatsapp/templates/none` 404 (KF-65, intermittent). Follow-up: `firstLink` in `tests/e2e/v1730-crawl.spec.ts` waits up to 15 s for the list's link (test only; no app change).
+- Owner next: GoDaddy **Update Preview** (main now = v1.128.0 + v1.129.x + v1.130.0), DEPLOYMENT Parts AW, AX, AY, then Publish to Live.
+
 ### 27 Dec 2026 (v1.129.1: the build fits GoDaddy's ~1.5 GB heap again; D-811)
 - **Request:** the owner's Update Preview of main (v1.128.0 + v1.129.0 + v1.130.0) failed (log pasted: "Ineffective mark-compacts near heap limit … JavaScript heap out of memory", build worker SIGABRT, heap ~1.49 of ~1.57 GB).
 - **Reproduced:** `NODE_OPTIONS=--max-old-space-size=1536 npm run build` exit 134 after ~72 s; `.next/server` was written and `.next/static` was not, so the server compile passed and the client compile ran out.

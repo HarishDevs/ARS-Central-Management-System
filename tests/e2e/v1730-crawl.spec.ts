@@ -190,8 +190,19 @@ test("set up: one of each record the detail screens need", async ({ page, contex
   await as(context, "E2E_SUPER");
   const firstLink = async (list: string, pattern: RegExp) => {
     await page.goto(list);
-    const hrefs = await page.locator("main a[href]").evaluateAll((links) => links.map((link) => link.getAttribute("href") ?? ""));
-    return hrefs.find((href) => pattern.test(href.split("?")[0]!)) ?? null;
+    // KF-65: the list sometimes had not rendered its rows yet, so no link was
+    // found and the crawl visited a made-up ".../none" (404). Wait up to 15 s
+    // for a matching link before falling back.
+    const find = async () => {
+      const hrefs = await page.locator("main a[href]").evaluateAll((links) => links.map((link) => link.getAttribute("href") ?? ""));
+      return hrefs.find((href) => pattern.test(href.split("?")[0]!)) ?? null;
+    };
+    let found: string | null = null;
+    await expect
+      .poll(async () => (found = await find()), { timeout: 15_000 })
+      .not.toBeNull()
+      .catch(() => undefined);
+    return found;
   };
   ids.templatePath = (await firstLink("/superadmin/connections/whatsapp/templates", /^\/superadmin\/connections\/whatsapp\/templates\/[^/]+$/)) ?? "/superadmin/connections/whatsapp/templates/none";
   ids.pageRulePath = (await firstLink("/superadmin/security/pages", /^\/superadmin\/security\/pages\/[^/]+$/)) ?? "/superadmin/security/pages/none";
