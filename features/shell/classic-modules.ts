@@ -31,6 +31,7 @@ const MODULE_NAME: Record<string, { key: string; label: string }> = {
   Projects: { key: "projects", label: "Project Management" }, // D-307: its own module
   Information: { key: "information", label: "Information Management" },
   Meetings: { key: "meetings", label: "Meeting Management" },
+  "IT Assets": { key: "it-assets", label: "IT Asset Management" }, // v1.128.0 (D-772)
   "AI Assistant": { key: "ai", label: "Pico Bot (AI Assistant)" },
 };
 

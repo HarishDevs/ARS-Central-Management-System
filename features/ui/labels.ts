@@ -1,7 +1,20 @@
 import type { RoleCode } from "@/types/auth";
 
 // Words and formats shown in several places, kept in one spot (audit D-03).
-export const ROLE_LABEL: Record<RoleCode, string> = { USER: "User", EXPORTER: "Can export", IT_ADMIN: "IT Admin", SUPER_ADMIN: "Super Admin" };
+export const ROLE_LABEL: Record<RoleCode, string> = {
+  USER: "User",
+  EXPORTER: "Can export",
+  IT_ADMIN: "IT Admin",
+  SUPER_ADMIN: "Super Admin",
+  // v1.128.0 (D-774): IT Assets roles.
+  ASSET_IT_ADMIN: "IT Assets: IT Admin",
+  ASSET_IT_EXEC: "IT Assets: IT Executive",
+  ASSET_IT_AUDITOR: "IT Assets: IT Auditor",
+  ASSET_FINANCE: "IT Assets: Finance",
+  ASSET_MANAGEMENT: "IT Assets: Management",
+  ASSET_HR: "IT Assets: HR",
+  ASSET_RO_AUDITOR: "IT Assets: Read-only Auditor",
+};
 
 // The admin roles of a person, or "User".
 export function accessLabel(roles: readonly RoleCode[]): string {

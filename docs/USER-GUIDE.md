@@ -572,6 +572,56 @@ Dealer 360 was retired in v1.130.0. Salesforce now feeds **project automations**
 - **Errors:** if Salesforce is down, the daily API limit is reached or the connection needs a new sign-in, the rule shows the error, notes it once in the Run log, tells its owner, and waits longer before each retry (from 5 minutes up to 6 hours). Every check that makes a task is in the **Run log** (the record's Id, never its data).
 - **Old Dealer 360 links** open a short "Dealer 360 has been retired" page with a way Home (and to Salesforce).
 
+### IT Assets (v1.128.0)
+Every IT asset of ARS (laptops, desktops, monitors, printers, network devices, servers, phones, UPS, accessories) from purchase to disposal: who has it, where it is, its condition, its repairs and, for Finance, its cost and book value. The module shows only when the Super Admin has switched **IT Assets** on (Super Admin → Features; **IT team only** during a trial). Everyone gets **My assets** and **Scan a QR code**; everything else needs an IT Assets role, which **only the Super Admin** gives (Admin → Users). Each asset has a permanent **Asset ID** (e.g. ARS-LAP-00001) and its own **QR code** on a label.
+
+**Everyone (employees)**
+- **My assets** (sidebar → IT Assets): what you hold now, with its Asset ID, condition, warranty and the date you got it. You never see costs or network details, nor anyone else's assets.
+- **Acknowledge** a handover: when IT gives you assets you get a message and My assets shows it as **Waiting for your acknowledgement**. Check the items, add a note if something is wrong, then **Acknowledge receipt**. This is your digital receipt: the time and the network address it came from are recorded, and the **handover PDF** (open it from My assets) shows "Acknowledged". IT and you are reminded if it is not acknowledged within 3 days.
+- **Report a problem** on an asset you hold (on its page): say what is wrong; IT is told and opens a repair. The asset stays with you until IT takes it.
+- **Scan a QR code** (sidebar, or the phone's own camera on the label): allow the camera when asked (only ARS's own pages may use it; pictures are read on your phone and never sent or kept). If the camera is refused, blocked or missing, the page says how to allow it; you can always **type the Asset ID** printed under the QR. An asset you may see opens; anything else shows only "ARS asset <Asset ID>". **Your recent scans** lists what you scanned.
+- **Ctrl K** finds an asset you may see by Asset ID, name or serial number.
+- **Calendar:** an **IT Assets** filter shows the date each asset you hold is due back (if IT set one). The IT team also sees warranty and AMC ends, licence renewals, maintenance and audit due dates there.
+
+**HOD / managers**
+- **My team's assets**: every asset held by anyone below you in the reporting line, at every level (no costs). You can open a team member's asset and their handover PDF. With nobody reporting to you, you see only your own.
+
+**IT team (IT Admin, IT Executive)**
+- **Register an asset:** category (it decides the Asset ID prefix and the specification fields), name, serial number (a serial can't repeat within a category, however it is typed), brand / model, specifications, vendor, PO and invoice, purchase and warranty dates, location, and (IT Admin only) cost and depreciation. **Save draft** keeps an unfinished one (no Asset ID yet; **Discard draft** throws a draft away); **Register asset** checks everything and gives the Asset ID and QR, which never change. Attach the **invoice**, **photos** and **warranty card** on the asset's page (Documents). Every step shows in the asset's **History**.
+- **QR labels:** pick assets (up to 240), print on A4 sheets of 24, then **Mark as printed** (recorded in each asset's history). Reprint a damaged label the same way: the QR stays the same.
+- **Allocate, transfer, return** (Allocate, transfer, return page):
+  - **Allocate:** one person, one or more assets and accessories, department and location (default: the person's), an expected return date if any. One handover for all of them, which the person acknowledges. An asset can be with only one person at a time (two people allocating it at once: only one succeeds).
+  - **Transfer** to another person, department or location: shows the previous and new assignment side by side, needs a reason and goes for **approval** (IT asset transfer); nothing moves until it is approved. One open transfer per asset.
+  - **Return:** take assets back (condition, reason); the asset goes to **Under inspection**, never straight back to stock.
+  - **Inspection:** **Pass** (back in stock, or back with its holder after a repair), **Needs repair** (opens a repair) or **Damaged**.
+  - **Stock:** counts by category; a category below its low-stock level is highlighted and IT gets a reminder.
+  - Other steps on an asset's page (Reserve, Mark missing, Found, Mark damaged, purchase steps) only where the lifecycle allows; each needs a note.
+- **Maintenance:** open a repair (or preventive, inspection, upgrade) on any asset; **Send for repair** (an allocated asset stays with its holder on paper); add the technician, vendor, parts, cost and downtime; **Close** with the resolution (the asset goes to inspection). If IT Assets settings name a ticket form, each repair also raises a CMS **ticket**, linked both ways; if that fails the repair stays, its history says why, and **Raise the CMS ticket** on the repair tries again. Overdue repairs are reminded and, if long overdue, escalated to the IT Admins.
+- **Warranty & AMC:** warranties ending soon, ended or active; AMC and extended-warranty contracts with their vendor, dates, cost and the assets they cover (added by Asset ID).
+- **Licences & subscriptions:** seats, cost, billing cycle, renewal date; give a seat to a person or a device and release it. **No licence keys are kept** (a note that looks like a key is refused).
+- **Vendors:** suppliers, repairers, AMC and software vendors, buyers.
+- **Physical audits** (IT Admin, IT Auditor): **New audit** (location and/or department, dates, auditors) makes the expected list; **Start**, then **Scan** on a phone: each asset is **Verified**, a **Mismatch** (wrong place, person or condition) or **Not expected here**. With **offline scanning** on, scans without signal wait on the phone ("not yet sent") and go when it is back online, each once. **Submit**: assets never scanned become **Missing**. The IT Admin resolves each difference (accept what was found, keep the record, mark missing, no action) and presses **Approve the reconciliation**.
+- **Import centre** (IT Admin): **Download template**, fill it, upload (.xlsx or .csv, up to 2,000 rows), choose the sheet, check the column matching, **Preview**: every row with its problems; nothing is dropped silently. **Download error report** for the rows that won't import. A row whose employee or location isn't found is imported **flagged for verification** and not given to anyone. **Import** does all valid rows at once (all or nothing); the same file can't be imported twice. **Reverse batch** undoes a batch's new assets that nothing has happened to since.
+- **Retire / write off** (IT Admin): asks for approval (IT asset retirement; a missing asset: IT asset write-off). An asset still with someone must be taken back first.
+- **Masters and settings** (IT Admin): categories (prefix, specifications, depreciation defaults), brands and models, locations; Asset settings (Asset ID format, financial year start, alert days, the repair ticket form, offline scanning, the handover terms) and **Set up approval types** (once; change the routes in Admin → Workflows).
+- **Reports:** 15 reports (asset register, by employee, department and location, transfers, returns, maintenance, warranty, audits, missing, idle, depreciation schedule, disposals, licences, subscription renewals) with filters, as CSV, Excel or PDF (with "Can export").
+
+**Finance**
+- Sees costs, book values and the **Depreciation** page. Book (accounting) depreciation only: straight line or written down value, by month or by day, the financial year from April (settable). The rates and lives come from each asset's category (confirm the sample ones).
+- **Compute** a month (it shows every asset's charge and any adjustment), check it, **Send for approval**; once approved the month is **locked** and never recalculated. Months go in order. A later change to an asset's cost or settings shows as an **adjustment** in the next open month.
+- **Export** a month, one asset's schedule or a financial year (Excel, CSV, PDF).
+- **Disposal** (with the IT Admin): ask to dispose of a retired asset (sale, scrap, donation, buy-back, e-waste) with a proposed value; after approval **Complete** it with the final value, the date and "data wiped": the book value on that day and the gain or loss are worked out; the asset is then **Disposed** for good.
+
+**HR**
+- **Exit clearance:** start one for a leaving employee (last working day). They and their manager are told; nothing new can be given to them. IT **Receives all** they hold (licence seats are released too); **Clear** works once they hold nothing. HR also runs the Employee Asset Register report.
+
+**Management and Read-only Auditor**
+- Management sees everything including costs, the dashboard and reports, and approves retirement, write-off, disposal and depreciation (as the routes say). The Read-only Auditor sees the register, history, audits and reports without costs and can't change anything.
+
+**Super Admin**
+- Switches the module (Super Admin → Features → IT Assets: Off, IT team only, On) and gives the IT Assets roles (Admin → Users; nobody else can). Has every IT Assets right.
+- **Control → IT Assets:** find any asset (drafts, retired and disposed ones too), **Force status** with a reason (recorded in the asset's history and the audit log), **Archive / Un-archive**. The Asset ID never changes. Asset approval requests are changed from Control → Approvals like any request.
+
 ### Calendar
 Month, week, day or **Agenda** (the period as a list). The **Show** dropdown picks what is on the calendar: Approvals, Tasks, **Meetings** (every meeting you are on, even without the Meeting module, with their times and a **Join** button for the meeting link), Information, Needed by and Personal, each ticked when shown, with how many entries it has; choose one to hide or show it. Each kind has its own coloured stripe beside its label. **Add a personal entry** at the bottom; open an entry to edit or delete it. "From Google" marks entries from your Google Calendar.
 

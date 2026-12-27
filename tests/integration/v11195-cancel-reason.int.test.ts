@@ -22,7 +22,7 @@ async function sql<T = RowDataPacket>(query: string, params: unknown[] = []): Pr
   return rows as T[];
 }
 async function newTask(title: string): Promise<number> {
-  const added = await work.quickAddTask({ title: `${title} ${tag}`, projectId: null, sectionId: null, parentId: null, assigneeId: doer, dueDay: today, mySectionId: null }, who(owner, "Cancel Owner"));
+  const added = await work.quickAddTask({ title: `${title} ${tag}`, projectId: null, sectionId: null, parentId: null, assigneeId: doer, dueDay: today, mySectionId: null, holidayOk: true }, who(owner, "Cancel Owner")); // holidayOk: the run may fall on a Sunday (KF-103)
   expect(added.ok).toBe(true);
   return added.ok ? added.value.id : 0;
 }

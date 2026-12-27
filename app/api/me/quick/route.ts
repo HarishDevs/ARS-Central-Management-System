@@ -19,7 +19,7 @@ import { listInfo } from "@/lib/db/repositories/info.repository";
 import { infoListSql, parseInfoFilters } from "@/server/modules/info-lists";
 import { indiaToday } from "@/server/modules/information";
 import { isHiddenHref, navAccess } from "@/server/authorization/page-access";
-import { quickMeetings, quickTickets } from "@/server/search/quick-more";
+import { quickAssets, quickMeetings, quickTickets } from "@/server/search/quick-more";
 
 // WS-03/04 command palette data: requests matching the typed text (two or
 // more characters), or the recently viewed ones. Access is the same SQL
@@ -58,7 +58,9 @@ export async function GET(request: NextRequest) {
     const access = q.length >= 2 ? await navAccess(session.user) : null;
     const tickets = access && hasModule(session.user, "TICKET") && !isHiddenHref("/users/tickets", access.hidden) ? await quickTickets(session.user, q) : [];
     const meetings = access && hasModule(session.user, "MEETING") && !isHiddenHref("/users/meetings", access.hidden) ? await quickMeetings(session.user, q) : [];
-    return Response.json({ kind: q.length >= 2 ? "search" : "recent", items, tasks: work.tasks, projects: work.projects, portfolios, people, information, tickets, meetings }, { headers: { "Cache-Control": "no-store" } });
+    // v1.128.0: IT assets (only while the IT Assets switch is on for the person; the register's scope).
+    const assets = q.length >= 2 && (await featureOn("it_assets", session.user)) ? await quickAssets(session.user, q) : [];
+    return Response.json({ kind: q.length >= 2 ? "search" : "recent", items, tasks: work.tasks, projects: work.projects, portfolios, people, information, tickets, meetings, assets }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     if ((error as Error)?.name !== "ForbiddenError") logError("quick search failed", error);
     return apiError("NOT_FOUND", "Not found.", 404);

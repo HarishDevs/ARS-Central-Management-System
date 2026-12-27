@@ -32,7 +32,7 @@ beforeAll(async () => {
       code: `SEARCH_${Date.now()}`,
       name: "Search type",
       kind: "PREDEFINED",
-      requestPrefix: "SR",
+      requestPrefix: "SRQ", // v1.128.0: "SR" also matched inside ASR-… (IT asset retirement numbers) from other test files
       definition: {
         nodes: [
           { id: "start", kind: "START", label: "Start" },

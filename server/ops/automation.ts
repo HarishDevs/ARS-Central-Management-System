@@ -406,6 +406,31 @@ export const AUTOMATIONS: readonly Automation[] = [
     recovery: "None needed once the runner is healthy.",
     owner: "IT team",
   },
+  // v1.128.0 (spec §17, D-787): IT Assets reminders and the approval backstop.
+  {
+    key: "assetReminders",
+    name: "IT Assets reminders",
+    what: "Once each India day: warranty, AMC and licence/subscription renewals coming up, scheduled maintenance due, overdue repairs (escalated to the IT Assets admins when long overdue), stock below the set level, and handovers not acknowledged after 3 days (the holder is reminded too). One digest per kind and person, in the app and by email. Nothing runs while the IT Assets switch is Off.",
+    trigger: "Every job run; works once per India day (the first run of the day).",
+    everyMinutes: 24 * 60,
+    retry: "A failed run releases the day, so the next job run tries again; a message that fails is retried by the outbox step.",
+    idempotency: "Each reminder has a key (e.g. warranty + asset + end date) claimed once in asset_alert_sends together with its queued messages, so nothing is sent twice even if two runs overlap.",
+    onFailure: "Recorded here; nothing is sent for the day until a run succeeds.",
+    recovery: "None needed: the next run that day tries again.",
+    owner: "IT Assets admins",
+  },
+  {
+    key: "assetApprovals",
+    name: "IT Assets approval outcomes",
+    what: "Applies the outcome of IT Assets approval requests (transfer, retirement, write-off, disposal, depreciation period) that the approval itself didn't apply (a Super Admin change, a retry after an error).",
+    trigger: "Every job run.",
+    everyMinutes: 5,
+    retry: "The next run tries again.",
+    idempotency: "Each request's outcome is applied once (asset_approval_links.applied_at), under a row lock.",
+    onFailure: "Recorded here; the asset waits in its pending state until applied.",
+    recovery: "None needed once the cause is fixed; a business failure (the asset changed meanwhile) is recorded on the request's row and the requester is told.",
+    owner: "IT Assets admins",
+  },
   {
     key: "stuck",
     name: "Stuck-request scan",
@@ -503,6 +528,16 @@ const STEPS: Record<string, () => Promise<StepResult>> = {
   ticketConfirmations: async () => {
     const { runTicketConfirmations } = await import("@/server/tickets/service");
     return { ...(await runTicketConfirmations()) };
+  },
+  assetReminders: async () => {
+    const { runAssetReminders } = await import("@/server/assets/reminders");
+    return { ...(await runAssetReminders()) };
+  },
+  assetApprovals: async (): Promise<StepResult> => {
+    const { featureMode } = await import("@/server/settings/features");
+    if ((await featureMode("it_assets")) === "OFF") return { skipped: "feature off" };
+    const { runAssetApprovalBackstop } = await import("@/server/assets/approval-sync");
+    return { ...(await runAssetApprovalBackstop()) };
   },
   stuck: async () => {
     const counts = countByReason(await findStuckRequests());

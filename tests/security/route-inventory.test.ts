@@ -54,7 +54,8 @@ describe("API route inventory (SEC-02)", () => {
 
   it.each(all)("%s: guarded on the server, or deliberately public", (file) => {
     const source = fs.readFileSync(path.join(ROOT, file), "utf8");
-    const guarded = /requireApiArea\(/.test(source);
+    // v1.128.0: assetActionActor() (server/assets/context.ts) calls requireApiArea() first, then the IT Assets switch and role.
+    const guarded = /requireApiArea\(|assetActionActor\(/.test(source);
     if (PUBLIC[file]) {
       expect(guarded, `${file} is listed as public but also guarded: remove it from the list`).toBe(false);
     } else {
@@ -86,7 +87,7 @@ describe("Server Action inventory (SEC-02, SEC-14)", () => {
     });
   }
   const files = actionFiles(path.join(ROOT, "app"));
-  const GUARDS = /requireApiArea\(|getAdminActor\(|getCurrentSession\(|await (actor|me|owner|reportUser|user|currentActor|sessionUser|superAdmin|requireSuperAdmin)\w*\(/;
+  const GUARDS = /requireApiArea\(|assetActionActor\(|getAdminActor\(|getCurrentSession\(|await (actor|me|owner|reportUser|user|currentActor|sessionUser|superAdmin|requireSuperAdmin)\w*\(/;
 
   it("finds the action files", () => {
     expect(files.length).toBeGreaterThan(10);

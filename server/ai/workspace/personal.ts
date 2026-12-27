@@ -61,6 +61,7 @@ const KIND_ACCESS: Record<Kind, (access: ModuleAccess) => boolean> = {
   info: (access) => access.information,
   meeting: () => true, // D-333: meetings the person is on show whatever their modules
   personal: () => true,
+  asset: () => false, // v1.128.0: IT Assets dates stay on the calendar page; Pico Bot does not read them
 };
 
 export async function calendarEvents(context: WorkspaceContext, args: Record<string, unknown>): Promise<{ result: unknown; links: Link[] }> {

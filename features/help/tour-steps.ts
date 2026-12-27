@@ -253,6 +253,21 @@ export const TOUR_STEPS: readonly TourStep[] = [
     target: 'section[aria-labelledby="gcal-title"]',
   },
   // v1.130.0 (D-820): the Dealer 360 step went with Dealer 360 (Salesforce now feeds project rules instead; see the Projects step).
+  // v1.128.0 (D-772..D-790): IT Assets (only while its switch is on for the person: AppShell leaves the step out otherwise).
+  {
+    id: "it-assets",
+    section: "Everyday",
+    title: "IT Assets: what you hold",
+    intro: "My assets lists the IT assets you hold now (laptop, phone, monitor, accessories), each with its Asset ID and its own QR code.",
+    points: [
+      "When IT gives you something it shows as Waiting for your acknowledgement: check it, then Acknowledge receipt. That is your digital receipt, with a handover PDF.",
+      "Something wrong with an asset? Open it and Report a problem: IT is told and opens a repair.",
+      "Scan a QR code opens an asset from its label with your phone's camera (the picture stays on your phone), or type the Asset ID.",
+      "Managers also see My team's assets: everyone below them, at every level. The IT team, Finance and HR get the rest of IT Assets with their IT Assets role.",
+    ],
+    path: "/users/it-assets/mine",
+    target: HEADER,
+  },
   {
     id: "notifications",
     section: "Everyday",

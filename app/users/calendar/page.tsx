@@ -11,6 +11,7 @@ import { EntryForm } from "@/features/calendar/EntryForm";
 import { loadEntries, type CalendarEntry } from "@/server/calendar/entries";
 import { indiaToday, KIND_LABEL, KINDS, parseView, periodTitle, viewHref, type CalendarView, type Kind } from "@/server/calendar/views";
 import { availability } from "@/server/calendar/service";
+import { featureOn } from "@/server/settings/features";
 import { connectionByUser } from "@/lib/db/repositories/gcal.repository";
 import { formatIndiaTime } from "@/server/notifications/security-messages";
 
@@ -24,13 +25,14 @@ export const dynamic = "force-dynamic";
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 // Kinds are told apart by their label as well as their colour.
 // v1.46.0: the Show dropdown's colour dot per kind (solid, readable in both themes).
-const KIND_DOT: Record<Kind, string> = { approval: "bg-primary-solid", task: "bg-warning-solid", meeting: "bg-danger-600", info: "bg-success-solid", needed: "bg-ink-muted", personal: "bg-info-600" };
+const KIND_DOT: Record<Kind, string> = { approval: "bg-primary-solid", task: "bg-warning-solid", meeting: "bg-danger-600", info: "bg-success-solid", needed: "bg-ink-muted", asset: "bg-identity-2", personal: "bg-info-600" };
 const KIND_STYLE: Record<Kind, string> = {
   approval: "bg-primary-50 text-primary-700",
   task: "bg-warning-50 text-warning-600",
   meeting: "bg-danger-50 text-danger-600",
   info: "bg-success-50 text-success-600",
   needed: "bg-surface-muted text-ink",
+  asset: "bg-surface-muted text-ink",
   personal: "bg-info-50 text-info-600",
 };
 // D-259 (owner's Calendar reference): a coloured stripe per kind, beside its label.
@@ -40,6 +42,7 @@ const KIND_ACCENT: Record<Kind, string> = {
   meeting: "border-l-danger-600",
   info: "border-l-success-600",
   needed: "border-l-line-strong",
+  asset: "border-l-identity-2",
   personal: "border-l-info-600",
 };
 const SYNC_TEXT = { synced: "Synced with Google", pending: "Waiting to sync", error: "Sync problem", conflict: "Conflict to review" } as const;
@@ -55,7 +58,9 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   // D-259: Agenda = the period as a list, on every screen size.
   const agenda = query.layout === "agenda";
   // D-168: only the kinds of entry the person's modules cover.
-  const allowedKinds = KINDS.filter((kind) => calendarKindAllowed(user, kind));
+  // v1.128.0: IT Assets dates only while the IT Assets switch is on for the person.
+  const assetsOn = await featureOn("it_assets", user);
+  const allowedKinds = KINDS.filter((kind) => calendarKindAllowed(user, kind) && (kind !== "asset" || assetsOn));
   const state = { ...parsed, kinds: parsed.kinds.filter((kind) => allowedKinds.includes(kind)) };
   const [{ active }, connection] = await Promise.all([availability(), connectionByUser(user.id)]);
   const connected = active && connection?.status === "ACTIVE";

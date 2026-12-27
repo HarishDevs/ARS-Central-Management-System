@@ -6,6 +6,7 @@ import { indiaDayStartUtc } from "@/server/records/filters";
 import { addDays } from "@/server/calendar/events";
 import { businessSources, indiaDate } from "@/server/calendar/sources";
 import { daysCovered, type Kind, type ViewState } from "@/server/calendar/views";
+import { assetCalendarEntries } from "@/server/assets/calendar";
 
 // v1.11.0 (D-155): everything on one person's calendar for a period. Each
 // source already limits itself to what the person may open; personal
@@ -78,6 +79,13 @@ export async function loadEntries(user: { id: number; roles: readonly string[] }
         recurring: false,
         joinLink: meeting.link,
       });
+    }
+  }
+
+  // v1.128.0: IT Assets dates (the switch and who sees what are decided in assetCalendarEntries).
+  if (wants("asset")) {
+    for (const item of await assetCalendarEntries(user, { from: state.from, to: state.to })) {
+      out.push({ key: item.key, kind: "asset", title: item.title, ref: item.ref, href: item.href, day: item.day, time: null, source: "ARS", sync: null, recurring: false });
     }
   }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, CalendarClock, CheckCircle2, FileText, FolderKanban, History, Keyboard, ListFilter, Megaphone, Search, Ticket, User } from "lucide-react";
+import { ArrowRight, CalendarClock, CheckCircle2, FileText, FolderKanban, History, Keyboard, Laptop, ListFilter, Megaphone, Search, Ticket, User } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { SHORTCUTS, isTyping } from "@/features/shell/shortcuts";
@@ -23,7 +23,7 @@ export interface PaletteLink {
   label: string;
   group: string;
 }
-type Kind = "request" | "task" | "project" | "person" | "info" | "ticket" | "meeting" | "page" | "recent";
+type Kind = "request" | "task" | "project" | "person" | "info" | "ticket" | "meeting" | "asset" | "page" | "recent";
 type Option = { key: string; href: string; label: string; detail?: string; group: string; kind: Kind; photo?: string | null; avatar?: string };
 type Chip = "all" | "requests" | "tasks" | "projects" | "people" | "info" | "pages";
 type Quick = {
@@ -37,6 +37,7 @@ type Quick = {
   // v1.72.1 (D-395): tickets and meetings the person can see.
   tickets?: { id: number; ticketNo: string; title: string; status: string }[];
   meetings?: { id: number; meetingNo: string; title: string; when: string }[];
+  assets?: { id: number; assetTag: string; name: string; status: string }[]; // v1.128.0: IT assets the person can see
 };
 type FilterType = "task" | "request" | "project" | "info";
 
@@ -58,8 +59,8 @@ const SAVED: { label: string; href: string; icon: typeof Search }[] = [
   { label: "Waiting for me", href: "/users/queue", icon: History },
 ];
 const RECENTS_KEY = "ars.search.recent";
-const RECORD = /^\/users\/(requests|tasks|work\/projects|information|people|tickets|meetings)\/(\d+)$/;
-const RECORD_KIND: Record<string, Kind> = { requests: "request", tasks: "task", "work/projects": "project", information: "info", people: "person", tickets: "ticket", meetings: "meeting" };
+const RECORD = /^\/users\/(requests|tasks|work\/projects|information|people|tickets|meetings|it-assets)\/(\d+)$/;
+const RECORD_KIND: Record<string, Kind> = { requests: "request", tasks: "task", "work/projects": "project", information: "info", people: "person", tickets: "ticket", meetings: "meeting", "it-assets": "asset" };
 
 function readRecents(): Option[] {
   try {
@@ -209,6 +210,7 @@ export function CommandPalette({ pages, saved }: { pages: PaletteLink[]; saved?:
       ...(found.information ?? []).map((item) => ({ key: `i:${item.id}`, href: `/users/information/${item.id}`, label: `${item.infoNo}: ${item.title}`, group: "Information", kind: "info" as const })),
       ...(found.tickets ?? []).map((item) => ({ key: `k:${item.id}`, href: `/users/tickets/${item.id}`, label: `${item.ticketNo}: ${item.title}`, detail: item.status, group: "Tickets", kind: "ticket" as const })),
       ...(found.meetings ?? []).map((item) => ({ key: `m:${item.id}`, href: `/users/meetings/${item.id}`, label: `${item.meetingNo}: ${item.title}`, detail: item.when, group: "Meetings", kind: "meeting" as const })),
+      ...(found.assets ?? []).map((item) => ({ key: `a:${item.id}`, href: `/users/it-assets/${item.id}`, label: `${item.assetTag}: ${item.name}`, detail: item.status, group: "IT assets", kind: "asset" as const })),
       ...pages
         .filter((page) => words.length > 0 && words.every((word) => `${page.label} ${page.group}`.toLowerCase().includes(word)))
         .slice(0, 8)
@@ -577,6 +579,8 @@ export function CommandPalette({ pages, saved }: { pages: PaletteLink[]; saved?:
                                 ? Ticket
                                 : option.kind === "meeting"
                                   ? CalendarClock
+                                  : option.kind === "asset"
+                                    ? Laptop
                               : option.group === "Recents" || option.group.startsWith("Recently")
                                 ? History
                                 : FileText;

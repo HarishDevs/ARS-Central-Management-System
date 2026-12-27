@@ -39,6 +39,14 @@ const ROLE_INFO: { role: RoleCode; label: string; body: string }[] = [
   { role: "EXPORTER", label: "Can export", body: "Download reports (CSV, Excel, PDF) when downloads are limited to this permission." },
   { role: "IT_ADMIN", label: "IT Admin", body: "The Admin space: approval types, workflows, DoA, users and departments." },
   { role: "SUPER_ADMIN", label: "Super Admin", body: "Providers, security, audit log. Only a Super Admin can grant this." },
+  // v1.128.0 (D-774): IT Assets roles; only a Super Admin grants or removes them (checked on the server).
+  { role: "ASSET_IT_ADMIN", label: "IT Assets: IT Admin", body: "Everything in IT Assets, including masters, settings, imports and financial fields. Only a Super Admin can grant this." },
+  { role: "ASSET_IT_EXEC", label: "IT Assets: IT Executive", body: "Register, allocate, transfer, return, inspect, maintenance, QR labels and licences. No financial fields. Only a Super Admin can grant this." },
+  { role: "ASSET_IT_AUDITOR", label: "IT Assets: IT Auditor", body: "Create and run physical audits and scan. No financial fields. Only a Super Admin can grant this." },
+  { role: "ASSET_FINANCE", label: "IT Assets: Finance", body: "Financial fields, depreciation runs and period approval, disposal values. Only a Super Admin can grant this." },
+  { role: "ASSET_MANAGEMENT", label: "IT Assets: Management", body: "See everything in IT Assets, including financial fields, dashboards and reports. Only a Super Admin can grant this." },
+  { role: "ASSET_HR", label: "IT Assets: HR", body: "The employee asset register and exit clearance. No financial fields. Only a Super Admin can grant this." },
+  { role: "ASSET_RO_AUDITOR", label: "IT Assets: Read-only Auditor", body: "Read-only: the register, history, audits and reports. No financial fields. Only a Super Admin can grant this." },
 ];
 
 // F-06 create / edit user. Every rule is re-checked on the server (D-047);
@@ -128,7 +136,7 @@ export function UserForm({
           <p className="field-label">Roles</p>
           <div className="space-y-2">
             {ROLE_INFO.map(({ role, label, body }) => {
-              const locked = role === "USER" || (role === "SUPER_ADMIN" && !canGrantSuperAdmin);
+              const locked = role === "USER" || ((role === "SUPER_ADMIN" || role.startsWith("ASSET_")) && !canGrantSuperAdmin);
               return (
                 <div key={role} className="relative">
                   <label className={`flex gap-3 rounded-md border border-line p-3 pr-9 ${locked ? "opacity-70" : "cursor-pointer"}`}>

@@ -9,6 +9,7 @@ import type { NavItem } from "@/features/shell/SideNav";
 import { hasCollabTabs } from "@/server/collaborating/service";
 import type { ModuleCode } from "@/types/auth";
 import type { SalesforceScope } from "@/server/ai/chat-access";
+import { assetNav } from "@/server/assets/nav";
 
 // The My approvals space's pages, in the owner's order. Used by the sidebar
 // (Compact view) and by the Gateway and module menus (Classic view, D-210).
@@ -72,6 +73,8 @@ export async function usersNav(user: { id: number; roles: readonly string[]; mod
           { href: "/users/tickets/dashboards", label: "Ticket dashboards", section: "Tickets" },
         ]
       : []),
+    // v1.128.0 (D-772): IT Assets (switch it_assets): My assets for everyone, the rest by IT Assets role.
+    ...(features.it_assets ? await assetNav(user).catch((): NavItem[] => []) : []),
     // v1.51.0 (D-300): Meeting Management (the MEETING module; page access hides it otherwise).
     { href: "/users/meetings/new", label: "New meeting", section: "Meetings" },
     { href: "/users/meetings", label: "Meetings", section: "Meetings" },

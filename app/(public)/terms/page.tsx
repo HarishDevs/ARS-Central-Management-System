@@ -149,6 +149,30 @@ export default function TermsPage() {
           The owner of a rule is responsible for what it reads and who sees the tasks it makes. (Dealer 360 was retired on 27 December 2026; its earlier rules of use no longer apply.
           A performance review saved before then is still ARS&apos;s confidential information: keep it safe and delete it when no longer needed.)
         </p>
+        {/* v1.128.0 (D-772..D-790): IT Assets: responsibility for assigned assets, the acknowledgement as a receipt, scanning. */}
+        <h2>IT Assets</h2>
+        <ul>
+          <li>
+            <strong>Company assets in your care.</strong> IT equipment and software seats ARS gives you (laptop, phone, monitor, accessories, licences) remain ARS&apos;s property. Use them
+            for company work, keep them safe and in good condition, don&apos;t lend, sell, swap or take them apart, and don&apos;t remove or damage their asset labels. Report a fault, loss
+            or theft at once (open the asset and Report a problem, or tell IT), and return everything when IT asks or when you leave ARS.
+          </li>
+          <li>
+            <strong>Acknowledging a handover is your receipt.</strong> When you press Acknowledge receipt you confirm that you received the items listed in that handover, in the condition
+            shown, on the terms shown with it. It is recorded with the time and the network address and is ARS&apos;s record that the items are in your care. If something listed is missing
+            or not as described, say so in the note or tell IT before acknowledging.
+          </li>
+          <li>
+            <strong>Scanning.</strong> Scan an asset&apos;s QR code only for company work (finding an asset, an audit, a handover or return). Every scan is recorded with who scanned and when.
+            Scanning shows you only what your role already lets you see. Don&apos;t copy, alter or stick QR labels on anything else, and don&apos;t record an audit scan for an asset you
+            haven&apos;t actually seen.
+          </li>
+          <li>
+            <strong>IT Assets roles.</strong> The IT team, Finance, HR, Management and auditors with an IT Assets role must keep the register accurate, use costs and network details only for
+            their work, and make changes through the app&apos;s steps and approvals; every change is recorded in the asset&apos;s history and the audit log.
+          </li>
+        </ul>
+
         <h2>Google Calendar</h2>
         <p>
           Connecting your Google Calendar is optional. You can disconnect it at any time from Profile → Calendar. A calendar event never approves, completes or acknowledges anything in ARS CMS:

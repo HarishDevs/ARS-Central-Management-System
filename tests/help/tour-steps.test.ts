@@ -215,6 +215,21 @@ describe("onboarding tour steps", () => {
     for (const words of ["Time Analysis", "calendar and working hours", "pending tickets by age"]) expect(points).toContain(words);
   });
 
+  it("v1.128.0: the IT Assets step (My assets, acknowledge, report a problem, scan; D-772..D-790)", () => {
+    const step = TOUR_STEPS.find((item) => item.id === "it-assets")!;
+    expect(step.path).toBe("/users/it-assets/mine");
+    expect(step.section).toBe("Everyday");
+    const text = `${step.intro} ${step.points.join(" ")}`;
+    for (const words of ["Asset ID", "QR code", "Acknowledge receipt", "digital receipt", "handover PDF", "Report a problem", "Scan a QR code", "the picture stays on your phone", "My team's assets", "every level"]) expect(text).toContain(words);
+    // After the calendar steps (Dealer 360's step left in v1.130.0), before the finish.
+    const ids = TOUR_STEPS.map((item) => item.id);
+    expect(ids.indexOf("it-assets")).toBeGreaterThan(ids.indexOf("google-calendar"));
+    expect(ids.indexOf("it-assets")).toBeLessThan(ids.indexOf("finish"));
+    // Left out when the page is hidden (the shell also leaves it out while the IT Assets switch is off for the person).
+    expect(tourStepsFor((path) => !path.startsWith("/users/it-assets")).map((item) => item.id)).not.toContain("it-assets");
+    expect(tourStepsFor(() => true).map((item) => item.id)).toContain("it-assets");
+  });
+
   it("the out-of-office step says only approvers name someone (v1.111.0, D-648)", () => {
     const step = TOUR_STEPS.find((item) => item.id === "out-of-office");
     expect(step?.intro).toContain("approvers also name someone");

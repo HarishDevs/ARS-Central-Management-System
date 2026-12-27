@@ -1061,6 +1061,55 @@ To roll back the code: publish the previous version; leave the three tables (har
 4. Raise a test ticket with a heading and a numbered list; open your email: the comment / ticket shows formatted, and WhatsApp (if on) shows the words only.
 5. **Publish to Live**.
 
+## Part AX: v1.128.0 (IT Assets module)
+
+### AX1. What changes
+- A new module, **IT Assets**, inside ARS-CMS (owner, 27 Dec 2026: a module, not a separate app; D-772..D-790): asset register and registration, allocation with a handover the employee acknowledges, transfers, returns and inspection, stock, QR labels and phone scanning, maintenance (optionally raising a CMS ticket), warranty and AMC, licences and subscriptions, vendors, physical audits with reconciliation, book depreciation by month, retirement / write-off / disposal, the Excel import centre, 15 reports, exit clearance, and Super Admin → Control → IT Assets. Design: `docs/specs/it-assets-v1128-design.md`; owner checklist: `docs/ops/RELEASE-CHECKLIST-v1128.md`; UAT: `docs/qa/UAT-v1128-it-assets.md`.
+- It arrives **switched Off** (`features.it_assets` = OFF): nothing shows until the Super Admin switches it on. Nothing existing changes when it is Off.
+- Approvals use five ordinary **predefined approval types** in the existing engine (`ASSET_TRANSFER`, `ASSET_RETIRE`, `ASSET_WRITE_OFF`, `ASSET_DISPOSE`, `ASSET_DEPRECIATION`), created by an IT Assets admin from IT Assets → Settings.
+- Security header: `Permissions-Policy` now allows the camera for the app's own pages only (`camera=(self)`, D-790), for the QR scanner.
+- One npm package added: `@zxing/library` 0.23.0 (Apache-2.0, pure JavaScript; the QR decoder for browsers without BarcodeDetector, e.g. iPhone Safari). The normal deploy installs it from `package-lock.json`; nothing to run by hand.
+
+### AX2. Migration, seed and settings
+- **One migration, applied by the start script**: `202612281000_it_assets.sql`. Additive: 30 new `asset_*` tables, and two ENUMs widened (`record_files.entity_type` + `ASSET`, `notifications.category` + `ASSET`). **No trigger**, so no `-- @optional` block is needed; no existing row changes. Rollback SQL is in the file's header. Applied by the start command, **never by Database Manager → Import**.
+- **One seed, run by the start script**: `004_it_assets.sql`: the seven IT Assets roles (IT Admin, IT Executive, IT Auditor, Finance, Management, HR, Read-only Auditor), nine **sample** categories with **sample** depreciation values (Finance to confirm, Q-060) and the module settings' defaults (Asset ID format `ARS-{PREFIX}-{SEQ5}`, financial year from April, 30-day alerts, 7-day overdue repairs, offline scanning on, handover terms). Idempotent: it never overwrites what an admin changed; it adds no asset, vendor, location or person.
+- **One feature switch** (Super Admin → Features): **IT Assets** (OFF / IT team only / ON, default OFF).
+- **Two automations** on the existing job runner call: `assetReminders` (once per India day: warranty, AMC, licence renewals, scheduled and overdue maintenance, low stock, unacknowledged handovers; one digest per kind and person; no duplicates) and `assetApprovals` (every run: applies any finished IT Assets approval not applied yet). Both do nothing while the switch is Off. See `docs/AUTOMATION_INVENTORY_AND_RECOVERY.md`.
+- **No environment variable, cron job, WhatsApp template or provider.** QR codes use the existing `APP_BASE_URL`. Messages are in-app and email only (no WhatsApp template was supplied, Q-062).
+- Publish v1.128.0 (it includes v1.127.1).
+
+### AX3. Owner steps
+1. **Back up first**: Super Admin → **Backup, restore & migrate** → Make a backup → Everything → keep on the server and download → Check package. Also Overview → Backups → **Back up now**.
+2. GoDaddy → **Update Preview**; Runtime Logs show `202612281000_it_assets.sql` applied once and the seeds ran; `schema_migrations` lists it once.
+3. Super Admin → Features → **IT Assets** → **IT team only** (trial).
+4. Admin → Users → give the chosen people their **IT Assets roles** (Super Admin only). At least two people per approver role (IT Admin, Finance, Management).
+5. As an IT Assets IT Admin: IT Assets → **Asset settings** → **Set up approval types**; choose the **Ticket form for repairs**; check the other settings.
+6. Finance confirms the **sample depreciation settings** (IT Assets → Masters → Categories) **before** real assets are registered.
+7. Add locations and vendors (Masters, Vendors).
+8. Print a test label and **scan it on an iPhone and an Android phone**.
+9. **Optional `assets.arssteels.net`** (owner DNS / cPanel step, no code change): GoDaddy → the app → Settings → Domains (or cPanel → Domains) → add `assets.arssteels.net` to the **same** app; add the **CNAME** `assets` (or A record) GoDaddy shows in the `arssteels.net` DNS (or Cloudflare); wait for Connected and SSL; if the origin lock is on, add the Cloudflare header rule for that hostname too (Part E2); add it to Firebase's authorised domains if people will use Google sign-in there (Part F). **QR codes keep pointing at the main host** (`APP_BASE_URL`, https://approval.arssteels.net): leave `APP_BASE_URL` unchanged.
+10. **Publish to Live**; switch IT Assets **On** when the IT team is ready; load existing assets with the Import centre.
+
+### AX4. Backups
+- The asset tables are in every database backup and backup-centre package (nothing to add). Asset documents (invoices, photos, warranty cards) are record files in UPLOAD_DIR, in the backups like every attachment.
+- The import centre keeps each batch's summary and error report; a batch can be reversed in a controlled way from the import page (no restore needed).
+
+### AX5. Rollback
+1. Switch **IT Assets Off** (Super Admin → Features): pages, `/api/it-assets/*`, reminders and the approval backstop stop at once; data is kept. Usually enough.
+2. Code rollback: publish v1.127.1 again. The asset tables stay unused.
+3. Restore the backup from AX3 step 1 **only if data is damaged** (Super Admin → Backup, restore & migrate → Restore…).
+4. Removing the tables (rare): the rollback SQL in the migration's header, in phpMyAdmin → SQL, after the code rollback.
+5. **Never Database Manager → Import** for partial SQL (it drops every table first).
+
+### AX6. After publishing (verification)
+1. `schema_migrations` lists `202612281000_it_assets.sql` once; `SELECT code FROM roles WHERE code LIKE 'ASSET\_%'` returns 7 rows; `SELECT COUNT(*) FROM asset_categories` returns 9 (or more).
+2. With the switch Off: no IT Assets group in the sidebar; `/users/it-assets/mine` answers Not found.
+3. With IT team only: an IT Admin sees the IT Assets group; Settings → Set up approval types creates the five types (Admin → Workflows lists them).
+4. Register, allocate and acknowledge a test asset; the handover PDF opens; a person without access gets Not found for it.
+5. Scan a printed label on an iPhone and an Android phone; the scan appears in "Your recent scans".
+6. Super Admin → Automation: **IT Assets reminders** and **IT Assets approval outcomes** ran without errors.
+7. **Publish to Live**. Never Database Manager → Import.
+
 ## Part AW: v1.130.0 (Dealer 360 removed; tasks from Salesforce records in project rules)
 
 **Order of versions:** v1.128.0 (IT Assets) and v1.129.0 (Global Voice Dictation) are being built in parallel and may not be released yet. v1.130.0 was built on top of v1.127.1 and works on its own; versions don't have to be published in order. Publish whichever is green; a later one includes the earlier ones that were already on `main` when it was tagged (see the release notes).

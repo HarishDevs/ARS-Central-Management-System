@@ -10,6 +10,7 @@ import {
   purgeAction,
   restoreAction,
 } from "@/app/superadmin/control/actions";
+import { archiveAssetAction, forceAssetStatusAction } from "@/app/superadmin/control/asset-actions";
 import { FieldError, ResultMessage, useActionForm } from "@/features/ui/form";
 import { Spinner } from "@/features/ui/Spinner";
 import { useTypedConfirm } from "@/features/ui/DangerZone";
@@ -23,6 +24,9 @@ const ACTIONS = {
   bin: binAction,
   restore: restoreAction,
   override: overrideAction,
+  // v1.128.0: Super Admin → Control → IT Assets.
+  assetStatus: forceAssetStatusAction,
+  assetArchive: archiveAssetAction,
 } as const;
 export type ControlFormKind = keyof typeof ACTIONS;
 
@@ -153,8 +157,10 @@ export function ControlActionForm({
   children,
   testId,
   changesOnly = false,
+  reasonMin = 5,
 }: {
   changesOnly?: boolean;
+  reasonMin?: number;
   kind: ControlFormKind;
   hidden: Record<string, string | number>;
   label: string; // the button that opens the form
@@ -192,7 +198,7 @@ export function ControlActionForm({
     }, 0);
     return () => window.clearTimeout(timer);
   }, [open]);
-  const ask = kind === "override";
+  const ask = kind === "override" || kind === "assetStatus";
   function submit(event: React.FormEvent<HTMLFormElement>) {
     if (!ask || confirmed.current) {
       confirmed.current = false;
@@ -273,7 +279,7 @@ export function ControlActionForm({
           rows={2}
           maxLength={500}
           required
-          minLength={5}
+          minLength={reasonMin}
           className="field-input h-auto py-2"
           placeholder={reasonPlaceholder}
           aria-describedby={`reason-error`}

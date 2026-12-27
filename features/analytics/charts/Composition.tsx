@@ -87,10 +87,11 @@ export interface BarSeries {
 export function GroupedBars({ title, labels, series, values, testid, empty: emptyText = "No tickets in these twelve months.", head = "Month" }: { title: string; labels: string[]; series: BarSeries[]; values: Record<string, number[]>; testid?: string; empty?: string; head?: string }) {
   const width = 720;
   const height = 240;
-  const pad = { top: 18, right: 8, bottom: 30, left: 34 };
   const max = Math.max(1, ...series.flatMap((item) => values[item.key] ?? []));
   // Four even steps (whole numbers) up to the top of the axis.
   const niceMax = Math.max(4, Math.ceil(max / 4) * 4);
+  // v1.128.0: room for the longest axis number (rupee amounts run to 6+ digits; counts keep 34).
+  const pad = { top: 18, right: 8, bottom: 30, left: Math.max(34, 12 + 7 * String(niceMax).length) };
   const inner = width - pad.left - pad.right;
   const groupWidth = inner / Math.max(1, labels.length);
   const barWidth = Math.min(18, (groupWidth * 0.78) / series.length);

@@ -5,6 +5,7 @@ import { listTickets, viewerCategories } from "@/lib/db/repositories/tickets.rep
 import { listMeetings } from "@/lib/db/repositories/meetings.repository";
 import { scopeFor } from "@/server/meetings/service";
 import { TICKET_STATUS_LABEL } from "@/server/tickets/rules";
+import { quickAssets as findAssets, type QuickAsset } from "@/server/assets/search";
 
 // v1.72.1 (D-395, QA F-08): Ctrl+K also finds tickets and meetings, by
 // number or title, with the same visibility as their lists: tickets the
@@ -36,3 +37,10 @@ export async function quickMeetings(actor: Actor, q: string, limit = 5): Promise
   return rows.map((row) => ({ id: row.id, meetingNo: row.meetingNo, title: row.title, when: WHEN.format(row.scheduledStart) }));
 }
 
+
+// v1.128.0: IT assets in Ctrl+K (server/assets/search.ts: the register's scope).
+// The caller checks the IT Assets switch for the person first.
+export type { QuickAsset };
+export async function quickAssets(actor: Actor, q: string, limit = 5): Promise<QuickAsset[]> {
+  return findAssets(actor, q, limit);
+}

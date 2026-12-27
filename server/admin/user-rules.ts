@@ -24,7 +24,9 @@ export type RuleResult = { ok: true } | { ok: false; message: string };
 const OK: RuleResult = { ok: true };
 const deny = (message: string): RuleResult => ({ ok: false, message });
 
-export const ASSIGNABLE_ROLES: readonly RoleCode[] = ["USER", "EXPORTER", "IT_ADMIN", "SUPER_ADMIN"];
+// v1.128.0 (D-774): the IT Assets roles are assignable too, by a Super Admin only (checkRoleChange).
+export const ASSET_ROLE_CODES: readonly RoleCode[] = ["ASSET_IT_ADMIN", "ASSET_IT_EXEC", "ASSET_IT_AUDITOR", "ASSET_FINANCE", "ASSET_MANAGEMENT", "ASSET_HR", "ASSET_RO_AUDITOR"];
+export const ASSIGNABLE_ROLES: readonly RoleCode[] = ["USER", "EXPORTER", "IT_ADMIN", "SUPER_ADMIN", ...ASSET_ROLE_CODES];
 
 const isSuperAdmin = (subject: { roles: readonly RoleCode[] }) => subject.roles.includes("SUPER_ADMIN");
 const isAdmin = (subject: { roles: readonly RoleCode[] }) => subject.roles.includes("IT_ADMIN") || isSuperAdmin(subject);
@@ -80,6 +82,9 @@ export function checkRoleChange(
   const grantsSuper = !before.includes("SUPER_ADMIN") && nextRoles.includes("SUPER_ADMIN");
   const removesSuper = before.includes("SUPER_ADMIN") && !nextRoles.includes("SUPER_ADMIN");
   if ((grantsSuper || removesSuper) && !isSuperAdmin(actor)) return deny("Only the Super Admin can grant or remove the Super Admin role.");
+  // v1.128.0 (D-774, owner: "CMS Super Admins ... assign the asset roles"): IT Assets roles change only by a Super Admin.
+  const assetRolesChanged = ASSET_ROLE_CODES.some((role) => before.includes(role) !== nextRoles.includes(role));
+  if (assetRolesChanged && !isSuperAdmin(actor)) return deny("Only the Super Admin can grant or remove IT Assets roles.");
   // D-388 (QA security M-2): demoting another IT Admin first would let an IT
   // Admin then change that account's contact details (P-04 only protects
   // current admins), so only the Super Admin removes IT_ADMIN from someone else.

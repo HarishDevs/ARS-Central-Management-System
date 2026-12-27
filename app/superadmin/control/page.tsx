@@ -94,6 +94,14 @@ export default async function ControlPanelPage({ searchParams }: { searchParams:
             </Link>
             . Projects, portfolios, meetings and forms join this panel in a later release.
           </p>
+          {/* v1.128.0: IT Assets has its own control list (assets are never binned). */}
+          <p className="mt-1 text-caption text-ink-muted">
+            IT Assets (force a status, archive):{" "}
+            <Link href="/superadmin/control/asset" className="link" data-testid="control-assets-link">
+              open IT Assets control
+            </Link>
+            .
+          </p>
         </section>
 
         {searched && (

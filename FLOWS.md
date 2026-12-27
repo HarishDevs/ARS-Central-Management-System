@@ -19,6 +19,11 @@ The number of levels and how they combine is unlimited. There are no fixed "Leve
 |---|---|---|
 | A-01…A-12 | Asana reference flows | Reference |
 | F-SALESFORCE-RULE | Project rule "A Salesforce record matches conditions": scheduled read-only check → exactly one task per record per rule (mapped title, due, priority, section, fields, assignee), Salesforce panel on the task; old Dealer 360 addresses → retired page | Built 27 Dec 2026 (v1.130.0, D-820..D-829) |
+| F-ASSET-LIFECYCLE | IT Assets: register → Asset ID + QR → allocate → acknowledge → transfer (approved) → repair → return → inspect → re-allocate → audit → depreciation → retire → dispose (approved) | Built 27 Dec 2026 (v1.128.0, D-772..D-797) |
+| F-ASSET-SCAN | IT Assets: scan a QR code (camera or typed Asset ID) → permission check → asset page / Asset ID only; audit scanning with offline queue | Built 27 Dec 2026 (v1.128.0, D-782, D-786, D-790) |
+| F-ASSET-DEPRECIATION | IT Assets: compute a month → send for approval → locked; later changes post as adjustments | Built 27 Dec 2026 (v1.128.0, D-780, D-781) |
+| F-ASSET-IMPORT | IT Assets: upload → sheet → mapping → preview → import valid rows (one transaction) → error report → reversal | Built 27 Dec 2026 (v1.128.0, D-785) |
+| F-ASSET-EXIT | IT Assets: exit clearance → receive all → release seats → clear | Built 27 Dec 2026 (v1.128.0, D-793) |
 | F-CHANGES-TASK | Ask for changes with a respond-by date and time → the requester's "Make changes" task; closes on resubmit (request page or the task), cancelled on any other way out | Built 27 Dec 2026 (v1.127.0, D-765..D-770) |
 | F-DEALER-360 | Dealer 360: Salesforce Accounts, live and read-only (list, search, filters, account sections) | Built 23 Dec 2026 (v1.120.0, D-707..D-713); Refresh v1.121.0 (D-719); Overview v1.122.0 (D-720..D-727); performance review tabs v1.123.0 (D-728..D-734); sub-accounts, quantity only, Site Leads / Secondary Orders / Executive Performance v1.126.0 (D-753..D-764); **Retired 27 Dec 2026 (v1.130.0, D-820, D-821): see F-SALESFORCE-RULE** |
 | F-REASON-CARD | Every action that asks for a reason or remark: one reason card | Built 8 Dec 2026 (v1.117.0, D-685) |
@@ -677,6 +682,54 @@ flowchart TD
 - **Visibility:** tasks follow the project's own sharing; the panel shows to anyone who may see the task; the switch Off hides the live fields.
 - **Never:** passwords, session ids, KYC, Aadhaar, PAN, bank fields or encrypted fields (offered, queried, shown); record data in the run log.
 - **Retired:** F-DEALER-360 (v1.120.0–v1.127.1) is retired; its data is left in place (TD-180, Q-076).
+## F-ASSET-LIFECYCLE IT Asset lifecycle (v1.128.0, D-772..D-797)
+Spec: `docs/specs/it-assets-v1128.md`; design and transition table: `docs/specs/it-assets-v1128-design.md`. Every step below is an `asset_events` row and an audit entry; status changes only through `transition()`.
+```mermaid
+flowchart LR
+  R[IT registers: draft → Asset ID + QR] --> RCV[RECEIVED / AVAILABLE]
+  RCV -->|inspect pass| AV[AVAILABLE]
+  AV -->|allocate: handover HND + PDF| AL[ALLOCATED]
+  AL -->|employee acknowledges| AL
+  AL -->|transfer request → ASSET_TRANSFER approval → applied| AL
+  AL -->|repair start| UR[UNDER_REPAIR]
+  UR -->|repair close| UI[UNDER_INSPECTION]
+  AL -->|return| UI
+  UI -->|pass, allocation open| AL
+  UI -->|pass| AV
+  UI -->|damaged| DM[DAMAGED]
+  AL -->|audit: missing| MS[MISSING]
+  AV -->|ASSET_RETIRE approved| RT[RETIRED]
+  DM -->|ASSET_RETIRE approved| RT
+  MS -->|ASSET_WRITE_OFF approved| RT
+  RT -->|ASSET_DISPOSE approved → completed with final value| DP[DISPOSED]
+```
+1. IT Executive / Admin registers (save draft or register): Asset ID `ARS-{PREFIX}-{SEQ5}`, QR token, serial checked per category.
+2. Finance adds cost and depreciation settings (IT Executives can't see costs).
+3. Allocate (one or many assets, accessories) → handover document → the employee acknowledges in My assets (time + IP).
+4. Transfer (person / department / location) → previous vs new shown → approval (ASSET_TRANSFER) → applied in the approval's transaction; failure marks the transfer FAILED and tells the requester.
+5. Fault: the holder reports a problem (maintenance record, optional CMS ticket) → IT starts the repair (UNDER_REPAIR, allocation kept) → closes it → inspection → back to the holder.
+6. Return (or exit clearance) → UNDER_INSPECTION → pass / needs repair / damaged.
+7. Physical audit verifies location and holder (F-ASSET-SCAN); discrepancies are reconciled.
+8. Depreciation each month (F-ASSET-DEPRECIATION); book value on the asset page for financial viewers.
+9. Retire (Management) → dispose (Finance → Management) → completion with final value, NBV and gain / loss; data wipe confirmed.
+Super Admin → Control → IT Assets can force any status with a reason (D-791).
+
+## F-ASSET-SCAN Scanning a QR code (v1.128.0, D-782, D-786, D-790)
+1. The label's QR = `<APP_BASE_URL>/users/it-assets/q/<token>`; any phone camera opens it → sign in → allowed viewers go to the asset page, others see only the Asset ID.
+2. In-app scanner (`/users/it-assets/scan`): camera permission explained; camera switch; BarcodeDetector or the @zxing/library fallback; the same code within 3 s ignored; vibrate + confirmation; manual Asset ID entry always there; each scan logged with a scan key (a replay changes nothing).
+3. Audit scanning (`/users/it-assets/audits/<id>/scan`): verify location / holder / condition → VERIFIED / MISMATCH / UNEXPECTED; offline: kept on the phone with its scan key and device time, "N scans not yet sent", sent when online; the newest scan by device time wins.
+
+## F-ASSET-DEPRECIATION Monthly book depreciation (v1.128.0, D-780, D-781)
+1. Finance → IT Assets → Depreciation → Compute a month (months in order; an earlier unlocked month blocks).
+2. Entries per asset: REGULAR (schedule), plus ADJUSTMENT when the schedule differs from what was posted (cost or settings changed after a locked month, or catch-up).
+3. Send for approval → ASSET_DEPRECIATION (Management) → approved: LOCKED (asset events DEPRECIATION_POSTED); rejected: back to Finance (recompute allowed).
+4. Locked months are read-only; exports (XLSX / CSV) per period and per asset.
+
+## F-ASSET-IMPORT Excel import centre (v1.128.0, D-785)
+Upload (.xlsx / .csv) → choose the sheet → map columns → preview every row with its problems → import the valid rows in one transaction (batch IMP-…) → summary + downloadable error report → optional reversal (only untouched assets; otherwise partly reversed with reasons). Unknown employee / location: imported unassigned and flagged for verification.
+
+## F-ASSET-EXIT Exit clearance (v1.128.0, D-793)
+HR or IT Admin starts the clearance for a leaver (no new allocations from then) → list of held assets and licence seats → IT "Receive all" (returns with reason EXIT → inspection) → seats released → Clear (only when nothing is held) → printable clearance note; the employee and their manager are told.
 
 ## F-CHANGES-TASK The requester's "Make changes" task (v1.127.0, D-765..D-770)
 Owner, 27 Dec 2026: "when an approval is asked for changes from the approver it should create a task to that particular requestor … either if the changes is submitted through the approval form then the task should be closed or the Changes provision should be provided in the task itself".

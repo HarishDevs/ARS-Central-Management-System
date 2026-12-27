@@ -224,7 +224,7 @@ export default async function UsersHome({ searchParams }: { searchParams: Promis
       quick={approvalQuick}
       widgets={approvalWidgets}
       greeting={pmOn ? <HomeGreeting name={user.name} /> : undefined}
-      checklist={!onboarded ? <FirstUseChecklist hidden={approvalHidden.has("users.queue") ? ["/users/queue", "/users/delegation"] : []} /> : null}
+      checklist={!onboarded ? <FirstUseChecklist hidden={approvalHidden.has("users.queue") ? ["/users/queue", "/users/delegation"] : []} itAssets={(await featureOn("it_assets", user).catch(() => false)) && !isHiddenHref("/users/it-assets/mine", approvalHidden)} /> : null}
     />
   );
 }

@@ -661,6 +661,12 @@ async function mutate(requestId: number, actor: Actor, step: Step, hooks: Mutate
       await mirrorWorkTasks(request.id, connection, rollbackContext(result.events, actor.id));
       // v1.127.0 (D-765): the requester's "Make changes" task follows the request (made, moved, closed or cancelled).
       const changesTask = await syncChangesTask(request.id, connection, { actorId: actor.id, events: result.events });
+      // v1.128.0 (D-783): an IT Assets approval (transfer, retirement, write-off, disposal, depreciation
+      // period) applies its asset side once, in this transaction, when the request finishes.
+      if (FINAL_STATUSES.has(result.state.status) || FINAL_STATUSES.has(request.status)) {
+        const { syncAssetApproval } = await import("@/server/assets/approval-sync");
+        await syncAssetApproval(request.id, actor.id, connection);
+      }
       const change = {
         request: { ...request, state: result.state, status: result.state.status, round: result.state.round, stateVersion: request.stateVersion + 1 },
         events: result.events,

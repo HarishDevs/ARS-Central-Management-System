@@ -1,4 +1,6 @@
-export type RoleCode = "SUPER_ADMIN" | "IT_ADMIN" | "USER" | "EXPORTER"; // EXPORTER: v1.7.0 (A9) "Can export"
+export type RoleCode = "SUPER_ADMIN" | "IT_ADMIN" | "USER" | "EXPORTER" | AssetRoleCode; // EXPORTER: v1.7.0 (A9) "Can export"
+// v1.128.0 (D-774): the IT Assets roles (seed 004), assigned by a Super Admin in Admin -> Users.
+export type AssetRoleCode = "ASSET_IT_ADMIN" | "ASSET_IT_EXEC" | "ASSET_IT_AUDITOR" | "ASSET_FINANCE" | "ASSET_MANAGEMENT" | "ASSET_HR" | "ASSET_RO_AUDITOR";
 // D-208 (owner): BOTH = the person may sign in with Google or with User ID +
 // password + WhatsApp code. A sign-in attempt itself is always one of the two.
 export type SignInMethod = "GOOGLE" | "PASSWORD" | "BOTH";

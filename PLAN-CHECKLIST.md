@@ -52,6 +52,21 @@ Legend: `[ ]` to do · `[>]` in progress · `[x]` done · `[~]` not applicable (
 - [ ] V1129-11 Release v1.129.0 (rebase on origin/main, tag = HEAD, CI green), docs follow-up
 - [ ] V1129-12 **Owner:** publish; real-device checklist (Chrome / Edge Windows, Chrome Android, Safari iPhone / Mac, Firefox)
 
+- **v1.128.0 — IT Asset Management module (owner spec 27 Dec 2026; agent build in its own worktree; D-772..D-799, Q-059..Q-067, TD-164..TD-169, KF-102..KF-105; build status `docs/ops/build-status/v1.128.0.md`; spec `docs/specs/it-assets-v1128.md`, design `docs/specs/it-assets-v1128-design.md`)**
+- [x] V1128-1 (27 Dec 2026) Read the spec, house rules, v1.124–v1.127 releases; reuse inventory (design doc §Reuse); spec copied into the repo
+- [x] V1128-2 (27 Dec 2026) FLOWS F-ASSET-LIFECYCLE, F-ASSET-SCAN, F-ASSET-DEPRECIATION, F-ASSET-IMPORT, F-ASSET-EXIT
+- [x] V1128-3 (27 Dec 2026) Masters: migration `202612281000_it_assets.sql` (30 asset_ tables, record_files / notifications enums widened, no triggers), seed `004_it_assets.sql` (7 roles, sample categories, settings), switch `features.it_assets` (default OFF), asset roles in Admin → Users (Super Admin only)
+- [x] V1128-4 (27 Dec 2026) Register, registration (drafts, Asset ID, QR token, serial check, category specs, documents), lifecycle (`transition()` only), allocation (one open allocation by unique key), acknowledgement, transfer (approval), return, inspection, handover PDF, QR labels, My assets / My team, QR landing
+- [x] V1128-5 (27 Dec 2026) Maintenance (+ CMS ticket), warranty, AMC contracts, vendors, licences / subscriptions (seat race-safe), documents, Excel import centre (mapping, preview, error report, one transaction, reversal), settings, masters
+- [x] V1128-6 (27 Dec 2026) Physical audits with mobile scanning (BarcodeDetector + @zxing/library fallback, camera=(self)), offline queue with scan keys, reconciliation; exit clearance; stock
+- [x] V1128-7 (27 Dec 2026) Finance: depreciation engine (SLM / WDV, DAY / MONTH, FY, residual floor; hand-calculated unit tests), periods in order → approval → LOCKED, adjustments; retire / write-off / dispose with approvals and gain / loss
+- [x] V1128-8 (27 Dec 2026) Dashboard (live KPIs, charts), 15 reports with filters and CSV / XLSX / PDF, reminders + approval backstop automations, Ctrl+K assets, calendar source, Super Admin → Control → IT Assets
+- [x] V1128-9 (27 Dec 2026) Integration fixes found while joining the parts: book value after a cost change, outbox inside an outer transaction, history diff noise, discarded draft frees its serial, scan time precision, route-inventory guard recognises `assetActionActor`
+- [x] V1128-10 (27 Dec 2026) Docs: design doc, DEPLOYMENT Part AX (assets.arssteels.net owner step, backups, rollback), API_REFERENCE, DATA_MODEL, AUTOMATION_INVENTORY, UAT checklist, release checklist, RELEASE-NOTES; general pages: privacy, terms (27 Dec 2026), User Guide, Help, tour + test, first-use checklist; /users/menu checked (classic modules list)
+- [x] V1128-11 (27 Dec 2026) e2e: §18 journeys (register, movements, ops, audit-finance, superadmin) + §23 acceptance on a production build: 23 / 23 (6 specs + screenshots, 6.7 min, one shard); KF-104 fixed on the way
+- [x] V1128-12 (27 Dec 2026) Screenshots (light, dark, phone, fake data) `D:\Omniroute\reference-images\v1128\`: 57 files, 19 pages
+- [x] V1128-13 (27 Dec 2026) Full regression once: lint and typecheck clean; unit 2,849 / 2,849; integration 1,349 / 1,354 in the full run → KF-103 (Sunday date, fixed), KF-105 (load, passes alone), KF-102 (Z: drive, local only); e2e v1128 23 / 23; the full e2e suite runs in CI (6 shards)
+- [ ] V1128-14 Release chain: rebase on origin/main, version 1.128.0, tag, push, CI by full SHA, docs follow-up
 - **CI-SHARD-1 e2e in 4 parallel shards (owner 23 Dec 2026)** ("CI split", branch `v1122ci`, merged by the owner; KF-84 superseded)
 - [x] CI-SHARD-1a (23 Dec 2026) Trial 4 shards (run 51334639761): 4 failures from hidden order dependencies + one shard at 46 min
 - [x] CI-SHARD-1b (23 Dec 2026) Self-sufficient specs, no assertion changed: v121-records (an approved request), v160-workspace RD-01/RD-03 (approval-flow's resubmitted laptop request), v172-lists (two of Ravi's requests), v1890-ui-modules RESP-01 (a decided request); helpers in `tests/e2e/db.ts`

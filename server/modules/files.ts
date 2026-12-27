@@ -11,7 +11,7 @@ import { MAX_FILES_PER_REQUEST } from "@/server/attachments/files";
 // request files (D-072), but written BEFORE the business transaction and
 // recorded inside it (audit AUD-10): a record is never saved without the
 // files it was made with, and files of a failed save are removed.
-export type FileEntity = "TASK" | "INFO" | "TICKET" | "PROJECT_MESSAGE"; // v1.71.0 (D-384): files on project messages
+export type FileEntity = "TASK" | "INFO" | "TICKET" | "PROJECT_MESSAGE" | "ASSET"; // v1.71.0 (D-384): files on project messages; v1.128.0: IT asset documents
 
 export interface StagedFile {
   name: string;
@@ -51,7 +51,8 @@ export async function discardStaged(staged: readonly StagedFile[]): Promise<void
 // Inside the business transaction. Returns how many were stored.
 // D-388 (QA security M-1): INTERNAL = attached to an internal ticket remark;
 // shown and served only to people who see internal remarks.
-export type RecordFilePurpose = "GENERAL" | "EVIDENCE" | "INTERNAL";
+// v1.128.0: an IT asset's documents carry their kind (INVOICE files: financial viewers only).
+export type RecordFilePurpose = "GENERAL" | "EVIDENCE" | "INTERNAL" | "INVOICE" | "IMAGE" | "WARRANTY" | "OTHER";
 
 export async function insertRecordFiles(entity: FileEntity, entityId: number, staged: readonly StagedFile[], uploadedBy: number, purpose: RecordFilePurpose, db: Queryable): Promise<number> {
   if (staged.length === 0) return 0;

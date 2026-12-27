@@ -67,6 +67,10 @@ export const PAGES: readonly PageDef[] = [
   { key: "users.ticket_dashboards", module: "TICKET", area: "users", label: "Tickets: dashboards", what: "The ticket dashboards of each category (coordinators see their forms' tickets; IT sees all).", paths: [under("/users/tickets/dashboards")] },
   { key: "users.ticket_board", module: "TICKET", area: "users", label: "Tickets: coordinator board", what: "Where each ticket is now, by status (coordinators see their forms' tickets; IT sees all).", paths: [under("/users/tickets/board")] },
   { key: "users.ticket_item", module: "TICKET", partyOpen: true, area: "users", label: "Tickets: page", what: "Opening a ticket: assigning, remarks, confirming or reopening.", paths: [/^\/users\/tickets\/\d+(\/.*)?$/] },
+  // v1.128.0 (D-772, D-775): IT Assets (feature switch it_assets). "My assets" is everyone's (their own and,
+  // for an HOD, their whole team's); every other page checks the person's IT Assets role on the server.
+  { key: "users.assets_mine", area: "users", label: "IT Assets: my assets, scanning", what: "The assets a person holds (and an HOD's team's), acknowledging a handover, a QR code's page and the scanner.", paths: [under("/users/it-assets/mine"), under("/users/it-assets/team"), under("/users/it-assets/q"), under("/users/it-assets/scan")] },
+  { key: "users.assets", area: "users", label: "IT Assets: register and management", what: "The IT Assets dashboard, register, registration, allocation, transfers, returns, maintenance, contracts, audits, depreciation, disposal, licences, import, reports, masters and settings (each needs an IT Assets role).", paths: [under("/users/it-assets")], apis: [/^\/api\/it-assets\//] },
   // D-168: the AI module. D-180 (owner): it is the assistant only; the old AI
   // pages (dashboard, intelligence, insights, sources, reports, history)
   // redirect to it, and sources, reports and history moved to Super Admin.

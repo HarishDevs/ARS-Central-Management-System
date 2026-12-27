@@ -7,6 +7,9 @@ import { loadTicketFor } from "@/server/tickets/service";
 import { messageFileVisible } from "@/server/work/collab";
 import { ticketIdForTask } from "@/lib/db/repositories/tickets.repository";
 import { recordAudit } from "@/lib/db/repositories/audit.repository";
+import { featureOn } from "@/server/settings/features";
+import { actorFor } from "@/server/assets/context";
+import { assetFileVisible } from "@/server/assets/documents";
 import { downloadHeaders, inlineHeaders, previewKind, wantsPreview } from "@/server/attachments/files";
 import { LIMITS, overLimit, tooManyResponse } from "@/server/security/limits";
 import { apiError } from "@/lib/http/api-response";
@@ -41,7 +44,11 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         const ticketId = await ticketIdForTask(file.entityId);
         if (ticketId) allowed = await loadTicketFor(ticketId, viewer);
       }
-    } else allowed = await loadInfoFor(file.entityId, viewer);
+    }
+    // v1.128.0: an IT asset's document: the module is on for the viewer and they may
+    // see the asset (staff, or held by them / their reporting tree); invoices need view_financial.
+    else if (file.entityType === "ASSET") allowed = (await featureOn("it_assets", session.user)) && (await assetFileVisible(file, await actorFor(session.user))) ? file : null;
+    else allowed = await loadInfoFor(file.entityId, viewer);
     if (!allowed) {
       await recordAudit({ actorUserId: session.user.id, action: "RECORD_FILE_ACCESS_DENIED", entityType: "RECORD_FILE", entityId: file.id, result: "FAILURE", sessionId: session.sessionId });
       return apiError("NOT_FOUND", "Not found.", 404);

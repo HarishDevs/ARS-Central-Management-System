@@ -1,6 +1,6 @@
 {
   "name": "ars-approval-system",
-  "version": "1.130.0",
+  "version": "1.128.0",
   "private": true,
   "description": "ARS Approval Platform — multi-level approvals in any custom manner",
   "engines": {
@@ -42,6 +42,7 @@
     "@tiptap/react": "3.35.1",
     "@tiptap/starter-kit": "3.35.1",
     "@tiptap/suggestion": "3.35.1",
+    "@zxing/library": "0.23.0",
     "firebase": "11.1.0",
     "firebase-admin": "14.5.0",
     "htmlparser2": "12.0.0",

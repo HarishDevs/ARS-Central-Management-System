@@ -4,11 +4,12 @@
 // type with the same lists, in SQL (CATEGORY_SQL), so both always agree.
 // v1.51.1 (owner): Meeting is its own category in the Inbox.
 // v1.55.0 (D-326): Tickets is its own category too.
-export type NotificationCategory = "APPROVAL" | "TASK" | "MEETING" | "INFORMATION" | "TICKET" | "SYSTEM";
-export const CATEGORIES: readonly NotificationCategory[] = ["APPROVAL", "TASK", "MEETING", "INFORMATION", "TICKET", "SYSTEM"];
-export const CATEGORY_LABEL: Record<NotificationCategory, string> = { APPROVAL: "Approval", TASK: "Task", MEETING: "Meeting", INFORMATION: "Information", TICKET: "Ticket", SYSTEM: "System" };
+// v1.128.0 (D-787): IT Assets is its own category too.
+export type NotificationCategory = "APPROVAL" | "TASK" | "MEETING" | "INFORMATION" | "TICKET" | "ASSET" | "SYSTEM";
+export const CATEGORIES: readonly NotificationCategory[] = ["APPROVAL", "TASK", "MEETING", "INFORMATION", "TICKET", "ASSET", "SYSTEM"];
+export const CATEGORY_LABEL: Record<NotificationCategory, string> = { APPROVAL: "Approval", TASK: "Task", MEETING: "Meeting", INFORMATION: "Information", TICKET: "Ticket", ASSET: "IT Assets", SYSTEM: "System" };
 // The address word for each view (/users/notifications?type=…).
-export const CATEGORY_SLUG: Record<NotificationCategory, string> = { APPROVAL: "approvals", TASK: "tasks", MEETING: "meetings", INFORMATION: "information", TICKET: "tickets", SYSTEM: "system" };
+export const CATEGORY_SLUG: Record<NotificationCategory, string> = { APPROVAL: "approvals", TASK: "tasks", MEETING: "meetings", INFORMATION: "information", TICKET: "tickets", ASSET: "assets", SYSTEM: "system" };
 
 // Task Management (not the approval engine's "work" steps, whose
 // TASK_ASSIGNED belongs to the approval).
@@ -55,6 +56,8 @@ export const MEETING_EVENTS: readonly string[] = ["MEETING_INVITED", "MEETING_UP
 // system notices and important alerts with System.
 // v1.55.0 (D-326): the Ticketing System.
 export const TICKET_EVENTS: readonly string[] = ["TICKET_SUBMITTED", "TICKET_NEW", "TICKET_ASSIGNED", "TICKET_UPDATED", "TICKET_INFO_REQUESTED", "TICKET_INFO_PROVIDED", "TICKET_COMMENT", "TICKET_REJECTED", "TICKET_CANCELLED", "TICKET_CONFIRM", "TICKET_CONFIRM_REMINDER", "TICKET_CLOSED", "TICKET_REOPENED"];
+// v1.128.0 (D-787): IT Assets (handover to acknowledge, transfers, returns, repairs, audits, reminders).
+export const ASSET_EVENTS: readonly string[] = ["ASSET_HANDOVER", "ASSET_ACKNOWLEDGED", "ASSET_TRANSFER", "ASSET_RETURNED", "ASSET_REPAIR", "ASSET_AUDIT", "ASSET_REMINDER", "ASSET_APPROVAL_OUTCOME", "ASSET_EXIT_CLEARANCE"];
 export const INFO_EVENTS: readonly string[] = ["INFO_PUBLISHED", "INFO_UPDATED", "INFO_WITHDRAWN", "INFO_ACK_REMINDER", "ADMIN_ANNOUNCEMENT", "ADMIN_MANAGEMENT"];
 export const SYSTEM_EVENTS: readonly string[] = [
   "NEW_LOGIN",
@@ -84,13 +87,14 @@ export function categoryOf(eventType: string): NotificationCategory {
   if (MEETING_EVENTS.includes(eventType)) return "MEETING";
   if (INFO_EVENTS.includes(eventType)) return "INFORMATION";
   if (TICKET_EVENTS.includes(eventType)) return "TICKET";
+  if (ASSET_EVENTS.includes(eventType)) return "ASSET";
   if (SYSTEM_EVENTS.includes(eventType)) return "SYSTEM";
   return "APPROVAL";
 }
 
 const quoted = (list: readonly string[]) => list.map((event) => `'${event.replace(/[^A-Z_]/g, "")}'`).join(", ");
 // The category of a notification row `n` (stored, or worked out for old rows).
-export const CATEGORY_SQL = `COALESCE(n.category, CASE WHEN n.event_type IN (${quoted(TASK_EVENTS)}) THEN 'TASK' WHEN n.event_type IN (${quoted(MEETING_EVENTS)}) THEN 'MEETING' WHEN n.event_type IN (${quoted(INFO_EVENTS)}) THEN 'INFORMATION' WHEN n.event_type IN (${quoted(TICKET_EVENTS)}) THEN 'TICKET' WHEN n.event_type IN (${quoted(SYSTEM_EVENTS)}) THEN 'SYSTEM' ELSE 'APPROVAL' END)`;
+export const CATEGORY_SQL = `COALESCE(n.category, CASE WHEN n.event_type IN (${quoted(TASK_EVENTS)}) THEN 'TASK' WHEN n.event_type IN (${quoted(MEETING_EVENTS)}) THEN 'MEETING' WHEN n.event_type IN (${quoted(INFO_EVENTS)}) THEN 'INFORMATION' WHEN n.event_type IN (${quoted(TICKET_EVENTS)}) THEN 'TICKET' WHEN n.event_type IN (${quoted(ASSET_EVENTS)}) THEN 'ASSET' WHEN n.event_type IN (${quoted(SYSTEM_EVENTS)}) THEN 'SYSTEM' ELSE 'APPROVAL' END)`;
 
 export function parseCategory(value: unknown): NotificationCategory | null {
   if (typeof value !== "string") return null;
