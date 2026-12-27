@@ -39,6 +39,9 @@ import {
 } from "@/server/work/automation-rules";
 import { namesFor, OWNER_LOST, ownerMayRun, runManually, type RunResult } from "@/server/work/automation-engine";
 import { newWebhookSecret, newWebhookToken } from "@/server/work/automation-webhook";
+import type { SfField } from "@/server/salesforce/rules-soql";
+import { salesforceRulesLive } from "@/server/work/salesforce-engine";
+import { builderInfo, fieldsFor, isSalesforceDef, onPublished, salesforceOf, SF_NOT_CONNECTED, SF_OWNERS_ONLY, SF_SWITCHED_OFF, type SalesforceBuilderInfo } from "@/server/work/salesforce-rules";
 
 // v1.68.0 (D-380, PM phase D part 2): project automations, the builder side.
 // Every operation checks the "pm_automations" switch and who may do it on the
@@ -76,6 +79,8 @@ async function ruleFor(ruleId: number, actor: TaskActor, need: "see" | "build"):
   const access = await projectAccess(rule.projectId, actor);
   if (!access || !access.see) return { error: NOT_FOUND };
   if (need === "build" && !access.build) return { error: buildRefusal(access.project.permissions.customise) };
+  // v1.130.0 (D-826): a Salesforce rule (draft or published) is the project's owners' (and admins') only.
+  if (need === "build" && (isSalesforceDef(rule.draft) || isSalesforceDef(rule.published)) && access.role !== "OWNER") return { error: SF_OWNERS_ONLY };
   return { rule, access };
 }
 const audit = (actor: TaskActor, action: string, ruleId: number, metadata?: Record<string, unknown>) => ({ actorUserId: actor.id, action, entityType: "PROJECT_AUTOMATION", entityId: ruleId, sessionId: actor.sessionId, ipAddress: actor.ipAddress ?? null, metadata: metadata ?? null });
@@ -111,7 +116,7 @@ async function targetProjects(ownerId: number, wanted?: readonly number[]): Prom
   }
   return out;
 }
-async function checkContextFor(rule: Pick<RuleRecord, "projectId" | "ownerId">, def: RuleDefinition): Promise<CheckContext> {
+async function checkContextFor(rule: Pick<RuleRecord, "projectId" | "ownerId">, def: RuleDefinition, salesforceFields?: ReadonlyMap<string, SfField> | null): Promise<CheckContext> {
   const wanted = allSteps(def).filter((step) => step.type === "ADD_TO_PROJECT" && step.projectId).map((step) => step.projectId!);
   const [sections, fields, forms, people, targets, limits] = await Promise.all([repo.listSections(rule.projectId), fieldInfo(rule.projectId), formIds(rule.projectId), activePeople(), targetProjects(rule.ownerId, wanted), automationLimits()]);
   return {
@@ -121,10 +126,11 @@ async function checkContextFor(rule: Pick<RuleRecord, "projectId" | "ownerId">, 
     activePeople: people,
     targetProjects: new Map([...targets].map(([id, project]) => [id, project.sections.map((section) => section.id)])),
     maxSteps: limits.stepsPerRule,
+    salesforceFields: salesforceFields ?? null,
   };
 }
-export async function problemsFor(rule: Pick<RuleRecord, "projectId" | "ownerId">, name: string, def: RuleDefinition): Promise<RuleProblem[]> {
-  return checkRule(name, def, await checkContextFor(rule, def));
+export async function problemsFor(rule: Pick<RuleRecord, "projectId" | "ownerId">, name: string, def: RuleDefinition, salesforceFields?: ReadonlyMap<string, SfField> | null): Promise<RuleProblem[]> {
+  return checkRule(name, def, await checkContextFor(rule, def, salesforceFields));
 }
 
 // ---- the list (Customize → Automations) -------------------------------------------------------
@@ -200,6 +206,9 @@ export interface BuilderData {
   runs: RunRecord[];
   deliveries: Awaited<ReturnType<typeof autoRepo.listDeliveries>>;
   limits: AutomationLimits;
+  // v1.130.0 (D-822): the Salesforce trigger: may it be offered, its check state, the watched object's fields.
+  salesforce: SalesforceBuilderInfo;
+  salesforceObject: { name: string; label: string; fields: SfField[] } | null;
 }
 export async function builderData(ruleId: number, actor: TaskActor): Promise<BuilderData | null> {
   const found = await ruleFor(ruleId, actor, "see");
@@ -208,7 +217,8 @@ export async function builderData(ruleId: number, actor: TaskActor): Promise<Bui
   // D-392: a builder who saves becomes the owner, so they choose from (and are
   // checked against) their own projects.
   const checkAs = { projectId: rule.projectId, ownerId: access.build ? actor.id : rule.ownerId };
-  const [sections, fields, forms, targets, runs, deliveries, limits, ownerCanRun] = await Promise.all([
+  const sfObject = salesforceOf(rule.draft)?.object ?? null;
+  const [sections, fields, forms, targets, runs, deliveries, limits, ownerCanRun, salesforce, sfFields] = await Promise.all([
     repo.listSections(rule.projectId),
     fieldInfo(rule.projectId),
     formIds(rule.projectId),
@@ -217,6 +227,8 @@ export async function builderData(ruleId: number, actor: TaskActor): Promise<Bui
     autoRepo.listDeliveries(rule.id),
     automationLimits(),
     ownerMayRun(rule),
+    builderInfo(rule.id, access.role),
+    sfObject ? salesforceRulesLive().then((live) => (live.on && live.connected ? fieldsFor(sfObject) : null)) : Promise.resolve(null),
   ]);
   return {
     rule,
@@ -228,11 +240,13 @@ export async function builderData(ruleId: number, actor: TaskActor): Promise<Bui
     fields,
     forms,
     projects: [...targets].filter(([id]) => id !== rule.projectId).map(([id, project]) => ({ id, ...project })),
-    problems: await problemsFor(checkAs, rule.name, rule.draft),
+    problems: await problemsFor(checkAs, rule.name, rule.draft, sfFields),
     webhookUrl: rule.webhookToken ? webhookUrl(rule.webhookToken) : null,
     runs,
     deliveries,
     limits,
+    salesforce,
+    salesforceObject: sfObject && sfFields ? { name: sfObject, label: sfObject, fields: [...sfFields.values()] } : null,
   };
 }
 
@@ -270,8 +284,14 @@ export async function saveRule(ruleId: number, raw: unknown, actor: TaskActor): 
   const input = readRuleInput(raw);
   if (!input.ok) return fail(input.message);
   const { name, draft, rowVersion } = input.value;
+  // v1.130.0 (D-826, D-827): a Salesforce trigger only from the project's owners / admins, with the switch on.
+  if (isSalesforceDef(draft)) {
+    if (found.access.role !== "OWNER") return fail(SF_OWNERS_ONLY);
+    if (!(await salesforceRulesLive()).on) return fail(SF_SWITCHED_OFF);
+  }
   const takingOver = found.rule.ownerId !== actor.id;
   let outbox: number[] = [];
+  const sfFields = isSalesforceDef(draft) ? await fieldsFor(salesforceOf(draft)?.object) : null;
   const saved = await withTransaction(async (connection) => {
     if (!(await autoRepo.saveDraft(ruleId, rowVersion, { name: name || found.rule.name, draft, ...(takingOver ? { ownerId: actor.id } : {}) }, actor.id, connection))) return null;
     await recordAudit(audit(actor, "PROJECT_AUTOMATION_SAVED", ruleId, { steps: allSteps(draft).length }), connection);
@@ -280,7 +300,7 @@ export async function saveRule(ruleId: number, raw: unknown, actor: TaskActor): 
   });
   if (saved === null) return fail("Someone else changed this automation. Reload the page to see the latest, then try again.");
   await sendLater(outbox);
-  return { ok: true, value: { rowVersion: saved, problems: await problemsFor({ projectId: found.rule.projectId, ownerId: actor.id }, name || found.rule.name, draft) }, message: `Draft saved.${takenOverNote(found.rule, actor)}` };
+  return { ok: true, value: { rowVersion: saved, problems: await problemsFor({ projectId: found.rule.projectId, ownerId: actor.id }, name || found.rule.name, draft, sfFields) }, message: `Draft saved.${takenOverNote(found.rule, actor)}` };
 }
 
 // Publish: the draft is checked as a whole (with the owner's rights for other
@@ -291,7 +311,17 @@ export async function publishRule(ruleId: number, actor: TaskActor): Promise<Res
   const { rule } = found;
   // D-392: checked as the rule will run: with the publisher's rights.
   const asPublisher = { ...rule, ownerId: actor.id };
-  const problems = await problemsFor(asPublisher, rule.name, rule.draft);
+  // v1.130.0 (D-826): a Salesforce rule is checked against Salesforce as it is now (fields, types, secrets).
+  let sfFields: ReadonlyMap<string, SfField> | null = null;
+  if (isSalesforceDef(rule.draft)) {
+    if (found.access.role !== "OWNER") return fail(SF_OWNERS_ONLY);
+    const live = await salesforceRulesLive();
+    if (!live.on) return fail(SF_SWITCHED_OFF);
+    if (!live.connected) return fail(SF_NOT_CONNECTED);
+    sfFields = await fieldsFor(salesforceOf(rule.draft)?.object);
+    if (!sfFields) return fail("Salesforce couldn't be read to check this rule. Try again in a few minutes.");
+  }
+  const problems = await problemsFor(asPublisher, rule.name, rule.draft, sfFields);
   if (problems.length) return fail(`Fix ${problems.length === 1 ? "this" : `these ${problems.length} things`} first: ${problems[0]!.message}`, problems);
   if (!(await ownerMayRun(asPublisher))) return fail(`You can't run this automation: ${OWNER_LOST}`);
   let secret: string | null = null;
@@ -304,6 +334,7 @@ export async function publishRule(ruleId: number, actor: TaskActor): Promise<Res
       outbox = await takeOver(locked, actor, connection);
     }
     await autoRepo.publishRule(ruleId, rule.draft, actor.id, connection);
+    if (isSalesforceDef(rule.draft)) await onPublished(ruleId, rule.draft, connection);
     // A webhook rule gets its address and secret the first time (the secret is shown once).
     if (rule.draft.trigger?.type === "WEBHOOK" && !locked.webhookToken) {
       secret = newWebhookSecret();
@@ -315,7 +346,8 @@ export async function publishRule(ruleId: number, actor: TaskActor): Promise<Res
   });
   if (version === null) return fail("Someone else changed this automation. Reload the page, then publish again.");
   await sendLater(outbox);
-  return { ok: true, value: { version, secret }, message: `Published (version ${version}). It runs on new activity from now on.${takenOverNote(rule, actor)}` };
+  const runs = isSalesforceDef(rule.draft) ? "Salesforce is checked within a few minutes (or press Check Salesforce now), then on its schedule." : "It runs on new activity from now on.";
+  return { ok: true, value: { version, secret }, message: `Published (version ${version}). ${runs}${takenOverNote(rule, actor)}` };
 }
 
 export async function discardDraft(ruleId: number, actor: TaskActor): Promise<Result> {
@@ -430,4 +462,64 @@ export async function runOnTask(ruleId: number, taskId: number, actor: TaskActor
   if (result.status === "SUCCEEDED") return { ok: true, value: result, message: `“${rule.name}” ran.` };
   if (result.status === "NONE") return fail("It didn't run (it may be paused or switched off).");
   return { ok: false, message: `“${rule.name}” ${result.status === "SKIPPED" ? "didn't run" : "stopped"}: ${result.error ?? "see its run log."}` };
+}
+
+// ---- the Salesforce trigger in the builder (v1.130.0, D-822, D-826) ---------------------------------
+// Objects, fields and the match count are read for the project's owners /
+// admins only, with the switch on and Salesforce connected (deny by default).
+const SF_BUILDER_READS_PER_MINUTE = 60;
+async function salesforceGate(ruleId: number, actor: TaskActor): Promise<{ error: string } | { rule: RuleRecord }> {
+  const found = await ruleFor(ruleId, actor, "build");
+  if ("error" in found) return found;
+  if (found.access.role !== "OWNER") return { error: SF_OWNERS_ONLY };
+  const live = await salesforceRulesLive();
+  if (!live.on) return { error: SF_SWITCHED_OFF };
+  if (!live.connected) return { error: SF_NOT_CONNECTED };
+  // v1.130.0 (D-826): the builder's live Salesforce reads (objects, describe, count, check now), at most 60 a minute per person.
+  const { hitRateLimit } = await import("@/lib/db/repositories/jobs.repository");
+  if ((await hitRateLimit(`sf-rules:${actor.id}`, 60).catch(() => 0)) > SF_BUILDER_READS_PER_MINUTE) return { error: "Too many Salesforce reads just now. Wait a minute and try again." };
+  return { rule: found.rule };
+}
+export async function salesforceObjects(ruleId: number, search: string, actor: TaskActor): Promise<Result<{ name: string; label: string }[]>> {
+  const gate = await salesforceGate(ruleId, actor);
+  if ("error" in gate) return fail(gate.error);
+  const { objectsFor } = await import("@/server/work/salesforce-rules");
+  const result = await objectsFor(search);
+  return result.ok ? { ok: true, value: result.value } : fail(result.message);
+}
+export async function salesforceDescribe(ruleId: number, object: string, actor: TaskActor): Promise<Result<{ label: string; fields: SfField[]; watchable: boolean }>> {
+  const gate = await salesforceGate(ruleId, actor);
+  if ("error" in gate) return fail(gate.error);
+  const { describeFor } = await import("@/server/work/salesforce-rules");
+  const result = await describeFor(object);
+  return result.ok ? { ok: true, value: result.value } : fail(result.message);
+}
+export async function salesforceCount(ruleId: number, raw: unknown, actor: TaskActor): Promise<Result<number>> {
+  const gate = await salesforceGate(ruleId, actor);
+  if ("error" in gate) return fail(gate.error);
+  const { salesforceTriggerSchema } = await import("@/server/salesforce/rules-soql");
+  const parsed = salesforceTriggerSchema.safeParse(raw);
+  if (!parsed.success) return fail("Check the Salesforce conditions.");
+  const { countFor } = await import("@/server/work/salesforce-rules");
+  const { findState } = await import("@/lib/db/repositories/salesforce-rules.repository");
+  const since = (await findState(ruleId))?.sinceAt ?? new Date().toISOString();
+  const result = await countFor(parsed.data, since);
+  return result.ok ? { ok: true, value: result.value, message: `${result.value.toLocaleString("en-IN")} record${result.value === 1 ? "" : "s"} match now${parsed.data.onlyNew ? " (changed since the rule was first published)" : ""}.` } : fail(result.message);
+}
+export async function salesforceCheckNow(ruleId: number, actor: TaskActor): Promise<Result> {
+  const gate = await salesforceGate(ruleId, actor);
+  if ("error" in gate) return fail(gate.error);
+  if (!isSalesforceDef(gate.rule.published) || !gate.rule.enabled) return fail("Publish the rule (and switch it on) first.");
+  // v1.130.0 (D-824): checked straight away (as the rule's owner, through the same lease as the job runner), at most once a minute.
+  const sfRepo = await import("@/lib/db/repositories/salesforce-rules.repository");
+  const state = await sfRepo.findState(ruleId);
+  if (state?.checkedAt && Date.now() - state.checkedAt.getTime() < 60_000) return fail("It was checked less than a minute ago. Try again shortly.");
+  if (state?.backoffUntil && state.backoffUntil.getTime() > Date.now()) return fail("Salesforce had a problem; the rule waits before trying again. See the last error below.");
+  const { checkNow } = await import("@/server/work/salesforce-rules");
+  await checkNow(ruleId);
+  const { checkSalesforceRule } = await import("@/server/work/salesforce-engine");
+  const result = await checkSalesforceRule(gate.rule);
+  await recordAudit(audit(actor, "PROJECT_AUTOMATION_SF_CHECK_NOW", ruleId));
+  if (!result.ok) return fail(result.error ?? "The check didn't finish.");
+  return { ok: true, value: undefined, message: `Checked: ${result.found} record${result.found === 1 ? "" : "s"} read, ${result.created} new task${result.created === 1 ? "" : "s"}.` };
 }

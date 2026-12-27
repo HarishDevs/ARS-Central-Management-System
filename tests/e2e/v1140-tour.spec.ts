@@ -22,9 +22,8 @@ async function tourDone(loginId: string): Promise<boolean> {
 test("opens by itself once on Overview; Next walks every step on its page; Finish saves it", async ({ page, context }) => {
   test.setTimeout(120_000);
   // v1.49.5: an approver, so every step's page is offered (a requester's tour leaves out Waiting for me and the other approver pages).
-  // v1.120.0 (D-707): the Dealer 360 step is only for people with Salesforce access, which E2E_MGR
-  // doesn't have here (tests/help/tour-steps.test.ts covers the step and its filter).
-  const STEPS = TOUR_STEPS.filter((step) => step.id !== "dealer-360");
+  // v1.130.0 (D-820): Dealer 360's step (only for people with Salesforce access) went with Dealer 360, so every step shows.
+  const STEPS = TOUR_STEPS;
   await context.addCookies([await sessionCookie("E2E_MGR", { tourDone: false })]);
   await page.goto("/users");
   const tour = page.getByRole("dialog", { name: STEPS[0]!.title });

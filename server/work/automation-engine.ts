@@ -120,7 +120,7 @@ export async function namesFor(projectId: number): Promise<Names> {
 }
 
 // ---- who the rule acts as --------------------------------------------------------------------
-async function ownerActorFor(rule: RuleRecord): Promise<TaskActor | null> {
+export async function ownerActorFor(rule: RuleRecord): Promise<TaskActor | null> {
   const owner = await findUserById(rule.ownerId);
   if (!owner || !owner.active || owner.isSystem) return null;
   return { id: owner.id, name: `${rule.name} (automation)`, roles: owner.roles, modules: owner.modules, sessionId: `automation:${rule.id}`, ipAddress: null };
@@ -138,12 +138,12 @@ async function projectOwnerIds(projectId: number): Promise<number[]> {
   const members = await repo.listProjectMembers(projectId);
   return members.filter((member) => member.type === "USER" && member.role === "OWNER").map((member) => member.id);
 }
-async function tell(messages: NotifyInput[]) {
+export async function tell(messages: NotifyInput[]) {
   if (!messages.length) return;
   const ids = await withTransaction((connection) => insertOutbox(null, messages, connection));
   if (ids.length) await afterResponse("automation messages", () => deliverOutbox(ids));
 }
-async function pauseRule(rule: RuleRecord, reason: string) {
+export async function pauseRule(rule: RuleRecord, reason: string) {
   if (!(await autoRepo.setPaused(rule.id, reason))) return;
   const project = await repo.findProject(rule.projectId);
   if (!project) return;
@@ -166,6 +166,7 @@ interface RunOptions {
   triggerLabel?: string;
   depth?: number; // the depth of the change that started it (0 = a person)
   chain?: number[];
+  prefix?: StepOutcome[]; // v1.130.0: what happened before the steps (a Salesforce rule's new task)
 }
 export async function runRule(rule: RuleRecord, task: TaskRecord, options: RunOptions): Promise<RunResult> {
   const def = rule.published;
@@ -200,7 +201,7 @@ export async function runRule(rule: RuleRecord, task: TaskRecord, options: RunOp
   if (!runId) return none; // this rule already ran for this event (idempotency)
   await autoRepo.countRunInWindow(rule.id, window.reset);
 
-  const outcomes: StepOutcome[] = [];
+  const outcomes: StepOutcome[] = [...(options.prefix ?? [])];
   let error: string | null = null;
   try {
     await runAsAutomation({ ruleId: rule.id, ruleName: rule.name, ownerId: rule.ownerId, systemId, depth, chain: [...event.chain, rule.id] }, async () => {
@@ -318,7 +319,7 @@ async function executeStep(step: Step, rule: RuleRecord, taskId: number, actor: 
 
 // "Add a comment": written by the system user on behalf of the rule, if the
 // rule's owner may comment on the task. The task's people hear of it.
-async function addSystemComment(task: TaskRecord, text: string, rule: RuleRecord, actor: TaskActor, systemId: number): Promise<StepResult> {
+export async function addSystemComment(task: TaskRecord, text: string, rule: RuleRecord, actor: TaskActor, systemId: number): Promise<StepResult> {
   const body = text.trim().slice(0, 4000);
   if (!body) return { ok: false, message: "The comment is empty." };
   const viewer = await workViewer(actor);
@@ -479,13 +480,19 @@ export async function runTimedAutomations(now = new Date()): Promise<{ dueRuns: 
   return { dueRuns, scheduledRuns };
 }
 
-// The job runner's step: waiting events, time triggers, then housekeeping.
+// The job runner's step: waiting events, time triggers, Salesforce checks, then housekeeping.
 export async function runAutomationStep(now = new Date()): Promise<Record<string, number>> {
   const purge = await autoRepo.purgeAutomationData();
-  if (!(await automationsLive())) return { ...purge, events: 0, runs: 0, dueRuns: 0, scheduledRuns: 0 };
+  if (!(await automationsLive())) return { ...purge, events: 0, runs: 0, dueRuns: 0, scheduledRuns: 0, salesforceChecks: 0, salesforceTasks: 0 };
   const events = await processAutomationEvents();
   const timed = await runTimedAutomations(now);
-  return { ...purge, ...events, ...timed };
+  // v1.130.0 (D-824): Salesforce rules due for a check (every 5–60 minutes each).
+  const { runSalesforceRules } = await import("@/server/work/salesforce-engine");
+  const salesforce = await runSalesforceRules(now).catch((error) => {
+    logError("salesforce rules step failed", error);
+    return { salesforceChecks: 0, salesforceTasks: 0 };
+  });
+  return { ...purge, ...events, ...timed, ...salesforce };
 }
 
 // ---- manual and webhook starts -----------------------------------------------------------------

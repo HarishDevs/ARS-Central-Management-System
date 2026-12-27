@@ -18,8 +18,9 @@ The number of levels and how they combine is unlimited. There are no fixed "Leve
 | ID | Flow | Status |
 |---|---|---|
 | A-01…A-12 | Asana reference flows | Reference |
+| F-SALESFORCE-RULE | Project rule "A Salesforce record matches conditions": scheduled read-only check → exactly one task per record per rule (mapped title, due, priority, section, fields, assignee), Salesforce panel on the task; old Dealer 360 addresses → retired page | Built 27 Dec 2026 (v1.130.0, D-820..D-829) |
 | F-CHANGES-TASK | Ask for changes with a respond-by date and time → the requester's "Make changes" task; closes on resubmit (request page or the task), cancelled on any other way out | Built 27 Dec 2026 (v1.127.0, D-765..D-770) |
-| F-DEALER-360 | Dealer 360: Salesforce Accounts, live and read-only (list, search, filters, account sections) | Built 23 Dec 2026 (v1.120.0, D-707..D-713); Refresh v1.121.0 (D-719); Overview v1.122.0 (D-720..D-727); performance review tabs v1.123.0 (D-728..D-734); sub-accounts, quantity only, Site Leads / Secondary Orders / Executive Performance v1.126.0 (D-753..D-764) |
+| F-DEALER-360 | Dealer 360: Salesforce Accounts, live and read-only (list, search, filters, account sections) | Built 23 Dec 2026 (v1.120.0, D-707..D-713); Refresh v1.121.0 (D-719); Overview v1.122.0 (D-720..D-727); performance review tabs v1.123.0 (D-728..D-734); sub-accounts, quantity only, Site Leads / Secondary Orders / Executive Performance v1.126.0 (D-753..D-764); **Retired 27 Dec 2026 (v1.130.0, D-820, D-821): see F-SALESFORCE-RULE** |
 | F-REASON-CARD | Every action that asks for a reason or remark: one reason card | Built 8 Dec 2026 (v1.117.0, D-685) |
 | F-RICH-TEXT | Every long text: formatting toolbar and formatted view | Built 8 Dec 2026 (v1.114.0..v1.114.2); three layouts v1.116.0 (D-683) |
 | F-WAITING-AT-MY-END | Approval Management: what waits at my end as an approver (Pending / Hold / Changes requested), department × priority, by due date | Built 7 Dec 2026 (v1.115.0) |
@@ -638,6 +639,45 @@ Approver requests changes (reason required) → state Changes Required, stays op
 
 - **v1.127.0 (D-765, D-766):** Request changes also needs a **respond-by** date and time (prefilled: the sent-back working days at 18:00 India; in the future; within a year), kept on the state, the event and `approval_tasks.respond_by_at`; and the requester gets a **Make changes** task (F-CHANGES-TASK). Resubmit from the task posts the same `resubmitAction`.
 
+## F-SALESFORCE-RULE Tasks from Salesforce records in project rules (v1.130.0, D-820..D-829)
+Owner, 27 Dec 2026: "Remove Dealer 360 part completely. Instead in Projects use Salesforce Connectors to read and Create the records from objects and create tasks in the projects based on the Conditions". Answers: read-only (tasks only); extend the existing Rules (F-PM-AUTO); owners / admins build; a Super Admin switch.
+```mermaid
+flowchart TD
+  subgraph Build[Rule builder: project owner or admin only]
+    B1[Trigger: A Salesforce record matches conditions] --> B2[Object: /sobjects, queryable, no Share/History]
+    B2 --> B3[Describe live, cached 10 min; secrets, KYC, encrypted removed]
+    B3 --> B4[Typed conditions, ALL or ANY; only new; every 5-60 min; on change]
+    B4 --> B5[Task mapping: title/description with Field placeholders, section, due, priority, custom fields, assignee + fallback, panel fields]
+    B5 --> B6[How many match now? COUNT]
+    B6 --> B7[Publish: checked against the live describe; salesforce_rule_state due now; cursor reset if the definition changed]
+  end
+  B7 --> J[Job runner every 5 min: runAutomationStep → runSalesforceRules, ≤ 20 rules, 45 s]
+  B7 --> CN[Check Salesforce now: ≤ once a minute]
+  J --> L{switch ai.salesforce.rules ON, connected, rule on and due, lease free, not backing off?}
+  CN --> L
+  L -->|no| W[wait]
+  L -->|yes| Q[SOQL WITH USER_MODE: conditions AND stamp > since AND keyset after cursor, ORDER BY stamp, Id, LIMIT 200; ≤ 5 pages, ≤ 200 tasks]
+  Q -->|Salesforce error| E[back-off 5 min × 2^n ≤ 6 h; error on the rule; one SKIPPED run; owner told once]
+  Q --> R{record already linked to this rule?}
+  R -->|yes, changed and on change = comment| C[one system comment on its task]
+  R -->|yes, otherwise| S[remember the change only]
+  R -->|no| CL[claim: INSERT IGNORE salesforce_rule_links]
+  CL -->|lost the race| S
+  CL -->|won| T[quickAddTask as the rule owner, recorded as ARS-CMS Automation; due, priority, section; custom fields]
+  T --> A{assignee field → one active ARS user? user lookup → email; employee → User ID or email}
+  A -->|no| F[fallback person or owner + 'Assignee not matched' comment and badge]
+  A -->|yes| K
+  F --> K[link task id; run 'sf:Id' in the run log; optional steps and paths on the task]
+  K --> P[Task page: Salesforce panel, key fields live, cached 5 min, Open in Salesforce]
+  D[Old /users/dealer-360/** link] --> DR[Dealer 360 has been retired page: Home, Open Salesforce]
+  DA[API: /api/dealer-360/**] --> G[410]
+```
+- **Read-only:** only GETs to Salesforce, as the integration user; nothing is written (writes later: Q-075, V1130-W).
+- **Exactly once:** `salesforce_rule_links` unique (rule, record Id), claimed before the task is made; a stale claim (10 minutes, no task) is taken again (TD-181).
+- **Visibility:** tasks follow the project's own sharing; the panel shows to anyone who may see the task; the switch Off hides the live fields.
+- **Never:** passwords, session ids, KYC, Aadhaar, PAN, bank fields or encrypted fields (offered, queried, shown); record data in the run log.
+- **Retired:** F-DEALER-360 (v1.120.0–v1.127.1) is retired; its data is left in place (TD-180, Q-076).
+
 ## F-CHANGES-TASK The requester's "Make changes" task (v1.127.0, D-765..D-770)
 Owner, 27 Dec 2026: "when an approval is asked for changes from the approver it should create a task to that particular requestor … either if the changes is submitted through the approval form then the task should be closed or the Changes provision should be provided in the task itself".
 ```mermaid
@@ -1065,7 +1105,8 @@ flowchart TD
 - Team = the person and everyone below them (teamPeople, D-538); with no reportees it is their own records. Information, Inbox and Collaborating are personal only. A record opened by number follows the record page's own rule.
 - Links in answers open only in-app `/users/...` pages; any other link shows its words only.
 
-## F-DEALER-360 Dealer 360: Salesforce Accounts, live and read-only (v1.120.0, D-707..D-713)
+## F-DEALER-360 Dealer 360: Salesforce Accounts, live and read-only (v1.120.0, D-707..D-713) — RETIRED 27 Dec 2026 (v1.130.0, D-820); see F-SALESFORCE-RULE
+> Kept as history. Since v1.130.0 every Dealer 360 address shows the retired page and its API answers 410 (D-821).
 Owner 23 Dec 2026: "since we have connected CMS with Salesforce, can we get these data in the CMS". Read live each time; nothing copied into the database.
 1. **Who:** the person's Salesforce scope (Admin → Users, the same setting as Pico Bot's Salesforce data; the Super Admin is always All). None = no sidebar item, the page says "Salesforce access isn't set up for you", the API answers 403. Own = only accounts whose Salesforce owner is the person's Salesforce user (matched by email, exactly one active user). All = every account the connected Salesforce user may see. Salesforce's own sharing and field security apply too (WITH USER_MODE).
 2. **Switch:** the Super Admin's Connect / Disconnect (Connections → Salesforce). Disconnected: no sidebar item; the page and API say Salesforce isn't connected (503). Needs reconnecting or an outage: the page says so in plain words.

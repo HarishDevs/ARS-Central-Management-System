@@ -1,5 +1,24 @@
 # Release notes
 
+## v1.130.0 (27 Dec 2026): Dealer 360 removed; tasks from Salesforce records in project rules
+Owner, 27 Dec 2026: "Remove Dealer 360 part completely. Instead in Projects use Salesforce Connectors to read and Create the records from objects and create tasks in the projects based on the Conditions" (read-only: tasks only, nothing written to Salesforce).
+
+**Out of order:** v1.128.0 (IT Assets) and v1.129.0 (Global Voice Dictation) are built in parallel and may be released after this one. v1.130.0 is complete on its own (built on v1.127.1); it does not include them unless they were on `main` before its tag.
+
+- **Dealer 360 removed (D-820, D-821):** the sidebar entry, its pages and tabs, the tour step, Help and User Guide topics, the per-person Dealer 360 rule (the Pico Bot Salesforce setting stays for Pico Bot), its API and rate limit, and the OpenStreetMap map (CSP). Old links show **"Dealer 360 has been retired"** (with Home, and Open Salesforce when connected); the old API answers `410`. Data already stored (audit rows, counters, page overrides) is left in place (TD-180). The Salesforce connection and **Pico Bot's Salesforce answers are unchanged.**
+- **New rule trigger: "A Salesforce record matches conditions" (D-822..D-828):** in a project's Automations, for the project's owners (and admins).
+  - Pick a Salesforce **object** the integration user can read (fields described live, cached 10 minutes).
+  - **Conditions typed by field:** equals, does not equal, contains, greater / less than, is empty / not empty, is one of, within the next / last N days; **All** (AND) or **Any** (OR).
+  - **Only records created or changed after the rule is published** (default on); **checked every 15 minutes** (5–60), or **Check Salesforce now**.
+  - **Exactly one task per record per rule** (a link table; concurrent checks are safe). A linked record that changes and still matches: nothing (default) or a comment on its task.
+  - **Task mapping:** title and description with `{{Field}}` placeholders, section, due date from a date field or N working days after, priority from a field's values, project custom fields from record fields, and the assignee from a record field (Salesforce user → email; Executive / employee → User ID or email), else a fallback person with **"Assignee not matched"**.
+  - **Steps are optional:** the rule can also run its usual steps and paths on the new task.
+- **Salesforce panel on a linked task:** the record's key fields (read live, cached 5 minutes) and **Open in Salesforce**.
+- **Security:** read-only; runs as the integration user, tasks follow the project's visibility; passwords, KYC, Aadhaar, PAN, bank and encrypted fields are never offered, read or shown; editors can't change a Salesforce rule; 60 builder reads a minute per person; on Salesforce errors the rule backs off (5 minutes doubling, at most 6 hours), shows the error and tells its owner once. **Super Admin → Connections → Salesforce → "Project rules may create tasks from Salesforce records"** (On by default) switches it all off.
+- **Run history:** each task made is a run ("Created T-… from Salesforce <object> <Id>"), never the record's data.
+- **Migration** `202612281200_salesforce_rules.sql` (two tables, additive, no trigger). Owner steps: `docs/DEPLOYMENT.md` Part AW (which objects the integration user must read, what the removal means, a first rule).
+- General pages: privacy (Salesforce in project rules; Dealer 360 retired), terms (effective 27 December 2026: a rule of use for Salesforce data in rules), Help, User Guide, tour (the Dealer 360 step removed; the Projects step names Salesforce rules), API reference, data model, automation inventory. First-use checklist: no change (it has no Dealer 360 or automation item).
+
 ## v1.127.1 (27 Dec 2026): CI fix forward (tests only)
 v1.127.0's CI (run 52060405753) failed in e2e shard 2: two older specs (`v1120-dealer360`, `v1124-add-step`) checked the privacy policy's date "Effective 24 December 2026", which v1.127.0 moved to 27 December (KF-101). They now check the new date; the v1.127.0 spec also checks the privacy and Help text for the Make changes task. No app change; nothing to publish beyond v1.127.0's steps.
 

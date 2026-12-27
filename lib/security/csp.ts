@@ -52,8 +52,8 @@ export function buildCsp(nonce: string, options: CspOptions): string {
     // above would otherwise refuse it. Manifest likewise.
     "worker-src": ["'self'"],
     "manifest-src": ["'self'"],
-    // v1.122.0 (D-723): Dealer 360's map, OpenStreetMap's embed page only (that host; nothing else may be framed).
-    "frame-src": [`https://${options.firebaseAuthDomain}`, "https://accounts.google.com", "https://www.openstreetmap.org"],
+    // v1.130.0 (D-820): Dealer 360 retired, so its OpenStreetMap map (v1.122.0, D-723) is no longer framed.
+    "frame-src": [`https://${options.firebaseAuthDomain}`, "https://accounts.google.com"],
     "frame-ancestors": ["'none'"],
     "base-uri": ["'self'"],
     "form-action": ["'self'"],

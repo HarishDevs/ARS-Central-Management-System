@@ -82,21 +82,12 @@ describe("onboarding tour steps", () => {
     for (const words of ["Enter sends", "Shift+Enter", "More formatting"]) expect(text).toContain(words);
   });
 
-  it("the Dealer 360 step names search, filters, sections, Open in Salesforce and no KYC (v1.120.0, D-707; v1.126.0 tabs)", () => {
-    const step = TOUR_STEPS.find((item) => item.id === "dealer-360")!;
-    expect(step.path).toBe("/users/dealer-360");
-    expect(step.title).toContain("Dealer 360");
-    const text = `${step.intro} ${step.points.join(" ")}`;
-    for (const words of ["read live", "read-only", "customer code", "customer category", "Open in Salesforce", "Customer KYC is never shown"]) expect(text).toContain(words);
-    // v1.122.0 (D-720): the account opens on its Overview; every section stays in All details.
-    for (const words of ["Overview", "by month", "All details"]) expect(text).toContain(words);
-    // v1.123.0 (D-728): the performance review tabs. v1.126.0 (D-758, intentional): merged, quantity only (no "Sales" / "SSS" split, no dispatch).
-    for (const words of ["Yearly and Monthly Performance", "Target and Actual", "quantity", "financial year", "Print / Save as PDF"]) expect(text).toContain(words);
-    expect(text).not.toContain("dispatch");
-    // v1.126.0 (D-754, D-757, D-760..D-762): the account selector, names not codes, the new tabs, read-only.
-    for (const words of ["Self, All or one sub-account", "Sales Executive and MDE/BD by name", "Site Leads", "Secondary Orders", "Executive Performance", "stays in Salesforce"]) expect(text).toContain(words);
-    // Left out for anyone not offered the page.
-    expect(tourStepsFor((path) => path !== "/users/dealer-360").map((item) => item.id)).not.toContain("dealer-360");
+  it("Dealer 360 is gone from the tour; the Projects step names Salesforce rules (v1.130.0, D-820, D-822)", () => {
+    expect(TOUR_STEPS.map((item) => item.id)).not.toContain("dealer-360");
+    expect(TOUR_STEPS.some((item) => item.path?.includes("dealer-360"))).toBe(false);
+    expect(JSON.stringify(TOUR_STEPS)).not.toContain("Dealer 360");
+    const text = TOUR_STEPS.flatMap((item) => item.points).join(" ");
+    for (const words of ["A Salesforce record matches conditions", "one task per matching record", "read-only", "Open in Salesforce"]) expect(text).toContain(words);
   });
 
   it("every step says something, and every page it opens is in the user space", () => {

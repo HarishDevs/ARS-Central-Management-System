@@ -56,6 +56,8 @@ import {
   type Trigger,
   type TriggerType,
 } from "@/server/work/automation-rules";
+import { NEW_SALESFORCE_TRIGGER, type SfField } from "@/server/salesforce/rules-soql";
+import { SalesforceStatus, SalesforceTriggerEditor, type SalesforceInfo } from "@/features/work/automations/SalesforceTrigger";
 
 // v1.68.0 (D-380, spec PROJECTS_CUSTOMIZATION §2.3): the automation builder,
 // laid out as a vertical flow: the trigger card, the step cards, optional
@@ -82,6 +84,9 @@ export interface BuilderProps {
   people: { id: number; label: string }[];
   webhookUrl: string | null;
   maxSteps: number;
+  // v1.130.0 (D-822): the Salesforce trigger (offered to the project's owners / admins) and the watched object's fields.
+  salesforce: SalesforceInfo;
+  salesforceFields: SfField[] | null;
 }
 
 let counter = 0;
@@ -101,6 +106,7 @@ export function AutomationBuilder(props: BuilderProps) {
   const [unpublished, setUnpublished] = useState(props.draftChanged);
   const [secret, setSecret] = useState<string | null>(null);
   const [serverProblems, setServerProblems] = useState<RuleProblem[] | null>(null);
+  const [sfFields, setSfFields] = useState<SfField[] | null>(props.salesforceFields);
   const readOnly = !props.build;
 
   const change = (update: (current: RuleDefinition) => RuleDefinition) => {
@@ -116,8 +122,9 @@ export function AutomationBuilder(props: BuilderProps) {
       activePeople: new Set(props.people.map((person) => person.id)),
       targetProjects: new Map(props.projects.map((project) => [project.id, project.sections.map((section) => section.id)])),
       maxSteps: props.maxSteps,
+      salesforceFields: sfFields ? new Map(sfFields.map((field) => [field.name, field])) : null,
     }),
-    [props.sections, props.fields, props.forms, props.people, props.projects, props.maxSteps],
+    [props.sections, props.fields, props.forms, props.people, props.projects, props.maxSteps, sfFields],
   );
   // The same check the server runs on publish.
   const problems = useMemo(() => serverProblems ?? checkRule(name, def, context), [serverProblems, name, def, context]);
@@ -248,7 +255,7 @@ export function AutomationBuilder(props: BuilderProps) {
 
       <ol className="mx-auto max-w-3xl space-y-0" aria-label="Automation flow">
         <FlowItem>
-          <TriggerCard trigger={def.trigger} onChange={(trigger) => change((current) => ({ ...current, trigger }))} problems={problemsAt("trigger")} readOnly={readOnly} props={props} />
+          <TriggerCard trigger={def.trigger} onChange={(trigger) => change((current) => ({ ...current, trigger }))} problems={problemsAt("trigger")} readOnly={readOnly} props={props} sfFields={sfFields} onSfFields={setSfFields} />
         </FlowItem>
         <StepList steps={def.steps} label="Step" onChange={(steps) => change((current) => ({ ...current, steps }))} problemsAt={problemsAt} readOnly={readOnly} props={props} canAdd={stepTotal < props.maxSteps} />
         {def.paths.length > 0 ? (
@@ -297,6 +304,8 @@ export function AutomationBuilder(props: BuilderProps) {
       <p className="text-center text-caption text-ink-muted">
         {stepTotal} of {props.maxSteps} steps used.
       </p>
+
+      {def.trigger?.type === "SALESFORCE_RECORD" && props.published && <SalesforceStatus ruleId={props.ruleId} info={props.salesforce} canCheck={props.build && props.salesforce.canBuild && props.enabled} />}
 
       {def.trigger?.type === "WEBHOOK" && (
         <section className="card space-y-2 px-5 py-4" aria-labelledby="webhook-heading" data-testid="webhook-card">
@@ -376,7 +385,7 @@ function Problems({ messages, id }: { messages: string[]; id: string }) {
 }
 
 // ---- trigger ------------------------------------------------------------------------------------
-function TriggerCard({ trigger, onChange, problems, readOnly, props }: { trigger: Trigger | null; onChange: (trigger: Trigger | null) => void; problems: string[]; readOnly: boolean; props: BuilderProps }) {
+function TriggerCard({ trigger, onChange, problems, readOnly, props, sfFields, onSfFields }: { trigger: Trigger | null; onChange: (trigger: Trigger | null) => void; problems: string[]; readOnly: boolean; props: BuilderProps; sfFields: SfField[] | null; onSfFields: (fields: SfField[] | null) => void }) {
   const set = (patch: Partial<Trigger>) => trigger && onChange({ ...trigger, ...patch });
   const field = trigger?.type === "FIELD_CHANGED" ? props.fields.find((item) => item.id === fieldIdOf(trigger.field)) : undefined;
   return (
@@ -384,20 +393,22 @@ function TriggerCard({ trigger, onChange, problems, readOnly, props }: { trigger
       <h2 id="trigger-heading" className="flex items-center gap-2 font-semibold">
         <Zap aria-hidden="true" className="h-4 w-4" /> When this happens (trigger)
       </h2>
-      <p className="text-caption text-ink-muted">Tasks in this project.</p>
+      <p className="text-caption text-ink-muted">{trigger?.type === "SALESFORCE_RECORD" ? "Records in Salesforce; the tasks go in this project." : "Tasks in this project."}</p>
       <div>
         <p className="field-label" id="trigger-type-label">
           Choose trigger
         </p>
         <TriggerPicker
           value={trigger?.type ?? null}
-          disabled={readOnly}
+          disabled={readOnly || (trigger?.type === "SALESFORCE_RECORD" && !props.salesforce.canBuild)}
+          salesforce={props.salesforce.canBuild}
           onPick={(type) => {
             const base: Trigger = { type };
             if (type === "STATUS_CHANGED") base.status = "COMPLETED";
             if (type === "DUE_APPROACHING") base.days = 1;
             if (type === "SCHEDULED") Object.assign(base, { frequency: "DAILY", time: "09:00", filter: [] });
             if (type === "WEBHOOK") base.webhookMode = "CREATE";
+            if (type === "SALESFORCE_RECORD") base.salesforce = { ...NEW_SALESFORCE_TRIGGER };
             onChange(base);
           }}
         />
@@ -451,6 +462,20 @@ function TriggerCard({ trigger, onChange, problems, readOnly, props }: { trigger
           {trigger.webhookMode !== "UPDATE" && <Select id="trigger-webhook-assignee" label="New tasks are assigned to" value={trigger.assigneeId ?? ""} disabled={readOnly} onChange={(value) => set({ assigneeId: num(value) })} options={[{ value: "", label: "The rule's owner" }, ...props.people.map((person) => ({ value: person.id, label: person.label }))]} />}
         </>
       )}
+      {trigger?.type === "SALESFORCE_RECORD" && (
+        <SalesforceTriggerEditor
+          ruleId={props.ruleId}
+          value={trigger.salesforce ?? NEW_SALESFORCE_TRIGGER}
+          onChange={(salesforce) => set({ salesforce })}
+          readOnly={readOnly || !props.salesforce.canBuild}
+          fields={sfFields}
+          onFields={onSfFields}
+          sections={props.sections}
+          projectFields={props.fields}
+          people={props.people}
+          info={props.salesforce}
+        />
+      )}
       <Problems messages={problems} id="trigger-problems" />
     </section>
   );
@@ -460,8 +485,9 @@ function TriggerCard({ trigger, onChange, problems, readOnly, props }: { trigger
 // the spec's builder: first where it starts ("Something happens to a task ›",
 // the catalogue grouped as the spec groups it), then Run by hand, On a
 // schedule and Web request received. Radio items show the current choice.
-const OWN_STARTS: TriggerType[] = ["MANUAL", "SCHEDULED", "WEBHOOK"];
-function TriggerPicker({ value, disabled, onPick }: { value: TriggerType | null; disabled: boolean; onPick: (type: TriggerType) => void }) {
+// v1.130.0 (D-826): "A Salesforce record matches conditions" only for the project's owners / admins, with the switch on and Salesforce connected.
+const OWN_STARTS: TriggerType[] = ["MANUAL", "SCHEDULED", "WEBHOOK", "SALESFORCE_RECORD"];
+function TriggerPicker({ value, disabled, onPick, salesforce }: { value: TriggerType | null; disabled: boolean; onPick: (type: TriggerType) => void; salesforce: boolean }) {
   const radio = (type: TriggerType): MenuItem => ({ kind: "radio", close: true, label: TRIGGER_LABEL[type], checked: value === type, onSelect: () => value !== type && onPick(type), testId: `trigger-${type.toLowerCase()}` });
   const inProject = TRIGGER_GROUPS.flatMap((group) => {
     const types = group.types.filter((type) => !OWN_STARTS.includes(type));
@@ -470,7 +496,7 @@ function TriggerPicker({ value, disabled, onPick }: { value: TriggerType | null;
   const items: MenuItem[] = [
     { kind: "submenu", label: "Something happens to a task", hint: "In this project", items: inProject, testId: "trigger-task-events" },
     { kind: "separator", label: "" },
-    ...OWN_STARTS.map(radio),
+    ...OWN_STARTS.filter((type) => type !== "SALESFORCE_RECORD" || salesforce || value === type).map(radio),
   ];
   if (disabled) return <p className="field-input field-compact flex items-center" aria-labelledby="trigger-type-label">{value ? TRIGGER_LABEL[value] : "Not set"}</p>;
   return (

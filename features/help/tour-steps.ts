@@ -182,6 +182,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
       "Add a form (settings → Forms): people fill it in through its link or QR code, and each submission becomes a task in the section you choose.",
       "Add a Dashboard tab for charts of the project's tasks (View as table shows the figures), and a Workload tab to see who has too much work against their capacity.",
       "Add automations (settings → Automations): when something happens to a task, a rule moves it, changes fields, comments or tells people for you; check its Run log.",
+      "Project owners can also start a rule from Salesforce (when the Super Admin has connected it): \"A Salesforce record matches conditions\" makes one task per matching record, read-only, and the task shows the record with Open in Salesforce.",
       "Portfolios group projects so you can follow their status and task progress together (List, Timeline, Progress, Dashboard); you only ever see the projects you already have access to.",
       "Save a project as a template (Project templates lists yours and the organisation's), Duplicate it with what to copy, import tasks from Excel or CSV, and add your tasks to your own calendar with a Calendar feed.",
       "Add a Files tab (every file on the project's tasks and messages), a Messages tab (conversations with everyone on the project) and a Page tab (the project's brief, with its version history); log time on a task in its Time section.",
@@ -251,23 +252,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
     path: "/users/profile/calendar",
     target: 'section[aria-labelledby="gcal-title"]',
   },
-  // v1.120.0 (D-707): Dealer 360, only for people offered it (Salesforce access; AppShell leaves it out otherwise).
-  // v1.126.0 (D-754..D-762): the account selector, quantity-only performance, Site Leads / Secondary Orders / Executive Performance.
-  {
-    id: "dealer-360",
-    section: "Everyday",
-    title: "Dealer 360 (if you have Salesforce access)",
-    intro: "Dealer accounts from Salesforce, read live each time and read-only.",
-    points: [
-      "Search by account name, customer code or city, and filter by customer category, status and region.",
-      "Open an account for its Overview: KPI tiles (target, actual and average in MT, credit), this year's target and actual by month, credit, business, the assigned Sales Executive and MDE/BD by name, and a map; All details keeps contact, recent activity and every Salesforce section. Open in Salesforce changes it there.",
-      "Pick Self, All or one sub-account (searchable) at the top: every tab follows it. Yearly and Monthly Performance compare Target and Actual in quantity, with growth against last year (green ▲, red ▼), by financial year, with Print / Save as PDF.",
-      "Site Leads, Secondary Orders and Executive Performance show the dealer's sites, orders and executives from Salesforce (quantities, status, timeline, visits), with filters; the work itself stays in Salesforce.",
-      "You see your own accounts or all of them, as your Salesforce access allows. Customer KYC is never shown.",
-    ],
-    path: "/users/dealer-360",
-    target: HEADER,
-  },
+  // v1.130.0 (D-820): the Dealer 360 step went with Dealer 360 (Salesforce now feeds project rules instead; see the Projects step).
   {
     id: "notifications",
     section: "Everyday",

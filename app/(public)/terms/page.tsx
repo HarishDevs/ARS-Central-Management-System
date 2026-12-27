@@ -20,7 +20,7 @@ export default function TermsPage() {
       <Prose>
         <h1>Terms of use</h1>
         {/* v1.109.0: reviewed, no change (final QA of Analytics; Reports links shown only to the people who may use them) */}
-        <p className="text-label text-ink-muted">Effective 24 December 2026 · approved by the head of IT, 2 November 2026</p>
+        <p className="text-label text-ink-muted">Effective 27 December 2026 · approved by the head of IT, 2 November 2026</p>
         <p>
           ARS CMS (approval.arssteels.net) is provided by {COMPANY} (&ldquo;ARS&rdquo;) for its employees to carry out company work. By signing in you agree to these terms and to ARS&apos;s
           policies that apply to company systems.
@@ -141,17 +141,13 @@ export default function TermsPage() {
           <Link href="/privacy" className="link">privacy policy</Link>. Its answers can be wrong: check figures before you rely on them or pass them on. Don&apos;t paste passwords, keys or
           other people&apos;s personal details into it. It never approves, sends or changes anything; you remain responsible for your decisions.
         </p>
-        {/* v1.120.0 (D-707..D-713): Dealer 360, a rule of use for Salesforce customer data. */}
-        <h2>Dealer 360 (Salesforce accounts)</h2>
+        {/* v1.130.0 (D-820, D-822): Dealer 360 retired; Salesforce records in project rules, a rule of use for Salesforce customer data. */}
+        <h2>Salesforce records in project rules</h2>
         <p>
-          If IT gives you Salesforce access, Dealer 360 shows dealer accounts from Salesforce, read-only, as your access allows. It is ARS&apos;s confidential customer information: use it only
-          for your work, don&apos;t copy it out of ARS or share it with anyone outside ARS, and make any change in Salesforce itself. Opening an account is recorded in the audit log.
-        </p>
-        {/* v1.123.0 (D-734): the performance review's Print / Save as PDF, the one allowed copy out of ARS. */}
-        <p>
-          The performance review tabs (since 23 December 2026) can be printed or saved as a PDF for a review meeting. Such a copy may be shown or given only to the dealer it is about
-          and to the ARS people in that review; never another dealer&apos;s figures, and nothing else from Dealer 360. Keep saved copies as safely as the rest of ARS&apos;s confidential
-          information and delete them when they are no longer needed.
+          A project&apos;s owners may build rules that read Salesforce records (read-only) and make tasks from them. Salesforce data is ARS&apos;s confidential customer information:
+          choose only the fields the work needs, put into a task only what its readers may see, don&apos;t copy it out of ARS, and make any change to a record in Salesforce itself.
+          The owner of a rule is responsible for what it reads and who sees the tasks it makes. (Dealer 360 was retired on 27 December 2026; its earlier rules of use no longer apply.
+          A performance review saved before then is still ARS&apos;s confidential information: keep it safe and delete it when no longer needed.)
         </p>
         <h2>Google Calendar</h2>
         <p>

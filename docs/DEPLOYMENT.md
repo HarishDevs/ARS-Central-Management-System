@@ -1061,6 +1061,41 @@ To roll back the code: publish the previous version; leave the three tables (har
 4. Raise a test ticket with a heading and a numbered list; open your email: the comment / ticket shows formatted, and WhatsApp (if on) shows the words only.
 5. **Publish to Live**.
 
+## Part AW: v1.130.0 (Dealer 360 removed; tasks from Salesforce records in project rules)
+
+**Order of versions:** v1.128.0 (IT Assets) and v1.129.0 (Global Voice Dictation) are being built in parallel and may not be released yet. v1.130.0 was built on top of v1.127.1 and works on its own; versions don't have to be published in order. Publish whichever is green; a later one includes the earlier ones that were already on `main` when it was tagged (see the release notes).
+
+### AW1. What the removal means
+- **Dealer 360 is gone:** its sidebar entry, pages, tabs, the tour step, Help and guide topics. Anyone opening an old Dealer 360 link (bookmarks, old Pico Bot answers) sees **"Dealer 360 has been retired"** with **Home** (and **Open Salesforce** when connected). Its API answers `410`.
+- **Kept:** the Salesforce connection (Super Admin → Connections → Salesforce: the integration user, token refresh), and **Pico Bot's Salesforce answers**, with each person's "Salesforce records Pico Bot may read" setting (that setting no longer decides Dealer 360).
+- **Data left in place, nothing dropped** (TD-180): the audit rows `DEALER360_ACCOUNT_VIEWED`, old rate-limit counters `dealer360:<id>` (they expire by themselves), and any per-person page override for `users.dealer360` (now unused). A later clean-up can remove them.
+- No dealer location is sent to OpenStreetMap any more (the page's map is gone; the CSP no longer allows it).
+
+### AW2. Migration and settings
+- **One migration, applied by the start script:** `202612281200_salesforce_rules.sql`: two new tables, `salesforce_rule_links` (one task per Salesforce record per rule) and `salesforce_rule_state` (each rule's schedule, cursor and back-off). Additive; no trigger, so no `-- @optional` block is needed. Detection and recovery are in the file's header.
+- **One setting** (Super Admin → Connections → Salesforce): **Project rules may create tasks from Salesforce records** (`ai.salesforce.rules`), **On** by default. Off stops every Salesforce rule's checks and the task panels' live reads, at once.
+- No environment variable, cron job, provider, WhatsApp template or npm package. The checks run on the existing job runner call (every 5 minutes) under **Project automations**.
+- **Projects automations must be on** for the project (`features.pm_automations`), as for any rule.
+- Publish v1.130.0 (it includes v1.127.1).
+
+### AW3. Salesforce: what the integration user must be able to read (owner step)
+Rules read **as the integration user** the Super Admin connected (Pico Bot's), never as the person. Read-only: no Create / Edit / Delete permission is needed and nothing is ever written.
+- **Read** on each object you want rules on (for example Order, Secondary_Order__c, Site_Lead__c, Case, Lead), with field-level read on the fields the rules use (the builder only lists fields the integration user can read).
+- **Read on User** (Email, Name): to match a record's Owner (or any user lookup) to an ARS user by email.
+- **Read on Employee__c** (Name / Employee_Code__c, Email_Address__c): to match an Executive lookup to an ARS user by User ID (employee code) or email.
+- "API Enabled" (already true for Pico Bot). Never give the integration user access to KYC fields it doesn't need; ARS never reads them anyway.
+
+### AW4. After publishing: build a first rule
+1. GoDaddy → **Update Preview**; `schema_migrations` lists `202612281200_salesforce_rules.sql` once.
+2. Super Admin → Connections → Salesforce: **Connected**, and **Project rules may create tasks from Salesforce records** shows On.
+3. Open an old Dealer 360 link (`/users/dealer-360`): the retired page shows; the sidebar has no Dealer 360.
+4. As a **project owner**: the project → settings → **Automations** → **Add automation**. Name it. Trigger → **A Salesforce record matches conditions**.
+5. Object: search and pick (e.g. **Secondary Order**). Add a condition (e.g. *Status equals Approved*). Keep **Only records created or changed after the rule is published** ticked for a first test. **How many match now?** shows a count.
+6. Title `Follow up {{Name}}`; Due: *N working days after* = 2; Assignee from: the record's **Executive** (or **Owner**); fallback: yourself. Add 2–3 **panel fields**.
+7. **Publish**, then **Check Salesforce now**. Change a matching record in Salesforce (or create one), wait a minute, press **Check Salesforce now** again: one task appears in the project, with a **Salesforce** panel and **Open in Salesforce**. Press it again later: no second task for the same record.
+8. The rule's **Run log** shows "Created T-… from Salesforce …". If the card shows an error (for example the connection needs a new sign-in), fix it in Super Admin → Connections → Salesforce; the rule tries again by itself.
+9. **Publish to Live**. Never Database Manager → Import.
+
 ## Part AV: v1.127.0 (a "Make changes" task for the requester; respond-by date and time)
 
 ### AV1. Migration and settings

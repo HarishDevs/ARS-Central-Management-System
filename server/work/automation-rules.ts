@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { PRIORITY_LABEL, TASK_PRIORITIES, type TaskPriority } from "@/server/modules/settings";
 import { addDays } from "@/server/work/schedule";
+import { checkSalesforceTrigger, salesforceTriggerSchema, type SfFieldMap } from "@/server/salesforce/rules-soql";
 
 // v1.68.0 (D-380, PM phase D part 2, spec PROJECTS_CUSTOMIZATION §2,
 // AUTOMATION_WORKFLOWS): project automations ("rules"). A rule is one
@@ -26,6 +27,7 @@ export const TRIGGER_TYPES = [
   "MANUAL",
   "SCHEDULED",
   "WEBHOOK",
+  "SALESFORCE_RECORD", // v1.130.0 (D-822)
 ] as const;
 export type TriggerType = (typeof TRIGGER_TYPES)[number];
 export const TRIGGER_LABEL: Record<TriggerType, string> = {
@@ -43,6 +45,7 @@ export const TRIGGER_LABEL: Record<TriggerType, string> = {
   MANUAL: "Run by hand (from a task's menu)",
   SCHEDULED: "On a schedule",
   WEBHOOK: "Web request received (webhook)",
+  SALESFORCE_RECORD: "A Salesforce record matches conditions",
 };
 // Groups for the trigger picker (the spec's catalogue, our words).
 export const TRIGGER_GROUPS: { label: string; types: TriggerType[] }[] = [
@@ -50,7 +53,7 @@ export const TRIGGER_GROUPS: { label: string; types: TriggerType[] }[] = [
   { label: "Task field is changed", types: ["FIELD_CHANGED", "ASSIGNEE_CHANGED", "STATUS_CHANGED"] },
   { label: "Due date is…", types: ["DUE_APPROACHING", "OVERDUE"] },
   { label: "Added to task", types: ["ATTACHMENT_ADDED", "COMMENT_ADDED", "COLLABORATOR_ADDED"] },
-  { label: "Other starts", types: ["FORM_SUBMITTED", "MANUAL", "SCHEDULED", "WEBHOOK"] },
+  { label: "Other starts", types: ["FORM_SUBMITTED", "MANUAL", "SCHEDULED", "WEBHOOK", "SALESFORCE_RECORD"] },
 ];
 
 export const STEP_TYPES = [
@@ -167,6 +170,8 @@ export const triggerSchema = z.object({
   filter: z.array(conditionSchema).max(MAX_CONDITIONS).optional(), // SCHEDULED: which tasks
   webhookMode: z.enum(["CREATE", "UPDATE"]).optional(),
   assigneeId: id.nullable().optional(), // WEBHOOK create: who gets the task (null = the rule's owner)
+  // v1.130.0 (D-822): SALESFORCE_RECORD: the object, conditions, schedule and task mapping (server/salesforce/rules-soql.ts).
+  salesforce: salesforceTriggerSchema.optional(),
 });
 export type Trigger = z.infer<typeof triggerSchema>;
 
@@ -238,6 +243,8 @@ export interface CheckContext {
   // ADD_TO_PROJECT targets the owner may edit, with their sections.
   targetProjects: ReadonlyMap<number, readonly number[]>;
   maxSteps: number;
+  // v1.130.0: the watched Salesforce object's describe (secrets removed), when loaded.
+  salesforceFields?: SfFieldMap | null;
 }
 export interface RuleProblem {
   where: string; // "name" | "trigger" | "step:<key>" | "path:<key>" | "rule"
@@ -351,6 +358,8 @@ function checkTrigger(trigger: Trigger | null, ctx: CheckContext): string | null
       if (trigger.webhookMode === "CREATE" && trigger.sectionId && !ctx.sectionIds.includes(trigger.sectionId)) return "Choose a section of this project.";
       if (trigger.assigneeId && !ctx.activePeople.has(trigger.assigneeId)) return "Choose an active person.";
       return null;
+    case "SALESFORCE_RECORD":
+      return checkSalesforceTrigger(trigger.salesforce, { sectionIds: ctx.sectionIds, activePeople: ctx.activePeople, projectFields: ctx.fields, fields: ctx.salesforceFields ?? null });
     default:
       return null;
   }
@@ -418,7 +427,8 @@ export function checkRule(name: string, def: RuleDefinition, ctx: CheckContext):
   const trigger = checkTrigger(def.trigger, ctx);
   if (trigger) problems.push({ where: "trigger", message: trigger });
   const count = allSteps(def).length;
-  if (count === 0) problems.push({ where: "rule", message: "Add at least one step." });
+  // v1.130.0 (D-822): a Salesforce rule makes the task itself; its steps are optional.
+  if (count === 0 && def.trigger?.type !== "SALESFORCE_RECORD") problems.push({ where: "rule", message: "Add at least one step." });
   if (count > ctx.maxSteps) problems.push({ where: "rule", message: `A rule has at most ${ctx.maxSteps} steps (Admin → Task settings).` });
   const keys = new Set<string>();
   for (const step of allSteps(def)) {
@@ -686,6 +696,12 @@ export function describeTrigger(trigger: Trigger | null, names: Names): string {
       return `${trigger.frequency === "WEEKLY" ? `Every ${WEEKDAYS[trigger.weekday ?? 1]}` : "Every day"} at ${trigger.time ?? "?"} (India), for the tasks that match`;
     case "WEBHOOK":
       return trigger.webhookMode === "UPDATE" ? "A web request updates a task" : "A web request creates a task";
+    case "SALESFORCE_RECORD": {
+      const sf = trigger.salesforce;
+      if (!sf?.object) return "A Salesforce record matches conditions";
+      const n = sf.conditions.length;
+      return `A Salesforce ${sf.object} record matches ${n ? `${n} condition${n === 1 ? "" : "s"}` : "(no conditions: every record)"}, checked every ${sf.everyMinutes} minutes`;
+    }
     default:
       return TRIGGER_LABEL[trigger.type];
   }

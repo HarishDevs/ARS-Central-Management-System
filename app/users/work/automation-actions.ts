@@ -91,3 +91,21 @@ export async function runAutomationOnTaskAction(ruleId: number, taskId: number):
     return result.ok ? { ok: true as const, value: undefined, message: result.message } : result;
   });
 }
+
+// v1.130.0 (D-822, D-826): the Salesforce trigger: objects, fields and the match count (owners / admins only).
+export async function salesforceObjectsAction(ruleId: number, search: string): Promise<Out<{ name: string; label: string }[]>> {
+  const rule = id(ruleId);
+  return rule ? run("sf objects", await actor(), (me) => automations.salesforceObjects(rule, typeof search === "string" ? search.slice(0, 80) : "", me), false) : NOT_FOUND;
+}
+export async function salesforceDescribeAction(ruleId: number, object: string): Promise<Out<{ label: string; fields: import("@/server/salesforce/rules-soql").SfField[]; watchable: boolean }>> {
+  const rule = id(ruleId);
+  return rule && typeof object === "string" ? run("sf describe", await actor(), (me) => automations.salesforceDescribe(rule, object, me), false) : NOT_FOUND;
+}
+export async function salesforceCountAction(ruleId: number, salesforce: unknown): Promise<Out<number>> {
+  const rule = id(ruleId);
+  return rule ? run("sf count", await actor(), (me) => automations.salesforceCount(rule, salesforce, me), false) : NOT_FOUND;
+}
+export async function salesforceCheckNowAction(ruleId: number): Promise<Out<undefined>> {
+  const rule = id(ruleId);
+  return rule ? run("sf check now", await actor(), (me) => automations.salesforceCheckNow(rule, me)) : NOT_FOUND;
+}

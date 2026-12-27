@@ -39,6 +39,8 @@ import { Avatar } from "@/features/ui/Avatar";
 
 import { TaskActivity } from "@/features/work/TaskActivity";
 import { ChangesTaskPanel } from "@/features/work/ChangesTaskPanel";
+import { SalesforceRecordPanel } from "@/features/work/SalesforceRecordPanel";
+import { Suspense } from "react";
 import { changesTaskLink } from "@/server/approvals/changes-task";
 import { MySectionPicker } from "@/features/work/MyTasks";
 import { mySectionChoice, RULE_EVENT } from "@/server/work/my-rules";
@@ -380,6 +382,10 @@ export async function TaskDetail({ taskId, user, query, popup }: { taskId: numbe
         <div className="space-y-6">
           {/* v1.127.0 (D-765): a "Make changes" task: what was asked, the respond-by, and the request's own edit form for the requester. */}
           {changesLink && relatedVisible && <ChangesTaskPanel task={task} user={user} />}
+          {/* v1.130.0 (D-825): a task a Salesforce rule made: the record's key fields (live, cached) and Open in Salesforce. */}
+          <Suspense fallback={null}>
+            <SalesforceRecordPanel taskId={task.id} />
+          </Suspense>
           <section className="card space-y-4 px-5 py-4" aria-labelledby="details">
             <h2 id="details" className="font-semibold">
               Details

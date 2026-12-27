@@ -210,6 +210,8 @@ export const SETTING_DEFINITIONS: readonly SettingDefinition[] = [
   { key: "ai.salesforce.scopes", group: "AI_DATA", label: "OAuth scopes (least privilege)", valueType: "STRING", encrypted: false, schema: z.string().trim().regex(/^[a-z_]+( [a-z_]+)*$/, "Space-separated scope names."), defaultValue: "api refresh_token" },
   { key: "ai.salesforce.objects", group: "AI_DATA", label: "Objects and fields Pico Bot may read: * for every object the connected Salesforce user can read, or a list such as Account:Name,Industry;Opportunity:Name,Amount,StageName,CloseDate,AccountId (Id, OwnerId, SystemModstamp are added)", valueType: "STRING", encrypted: false, schema: z.string().trim().max(2000).regex(/^(\*|(\w+:\w+(,\w+)*)(;\w+:\w+(,\w+)*)*)$/, "Use * for every object, or Object:Field,Field;Object:Field.") },
   { key: "ai.salesforce.copy_hourly", group: "AI_DATA", label: "Also copy those objects hourly for the dashboard", valueType: "STRING", encrypted: false, schema: z.enum(["ON", "OFF"]), defaultValue: "OFF" },
+  // v1.130.0 (D-827): the Super Admin's switch for project rules that create tasks from Salesforce records (read-only).
+  { key: "ai.salesforce.rules", group: "AI_DATA", label: "Project rules may create tasks from Salesforce records (read-only; OFF stops every Salesforce rule and hides the trigger)", valueType: "STRING", encrypted: false, schema: z.enum(["ON", "OFF"]), defaultValue: "ON" },
 
 ];
 

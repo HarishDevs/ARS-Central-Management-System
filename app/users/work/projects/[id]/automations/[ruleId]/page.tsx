@@ -45,6 +45,8 @@ export default async function ProjectAutomationPage({ params }: { params: Promis
           people={people.map((person) => ({ id: person.id, label: person.label }))}
           webhookUrl={data.webhookUrl}
           maxSteps={data.limits.stepsPerRule}
+          salesforce={data.salesforce}
+          salesforceFields={data.salesforceObject?.fields ?? null}
         />
         <RunLog runs={data.runs} />
         {(rule.published?.trigger?.type === "WEBHOOK" || data.deliveries.length > 0) && <WebhookCalls calls={data.deliveries} />}

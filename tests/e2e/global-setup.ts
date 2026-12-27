@@ -11,7 +11,7 @@ export default async function globalSetup(): Promise<void> {
   await recreateTestDatabase();
   // D-172: the mock AI provider stays up for the whole run (closed with the runner).
   await startMockProvider().catch(() => undefined);
-  // v1.120.0 (D-707): the Salesforce stand-in for Dealer 360 (made-up dealers only).
+  // v1.130.0 (D-828): the Salesforce stand-in for Salesforce rules (made-up demo orders only; Dealer 360 retired, D-820).
   await startMockSalesforce().catch(() => undefined);
   const conn = await db();
   try {
