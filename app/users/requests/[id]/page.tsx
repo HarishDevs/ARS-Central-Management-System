@@ -74,6 +74,9 @@ import { BrandAnimation } from "@/features/ui/BrandAnimation";
 import { CommenterBadge } from "@/features/collaborating/CommenterBadge";
 import { RequestPriorityBadge } from "@/features/ui/ChoicePill";
 import { personLabel } from "@/lib/people/label";
+import { defaultRespondBy } from "@/server/approvals/changes-task";
+import { loadTaskFor } from "@/server/modules/tasks";
+import { formatDateTime } from "@/lib/format/date";
 
 // WEB-05 (v1.10.0): a plain, non-confidential browser title.
 export const metadata: Metadata = { title: "Request" };
@@ -129,6 +132,9 @@ export default async function RequestPage({
   const arrivedNext = query.nextwaiting === "1" && view.myTasks.length > 0;
   const decidedBefore = arrivedNext && /^\d{1,12}$/.test(query.after ?? "") ? Number(query.after) : null;
   const leftWaiting = arrivedNext ? await countPendingTasksFor(user.id).catch(() => null) : null;
+  // v1.127.0 (D-766): the Ask for changes dialog's prefill; D-765: the requester's task, linked when this person may open it.
+  const respondBy = view.myTasks.length > 0 ? await defaultRespondBy() : "";
+  const changesTaskLink = view.changesTask ? Boolean(await loadTaskFor(view.changesTask.id, user).catch(() => null)) : false;
   const lookups = view.canResubmit && view.form.some((field) => field.type === "LOOKUP") ? await loadFieldLookups() : undefined;
   const people =
     view.canResubmit && view.form.some((field) => field.type === "PERSON") ? (await listActiveUserOptions()).map((person) => ({ id: person.id, label: personLabel(person), detail: person.departmentName ?? undefined })) : [];
@@ -311,7 +317,26 @@ export default async function RequestPage({
       {view.changesComment && (
         <div className="mb-4 rounded-md border border-warning-600/30 bg-warning-50 px-3 py-2 text-label text-warning-600">
           Changes asked: {isRichHtml(view.changesComment) ? <RichText text={view.changesComment} className="mt-1" /> : <SafeText text={view.changesComment} />}
+          {view.changesRespondBy && (
+            <p className="mt-1 font-medium" data-testid="changes-respond-by">
+              Respond by {formatDateTime(view.changesRespondBy)}
+              {view.changesRespondByDefault ? " (the default: no date could be chosen where it was sent back)" : ""}
+            </p>
+          )}
         </div>
+      )}
+      {view.changesTask && (
+        <p className="mb-4 rounded-md border border-line bg-surface px-3 py-2 text-label text-ink-muted" data-testid="changes-task-link">
+          Task{" "}
+          {changesTaskLink ? (
+            <Link href={`/users/tasks/${view.changesTask.id}`} className="link font-mono">
+              {view.changesTask.taskNo}
+            </Link>
+          ) : (
+            <span className="font-mono">{view.changesTask.taskNo}</span>
+          )}{" "}
+          {view.changesTask.open ? "created for the requester to make the changes. It closes when the request is resubmitted." : view.changesTask.status === "COMPLETED" ? "for the requester's changes: done (resubmitted)." : "for the requester's changes: cancelled (no longer needed)."}
+        </p>
       )}
       {view.holdReason && !view.question && (
         <div className="mb-4 rounded-md bg-warning-50 px-3 py-2 text-label text-warning-600">
@@ -372,6 +397,7 @@ export default async function RequestPage({
                 taskKey={view.myTasks[0].taskKey}
                 work={view.myTasks[0].work}
                 label={view.myTasks[0].forName ? `${view.myTasks[0].label} (for ${view.myTasks[0].forName})` : view.myTasks[0].label}
+                respondBy={respondBy}
               />
             )}
             {view.status !== "ON_HOLD" && view.myTasks[0] && (
@@ -381,6 +407,7 @@ export default async function RequestPage({
                 work={view.myTasks[0].work}
                 initial={query.act}
                 label={view.myTasks[0].forName ? `${view.myTasks[0].label} (for ${view.myTasks[0].forName})` : view.myTasks[0].label}
+                respondBy={respondBy}
               />
             )}
             {view.canResubmit && (
@@ -458,7 +485,7 @@ export default async function RequestPage({
               )}
               {view.status !== "ON_HOLD" && view.myTasks.map((task) => (
                 <div key={task.taskKey}>
-                  <DecisionForm requestId={view.id} taskKey={task.taskKey} work={task.work} label={task.forName ? `${task.label} (for ${task.forName}, as their delegate)` : task.label} />
+                  <DecisionForm requestId={view.id} taskKey={task.taskKey} work={task.work} label={task.forName ? `${task.label} (for ${task.forName}, as their delegate)` : task.label} respondBy={respondBy} />
                   {colleagues && <DelegateTaskForm requestId={view.id} taskKey={task.taskKey} people={task.work ? colleagues.anyone : colleagues.approvers} />}
                 </div>
               ))}

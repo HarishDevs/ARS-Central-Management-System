@@ -1308,6 +1308,12 @@ Read only, no schema change: the 14 checks read `approval_requests`, `approval_t
 - **audit_logs:** `REQUEST_ROLLED_BACK`, `REQUEST_DECISION_UNDONE` (plus `REQUEST_SUPER_ADMIN_OVERRIDE`).
 - No table, column, index or trigger changed.
 
+## Make-changes task and respond-by (v1.127.0, D-765..D-770; migration 202612271000_changes_respond_by.sql)
+- `approval_tasks.respond_by_at` DATETIME NULL (UTC): on the decision row with status `CHANGES_REQUESTED`, the moment the requester should respond by; Super Admin's `SET_RESPOND_BY` updates it. Read by the overdue report (Sent back) and Waiting for me.
+- `approval_requests.state_json` `changesRequested.respondBy` (ISO) and `respondByDefault` (true when no date could be chosen); the `CHANGES_REQUESTED` event in `approval_events` carries the same. Requests sent back before v1.127.0 have none: their respond-by is the old sent-back day at 18:00 India.
+- The requester's task is an ordinary `tasks` row (General task type): `related_request_id` = the request and `form_data_json.__approvalChanges` = `{ requestId, round, at }` (one per send-back: `at` is the send-back's time); `created_by` / `assigned_by` = the approver, `assignee_id` = the requester, `due_at` = the respond-by, `priority` from the request's Priority field (else Normal). It closes as `COMPLETED` (completed by the requester, note "Closed: changes resubmitted on …") or `CANCELLED`, with a `task_events` row saying why. No new table.
+- Setting `general.changes_task` (`app_settings`, ON / OFF, default ON).
+
 ## Super Admin request changes (v1.125.0, D-743..D-751; migration 202612251000_superadmin_request_changes.sql)
 - `request_comments.hidden_at`, `hidden_by` (users.id), `hidden_reason` (500): a comment hidden by the Super Admin; never deleted; others get no text; edits and deletes are refused.
 - `request_attachments.delete_reason` (500): why the Super Admin removed a file (`deleted_at` / `deleted_by` as before; the file stays in storage).

@@ -30,7 +30,8 @@ export async function deskItems(user: { id: number; roles?: readonly string[] },
     const n = await getNumberSetting("general.overdue_report_sent_back_days").catch(() => SENT_BACK_DAYS_DEFAULT);
     const since = sent.reduce((min, row) => (indiaDayOf(row.sentBackAt!) < min ? indiaDayOf(row.sentBackAt!) : min), indiaDayOf(now));
     const calendar = await loadWorkingCalendar(undefined, since);
-    respondBy = new Map(sent.map((row) => [row.requestId, sentBackRespondBy(row.sentBackAt!, n || SENT_BACK_DAYS_DEFAULT, calendar)]));
+    // v1.127.0 (D-766): the respond-by the approver chose, else the day worked out as before.
+    respondBy = new Map(sent.map((row) => [row.requestId, row.respondByAt ? indiaDayOf(row.respondByAt) : sentBackRespondBy(row.sentBackAt!, n || SENT_BACK_DAYS_DEFAULT, calendar)]));
   }
   const items = rows.map((row) => ({
     kind: row.kind,

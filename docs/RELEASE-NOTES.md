@@ -1,5 +1,18 @@
 # Release notes
 
+## v1.127.0 (27 Dec 2026): a "Make changes" task for the requester, and a respond-by date and time
+Owner, 27 Dec 2026: "when an approval is asked for changes from the approver it should create a task to that particular requestor … either if the changes is submitted through the approval form then the task should be closed or the Changes provision should be provided in the task itself" (D-765..D-770). **One migration (runs by itself on publish); one new setting (on by default); one new automation; no WhatsApp template or package.**
+- **Respond by (new, required):** **Ask for changes** now asks for a **Respond by** date and time, prefilled with the default (2 working days, the Super Admin's sent-back setting) at **6:00 pm** India time; the approver can change it, and it must be in the future (within a year). The request page shows it, it is the sent-back deadline in the overdue report and Waiting for me, and the history line says "(respond by …)". Where a date can't be chosen the default is used and the history says so.
+- **A task for the requester (new):** the requester gets **Make changes: <request no> <title>** in Tasks: assigned by the approver, due at the respond-by, with the request's priority, the approver's comment and a link to the request. One per send-back; never for a requester's own recall. It shows in My Tasks, Task Summary, the calendar and reports like any task, with the usual team visibility.
+- **Two ways to close it:** the task page shows **Changes requested** with what to change and, for the requester, the request's own form: change it there and press **Resubmit for approval**; or resubmit on the request page as before. Either way the task closes as **Done** ("Closed: changes resubmitted on …"). It can't be ticked done, re-dated, handed over or deleted by hand ("Closes when you resubmit"); comments work.
+- **Other endings:** withdrawn, cancelled, deleted or any Super Admin change out of "changes required" (force the status, undo, roll back, …) cancels the task with a note saying why.
+- **Super Admin:** Control → a request sent back → Dates → **Change the respond-by**; the task's due date moves with it.
+- **Messages:** no extra message: the existing "Changes needed" in-app, email and WhatsApp message now carries the respond-by and the task link.
+- **Setting:** Super Admin → Security → General → **Create a task for the requester when changes are requested** (on). Requests already waiting for changes get their task once (automation **Make-changes tasks**).
+- Privacy policy updated (27 Dec 2026); Terms checked (no change).
+
+**Owner steps:** GoDaddy → **Update Preview**: the start script applies migration `202612271000_changes_respond_by.sql` by itself (one column, nothing to run by hand) → within 5 minutes the job runner gives requests already waiting for changes their task (turn the setting Off first if you don't want that) → try Ask for changes on a test request → **Publish to Live**. No WhatsApp template to register.
+
 ## v1.126.1 (24 Dec 2026): CI fix forward (tests only)
 No change to the app. v1.126.0's CI (run 51581024578) failed two end-to-end tests outside Dealer 360 after the new test file moved the shard split: one test relied on a request raised by another file (now raises its own, KF-98) and an accessibility check measured a panel mid-animation (now waits for the page to be still, KF-90). **Owner:** publish v1.126.1 (it contains v1.126.0; DEPLOYMENT Part AU).
 

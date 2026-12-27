@@ -553,6 +553,11 @@ export interface DecisionInput {
   actorId: number;
   decision: Decision;
   comment?: string;
+  // v1.127.0 (D-766): REQUEST_CHANGES only: when the requester should respond by
+  // (ISO, a future moment the approver chose). respondByDefault: no date could be
+  // given on that channel, so the default was used (the history says so).
+  respondBy?: string;
+  respondByDefault?: boolean;
 }
 
 // Server-side authorisation lives here (G-01, D-020): only the signed-in
@@ -627,10 +632,11 @@ export function decide(
       .filter(([, nodeState]) => nodeState.status === "ACTIVE" || nodeState.status === "BLOCKED")
       .map(([id]) => id)
       .filter((id) => graph.node(id).kind === "APPROVAL");
-    state.changesRequested = { nodeId: node.id, by: input.actorId, at: context.now, comment: comment!, openNodeIds, ...keptHumanCheck(state) };
+    const respondBy = input.respondBy ? { respondBy: input.respondBy, ...(input.respondByDefault ? { respondByDefault: true } : {}) } : {};
+    state.changesRequested = { nodeId: node.id, by: input.actorId, at: context.now, comment: comment!, openNodeIds, ...keptHumanCheck(state), ...respondBy };
     run.closeTasks(null, "CANCELLED");
     run.endActiveSteps();
-    run.events.push({ type: "CHANGES_REQUESTED", nodeId: node.id, actorId: input.actorId, comment: comment! });
+    run.events.push({ type: "CHANGES_REQUESTED", nodeId: node.id, actorId: input.actorId, comment: comment!, ...respondBy });
   }
   return { state, events: run.events };
 }

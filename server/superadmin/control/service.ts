@@ -30,6 +30,7 @@ import { deleteRequest } from "@/server/approvals/delete";
 import { deliverOutbox, overrideRequest, type RequestOverride } from "@/server/approvals/service";
 import { forgetPlannedDay } from "@/server/work/on-complete";
 import { workMirrorLink } from "@/server/approvals/work-mirror";
+import { changesTaskLink } from "@/server/approvals/changes-task";
 import { isHeld } from "@/server/ops/governance";
 import { uploadRoot } from "@/server/attachments/service";
 import { taskMessages, ticketMessages } from "@/server/modules/messages";
@@ -814,6 +815,7 @@ const CHANGE_MESSAGE: Partial<Record<RequestOverride["action"], string>> = {
   MOVE_STEP: "Step moved on this request's route. The timeline shows it.",
   REMOVE_APPROVER: "Approver removed from the step. They and the requester are told.",
   SET_STEP_DUE: "Due date changed. The approvers and the requester are told.",
+  SET_RESPOND_BY: "Respond-by changed. The requester is told, and their task's due date moved with it.",
   CHANGE_REQUESTER: "Requester changed. Both people are told, and the timeline shows it.",
   ADD_ATTACHMENT: "Files added. The timeline shows them as added by Super Admin.",
   REMOVE_ATTACHMENT: "File removed (hidden; kept on record). The timeline shows it.",
@@ -889,6 +891,8 @@ export async function overrideTask(taskId: number, input: TaskOverride & { reaso
     const meeting = await meetingOfTask(taskId, db);
     const linked = mirror
       ? `a work step of request ${task.relatedRequestNo ?? ""}: change it on the request`
+      : changesTaskLink(task.formData)
+        ? `the requester's "Make changes" task of request ${task.relatedRequestNo ?? ""}: it follows the request (change the request, or its respond-by, here in Control)`
       : task.ticketId
         ? "a ticket's task: change it on the ticket"
         : meeting
@@ -927,6 +931,8 @@ export async function overrideTask(taskId: number, input: TaskOverride & { reaso
         words.push("the priority");
       }
       if (input.dueDay !== undefined && input.dueDay !== (task.dueAt ? indiaDayOf(task.dueAt) : "")) {
+        // v1.127.0 (D-766): a "Make changes" task is due by its request's respond-by.
+        if (changesTaskLink(task.formData)) return { error: `This task is due by request ${task.relatedRequestNo ?? ""}'s respond-by: change the respond-by on the request here in Control.`, field: "dueDay" } as const;
         const due = dueFromDay(input.dueDay);
         if (!due)
           return {

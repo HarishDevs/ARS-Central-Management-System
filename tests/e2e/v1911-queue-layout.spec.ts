@@ -60,6 +60,20 @@ test("setup: one request sent back, and more than one page waiting for the manag
   await page.getByLabel(/Comment/).fill("Attach the quote");
   await page.getByRole("button", { name: "Ask for changes", exact: true }).click();
   await expect(page.locator("main")).toContainText(/Changes required|changes/i);
+  // v1.127.0 (KF-100): "changes" also matches the decision panel before the decision is saved
+  // (the Respond by label); count only once the request is sent back, or its pending step is counted.
+  const sentBackId = Number(sentBackPath.split("/").pop());
+  await expect
+    .poll(async () => {
+      const check = await db();
+      try {
+        const [rows] = await check.query("SELECT status FROM approval_requests WHERE id = ?", [sentBackId]);
+        return String((rows as { status: string }[])[0]?.status);
+      } finally {
+        await check.end();
+      }
+    })
+    .toBe("CHANGES_REQUIRED");
   // Page 2 needs more than 25 waiting (the default page size).
   const pending = await waitingFor("E2E_MGR");
   if (pending < 26) {

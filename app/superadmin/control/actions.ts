@@ -178,6 +178,8 @@ export async function overrideAction(_previous: ActionResult | null, formData: F
       } else if (action === "REMOVE_APPROVER") input = { action, nodeId, userId: idOf(text(formData, "userId")) ?? 0 };
       else input = { action, nodeId, dueOn: text(formData, "dueOn") };
     } else if (action === "CHANGE_REQUESTER") input = { action, userId: idOf(text(formData, "userId")) ?? 0 };
+    // v1.127.0 (D-766): when the requester should respond by (India "YYYY-MM-DDTHH:mm").
+    else if (action === "SET_RESPOND_BY") input = { action, respondBy: text(formData, "respondBy").slice(0, 16) };
     else if (action === "ADD_ATTACHMENT") {
       const files = filesFrom(formData, "files");
       if (files.length === 0) return { ok: false, message: "Choose at least one file." };

@@ -219,7 +219,9 @@ export interface InstanceState {
   // a restart "at the requesting step" also restarts parallel branches.
   // humanCheck (D-390, QA logic #2): the DR-02 human check that was open, so a
   // resubmit gives it back to the HOD instead of waking the anchor step's own approvers.
-  changesRequested?: { nodeId: string; by: number; at: string; comment: string; openNodeIds: string[]; humanCheck?: { nodeId: string; endNodeId: string } };
+  // respondBy (v1.127.0, D-766): when the requester should respond by (ISO; the
+  // approver's choice, or the default when respondByDefault). Absent before v1.127.0.
+  changesRequested?: { nodeId: string; by: number; at: string; comment: string; openNodeIds: string[]; humanCheck?: { nodeId: string; endNodeId: string }; respondBy?: string; respondByDefault?: boolean };
   // DR-01: join id → incoming edges whose branch was rejected (WHEN_UNREACHABLE joins).
   failedJoinEdges?: Record<string, string[]>;
   // DR-02: stamped at submit from the type's setting (absent = a human must approve).
@@ -247,7 +249,7 @@ export type EngineEvent =
   | { type: "BRANCH_TAKEN"; nodeId: string; edgeId: string; isDefault: boolean }
   | { type: "INSTANCE_APPROVED" }
   | { type: "INSTANCE_REJECTED"; nodeId: string; actorId: number; comment: string }
-  | { type: "CHANGES_REQUESTED"; nodeId: string; actorId: number; comment: string }
+  | { type: "CHANGES_REQUESTED"; nodeId: string; actorId: number; comment: string; respondBy?: string; respondByDefault?: boolean }
   | { type: "PUT_ON_HOLD"; nodeId: string; actorId: number; reason?: string }
   | { type: "RESUMED"; actorId: number; heldSince?: string; pendingApproverIds?: number[] }
   | { type: "RESUBMITTED"; round: number; restartNodeId: string; changesAskedBy?: number }
@@ -402,6 +404,7 @@ export type SuperAdminOverrideAction =
   | "MOVE_STEP"
   | "REMOVE_APPROVER"
   | "SET_STEP_DUE"
+  | "SET_RESPOND_BY"
   | "CHANGE_REQUESTER"
   | "ADD_ATTACHMENT"
   | "REMOVE_ATTACHMENT"

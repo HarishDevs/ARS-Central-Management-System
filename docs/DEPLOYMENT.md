@@ -1061,6 +1061,23 @@ To roll back the code: publish the previous version; leave the three tables (har
 4. Raise a test ticket with a heading and a numbered list; open your email: the comment / ticket shows formatted, and WhatsApp (if on) shows the words only.
 5. **Publish to Live**.
 
+## Part AV: v1.127.0 (a "Make changes" task for the requester; respond-by date and time)
+
+### AV1. Migration and settings
+- **One migration, applied by the start script**: `202612271000_changes_respond_by.sql`: `approval_tasks.respond_by_at` DATETIME NULL (the respond-by an approver gave with Ask for changes). Additive; no trigger, so no `-- @optional` block is needed. Detection and recovery are in the file's header.
+- **One setting** (Super Admin → Security → General): `general.changes_task`, "Create a task for the requester when changes are requested", **On** by default. Off: no new task (open ones still close or cancel with their request); the respond-by still applies.
+- **One automation** (`changesTasks`, "Make-changes tasks", on the existing job runner call every 5 minutes): gives a request already waiting for changes its task, once (idempotent: one task per send-back; up to 100 requests a run). On the first run after publishing, requests already sent back get their task, due at their existing respond-by day at 6:00 pm. **To avoid that, switch the setting Off before publishing** (owner step, D-768).
+- No environment variable, cron job, WhatsApp template or npm package. The "Changes needed" WhatsApp template (`WA_CHANGES_REQUESTED_V1`) carries the respond-by and the task link in its existing reason variable.
+- Publish v1.127.0 (it includes v1.126.1).
+
+### AV2. After publishing
+1. GoDaddy → **Update Preview**; `schema_migrations` lists `202612271000_changes_respond_by.sql` once.
+2. Super Admin → Security → General: **Create a task for the requester when changes are requested** shows On.
+3. On a test request, as the approver: **Ask for changes** shows **Respond by** prefilled (2 working days, 6:00 pm); send it back.
+4. As the requester: My Tasks lists **Make changes: …**; open it: **Changes requested** shows the comment, the respond-by and the form; change a value and press **Resubmit for approval** → the task shows Done and the request is back with the approver.
+5. Super Admin → Automation: **Make-changes tasks** ran without errors.
+6. **Publish to Live**. Never Database Manager → Import.
+
 ## Part AU: v1.126.0 (Dealer 360: sub-accounts, quantity-only performance, Site Leads, Secondary Orders, Executive Performance)
 
 ### AU1. Migration and settings

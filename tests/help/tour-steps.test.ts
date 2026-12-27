@@ -53,6 +53,11 @@ describe("onboarding tour steps", () => {
     expect(TOUR_STEPS.find((step) => step.id === "my-requests")!.points.join(" ")).toMatch(/2 working days of being sent back.*Sent Back for Changes/);
   });
 
+  it("v1.127.0: the respond-by and the requester's Make changes task (D-765, D-766)", () => {
+    expect(TOUR_STEPS.find((step) => step.id === "queue")!.points.join(" ")).toMatch(/Respond by date and time .*Make changes task/);
+    expect(TOUR_STEPS.find((step) => step.id === "my-requests")!.points.join(" ")).toMatch(/Make changes task in My Tasks.*Resubmit for approval.*closes by itself/);
+  });
+
   it("the Task Summary step names the range, My sections, Customise and the CSV (v1.76.0, D-401)", () => {
     const text = TOUR_STEPS.find((step) => step.id === "tasks")!.points.join(" ");
     for (const words of ["All my open tasks", "My sections", "Customise", "CSV"]) expect(text).toContain(words);

@@ -18,6 +18,7 @@ The number of levels and how they combine is unlimited. There are no fixed "Leve
 | ID | Flow | Status |
 |---|---|---|
 | A-01…A-12 | Asana reference flows | Reference |
+| F-CHANGES-TASK | Ask for changes with a respond-by date and time → the requester's "Make changes" task; closes on resubmit (request page or the task), cancelled on any other way out | Built 27 Dec 2026 (v1.127.0, D-765..D-770) |
 | F-DEALER-360 | Dealer 360: Salesforce Accounts, live and read-only (list, search, filters, account sections) | Built 23 Dec 2026 (v1.120.0, D-707..D-713); Refresh v1.121.0 (D-719); Overview v1.122.0 (D-720..D-727); performance review tabs v1.123.0 (D-728..D-734); sub-accounts, quantity only, Site Leads / Secondary Orders / Executive Performance v1.126.0 (D-753..D-764) |
 | F-REASON-CARD | Every action that asks for a reason or remark: one reason card | Built 8 Dec 2026 (v1.117.0, D-685) |
 | F-RICH-TEXT | Every long text: formatting toolbar and formatted view | Built 8 Dec 2026 (v1.114.0..v1.114.2); three layouts v1.116.0 (D-683) |
@@ -634,6 +635,30 @@ Approver requests changes (reason required) → state Changes Required, stays op
   - Finished steps are kept.
   - Approvals from the previous round never count in the new one.
   - The full history stays on one request (G-04).
+
+- **v1.127.0 (D-765, D-766):** Request changes also needs a **respond-by** date and time (prefilled: the sent-back working days at 18:00 India; in the future; within a year), kept on the state, the event and `approval_tasks.respond_by_at`; and the requester gets a **Make changes** task (F-CHANGES-TASK). Resubmit from the task posts the same `resubmitAction`.
+
+## F-CHANGES-TASK The requester's "Make changes" task (v1.127.0, D-765..D-770)
+Owner, 27 Dec 2026: "when an approval is asked for changes from the approver it should create a task to that particular requestor … either if the changes is submitted through the approval form then the task should be closed or the Changes provision should be provided in the task itself".
+```mermaid
+flowchart TD
+  A[Approver: Ask for changes + comment + Respond by date/time] -->|validated: future, within a year| B[mutate: request CHANGES_REQUIRED, respondBy on state + event + approval_tasks.respond_by_at]
+  B --> C{setting general.changes_task ON, Tasks module ON, sent back by an approver?}
+  C -->|no| N[No task; respond-by still the deadline]
+  C -->|yes, none yet for this send-back| D[Task 'Make changes: REQ title': assignee requester, assigned by approver, due respond-by, request priority, link __approvalChanges round + at]
+  D --> E[One Changes needed message: in-app, email, WhatsApp carry respond-by + task link]
+  D --> F1[Requester resubmits on the request page]
+  D --> F2[Requester opens the task: Changes requested panel, same RequestForm → Resubmit for approval]
+  F1 --> G[resubmitRequest: same checks, files, history, messages, audit]
+  F2 --> G
+  G --> H[mutate → syncChangesTask: task COMPLETED, note 'Closed: changes resubmitted on REQ']
+  D --> I[Withdrawn / cancelled / deleted / Super Admin force, undo, roll back, restore]
+  I --> J[task CANCELLED with a note saying why]
+  D --> K[Super Admin SET_RESPOND_BY] --> L[task due moves; EDIT event]
+```
+- **Where it runs:** `syncChangesTask` (`server/approvals/changes-task.ts`) inside `mutate` (every request change, under the request's row lock, same transaction) and in `deleteRequest`; the `changesTasks` automation backfills requests already waiting (once per send-back; behind the setting).
+- **Guards:** the task can't be completed, cancelled, reopened, reassigned, re-dated, edited, handed over or deleted by hand (task actions, task fields, Super Admin task control, delegation); comments work. A requester's own recall makes no task. A channel that can't send a respond-by uses the default and the history says so.
+- **Visibility:** an ordinary task (My Tasks, Task Summary, calendar, reports; reporting-tree rules). The request page shows "Task TSK-… created for the requester" (a link for people who may open it). The overdue report lists the send-back once, under Sent Back for Changes from the respond-by moment, never again under Tasks.
 
 ## F-APPROVER-CHANGE Approver changes the details (v1.59.0, D-357) and sent back stays visible (D-356)
 ```mermaid

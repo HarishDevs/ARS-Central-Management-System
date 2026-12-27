@@ -202,6 +202,13 @@ const DONE: Record<string, string> = {
   INFO: "Question sent. The request waits for the answer.",
 };
 
+// v1.127.0 (D-766): "Respond by" (date + time, India) sent with Ask for changes.
+// The dialog always sends it (prefilled); left empty it is refused by the service.
+function respondByFrom(decision: string, formData: FormData): { respondBy?: string } {
+  if (decision !== "REQUEST_CHANGES" || !formData.has("respondBy")) return {};
+  return { respondBy: String(formData.get("respondBy") ?? "").trim().slice(0, 16) };
+}
+
 export async function decideAction(_previous: ActionResult | null, formData: FormData): Promise<ActionResult> {
   const me = await actor();
   const requestId = num(formData.get("requestId"));
@@ -219,8 +226,8 @@ export async function decideAction(_previous: ActionResult | null, formData: For
         ? await holdTask({ requestId, taskKey, reason: comment || undefined }, me)
         : decision === "INFO"
           ? await askForInfo({ requestId, taskKey, question: comment }, me)
-          : await decideTask({ requestId, taskKey, decision: decision as "APPROVE" | "REJECT" | "REQUEST_CHANGES", comment: comment || undefined }, me);
-    if (!result.ok) return { ok: false, message: result.message };
+          : await decideTask({ requestId, taskKey, decision: decision as "APPROVE" | "REJECT" | "REQUEST_CHANGES", comment: comment || undefined, ...respondByFrom(decision, formData) }, me);
+    if (!result.ok) return { ok: false, message: result.message, fieldErrors: "fieldErrors" in result ? result.fieldErrors : undefined };
   } catch (error) {
     logError("decideAction failed", error, { decision });
     return { ok: false, message: "Something went wrong. Please try again." };
@@ -292,6 +299,8 @@ export async function resubmitAction(_previous: ActionResult | null, formData: F
   try {
     const result = await resubmitRequest({ requestId, fields: { ...fieldsFrom(formData), ...fieldFiles.values } }, me);
     if (!result.ok) return { ok: false, message: result.message, fieldErrors: result.fieldErrors };
+    // v1.127.0 (D-765): the same resubmit from the task's "Changes requested" panel; its task closed with it.
+    revalidatePath("/users/tasks", "layout");
   } catch (error) {
     logError("resubmitAction failed", error);
     return { ok: false, message: "Something went wrong. Please try again." };

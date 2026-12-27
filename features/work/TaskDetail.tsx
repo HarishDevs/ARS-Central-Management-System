@@ -38,6 +38,8 @@ import { CopyLinkButton } from "@/features/work/client";
 import { Avatar } from "@/features/ui/Avatar";
 
 import { TaskActivity } from "@/features/work/TaskActivity";
+import { ChangesTaskPanel } from "@/features/work/ChangesTaskPanel";
+import { changesTaskLink } from "@/server/approvals/changes-task";
 import { MySectionPicker } from "@/features/work/MyTasks";
 import { mySectionChoice, RULE_EVENT } from "@/server/work/my-rules";
 import { RunAutomationButtons } from "@/features/work/automations/RunAutomationButtons";
@@ -126,6 +128,7 @@ export async function TaskDetail({ taskId, user, query, popup }: { taskId: numbe
   // D-273: the parent request's journey, small, for anyone who may see that request (its own check).
   const parentJourney = task.relatedRequestId ? await loadJourney(task.relatedRequestId, { id: user.id, roles: user.roles }).catch(() => null) : null;
   const created = query.created === "1";
+  const changesLink = changesTaskLink(task.formData);
   // D-215: projects, subtasks, dependencies, tags, followers, likes, comments (shared with the task panel, D-219).
   const view = await taskWorkView(task, user);
   const { panel, rights, chain, links, viewer, group } = view;
@@ -375,6 +378,8 @@ export async function TaskDetail({ taskId, user, query, popup }: { taskId: numbe
       )}
       <div className={popup?.side ? "grid gap-6" : "grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]"}>
         <div className="space-y-6">
+          {/* v1.127.0 (D-765): a "Make changes" task: what was asked, the respond-by, and the request's own edit form for the requester. */}
+          {changesLink && relatedVisible && <ChangesTaskPanel task={task} user={user} />}
           <section className="card space-y-4 px-5 py-4" aria-labelledby="details">
             <h2 id="details" className="font-semibold">
               Details
@@ -402,7 +407,7 @@ export async function TaskDetail({ taskId, user, query, popup }: { taskId: numbe
                     ) : (
                       <span className="font-mono">{task.relatedRequestNo}</span>
                     )}{" "}
-                    <Hint text="Separate from this task: completing it doesn't approve the request." align="start" />
+                    <Hint text={changesLink ? "This task closes when the request is resubmitted, and is cancelled if the request no longer needs changes." : "Separate from this task: completing it doesn't approve the request."} align="start" />
                   </dd>
                 </div>
               )}

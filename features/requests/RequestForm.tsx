@@ -46,6 +46,7 @@ export function RequestForm({
   collaboratorOptions,
   preview = false,
   expiredSource,
+  submitLabel,
 }: {
   mode: "submit" | "resubmit";
   workflowId?: number;
@@ -72,6 +73,8 @@ export function RequestForm({
   preview?: boolean;
   // DR-05 (owner, 2 Nov 2026): amending or following up an expired approval asks why.
   expiredSource?: { requestNo: string; expiredOn: string };
+  // v1.127.0 (D-765): the task's "Changes requested" panel says "Resubmit for approval".
+  submitLabel?: string;
 }) {
   const { result, pending, onSubmit } = useActionForm(amendment ? submitAmendmentAction : mode === "submit" ? submitRequestAction : resubmitAction);
   const locked = (key: string) => Boolean(amendment && !amendment.amendable.includes(key));
@@ -263,7 +266,7 @@ export function RequestForm({
       )}
       <div className="flex flex-wrap items-center gap-3 border-t border-line px-5 py-4">
         <SubmitButton pending={pending} className="btn-compact">
-          {amendment ? "Submit amendment" : mode === "submit" ? "Submit request" : "Resubmit"}
+          {submitLabel ?? (amendment ? "Submit amendment" : mode === "submit" ? "Submit request" : "Resubmit")}
         </SubmitButton>
         <div className="min-w-0 flex-1">
           {preview ? (

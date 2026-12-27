@@ -1,5 +1,6 @@
 import { meetingOfTask } from "@/lib/db/repositories/meetings.repository";
 import { workMirrorLink } from "@/server/approvals/work-mirror";
+import { changesTaskLink } from "@/server/approvals/changes-task";
 import "server-only";
 import { inDependencyScope, OUT_OF_SCOPE } from "@/server/work/dependency-scope";
 import { afterResponse } from "@/lib/http/after-response";
@@ -545,6 +546,9 @@ export async function setTaskFields(taskId: number, change: { dueDay?: string; s
   const loaded = await taskFor(taskId, actor);
   if (!loaded) return fail(NOT_FOUND);
   const { task, rights } = loaded;
+  // v1.127.0 (D-765): a "Make changes" task's due, priority and title follow its request.
+  if (changesTaskLink(task.formData) && change.assigneeId !== undefined && change.assigneeId !== task.assigneeId) return fail(`This task is for the requester of ${task.relatedRequestNo ?? "its request"}; it can't be given to someone else.`);
+  if (changesTaskLink(task.formData) && (change.dueDay !== undefined || change.startDay !== undefined || change.priority !== undefined || change.title !== undefined || change.milestone !== undefined)) return fail(`This task follows ${task.relatedRequestNo ?? "its request"}: its due date is the request's respond-by.`);
   if (!OPEN_STATUSES.includes(task.status) && change.title === undefined) return fail("Reopen the task to change it.");
   if (change.assigneeId !== undefined) {
     if (change.assigneeId === task.assigneeId) return { ok: true, value: undefined };
@@ -693,6 +697,8 @@ export async function deleteTask(taskId: number, actor: TaskActor): Promise<Work
   if (!(loaded.rights.edit)) return fail("Only the task's creator, project editors and IT can delete it.");
   // D-269: a request's work step closes with the request, not on its own.
   if (workMirrorLink(loaded.task.formData) && OPEN_STATUSES.includes(loaded.task.status)) return fail(`This task is a work step of ${loaded.task.relatedRequestNo ?? "a request"}; it closes on the request.`);
+  // v1.127.0 (D-765): nor does an open "Make changes" task (it closes when the request is resubmitted).
+  if (changesTaskLink(loaded.task.formData) && OPEN_STATUSES.includes(loaded.task.status)) return fail(`This task closes when ${loaded.task.relatedRequestNo ?? "its request"} is resubmitted, so it can't be deleted on its own.`);
   // v1.57.6 (D-345, owner chose "Block the delete"): a ticket's task is never
   // deleted on its own (the ticket would be left with no way forward); it is
   // reassigned on the ticket, and the ticket closes when the requester confirms.
@@ -988,7 +994,8 @@ export async function moveHolidayTasks(day: string, direction: "NEXT" | "PREVIOU
     const messages: NotifyInput[] = [];
     for (const item of tasks) {
       const fresh = await findTask(item.id, connection, true);
-      if (!fresh?.dueAt) continue;
+      // v1.127.0 (D-771): a "Make changes" task stays due at its request's respond-by.
+      if (!fresh?.dueAt || changesTaskLink(fresh.formData)) continue;
       const dueAt = new Date(fresh.dueAt.getTime() + shiftMs);
       await updateTask(item.id, fresh.rowVersion, { due_at: dueAt }, connection);
       await appendTaskEvent(item.id, { actorId: actor.id, type: "EDIT", from: fresh.status, to: fresh.status, body: `Due date moved from ${day} (${name}) to ${target}`, payload: { dueChanged: true } }, connection);
@@ -1021,7 +1028,8 @@ export async function moveTasksOutOfAway(userId: number, startsOn: string, endsO
     const messages: NotifyInput[] = [];
     for (const row of rows) {
       const fresh = await findTask(Number(row.id), connection, true);
-      if (!fresh?.dueAt) continue;
+      // v1.127.0 (D-771): a "Make changes" task stays due at its request's respond-by.
+      if (!fresh?.dueAt || changesTaskLink(fresh.formData)) continue;
       const from = new Date(fresh.dueAt.getTime() + 330 * 60_000).toISOString().slice(0, 10); // the India day
       const shiftMs = new Date(`${target}T00:00:00Z`).getTime() - new Date(`${from}T00:00:00Z`).getTime();
       const dueAt = new Date(fresh.dueAt.getTime() + shiftMs);

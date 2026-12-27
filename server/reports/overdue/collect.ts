@@ -46,7 +46,11 @@ import { indiaDay, SENT_BACK_DAYS_DEFAULT, sentBackIsOverdue, sentBackRespondBy,
 //                  latest CHANGES_REQUESTED step; a request the requester
 //                  recalled themselves (by = requester) is not listed. Due =
 //                  the respond-by India day (sentBackRespondBy: N working days
-//                  after the day sent back); listed after that day.
+//                  after the day sent back); listed after that day. v1.127.0
+//                  (D-766): the respond-by date and time the approver chose,
+//                  when there is one; listed once it has passed. The
+//                  requester's "Make changes" task (D-765) is this same item,
+//                  so it is not listed again under Tasks.
 // Anything in the Super Admin bin (deleted_at) is left out everywhere.
 
 type Row = RowDataPacket & Record<string, unknown>;
@@ -128,6 +132,7 @@ export async function collectOverdue(now: Date, userIds: readonly number[] | nul
      LEFT JOIN departments cd ON cd.id = cu.department_id
      WHERE ${OPEN_TASK} AND t.due_at IS NOT NULL AND t.due_at < ?
        AND NOT ${MEETING_TASK}
+       AND JSON_EXTRACT(t.form_data_json, '$.__approvalChanges') IS NULL
        AND t.ticket_id IS NULL AND NOT EXISTS (SELECT 1 FROM tickets tk WHERE tk.task_id = t.id)${t.sql}
      ORDER BY t.due_at, t.id`,
     [now, ...t.params],
@@ -286,6 +291,7 @@ export async function collectSentBack(now: Date, userIds: readonly number[] | nu
             JSON_UNQUOTE(JSON_EXTRACT(r.state_json, '$.changesRequested.at')) AS state_at,
             JSON_EXTRACT(r.state_json, '$.changesRequested.by') AS state_by,
             JSON_UNQUOTE(JSON_EXTRACT(r.state_json, '$.changesRequested.nodeId')) AS state_node,
+            JSON_UNQUOTE(JSON_EXTRACT(r.state_json, '$.changesRequested.respondBy')) AS state_respond_by,
             lt.decided_at AS task_at, COALESCE(lt.decided_by, lt.approver_id) AS task_by, lt.node_id AS task_node
      FROM approval_requests r
      LEFT JOIN approval_tasks lt ON lt.id = (SELECT x.id FROM approval_tasks x WHERE x.request_id = r.id AND x.status = 'CHANGES_REQUESTED' ORDER BY x.decided_at DESC, x.id DESC LIMIT 1)
@@ -308,7 +314,15 @@ export async function collectSentBack(now: Date, userIds: readonly number[] | nu
   const n = days ?? (await getNumberSetting("general.overdue_report_sent_back_days").catch(() => SENT_BACK_DAYS_DEFAULT));
   const since = facts.reduce((min, fact) => (indiaDay(fact.at) < min ? indiaDay(fact.at) : min), indiaDay(now));
   const calendar = await loadWorkingCalendar(db, since);
-  const due = facts.map((fact) => ({ ...fact, respondBy: sentBackRespondBy(fact.at, n, calendar) })).filter((fact) => sentBackIsOverdue(fact.respondBy, now));
+  // v1.127.0 (D-766): the respond-by date and time the approver chose is the deadline (overdue once it has passed);
+  // a request sent back before v1.127.0 keeps the day worked out as before.
+  const chosen = (fact: (typeof facts)[number]) => {
+    const value = fact.row.state_respond_by ? new Date(str(fact.row.state_respond_by)) : null;
+    return value && !Number.isNaN(value.getTime()) ? value : null;
+  };
+  const due = facts
+    .map((fact) => ({ ...fact, respondBy: sentBackRespondBy(fact.at, n, calendar), respondAt: chosen(fact) }))
+    .filter((fact) => (fact.respondAt ? now.getTime() > fact.respondAt.getTime() : sentBackIsOverdue(fact.respondBy, now)));
   if (due.length === 0) return [];
   const ids = [...new Set(due.map((fact) => fact.by).filter((id): id is number => id !== null))];
   const names = new Map<number, string>();
@@ -326,8 +340,8 @@ export async function collectSentBack(now: Date, userIds: readonly number[] | nu
     ownerIds: [num(fact.row.requester_id)],
     ref: str(fact.row.request_no),
     title: str(fact.row.title),
-    dueAt: new Date(`${fact.respondBy}T00:00:00Z`),
-    dueIsDay: true,
+    dueAt: fact.respondAt ?? new Date(`${fact.respondBy}T00:00:00Z`),
+    dueIsDay: !fact.respondAt,
     path: `/users/requests/${num(fact.row.id)}`,
     status: "Changes required",
     level: labels.get(`${num(fact.row.id)}:${fact.node}`) ?? "-",

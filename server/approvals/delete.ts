@@ -10,6 +10,7 @@ import { cancelForDeletion } from "@/server/engine";
 import { deliverOutbox, queueMessages, type Actor, type Result } from "@/server/approvals/service";
 import { isHeld } from "@/server/ops/governance";
 import { mirrorWorkTasks, WORK_MIRROR_KEY } from "@/server/approvals/work-mirror";
+import { syncChangesTask } from "@/server/approvals/changes-task";
 import { withdrawOpenConsultations } from "@/lib/db/repositories/consult.repository";
 import { insertBinEntry } from "@/lib/db/repositories/superadmin-bin.repository";
 import { binTaskRows } from "@/server/superadmin/control/bin-tasks";
@@ -41,6 +42,8 @@ export async function deleteRequest(
     }
     await appendEvents(request.id, result.events, actor.id, db);
     await markRequestDeleted(request.id, actor.id, reason.slice(0, 500), db);
+    // v1.127.0 (D-765): the requester's open "Make changes" task is cancelled ("was deleted"); it stays on their list as cancelled.
+    await syncChangesTask(request.id, db, { actorId: actor.id, events: result.events });
     // v1.94.0 (D-454, owner: "Bin, then purge"): the request goes into the
     // Super Admin "Deleted items" bin (restorable; Delete permanently after
     // 30 days), with the work-step tasks that belong to it.

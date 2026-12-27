@@ -1,4 +1,5 @@
 import { workMirrorLink } from "@/server/approvals/work-mirror";
+import { changesTaskLink } from "@/server/approvals/changes-task";
 import "server-only";
 import { afterResponse } from "@/lib/http/after-response";
 import { withTransaction } from "@/lib/db/transaction";
@@ -86,6 +87,8 @@ export async function loadTaskFor(id: number, actor: ModuleActor) {
   if (!canSeeTask(task, viewer) || outsideModule(actor, task, viewer)) return null;
   // v1.94.0 (D-456): an archived task is read-only for everyone.
   const actions = task.deletedAt || task.archivedAt ? new Set<TaskAction>() : allowedTaskActions(task, viewer, settings);
+  // v1.127.0 (D-765): a "Make changes" task follows its request (actOnTask refuses these too).
+  if (changesTaskLink(task.formData)) for (const action of ["COMPLETE", "REASSIGN", "CANCEL", "REOPEN", "EDIT"] as const) actions.delete(action);
   return { task, settings, form: ctx.version.form, versionNo: ctx.version.versionNo, actions, viewer };
 }
 
@@ -303,6 +306,21 @@ export async function actOnTask(input: TaskActionInput, actor: TaskActor): Promi
         await discardStaged(input.files);
         return fail(`This task is a work step of ${where}: ${input.action === "REASSIGN" ? "hand it over" : input.action === "CANCEL" ? "close it" : "change it"} on the request.`);
       }
+    }
+
+    // v1.127.0 (D-765): a "Make changes" task follows its request: it closes when the
+    // request is resubmitted (here in "Changes requested" or on the request) and is
+    // cancelled when the request stops waiting for changes. Nobody finishes, hands
+    // over, cancels, reopens or re-dates it by hand; comments, files and Start are fine.
+    const changesLink = mirrored && !mirrored.deletedAt ? changesTaskLink(mirrored.formData) : null;
+    if (changesLink && mirrored && ["COMPLETE", "REASSIGN", "CANCEL", "REOPEN", "EDIT"].includes(input.action)) {
+      await discardStaged(input.files);
+      const where = mirrored.relatedRequestNo ?? "its request";
+      return fail(
+        input.action === "COMPLETE"
+          ? `This task closes when you resubmit ${where}: make the changes in "Changes requested" below (or on the request) and press Resubmit for approval.`
+          : `This task follows ${where}: it closes when the request is resubmitted, and is cancelled if the request no longer needs changes. Super Admin can change the request (and its respond-by) in Control.`,
+      );
     }
 
     // v1.55.0 (owner's ticketing brief): a task that carries out a ticket.

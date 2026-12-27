@@ -32,6 +32,9 @@ import { FileListInput } from "@/features/ui/FileListInput";
 import { listAttachments } from "@/lib/db/repositories/attachments.repository";
 import { listComments } from "@/lib/db/repositories/collab.repository";
 import { activeWatcherIds, stepDue } from "@/server/approvals/sa-modify";
+import { latestChangesTask, respondByOf } from "@/server/approvals/changes-task";
+import { toIndiaLocal } from "@/server/approvals/respond-by";
+import { formatDateTime } from "@/lib/format/date";
 import { listApproverOptions } from "@/lib/db/repositories/approvers.repository";
 import { listActiveUserOptions } from "@/lib/db/repositories/admin-users.repository";
 import {
@@ -457,6 +460,10 @@ export default async function ControlItemPage({
       });
     }
   const today = new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
+  // v1.127.0 (D-766): with the requester for changes: the respond-by (the "Make changes" task's due follows it).
+  const changes = item.status === "CHANGES_REQUIRED" && request?.state.changesRequested && request.state.changesRequested.by !== request.requesterId ? request.state.changesRequested : null;
+  const respondBy = changes ? await respondByOf(changes) : null;
+  const changesTask = item.status === "CHANGES_REQUIRED" ? await latestChangesTask(item.id) : null;
   const neededBy =
     version?.form.find(
       (field) =>
@@ -828,7 +835,7 @@ export default async function ControlItemPage({
                 <ControlGroup
                   id="dates"
                   title="Dates"
-                  intro="When the step waiting now is due."
+                  intro="When the step waiting now is due, or (sent back for changes) when the requester should respond by."
                 >
                   {dueSteps.length > 0 && open && (
                     <ControlActionForm
@@ -846,10 +853,41 @@ export default async function ControlItemPage({
                       <StepDueFields steps={dueSteps} today={today} />
                     </ControlActionForm>
                   )}
-                  {dueSteps.length === 0 && (
+                  {dueSteps.length === 0 && !respondBy && (
                     <p className="text-label text-ink-muted">
                       No step is waiting now, so there is no due date to change.
                     </p>
+                  )}
+                  {respondBy && (
+                    <ControlActionForm
+                      kind="override"
+                      hidden={{
+                        ...hidden,
+                        action: "SET_RESPOND_BY",
+                        version: item.rowVersion,
+                      }}
+                      label="Change the respond-by"
+                      title="Change when the requester should respond by"
+                      note={`Now ${formatDateTime(respondBy)}.${changesTask?.open ? ` The requester's task ${changesTask.taskNo} moves to the new date and time.` : ""}`}
+                      submitLabel="Change respond-by"
+                      testId="respond-by"
+                    >
+                      <div>
+                        <label htmlFor="sa-respond-by" className="field-label">
+                          Respond by (India time)
+                        </label>
+                        <DateField
+                          id="sa-respond-by"
+                          name="respondBy"
+                          label="Respond by"
+                          defaultValue={toIndiaLocal(respondBy)}
+                          withTime
+                          defaultTime="18:00"
+                          required
+                          min={today}
+                        />
+                      </div>
+                    </ControlActionForm>
                   )}
                   <p
                     className="text-label text-ink-muted md:col-span-2"

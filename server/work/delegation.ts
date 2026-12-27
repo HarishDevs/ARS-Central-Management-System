@@ -11,6 +11,7 @@ import { versionWithType } from "@/lib/db/repositories/module-types.repository";
 import { afterResponse } from "@/lib/http/after-response";
 import { deliverOutbox } from "@/server/approvals/service";
 import { workMirrorLink } from "@/server/approvals/work-mirror";
+import { changesTaskLink } from "@/server/approvals/changes-task";
 import { taskMessages } from "@/server/modules/messages";
 import { mayCreate, parseTaskSettings } from "@/server/modules/settings";
 import { allowedTaskActions, mayAssignTo, OPEN_STATUSES } from "@/server/modules/task-rules";
@@ -126,6 +127,8 @@ export async function delegateTask(input: DelegateInput, actor: TaskActor): Prom
     // A request's work step and a ticket's task are handed over where they come from (D-269, v1.55.0).
     if (workMirrorLink(task.formData)) return fail(`This task is a work step of ${task.relatedRequestNo ?? "a request"}: hand it over on the request.`);
     if (task.ticketId) return fail("This task carries out a ticket: its coordinator reassigns it on the ticket.");
+    // v1.127.0 (D-765): only the requester can resubmit, so their "Make changes" task stays theirs.
+    if (changesTaskLink(task.formData)) return fail(`This task is for the person who raised ${task.relatedRequestNo ?? "the request"}: only they can resubmit it.`);
   } else if (task.depth + 1 > MAX_SUBTASK_DEPTH) return fail(`Subtasks go at most ${MAX_SUBTASK_DEPTH} levels deep, so this task can't get subtasks. Hand it over instead, or delegate its parent task.`);
 
   // Subtasks are General tasks, like every other subtask (quickAddTask); a hand-over keeps the task's own type.
@@ -262,6 +265,6 @@ export async function delegationChoices(task: TaskRecord, actor: { id: number; r
   const canReassign = !isAssignee && allowedTaskActions(task, await taskViewerFor(task, actor), settings).has("REASSIGN");
   return {
     subtasks: !delegationRefusal("SUBTASKS", { ...base, canReassign }) && task.depth + 1 <= MAX_SUBTASK_DEPTH,
-    handover: !delegationRefusal("HANDOVER", { ...base, canReassign }) && !workMirrorLink(task.formData) && !task.ticketId,
+    handover: !delegationRefusal("HANDOVER", { ...base, canReassign }) && !workMirrorLink(task.formData) && !changesTaskLink(task.formData) && !task.ticketId,
   };
 }

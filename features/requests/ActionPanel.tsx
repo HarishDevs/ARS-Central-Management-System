@@ -14,6 +14,7 @@ import { RichEditor } from "@/features/ui/RichEditor";
 import { RichText } from "@/features/work/RichText";
 import { isRichHtml } from "@/lib/richtext/detect";
 import { BackButton, PlainReasonBox, ReasonCard } from "@/features/ui/ReasonCard";
+import { DateField } from "@/features/ui/DateField";
 
 // What the signed-in person can do on this request right now (F-14). The
 // server decides again on every press (F-12).
@@ -28,7 +29,23 @@ const DECISION_CARD: Record<DecisionKind, { icon: LucideIcon; title: (work: bool
   INFO: { icon: CircleHelp, title: () => "Ask a question", subtitle: () => "Ask the requester; they answer on the request. A question is required.", placeholder: "Enter your question..." },
 };
 
-export function DecisionForm({ requestId, taskKey, label, work = false, only, idPrefix = "comment", onBack }: { requestId: number; taskKey: string; label: string; work?: boolean; only?: DecisionKind; idPrefix?: string; onBack?: () => void }) {
+// v1.127.0 (D-766, owner): asking for changes needs a "Respond by" date AND time
+// (India time), prefilled with the default (N working days at 6:00 pm, worked out
+// on the server: respondBy), in the future. The server checks it again.
+function RespondByField({ id, defaultValue, result, required, hint }: { id: string; defaultValue: string; result: Parameters<typeof FieldError>[0]["result"]; required: boolean; hint?: string }) {
+  return (
+    <div data-testid="respond-by">
+      <label htmlFor={id} className="field-label">
+        Respond by{hint ? <span className="font-normal text-ink-faint"> {hint}</span> : null}
+      </label>
+      <DateField id={id} name="respondBy" label="Respond by" defaultValue={defaultValue} withTime defaultTime="18:00" required={required} min={defaultValue ? new Date().toISOString().slice(0, 10) : undefined} testId="respond-by-field" />
+      <p className="mt-1 text-label text-ink-muted">The requester has until then to make the changes and resubmit (India time). Their task is due then.</p>
+      <FieldError result={result} name="respondBy" />
+    </div>
+  );
+}
+
+export function DecisionForm({ requestId, taskKey, label, work = false, only, idPrefix = "comment", onBack, respondBy = "" }: { requestId: number; taskKey: string; label: string; work?: boolean; only?: DecisionKind; idPrefix?: string; onBack?: () => void; respondBy?: string }) {
   // D-234 (Peak-end): once the decision is saved, the page itself says what is
   // next (the decision panel goes away as the page refreshes).
   // v1.80.0 (D-407, point 13): opened from Waiting for me, a decision moves on
@@ -113,6 +130,7 @@ export function DecisionForm({ requestId, taskKey, label, work = false, only, id
             <RichEditor id={`${idPrefix}-${taskKey}`} name="comment" variant="reason" label={only === "INFO" ? "Your question for the requester" : "Comment"} placeholder={DECISION_CARD[only].placeholder} maxLength={2000} minHeight={120} autoFocus ariaRequired={only === "REJECT" || only === "REQUEST_CHANGES" || only === "INFO"} testId="decision-comment" />
             <FieldError result={result} name="comment" />
           </div>
+          {only === "REQUEST_CHANGES" && <RespondByField id={`${idPrefix}-respond-${taskKey}`} defaultValue={respondBy} result={result} required />}
         </ReasonCard>
       ) : (
         <>
@@ -130,6 +148,7 @@ export function DecisionForm({ requestId, taskKey, label, work = false, only, id
             <RichEditor id={`${idPrefix}-${taskKey}`} name="comment" variant="reason" label="Comment" placeholder={work ? "Enter what you did..." : "Enter a comment (required to reject, ask for changes or ask a question)..."} maxLength={2000} minHeight={72} testId="decision-comment" />
             <FieldError result={result} name="comment" />
           </div>
+          <RespondByField id={`${idPrefix}-respond-${taskKey}`} defaultValue={respondBy} result={result} required={false} hint="(if you ask for changes)" />
           {/* v1.42.1 (owner's sketch): the decisions as a grid of equal buttons; a single one keeps its own size.
               v1.49.5 (owner's screenshot): as many columns as fit with each label on one line, so "Ask for changes" doesn't break in the narrow side column. */}
           <div className="grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-2 [&>button]:h-auto [&>button]:min-h-control-md [&>button]:w-full [&>button]:justify-center [&>button]:whitespace-normal [&>button]:leading-tight" data-testid="decision-buttons">
@@ -354,7 +373,7 @@ export function ReopenForm({ requestId }: { requestId: number }) {
 // which goes through the same server action (and checks) as the full form.
 // v1.43.0: "Return" (ask for changes), the mobile brief's word; in the
 // mobile layout the bar sits on the taller tab bar with 48 px buttons.
-export function MobileDecisionBar({ requestId, taskKey, label, work = false }: { requestId: number; taskKey: string; label: string; work?: boolean }) {
+export function MobileDecisionBar({ requestId, taskKey, label, work = false, respondBy = "" }: { requestId: number; taskKey: string; label: string; work?: boolean; respondBy?: string }) {
   const [open, setOpen] = useState<DecisionKind | null>(null);
   // D-234 (Fitts, Figure-ground): floating buttons (Pico Bot) move up while
   // this bar is on screen, so nothing sits over Reject.
@@ -384,7 +403,7 @@ export function MobileDecisionBar({ requestId, taskKey, label, work = false }: {
         </div>
       </div>
       <Dialog open={open !== null} onClose={() => setOpen(null)} variant="drawer" title={open ? titles[open] : ""} description={label}>
-        {open && <DecisionForm requestId={requestId} taskKey={taskKey} label={label} work={work} only={open} idPrefix="drawer-comment" onBack={() => setOpen(null)} />}
+        {open && <DecisionForm requestId={requestId} taskKey={taskKey} label={label} work={work} only={open} idPrefix="drawer-comment" onBack={() => setOpen(null)} respondBy={respondBy} />}
       </Dialog>
     </>
   );
@@ -393,7 +412,7 @@ export function MobileDecisionBar({ requestId, taskKey, label, work = false }: {
 // WS-02: A / C on the request page (or arriving from the queue with
 // ?act=approve|changes) open that one action in a dialog. Nothing is decided
 // until the person presses the action's button there.
-export function DecisionShortcuts({ requestId, taskKey, label, work = false, initial }: { requestId: number; taskKey: string; label: string; work?: boolean; initial?: string }) {
+export function DecisionShortcuts({ requestId, taskKey, label, work = false, initial, respondBy = "" }: { requestId: number; taskKey: string; label: string; work?: boolean; initial?: string; respondBy?: string }) {
   const start: DecisionKind | null = initial === "approve" ? "APPROVE" : initial === "changes" ? "REQUEST_CHANGES" : null;
   const [open, setOpen] = useState<DecisionKind | null>(start);
   const router = useRouter();
@@ -415,7 +434,7 @@ export function DecisionShortcuts({ requestId, taskKey, label, work = false, ini
   const title = open === "APPROVE" ? (work ? "Mark as done?" : "Approve this request?") : "Ask for changes";
   return (
     <Dialog open={open !== null} onClose={() => setOpen(null)} title={title} description={label} size="sm">
-      {open && <DecisionForm requestId={requestId} taskKey={taskKey} label={label} work={work} only={open} idPrefix="shortcut-comment" onBack={() => setOpen(null)} />}
+      {open && <DecisionForm requestId={requestId} taskKey={taskKey} label={label} work={work} only={open} idPrefix="shortcut-comment" onBack={() => setOpen(null)} respondBy={respondBy} />}
     </Dialog>
   );
 }

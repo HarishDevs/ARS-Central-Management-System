@@ -25,6 +25,7 @@ import { visibleLinks } from "@/server/approvals/consult";
 import type { LinkedRequest } from "@/lib/db/repositories/consult.repository";
 import { diffRounds, type FieldChange } from "@/server/approvals/revisions";
 import { canSeeConfidential as canSeeConfidentialValues } from "@/server/approvals/confidential";
+import { latestChangesTask, respondByOf, type ChangesTaskInfo } from "@/server/approvals/changes-task";
 
 // Everything the request page shows (F-14), after the record-level check
 // (P1-30a layer 3, D-057): the requester, anyone with a task on it, or
@@ -74,6 +75,10 @@ export interface RequestView {
   canWithdraw: boolean;
   canReopen: boolean;
   changesComment: string | null;
+  // v1.127.0 (D-765, D-766): when the requester should respond by (ISO), and the requester's latest "Make changes" task.
+  changesRespondBy: string | null;
+  changesRespondByDefault: boolean;
+  changesTask: ChangesTaskInfo | null;
   holdReason: string | null;
   validUntil: Date | null; // A1: approved requests of types with a validity period
   confidentialHidden: boolean; // A8: some values are hidden from this viewer
@@ -258,6 +263,9 @@ export async function loadRequestView(requestId: number, viewer: Actor): Promise
     canWithdraw: ["IN_PROGRESS", "ON_HOLD", "CHANGES_REQUIRED"].includes(state.status) && request.requesterId === viewer.id,
     canReopen: state.status === "APPROVED" && viewer.roles.includes("SUPER_ADMIN"),
     changesComment: state.status === "CHANGES_REQUIRED" ? (state.changesRequested?.comment ?? null) : null,
+    changesRespondBy: state.status === "CHANGES_REQUIRED" && state.changesRequested && state.changesRequested.by !== request.requesterId ? (await respondByOf(state.changesRequested)).toISOString() : null,
+    changesRespondByDefault: state.status === "CHANGES_REQUIRED" && Boolean(state.changesRequested?.respondByDefault),
+    changesTask: await latestChangesTask(requestId),
     holdReason: state.status === "ON_HOLD" ? (state.hold?.reason ?? null) : null,
     validUntil: state.status === "APPROVED" ? await findValidity(requestId) : null,
     confidentialHidden: hiddenKeys.size > 0,

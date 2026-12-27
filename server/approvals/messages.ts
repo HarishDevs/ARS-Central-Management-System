@@ -1,5 +1,6 @@
 import type { EngineEvent } from "@/server/engine/types";
 import { previewText } from "@/lib/richtext/text";
+import { formatDateTime } from "@/lib/format/date";
 import type { NotifyInput } from "@/server/notifications/notify";
 
 // Which engine events tell whom what (N-06 onwards). Pure and unit-tested.
@@ -29,6 +30,9 @@ export function messagesForEvents(
     isWorkStep?: (nodeId: string) => boolean;
     // v1.6.1: people following the request; told how it ends or comes back.
     collaboratorIds?: readonly number[];
+    // v1.127.0 (D-765): the requester's "Make changes" task made in this change
+    // (its link goes in the changes-requested message; no separate "task" message).
+    changesTask?: { id: number; taskNo: string } | null;
   },
 ): NotifyInput[] {
   const link = requestLink(context.baseUrl, request.id);
@@ -331,20 +335,24 @@ See what changed (sign-in required): ${link}`,
           whatsappVariables: vars({ reason: event.comment }),
         });
         break;
-      case "CHANGES_REQUESTED":
+      case "CHANGES_REQUESTED": {
+        // v1.127.0 (D-766, D-769): the respond-by date and time, and the requester's task (same message, no second one).
+        const by = event.respondBy ? formatDateTime(event.respondBy) : null;
+        const task = context.changesTask ? { no: context.changesTask.taskNo, link: `${context.baseUrl.replace(/\/$/, "")}/users/tasks/${context.changesTask.id}` } : null;
         out.push({
           eventType: "CHANGES_REQUESTED",
           userId: request.requesterId,
           title: "Changes requested",
-          message: `Changes needed: ${ref}. ${event.comment}`,
+          message: `Changes needed: ${ref}. ${event.comment}${by ? ` Respond by ${by}.` : ""}${task ? ` Your task ${task.no}: ${task.link}` : ""}`,
           deepLink: link,
           email: {
             subject: `Changes needed: ${request.requestNo}`,
-            text: `An approver asked for changes before approving.\n\n${ref}\nWhat to change: ${event.comment}\n\nUpdate and resubmit it here: ${link}`,
+            text: `An approver asked for changes before approving.\n\n${ref}\nWhat to change: ${event.comment}${by ? `\nRespond by: ${by}` : ""}\n\nUpdate and resubmit it here: ${link}${task ? `\n\nA task is on your list for this: ${task.no}. You can make the changes and resubmit from the task too: ${task.link}` : ""}`,
           },
-          whatsappVariables: vars({ reason: event.comment }),
+          whatsappVariables: vars({ reason: `${event.comment}${by ? ` · Respond by ${by}` : ""}${task ? ` · Task ${task.no}: ${task.link}` : ""}` }),
         });
         break;
+      }
       case "PUT_ON_HOLD":
         // v1.125.0 (D-748): Super Admin's hold is told once, as "Changed by Super Admin".
         if (bySuperAdmin("HOLD")) break;

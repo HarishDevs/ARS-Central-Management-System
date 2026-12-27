@@ -64,6 +64,8 @@ import { mayFinishWithoutApprover } from "@/server/workflows/type-settings";
 import type { RoleCode } from "@/types/auth";
 import { appBaseUrl } from "@/lib/http/app-url";
 import { mirrorWorkTasks, type RollbackContext } from "@/server/approvals/work-mirror";
+import { defaultRespondBy, respondByOf, syncChangesTask, type ChangesTaskCreated } from "@/server/approvals/changes-task";
+import { parseIndiaLocal, respondByProblem, respondByText, toIndiaLocal } from "@/server/approvals/respond-by";
 import { withdrawOpenConsultations } from "@/lib/db/repositories/consult.repository";
 import { addedApprovers, applyLevelEdits, changedKeys, type LevelEdit } from "@/server/approvals/approver-edit";
 import { fitLongText } from "@/lib/richtext/field";
@@ -388,7 +390,7 @@ async function requesterName(id: number, db: Pick<PoolConnection, "query">): Pro
 // dies first, the job runner sends what's left. A failed send never undoes
 // the action.
 async function prepareMessages(
-  change: { request: RequestRecord; events: EngineEvent[]; requesterName: string; nodes?: readonly WorkflowNode[] },
+  change: { request: RequestRecord; events: EngineEvent[]; requesterName: string; nodes?: readonly WorkflowNode[]; changesTask?: ChangesTaskCreated | null },
   db: Pick<PoolConnection, "query">,
 ): Promise<NotifyInput[]> {
   const blocked = change.events.some((event) => event.type === "NODE_BLOCKED");
@@ -403,11 +405,11 @@ async function prepareMessages(
   return messagesForEvents(
     change.events,
     { id: change.request.id, requestNo: change.request.requestNo, title: change.request.title, requesterId: change.request.requesterId, requesterName: change.requesterName },
-    { baseUrl: appBaseUrl(), adminIds, labelOf, isWorkStep, collaboratorIds: followers.map((row) => row.user_id) },
+    { baseUrl: appBaseUrl(), adminIds, labelOf, isWorkStep, collaboratorIds: followers.map((row) => row.user_id), changesTask: change.changesTask ?? null },
   );
 }
 
-export async function queueMessages(change: { request: RequestRecord; events: EngineEvent[]; requesterName: string; nodes?: readonly WorkflowNode[] }, db: Pick<PoolConnection, "query">): Promise<number[]> {
+export async function queueMessages(change: { request: RequestRecord; events: EngineEvent[]; requesterName: string; nodes?: readonly WorkflowNode[]; changesTask?: ChangesTaskCreated | null }, db: Pick<PoolConnection, "query">): Promise<number[]> {
   return insertOutbox(change.request.id, await prepareMessages(change, db), db);
 }
 
@@ -657,11 +659,14 @@ async function mutate(requestId: number, actor: Actor, step: Step, hooks: Mutate
       // D-269: work steps in Task Management, after afterChange has moved due times (QA-WF-02).
       // v1.121.0 (D-716): after a Super Admin rollback / undo, work is carried over, kept or noted.
       await mirrorWorkTasks(request.id, connection, rollbackContext(result.events, actor.id));
+      // v1.127.0 (D-765): the requester's "Make changes" task follows the request (made, moved, closed or cancelled).
+      const changesTask = await syncChangesTask(request.id, connection, { actorId: actor.id, events: result.events });
       const change = {
         request: { ...request, state: result.state, status: result.state.status, round: result.state.round, stateVersion: request.stateVersion + 1 },
         events: result.events,
         requesterName: await requesterName(request.requesterId, connection),
         nodes: definition.nodes,
+        changesTask,
       };
       return { ...change, outboxIds: await queueMessages(change, connection) };
     });
@@ -757,11 +762,27 @@ const context = (request: RequestRecord) => ({ requesterId: request.requesterId,
 // (the actions also check the 2,000-character limit on the words).
 const safeNote = (value: string | undefined) => (value ? fitLongText(value, 2000) || undefined : undefined);
 
-export function decideTask(input: { requestId: number; taskKey: string; decision: Decision; comment?: string; expectedStateVersion?: number }, actor: Actor) {
+// v1.127.0 (D-766): respondBy (India "YYYY-MM-DDTHH:mm") = when the requester
+// should respond by, asked for with changes. Required where the person can give
+// it (the dialog sends it, prefilled); undefined = a channel that can't collect a
+// date: the default is used and the history says so. Must be in the future.
+export async function decideTask(input: { requestId: number; taskKey: string; decision: Decision; comment?: string; expectedStateVersion?: number; respondBy?: string }, actor: Actor): Promise<Result<{ status: string }>> {
+  let respondBy: { respondBy?: string; respondByDefault?: boolean } = {};
+  if (input.decision === "REQUEST_CHANGES") {
+    const now = new Date();
+    if (input.respondBy === undefined) {
+      respondBy = { respondBy: parseIndiaLocal(await defaultRespondBy(now))!.toISOString(), respondByDefault: true };
+    } else {
+      const at = parseIndiaLocal(input.respondBy);
+      const problem = respondByProblem(at, now);
+      if (problem) return { ok: false, code: "INVALID_FORM", message: problem, fieldErrors: { respondBy: problem } };
+      respondBy = { respondBy: at!.toISOString() };
+    }
+  }
   return mutate(
     input.requestId,
     actor,
-    (request, definition, directory) => decide(definition, request.state, { taskId: input.taskKey, actorId: actor.id, decision: input.decision, comment: safeNote(input.comment) }, context(request), directory),
+    (request, definition, directory) => decide(definition, request.state, { taskId: input.taskKey, actorId: actor.id, decision: input.decision, comment: safeNote(input.comment), ...respondBy }, context(request), directory),
     input.expectedStateVersion === undefined
       ? {}
       : {
@@ -1203,6 +1224,8 @@ export type RequestOverride =
   | { action: "MOVE_STEP"; nodeId: string; direction: "EARLIER" | "LATER" }
   | { action: "REMOVE_APPROVER"; nodeId: string; userId: number }
   | { action: "SET_STEP_DUE"; nodeId: string; dueOn: string }
+  // v1.127.0 (D-766): when the requester should respond by (India "YYYY-MM-DDTHH:mm"); the "Make changes" task's due follows.
+  | { action: "SET_RESPOND_BY"; respondBy: string }
   | { action: "CHANGE_REQUESTER"; userId: number }
   | { action: "ADD_ATTACHMENT"; files: PreparedFile[] }
   | { action: "REMOVE_ATTACHMENT"; attachmentId: number }
@@ -1242,6 +1265,7 @@ export async function overrideRequest(requestId: number, input: RequestOverride 
   if (input.action === "ADD_ATTACHMENT" && hashed.length === 0) return { ok: false, code: "INVALID_ACTION", message: "Choose at least one file." };
   const dueKeys = input.action === "SET_STEP_DUE" ? seen.state.tasks.filter((task) => task.nodeId === input.nodeId && task.round === seen.state.round && task.status === "PENDING").map((task) => task.id) : [];
   const dueBefore = input.action === "SET_STEP_DUE" ? await stepDue(requestId, dueKeys) : null;
+  const respondByBefore = input.action === "SET_RESPOND_BY" && seen.state.changesRequested ? await respondByOf(seen.state.changesRequested) : null;
   const names = await userNames([
     ...seen.state.tasks.flatMap((task) => [task.approverId, ...(task.decidedBy ? [task.decidedBy] : [])]),
     seen.requesterId,
@@ -1404,6 +1428,18 @@ export async function overrideRequest(requestId: number, input: RequestOverride 
         auditExtra = { step: input.nodeId, dueOn: input.dueOn };
         post.push((connection) => setStepDue(request.id, keys, input.dueOn, connection));
         result = unchanged();
+      } else if (input.action === "SET_RESPOND_BY") {
+        if (request.state.status !== "CHANGES_REQUIRED" || !request.state.changesRequested) throw new EngineError("INVALID_ACTION", "Only a request waiting for the requester's changes has a respond-by. Reload the page.");
+        const at = parseIndiaLocal(input.respondBy);
+        const bad = respondByProblem(at, new Date());
+        if (bad) throw new FormError({ respondBy: bad }, bad);
+        summary = `set the respond-by to ${respondByText(at!)}${respondByBefore ? ` (was ${respondByText(respondByBefore)})` : ""}`;
+        extra = { before: { respond_by: respondByBefore ? toIndiaLocal(respondByBefore) : null }, after: { respond_by: input.respondBy } };
+        auditExtra = { respondBy: at!.toISOString() };
+        const state = structuredClone(request.state);
+        state.changesRequested = { ...state.changesRequested!, respondBy: at!.toISOString() };
+        delete state.changesRequested.respondByDefault;
+        result = { state, events: [] };
       } else if (input.action === "CHANGE_REQUESTER") {
         // D-750: never someone on a step not decided yet, never someone with a standing approval on it (no self-approval).
         person(input.userId, " as the requester");

@@ -25,6 +25,7 @@ export interface DeskRow {
   stepDueAt: Date | null; // the earliest due time of the person's pending steps on it
   formDueDay: string | null; // the request's own Due date field
   sentBackAt: Date | null; // changes: when it was sent back
+  respondByAt: Date | null; // changes (v1.127.0, D-766): the respond-by the approver chose (null: sent back before v1.127.0)
 }
 
 const toRow = (kind: DeskRow["kind"], row: Row): DeskRow => ({
@@ -36,6 +37,7 @@ const toRow = (kind: DeskRow["kind"], row: Row): DeskRow => ({
   stepDueAt: (row.step_due as Date | null) ?? null,
   formDueDay: kind === "changes" ? null : formDueDay(row.form_json, row.form_data_json),
   sentBackAt: (row.sent_at as Date | null) ?? null,
+  respondByAt: (row.respond_by as Date | null) ?? null,
 });
 
 export async function deskRows(viewer: { id: number; roles?: readonly string[] }, db: Queryable = getDbPool()): Promise<{ rows: DeskRow[]; truncated: boolean }> {
@@ -49,7 +51,7 @@ export async function deskRows(viewer: { id: number; roles?: readonly string[] }
     db.query<Row[]>(`${select} ${PENDING_FOR} AND ${hold.sql} GROUP BY r.id ORDER BY r.id LIMIT ${DESK_LIMIT + 1}`, [...label.params, me, me, me, ...hold.params]),
     db.query<Row[]>(
       `SELECT r.id AS request_id, ANY_VALUE(u.department_id) AS department_id, ANY_VALUE((SELECT dq.name FROM departments dq WHERE dq.id = u.department_id)) AS department_name,
-              ANY_VALUE(${label.sql}) AS priority, MAX(t.decided_at) AS sent_at
+              ANY_VALUE(${label.sql}) AS priority, MAX(t.decided_at) AS sent_at, MAX(t.respond_by_at) AS respond_by
        FROM approval_tasks t
        JOIN approval_requests r ON r.id = t.request_id
        JOIN users u ON u.id = r.requester_id

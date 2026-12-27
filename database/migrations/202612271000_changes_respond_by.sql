@@ -1,0 +1,24 @@
+-- v1.127.0 (D-766, owner 27 Dec 2026: "the approver must enter a due date AND
+-- time when asking for changes"). The respond-by moment the approver chose
+-- (India time on screen, stored as UTC like every DATETIME here) is kept with
+-- the decision itself: the approval task that asked for changes, which has its
+-- round. The request's state (changesRequested.respondBy) and the
+-- CHANGES_REQUESTED event carry it too; this column lets the overdue report,
+-- Waiting for me and the calendar read it without parsing the state.
+-- NULL = asked before v1.127.0 (the respond-by day is worked out as before:
+-- N working days after the day it was sent back).
+--
+-- The requester's "Make changes" task (D-765) needs no new column: it is an
+-- ordinary task linked by tasks.related_request_id and a link key in
+-- tasks.form_data_json ("__approvalChanges": request, round, when asked), the
+-- same way a request's work steps are linked (D-269).
+--
+-- Additive and backward compatible: one new nullable column, no trigger, no
+-- data change; the v1.126 code never reads it. Detection: the runner records
+-- the file in schema_migrations and never runs it twice.
+-- Recovery (forward fix preferred). Only if the schema must go, after rolling
+-- the code back:
+--   ALTER TABLE approval_tasks DROP COLUMN respond_by_at;
+--   DELETE FROM schema_migrations WHERE filename = '202612271000_changes_respond_by.sql';
+ALTER TABLE approval_tasks
+  ADD COLUMN respond_by_at DATETIME NULL COMMENT 'D-766: changes asked: when the requester should respond by (UTC)' AFTER decided_at;

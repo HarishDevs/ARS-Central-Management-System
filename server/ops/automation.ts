@@ -335,6 +335,18 @@ export const AUTOMATIONS: readonly Automation[] = [
     owner: "IT team",
   },
   {
+    key: "changesTasks",
+    name: "Make-changes tasks",
+    what: "Gives each request waiting for the requester's changes its \"Make changes\" task in Task Management (D-765, D-768): requests sent back before v1.127.0, or any the request's change missed. Only while Super Admin → General → \"Create a task for the requester when changes are requested\" is on. The task is due by the request's respond-by.",
+    trigger: "Every job run.",
+    everyMinutes: 5,
+    retry: "The next run tries again.",
+    idempotency: "Each request is locked and synced as on any change; a send-back (request, round, when asked) that has or had its task gets nothing new, even if that task was deleted; at most 100 requests a run.",
+    onFailure: "Recorded here; the request still shows under Changes requested and in the overdue report.",
+    recovery: "None needed: the next run picks the request up. Switching the setting off stops new tasks.",
+    owner: "IT team",
+  },
+  {
     key: "workPurge",
     name: "Purge deleted tasks and projects",
     what: "Removes for good the tasks and projects that have been in Deleted for more than 30 days, with their comments, reactions, files, fields and links (v1.62.0, D-368). A ticket's or meeting's task, or one linked to a request under a legal hold, is kept.",
@@ -468,6 +480,10 @@ const STEPS: Record<string, () => Promise<StepResult>> = {
     return { ...(await runDailyQualityDetection()) };
   },
   workTasks: async () => ({ ...(await backfillWorkMirrors()) }),
+  changesTasks: async () => {
+    const { backfillChangesTasks } = await import("@/server/approvals/changes-task");
+    return { ...(await backfillChangesTasks()) };
+  },
   workPurge: async () => {
     const { runWorkPurge } = await import("@/server/work/purge");
     return { ...(await runWorkPurge()) };

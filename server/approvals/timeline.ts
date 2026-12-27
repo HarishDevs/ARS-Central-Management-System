@@ -1,6 +1,6 @@
 import { plainTextAnywhere } from "@/lib/richtext/text";
 import type { TimelineEvent } from "@/lib/db/repositories/approvals.repository";
-import { formatRelative, indiaDay as indiaDayOf } from "@/lib/format/date";
+import { formatDateTime, formatRelative, indiaDay as indiaDayOf } from "@/lib/format/date";
 
 // One plain sentence per timeline event (F-14). Pure and unit-tested.
 // Internal bookkeeping events return null and are not shown.
@@ -41,7 +41,8 @@ function describeEventText(event: TimelineEvent, labelOf: (nodeId: string) => st
     case "INSTANCE_REJECTED":
       return `Rejected by ${nameOf(event.actorId)}: ${event.comment}`;
     case "CHANGES_REQUESTED":
-      return `${nameOf(event.actorId)} asked for changes: ${event.comment}`;
+      // v1.127.0 (D-766): with the respond-by; "the default" where no date could be chosen.
+      return `${nameOf(event.actorId)} asked for changes: ${event.comment}${event.respondBy ? ` (respond by ${formatDateTime(event.respondBy)}${event.respondByDefault ? ", the default: no date could be chosen there" : ""})` : ""}`;
     case "PUT_ON_HOLD":
       return `Put on hold by ${nameOf(event.actorId)}${event.reason ? `: ${event.reason}` : ""}`;
     case "RESUMED":

@@ -96,6 +96,8 @@ export const TOUR_STEPS: readonly TourStep[] = [
     intro: "Everything that needs your decision, oldest first, with how long it has waited.",
     points: [
       "Open a request and choose Approve, Reject, Ask for changes (back to the requester) or Put on hold (pauses the clock). Add a comment.",
+      // v1.127.0 (D-765, D-766): the respond-by and the requester's task.
+      "Ask for changes also asks for a Respond by date and time (prefilled: 2 working days at 6:00 pm); the requester gets a Make changes task due then.",
       // v1.114.0 (owner, 7 Dec 2026): every long text has the full formatting toolbar.
       "Comments, descriptions and remarks format like an email: fonts, colours, headings, lists, checklists, tables, links and pictures. They show formatted wherever they are read; WhatsApp gets the words only.",
       // v1.116.0 (D-683): three editor layouts; the rest of the options in More formatting (⋯).
@@ -125,6 +127,8 @@ export const TOUR_STEPS: readonly TourStep[] = [
       "Changes required: edit and resubmit. You can withdraw a request before it finishes. On a request: comments, files, history and Download PDF.",
       // v1.113.0 (D-660, D-661): sent back and not answered = overdue for the requester.
       "Not answered within 2 working days of being sent back (IT can change the number), it is in your daily overdue report under Sent Back for Changes.",
+      // v1.127.0 (D-765): the requester's "Make changes" task, closed by resubmitting.
+      "Sent back to you, it is also a Make changes task in My Tasks, due at the approver's respond-by: make the changes in the task and Resubmit for approval, or resubmit on the request; either way the task closes by itself.",
       // v1.94.0 (D-456, D-457, D-458): what the Super Admin may do to a request shows on it.
       "Archived requests are read-only and listed under Archived. A change made by the Super Admin shows in the history as Changed by Super Admin, with the reason, and a request the Super Admin raised for you says Created by Super Admin on behalf of you.",
     ],

@@ -13,6 +13,9 @@ import { createUser, pendingTaskKey } from "./helpers";
 // report; a recalled request (the requester's own), a resubmitted one and a
 // binned one are not listed; the setting moves the day; Executive → Management
 // Attention keeps its five modules.
+// v1.127.0 (D-766): a send-back now carries the respond-by moment the approver
+// chose (tested in v1127-changes-task.int.test.ts); these requests model ones
+// sent back before v1.127.0 (no respond-by on them), which keep this day rule.
 vi.mock("next/headers", () => ({ headers: async () => new Headers(), cookies: async () => ({ get: () => undefined }) }));
 
 const { collectOverdue, collectSentBack } = await import("@/server/reports/overdue/collect");
@@ -84,6 +87,8 @@ beforeAll(async () => {
   await db().query("UPDATE approval_requests SET deleted_at = CURRENT_TIMESTAMP WHERE id = ?", [ids.binned]);
   ids.otherSentBack = await raise(p.other, "SB other");
   await sendBack(ids.otherSentBack);
+  await db().query("UPDATE approval_requests SET state_json = JSON_REMOVE(state_json, '$.changesRequested.respondBy') WHERE id IN (?)", [[ids.sentBack, ids.binned, ids.otherSentBack]]);
+  await db().query("UPDATE approval_tasks SET respond_by_at = NULL WHERE request_id IN (?)", [[ids.sentBack, ids.binned, ids.otherSentBack]]);
 });
 
 describe("Sent Back for Changes in the overdue report", () => {
