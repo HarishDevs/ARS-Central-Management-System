@@ -120,7 +120,8 @@ test("way 1: the requester makes the changes inside the task and resubmits; the 
 
 test("general pages: privacy and Help describe the Make changes task", async ({ page, context }) => {
   await page.goto("/privacy");
-  await expect(page.getByText("Effective 27 December 2026")).toBeVisible();
+  // v1.131.0 (Template Hub) moved the privacy and terms dates to 2 January 2027.
+  await expect(page.getByText("Effective 2 January 2027")).toBeVisible();
   await expect(page.getByText(/Changes asked by an approver/)).toBeVisible();
   await as(context, "E2E_REQ");
   await page.goto("/users/help");

@@ -268,6 +268,20 @@ export const TOUR_STEPS: readonly TourStep[] = [
     path: "/users/it-assets/mine",
     target: HEADER,
   },
+  // v1.131.0 (D-840..D-851): Template Hub (only while its switch is on for the person: AppShell leaves the step out otherwise).
+  {
+    id: "template-hub",
+    section: "Everyday",
+    title: "Template Hub: your department's templates",
+    intro: "Template Hub keeps your department's standard Word and PDF templates: leave and claim forms, checklists, letters.",
+    points: [
+      "My Department opens your department's templates: search, filter by type or category, and sort.",
+      "Preview a PDF in your browser's viewer or a Word file on the page, then Download the original file, fill it in and hand it in the usual way.",
+      "Department PCs and IT upload, replace and delete templates; deleted ones wait 30 days in the Recycle Bin.",
+    ],
+    path: "/users/template-hub",
+    target: HEADER,
+  },
   {
     id: "notifications",
     section: "Everyday",

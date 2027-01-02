@@ -124,7 +124,8 @@ beforeAll(async () => {
   await task(u.c, before(D1, 1));
   await task(u.loner, before(D1, 1));
   await task(u.quiet, before(D1, 1));
-  await setUserSetting(u.quiet, "notify.dnd", JSON.stringify({ pausedUntil: "2027-01-01T00:00:00Z", quiet: null, daysOff: [] }));
+  // KF-130 (v1.131.0): paused until 30 days from now, not a fixed date (the fixed 1 Jan 2027 ran out and the test began failing on 2 Jan 2027).
+  await setUserSetting(u.quiet, "notify.dnd", JSON.stringify({ pausedUntil: new Date(Date.now() + 30 * 86_400_000).toISOString(), quiet: null, daysOff: [] }));
   await setting("general.overdue_report", "ON");
 });
 

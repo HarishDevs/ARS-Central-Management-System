@@ -8,6 +8,7 @@ export const SWITCHED_OFF_LABEL: Record<string, string> = {
   pm_portfolios: "Portfolios",
   pm_extras: "Project templates",
   it_assets: "IT Assets",
+  template_hub: "Template Hub",
 };
 
 export const switchedOffHref = (feature: string) => `/users/switched-off?${new URLSearchParams({ feature }).toString()}`;

@@ -1,8 +1,14 @@
-import { Laptop, Mic, Briefcase, Ticket, TicketPlus, Tags, LayoutDashboard as TicketBoard, Columns3 as CoordinatorBoard, AlarmClock, FolderPlus, BookOpenCheck, ChartNoAxesCombined, Sheet, Cloud, Plug, CheckCheck, ChartLine, Archive, FileBarChart, BarChart3, Bot, BellRing, Building2, CalendarDays, ClipboardCheck, FileClock, FilePlus2, FileSearch, FileText, Gauge, HelpCircle, History, CalendarOff, Home, Inbox, KeyRound, LayoutDashboard, ListChecks, MessageSquareText, Scale, Send, Settings, ShieldCheck, Upload, User, UserCog, Users, UsersRound, ListTodo, ClipboardList, Megaphone, MailPlus, Network, Newspaper, Sparkles, MessagesSquare, Database, DatabaseBackup, FileChartColumn, Folder, Files, RefreshCw, Layers, FilePenLine, FileCheck2, CalendarClock, CalendarPlus, CalendarCog, type LucideIcon, Undo2, Activity, Mail, MessageCircle, Smartphone, Lock, ToggleRight, AlertOctagon, ScrollText } from "lucide-react";
+import { LibraryBig, Trash2, Laptop, Mic, Briefcase, Ticket, TicketPlus, Tags, LayoutDashboard as TicketBoard, Columns3 as CoordinatorBoard, AlarmClock, FolderPlus, BookOpenCheck, ChartNoAxesCombined, Sheet, Cloud, Plug, CheckCheck, ChartLine, Archive, FileBarChart, BarChart3, Bot, BellRing, Building2, CalendarDays, ClipboardCheck, FileClock, FilePlus2, FileSearch, FileText, Gauge, HelpCircle, History, CalendarOff, Home, Inbox, KeyRound, LayoutDashboard, ListChecks, MessageSquareText, Scale, Send, Settings, ShieldCheck, Upload, User, UserCog, Users, UsersRound, ListTodo, ClipboardList, Megaphone, MailPlus, Network, Newspaper, Sparkles, MessagesSquare, Database, DatabaseBackup, FileChartColumn, Folder, Files, RefreshCw, Layers, FilePenLine, FileCheck2, CalendarClock, CalendarPlus, CalendarCog, type LucideIcon, Undo2, Activity, Mail, MessageCircle, Smartphone, Lock, ToggleRight, AlertOctagon, ScrollText } from "lucide-react";
 
 // UI-04: one icon per navigation entry. The label always stays beside it.
 const ICONS: Record<string, LucideIcon> = {
   "/users": Home,
+  // v1.131.0: Template Hub (My Department is /users/template-hub/departments/<id>: see NavIcon).
+  "/users/template-hub": LibraryBig,
+  "/users/template-hub/mine": FolderPlus,
+  "/users/template-hub/recycle-bin": Trash2,
+  "/users/template-hub/activity": History,
+  "/users/template-hub/department-pcs": UserCog,
   "/users/queue": Inbox,
   "/users/requests": FileText,
   "/users/new": Files,
@@ -124,7 +130,7 @@ const ICONS: Record<string, LucideIcon> = {
 };
 
 // v1.9.2: the collapsible groups of the user sidebar.
-const SECTION_ICONS: Record<string, LucideIcon> = { "My Approvals": ClipboardCheck, Tasks: ListTodo, Projects: Folder /* v1.89.0 (D-421): the rail showed the Projects group without an icon */, "Tasks & projects": ListTodo, Information: Newspaper, Meetings: CalendarClock, Tickets: Ticket, "IT Assets": Laptop /* v1.128.0 */, AI: Sparkles, "AI Assistant": MessagesSquare, "AI Details": Sparkles,
+const SECTION_ICONS: Record<string, LucideIcon> = { "My Approvals": ClipboardCheck, Tasks: ListTodo, Projects: Folder /* v1.89.0 (D-421): the rail showed the Projects group without an icon */, "Tasks & projects": ListTodo, Information: Newspaper, Meetings: CalendarClock, Tickets: Ticket, "IT Assets": Laptop /* v1.128.0 */, "Template Hub": LibraryBig /* v1.131.0 */, AI: Sparkles, "AI Assistant": MessagesSquare, "AI Details": Sparkles,
   // v1.89.0 (D-421): the Admin and Super Admin groups in the folded rail (tablets now start folded) had no icon.
   Overview: LayoutDashboard, "People & organisation": UsersRound, "Set-up": Settings, Records: FileSearch, Insights: ChartLine, Connections: Plug, "Security & access": ShieldCheck, Monitoring: Activity, Data: Database, Health: Gauge };
 
@@ -135,6 +141,7 @@ export function SectionIcon({ section, className = "h-4 w-4" }: { section: strin
 
 // v1.42.0 brand: the entry icons are ARS Blue (nav-icon, globals.css).
 export function NavIcon({ href, className = "h-4 w-4" }: { href: string; className?: string }) {
-  const Icon = ICONS[href];
+  // v1.131.0: "My Department" carries the person's department id.
+  const Icon = ICONS[href] ?? (/^\/users\/template-hub\/departments\/\d+$/.test(href) ? Building2 : undefined);
   return Icon ? <Icon aria-hidden="true" strokeWidth={1.9} className={`nav-icon shrink-0 ${className}`} /> : null;
 }

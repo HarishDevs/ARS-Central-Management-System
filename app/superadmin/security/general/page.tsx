@@ -23,8 +23,10 @@ export default async function GeneralSettingsPage() {
           <OverduePreviewPanel people={people} email={session.user.email} />
           {/* v1.129.0 (D-801): the same switches as Admin → Set-up → Voice dictation. */}
           <SettingsGroupSection group="VOICE" testId="settings-voice" />
+          {/* v1.131.0 (D-843): Template Hub's file size and retention. */}
+          <SettingsGroupSection group="TEMPLATE_HUB" testId="settings-template-hub" />
         </div>
-        <SettingsHistory groups={["GENERAL", "VOICE"]} />
+        <SettingsHistory groups={["GENERAL", "VOICE", "TEMPLATE_HUB"]} />
       </div>
     </>
   );

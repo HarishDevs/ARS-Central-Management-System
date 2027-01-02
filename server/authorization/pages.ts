@@ -71,6 +71,9 @@ export const PAGES: readonly PageDef[] = [
   // for an HOD, their whole team's); every other page checks the person's IT Assets role on the server.
   { key: "users.assets_mine", area: "users", label: "IT Assets: my assets, scanning", what: "The assets a person holds (and an HOD's team's), acknowledging a handover, a QR code's page and the scanner.", paths: [under("/users/it-assets/mine"), under("/users/it-assets/team"), under("/users/it-assets/q"), under("/users/it-assets/scan")] },
   { key: "users.assets", area: "users", label: "IT Assets: register and management", what: "The IT Assets dashboard, register, registration, allocation, transfers, returns, maintenance, contracts, audits, depreciation, disposal, licences, import, reports, masters and settings (each needs an IT Assets role).", paths: [under("/users/it-assets")], apis: [/^\/api\/it-assets\//] },
+  // v1.131.0 (D-840): Template Hub (feature switch template_hub). Every page and API checks the person's
+  // department and Department PC rights on the server; View only = browse, preview and download, no changes.
+  { key: "users.template_hub", area: "users", label: "Template Hub", what: "Department-wise Word and PDF templates: browsing, search, preview and download; for Department PCs and IT also upload, edit, replace, delete, the Recycle Bin, activity and (IT) Department PCs.", paths: [under("/users/template-hub")], apis: [/^\/api\/template-hub\//] },
   // D-168: the AI module. D-180 (owner): it is the assistant only; the old AI
   // pages (dashboard, intelligence, insights, sources, reports, history)
   // redirect to it, and sources, reports and history moved to Super Admin.

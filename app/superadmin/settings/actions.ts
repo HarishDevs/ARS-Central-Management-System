@@ -20,7 +20,7 @@ const NODEMAILER_VERSION = String((nodemailerPackage as { version?: string }).ve
 // Server Actions for the Super Admin settings pages (F-52; v1.84.0: Connections, Security & access, Data). Each re-checks the Super
 // Admin area on the server; Next.js also rejects cross-site calls by
 // comparing Origin and Host (D-048).
-const GROUPS = new Set<SettingDefinition["group"]>(["GENERAL", "AUTHENTICATION", "EMAIL", "WHATSAPP", "FEATURES", "RETENTION", "AI", "AI_DATA", "BACKUP", "GDRIVE_BACKUP", "PUSH", "VOICE"]);
+const GROUPS = new Set<SettingDefinition["group"]>(["GENERAL", "AUTHENTICATION", "EMAIL", "WHATSAPP", "FEATURES", "RETENTION", "AI", "AI_DATA", "BACKUP", "GDRIVE_BACKUP", "PUSH", "VOICE", "TEMPLATE_HUB"]);
 const NOT_FOUND: ActionResult = { ok: false, message: "Not found." };
 
 export async function saveSettingsAction(_previous: ActionResult | null, formData: FormData): Promise<ActionResult> {

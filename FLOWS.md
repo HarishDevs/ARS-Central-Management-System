@@ -19,6 +19,7 @@ The number of levels and how they combine is unlimited. There are no fixed "Leve
 |---|---|---|
 | A-01…A-12 | Asana reference flows | Reference |
 | F-SALESFORCE-RULE | Project rule "A Salesforce record matches conditions": scheduled read-only check → exactly one task per record per rule (mapped title, due, priority, section, fields, assignee), Salesforce panel on the task; old Dealer 360 addresses → retired page | Built 27 Dec 2026 (v1.130.0, D-820..D-829) |
+| F-TEMPLATE-HUB | Template Hub: department PC / IT uploads a Word or PDF template (checked) → employees of the department find, preview and download it → edit details / replace (archived) → delete → Recycle Bin → restore, or permanent delete (Super Admin) / clean-up after 30 days | Built 2 Jan 2027 (v1.131.0, D-840..D-852) |
 | F-ASSET-LIFECYCLE | IT Assets: register → Asset ID + QR → allocate → acknowledge → transfer (approved) → repair → return → inspect → re-allocate → audit → depreciation → retire → dispose (approved) | Built 27 Dec 2026 (v1.128.0, D-772..D-797) |
 | F-ASSET-SCAN | IT Assets: scan a QR code (camera or typed Asset ID) → permission check → asset page / Asset ID only; audit scanning with offline queue | Built 27 Dec 2026 (v1.128.0, D-782, D-786, D-790) |
 | F-ASSET-DEPRECIATION | IT Assets: compute a month → send for approval → locked; later changes post as adjustments | Built 27 Dec 2026 (v1.128.0, D-780, D-781) |
@@ -683,6 +684,32 @@ flowchart TD
 - **Visibility:** tasks follow the project's own sharing; the panel shows to anyone who may see the task; the switch Off hides the live fields.
 - **Never:** passwords, session ids, KYC, Aadhaar, PAN, bank fields or encrypted fields (offered, queried, shown); record data in the run log.
 - **Retired:** F-DEALER-360 (v1.120.0–v1.127.1) is retired; its data is left in place (TD-180, Q-076).
+## F-TEMPLATE-HUB Template Hub (v1.131.0, D-840..D-852)
+Spec: `docs/specs/template-hub-v1131.md`. Independent module: own tables, API (`/api/template-hub/...`), pages (`/users/template-hub/...`); switch `features.template_hub` (default Off → no menu, pages and APIs 404).
+```mermaid
+flowchart LR
+  OPEN[Template Hub in the menu] --> ROLE{Who}
+  ROLE -->|Employee| DEPT[Own department's templates]
+  ROLE -->|Department PC| MINE[My Templates: their departments] --> DEPT
+  ROLE -->|IT / Super Admin| ALL[All Departments: cards + search] --> DEPT
+  DEPT -->|search / filter / sort| DEPT
+  DEPT --> T[Template page]
+  T -->|PDF| PV[Browser PDF viewer, new tab]
+  T -->|DOCX| HTML[Server-rendered preview, sanitised]
+  T -->|DOC or unreadable| FB[Preview is unavailable… Download]
+  T -->|Download| DL[Original bytes; activity DOWNLOAD]
+  UP[Upload: dept (locked for a PC), name, description, category, file] -->|ext + MIME + bytes check| STORE[UPLOAD_DIR/template-hub/dept/random] --> TX[Row + activity + audit, one transaction] --> T
+  T -->|Edit details| T
+  T -->|Replace: check, write, verify, then switch| ARCH[Old file → protected archive] --> T
+  T -->|Delete| BIN[Recycle Bin]
+  BIN -->|Restore| DEPT
+  BIN -->|Super Admin: delete permanently| GONE[File, archive, row removed; activity kept]
+  BIN -->|templateHubPurge after 30 days| GONE
+```
+- Every step is checked on the server by department and role (D-842); a template of another department is "not found" for pages, API, preview and download.
+- Activity (UPLOAD, REPLACE, UPDATE_DETAILS, DELETE, RESTORE, PERMANENT_DELETE, DOWNLOAD) is visible to IT / Super Admin (all) and Department PCs (their departments); the management actions are also in the CMS audit log.
+- Department PCs: IT / Super Admin add or change them on `/users/template-hub/department-pcs` (upload / replace / delete / restore, active).
+
 ## F-ASSET-LIFECYCLE IT Asset lifecycle (v1.128.0, D-772..D-797)
 Spec: `docs/specs/it-assets-v1128.md`; design and transition table: `docs/specs/it-assets-v1128-design.md`. Every step below is an `asset_events` row and an audit entry; status changes only through `transition()`.
 ```mermaid

@@ -85,6 +85,6 @@ describe("switched-off screen (F-04)", () => {
     expect(switchedOffLabel("__proto__")).toBeNull();
     expect(switchedOffLabel("<script>")).toBeNull();
     expect(switchedOffLabel(undefined)).toBeNull();
-    expect(Object.keys(SWITCHED_OFF_LABEL).sort()).toEqual(["ai", "analytics", "information", "it_assets", "pm_extras", "pm_portfolios", "tasks"]); // v1.128.0: IT Assets
+    expect(Object.keys(SWITCHED_OFF_LABEL).sort()).toEqual(["ai", "analytics", "information", "it_assets", "pm_extras", "pm_portfolios", "tasks", "template_hub"]); // v1.128.0: IT Assets; v1.131.0: Template Hub
   });
 });

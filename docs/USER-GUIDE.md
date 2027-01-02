@@ -630,6 +630,29 @@ Every IT asset of ARS (laptops, desktops, monitors, printers, network devices, s
 - Switches the module (Super Admin → Features → IT Assets: Off, IT team only, On) and gives the IT Assets roles (Admin → Users; nobody else can). Has every IT Assets right.
 - **Control → IT Assets:** find any asset (drafts, retired and disposed ones too), **Force status** with a reason (recorded in the asset's history and the audit log), **Archive / Un-archive**. The Asset ID never changes. Asset approval requests are changed from Control → Approvals like any request.
 
+### Template Hub (v1.131.0)
+Your department's standard document templates (Word and PDF): leave forms, claim forms, checklists, letters. Find the one you need, look at it, download it, fill it in outside ARS CMS and hand it in the usual way for your department. Template Hub shows in the sidebar only when the Super Admin has switched it on (Super Admin → Features → Template Hub: Off, IT team only, On).
+
+**Everyone**
+- **Sidebar → Template Hub → My Department** opens your department's templates straight away (your department is the one on your user record). You see only your own department's templates.
+- **Search** by name, description, category or file name; filter by file type (Word / PDF), category or "updated in the last 30 days"; sort by recently updated, name A–Z / Z–A or recently uploaded.
+- **Preview:** open a template. A PDF opens in your browser's own PDF viewer in a new tab (pages, zoom, full screen). A Word (.docx) file is shown as a text preview on the page (pictures and exact layout aren't shown). An old Word (.doc) file, or one that can't be read, says "Preview is unavailable for this document. Please download the file to view it."
+- **Download** gives you the original file, named after the template. Every download is recorded (who, which template, when).
+
+**Department PCs (persons in charge)**
+IT names one or more people per department as Department PC, each with some of four rights: upload, replace, delete, restore.
+- **My Templates** lists the departments you look after. **Upload New Template**: the department is fixed to yours (if you look after more than one, choose), then the name (required, unique in the department), description, category and the file.
+- Files: **.pdf, .docx or .doc only**, up to 20 MB (IT can change the limit). The file is checked: a file that only pretends to be a PDF or Word file, a macro-enabled Word file (.docm, or macros inside), an empty or damaged file is refused with the reason.
+- On a template: **Edit details** (name, description, category), **Replace file** (shows the current file, asks before replacing; the template keeps its place and its address; the old file is kept out of sight and removed later), **Delete** (asks first; the template moves to the **Recycle Bin**).
+- **Recycle Bin:** your departments' deleted templates, who uploaded and deleted them and when they'll be removed for good (after 30 days). **Restore** brings one back (if its name was taken meanwhile, rename the other first).
+- **Template activity:** uploads, changes, deletions, restores and downloads in your departments.
+
+**IT team (Admin) and the Super Admin**
+- **All Departments:** a card per department with its number of active templates, and a search across every department.
+- Upload, edit, replace, delete and restore in any department; see all activity.
+- **Department PCs:** add a person as Department PC of a department with their rights, change the rights, or switch them off.
+- Only the **Super Admin** can **delete permanently** (from the Recycle Bin). Settings (Super Admin → Security → General → Template Hub): largest file (MB), days in the Recycle Bin, days to keep replaced files.
+
 ### Calendar
 Month, week, day or **Agenda** (the period as a list). The **Show** dropdown picks what is on the calendar: Approvals, Tasks, **Meetings** (every meeting you are on, even without the Meeting module, with their times and a **Join** button for the meeting link), Information, Needed by and Personal, each ticked when shown, with how many entries it has; choose one to hide or show it. Each kind has its own coloured stripe beside its label. **Add a personal entry** at the bottom; open an entry to edit or delete it. "From Google" marks entries from your Google Calendar.
 

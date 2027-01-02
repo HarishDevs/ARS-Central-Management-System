@@ -20,7 +20,7 @@ export default function TermsPage() {
       <Prose>
         <h1>Terms of use</h1>
         {/* v1.109.0: reviewed, no change (final QA of Analytics; Reports links shown only to the people who may use them) */}
-        <p className="text-label text-ink-muted">Effective 27 December 2026 · approved by the head of IT, 2 November 2026</p>
+        <p className="text-label text-ink-muted">Effective 2 January 2027 · approved by the head of IT, 2 November 2026</p>
         <p>
           ARS CMS (approval.arssteels.net) is provided by {COMPANY} (&ldquo;ARS&rdquo;) for its employees to carry out company work. By signing in you agree to these terms and to ARS&apos;s
           policies that apply to company systems.
@@ -170,6 +170,23 @@ export default function TermsPage() {
           <li>
             <strong>IT Assets roles.</strong> The IT team, Finance, HR, Management and auditors with an IT Assets role must keep the register accurate, use costs and network details only for
             their work, and make changes through the app&apos;s steps and approvals; every change is recorded in the asset&apos;s history and the audit log.
+          </li>
+        </ul>
+
+        {/* v1.131.0 (D-840..D-851): Template Hub: responsibility for uploaded templates and their use. */}
+        <h2>Template Hub</h2>
+        <ul>
+          <li>
+            <strong>Uploading a template makes you responsible for it.</strong> IT, the Super Admin and Department PCs who upload or replace a template must make sure it is the
+            department&apos;s current, approved version, is correctly named and described, is put in the right department, and contains no personal data of anyone, no confidential figures
+            that the department&apos;s people should not see, and nothing harmful (macros, links to unsafe sites). Remove or replace a template as soon as it is out of date.
+          </li>
+          <li>
+            <strong>Using a template.</strong> Templates are ARS&apos;s internal documents: download them for company work only, fill them in outside ARS CMS and submit them the usual way
+            for your department. Don&apos;t share them outside ARS unless your department says you may. Every download is recorded.
+          </li>
+          <li>
+            <strong>Department PCs</strong> act only for the departments IT has given them, and only with the rights given (upload, replace, delete, restore).
           </li>
         </ul>
 

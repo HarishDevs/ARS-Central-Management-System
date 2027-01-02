@@ -1061,6 +1061,44 @@ To roll back the code: publish the previous version; leave the three tables (har
 4. Raise a test ticket with a heading and a numbered list; open your email: the comment / ticket shows formatted, and WhatsApp (if on) shows the words only.
 5. **Publish to Live**.
 
+## Part AZ: v1.131.0 (Template Hub module)
+
+### AZ1. What changes
+- A new, **independent** module, **Template Hub** (owner spec, 2 Jan 2027; D-840..D-852): each department's standard Word / PDF templates. Employees preview and download their own department's; **Department PCs** (named per department), the IT team and the Super Admin upload, edit, replace, delete and restore; the Super Admin alone deletes permanently. Spec: `docs/specs/template-hub-v1131.md`.
+- It arrives **switched Off** (`features.template_hub` = OFF): no menu, and every Template Hub page and API answers Not found. Nothing existing changes when it is Off.
+- One npm package added: **`mammoth` 1.13.1** (BSD-2-Clause, pure JavaScript; the server-side Word preview). It is loaded at run time on the server only (`serverExternalPackages`), so the build's memory is unchanged in practice. The normal deploy installs it from `package-lock.json`; nothing to run by hand.
+- No security header changes: PDFs open in the browser's own viewer in a new tab (`X-Frame-Options: DENY` stays).
+
+### AZ2. Migration, settings, storage, automation
+- **One migration, applied by the start script**: `202701021000_template_hub.sql`. Additive: four new tables (`department_template_permissions`, `department_templates`, `department_template_archive`, `department_template_activity`). **No trigger**, so no `-- @optional` block is needed; no existing table changes. Recovery SQL (four `DROP TABLE`) is in the file's header. Applied by the start command, **never by Database Manager → Import**.
+- **One feature switch** (Super Admin → Features): **Template Hub** (Off / IT team only / On, default Off).
+- **Three settings** (Super Admin → Security → General → **Template Hub**): largest file 20 MB, Recycle Bin days 30, days to keep replaced files 90 (0 = until the template is deleted for good).
+- **Files** go under the existing upload folder: `UPLOAD_DIR/template-hub/<department id>/<random name>` (created by the app). Nothing to configure. They are in every backup with the other uploads.
+- **One automation** on the existing job-runner call: `templateHubPurge` (every run; removes Recycle Bin templates older than the set days and old replaced files; runs even with the switch Off). See `docs/AUTOMATION_INVENTORY_AND_RECOVERY.md`.
+- **No environment variable, cron job, WhatsApp template, email or provider.** The start script is unchanged.
+
+### AZ3. Owner steps
+1. **Back up first**: Super Admin → **Backup, restore & migrate** → Make a backup → Everything → keep on the server and download → Check package.
+2. GoDaddy → **Update Preview**; Runtime Logs show `202701021000_template_hub.sql` applied once; `schema_migrations` lists it once.
+3. Super Admin → Features → **Template Hub** → **IT team only** (trial).
+4. Sidebar → **Template Hub → All Departments**: every active department is a card with 0 templates.
+5. **Department PCs** (same group): add one or two people per department with the rights they need (upload, replace, delete, restore).
+6. **Try it** with a sample file: Upload New Template → a PDF → open it → **Open the PDF preview** (new tab, pages and zoom work) → **Download** (the same file). Upload a Word .docx → the preview shows its text. Upload an old .doc → "Preview is unavailable for this document. Please download the file to view it." Replace a file, Delete it, find it in the **Recycle Bin**, **Restore** it. Try a renamed .exe as .pdf → refused.
+7. Check the settings (Super Admin → Security → General → Template Hub).
+8. **Publish to Live**; switch Template Hub **On** when the departments' templates are loaded.
+
+### AZ4. Rollback
+1. Switch **Template Hub Off** (Super Admin → Features): menu, pages and `/api/template-hub/*` stop at once (Not found); data and files are kept; the clean-up automation still honours the Recycle Bin days. Usually enough.
+2. Code rollback: publish v1.130.0 / v1.129.1 again. The four tables and the `template-hub` folder stay unused.
+3. Removing the tables (rare): the recovery SQL in the migration's header, in phpMyAdmin → SQL, after the code rollback; then delete `UPLOAD_DIR/template-hub` in File Manager.
+4. **Never Database Manager → Import** for partial SQL (it drops every table first).
+
+### AZ5. After publishing (verification)
+1. `schema_migrations` lists `202701021000_template_hub.sql` once; `SHOW TABLES LIKE 'department_template%'` returns 4 rows.
+2. With the switch Off: no Template Hub group in the sidebar; `/users/template-hub` answers Not found.
+3. With IT team only: an IT Admin sees All Departments; an employee (switch On) lands on their own department and sees no Upload button.
+4. Super Admin → Job runner shows **Template Hub clean-up** running OK.
+
 ## Part AY: v1.129.0 (Global Voice Dictation)
 v1.128.0 is reserved for IT Assets (a separate, later release); v1.129.0 can be published on its own.
 

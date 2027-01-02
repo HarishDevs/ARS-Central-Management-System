@@ -48,6 +48,13 @@ function routes(dir: string): string[] {
 describe("API route inventory (SEC-02)", () => {
   const all = routes(path.join(ROOT, "app/api"));
 
+  it("the Template Hub guard really goes through requireApiArea()", () => {
+    const http = fs.readFileSync(path.join(ROOT, "server/template-hub/http.ts"), "utf8");
+    const context = fs.readFileSync(path.join(ROOT, "server/template-hub/context.ts"), "utf8");
+    expect(http).toMatch(/export async function withViewer[\s\S]*?const viewer = await hubApi\(change\);\s*if \(!viewer\)/);
+    expect(context).toMatch(/export async function hubApi[\s\S]*?requireApiArea\("users"/);
+  });
+
   it("finds the routes", () => {
     expect(all.length).toBeGreaterThan(20);
   });
@@ -55,7 +62,8 @@ describe("API route inventory (SEC-02)", () => {
   it.each(all)("%s: guarded on the server, or deliberately public", (file) => {
     const source = fs.readFileSync(path.join(ROOT, file), "utf8");
     // v1.128.0: assetActionActor() (server/assets/context.ts) calls requireApiArea() first, then the IT Assets switch and role.
-    const guarded = /requireApiArea\(|assetActionActor\(/.test(source);
+    // v1.131.0: withViewer() (server/template-hub/http.ts) calls hubApi(), which calls requireApiArea() first (checked below).
+    const guarded = /requireApiArea\(|assetActionActor\(|withViewer\(/.test(source);
     if (PUBLIC[file]) {
       expect(guarded, `${file} is listed as public but also guarded: remove it from the list`).toBe(false);
     } else {

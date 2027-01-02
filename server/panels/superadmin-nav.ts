@@ -54,4 +54,6 @@ export const SETTING_GROUP_PAGE: Record<SettingDefinition["group"], string> = {
   RETENTION: "/superadmin/data/retention#settings-RETENTION",
   // v1.129.0 (D-801): also Admin → Set-up → Voice dictation.
   VOICE: "/superadmin/security/general#settings-VOICE",
+  // v1.131.0 (D-843): Template Hub limits.
+  TEMPLATE_HUB: "/superadmin/security/general#settings-TEMPLATE_HUB",
 };

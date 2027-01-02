@@ -139,7 +139,8 @@ test("Add an approver offers only people who can be added; Add a step before the
 test("general pages: Help, privacy and terms describe Add a step", async ({ page, context }) => {
   await page.goto("/privacy");
   // v1.127.0 moved the privacy policy's date to 27 December 2026.
-  await expect(page.getByText("Effective 27 December 2026")).toBeVisible();
+  // v1.131.0 (Template Hub) moved the privacy and terms dates to 2 January 2027.
+  await expect(page.getByText("Effective 2 January 2027")).toBeVisible();
   await expect(page.getByText(/A request whose steps the Super Admin changed/)).toBeVisible();
   await page.goto("/terms");
   await expect(page.getByText(/adding an approval step to that one request/)).toBeVisible();

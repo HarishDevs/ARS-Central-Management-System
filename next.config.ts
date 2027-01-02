@@ -32,7 +32,8 @@ const nextConfig: NextConfig = {
   // instead of being bundled by webpack, which lowers the build's peak memory
   // (GoDaddy's build stopped at its ~1.5 GB heap again after v1.128/v1.129).
   // They are installed on the server (npm ci), so runtime behaviour is the same.
-  serverExternalPackages: ["mysql2", "nodemailer", "web-push", "pdf-lib", "htmlparser2"],
+  // v1.131.0 (D-850): mammoth (Template Hub Word previews) is server-only too.
+  serverExternalPackages: ["mysql2", "nodemailer", "web-push", "pdf-lib", "htmlparser2", "mammoth"],
   // Attachments (D-072; D-330: 10 files): up to 10 files of 10 MB in one
   // upload. The middleware limit must match, or big bodies would be cut short.
   experimental: {

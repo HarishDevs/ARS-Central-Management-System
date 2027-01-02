@@ -431,6 +431,19 @@ export const AUTOMATIONS: readonly Automation[] = [
     recovery: "None needed once the cause is fixed; a business failure (the asset changed meanwhile) is recorded on the request's row and the requester is told.",
     owner: "IT Assets admins",
   },
+  // v1.131.0 (D-848): Template Hub retention.
+  {
+    key: "templateHubPurge",
+    name: "Template Hub clean-up",
+    what: "Removes for good the templates that have been in the Template Hub Recycle Bin longer than the set days (30 by default): the file, the files earlier replaced on it and the record (the activity keeps a line \"Deleted permanently\" by System). Also removes the files a Replace took out of use once they are older than the archive days (90 by default; 0 keeps them until the template is deleted for good). Runs whatever the Template Hub switch is, so deleted templates never stay longer than promised.",
+    trigger: "Every job run (at most 200 templates and 500 old files a run).",
+    everyMinutes: 5,
+    retry: "The next run tries again; a template whose removal failed stays in the Recycle Bin until it succeeds.",
+    idempotency: "Each template is removed in one transaction (row, archive rows, activity, audit) and its files afterwards; a file already gone counts as removed, so a second run changes nothing.",
+    onFailure: "Recorded here with the count of failures; the templates stay in the Recycle Bin (still not shown anywhere else).",
+    recovery: "None needed once the cause (usually file permissions under UPLOAD_DIR/template-hub) is fixed; the next run catches up.",
+    owner: "IT team",
+  },
   {
     key: "stuck",
     name: "Stuck-request scan",
@@ -538,6 +551,11 @@ const STEPS: Record<string, () => Promise<StepResult>> = {
     if ((await featureMode("it_assets")) === "OFF") return { skipped: "feature off" };
     const { runAssetApprovalBackstop } = await import("@/server/assets/approval-sync");
     return { ...(await runAssetApprovalBackstop()) };
+  },
+  templateHubPurge: async () => {
+    const { purgeTemplateHub } = await import("@/server/template-hub/service");
+    const result = await purgeTemplateHub();
+    return { ...result, ...(result.failed > 0 ? { status: "FAILED" } : {}) };
   },
   stuck: async () => {
     const counts = countByReason(await findStuckRequests());

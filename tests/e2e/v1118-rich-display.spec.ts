@@ -49,7 +49,16 @@ async function shot(page: Page, name: string, locator?: import("@playwright/test
   if (locator) await locator.screenshot({ path: file });
   else await page.screenshot({ path: file, fullPage: false });
 }
+// KF-90 root cause (v1.131.0, CI 52133984935 shard 2, both attempts; the CI trace's DOM snapshot at the
+// axe call): the page's streamed content, the record pane included, was still inside React's hidden
+// Suspense holder (<div hidden id="S:0">) when the earlier waits ran. toContainText reads hidden text,
+// so it passed; `settled` and `motionSettled` found nothing running on hidden content. React then
+// revealed the content during axe's run and the page's entrance fade started, so axe measured the
+// labels at 60 % opacity (#b1bfd0 over #0c121b measured as #6f7a88, 4.3:1). axe now runs only once the
+// scope is really on screen and no finite animation is running; same rules, same scope.
 async function axe(page: Page, scope: string) {
+  await expect(page.locator(scope).first()).toBeVisible();
+  await motionSettled(page);
   const result = await new AxeBuilder({ page }).include(scope).withTags(AXE_TAGS).analyze();
   verify(result.violations.map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(" ")).join(", ")}`)).toEqual([]);
 }
@@ -161,6 +170,8 @@ test("the Admin records drawer and the records download carry words only", async
   await page.goto(`/admin/records/requests?open=${requestId}`);
   const details = page.getByTestId("record-details");
   await expect(details).toContainText(requestTitle);
+  // KF-90 (v1.131.0): the text can be there while the streamed page is still hidden; wait until it is on screen.
+  await expect(details).toBeVisible();
   await shot(page, "records-drawer-dark.png");
   verify(await details.innerText()).not.toMatch(/<\/?(?:p|span)\b/);
   await settled(page, "record-pane");

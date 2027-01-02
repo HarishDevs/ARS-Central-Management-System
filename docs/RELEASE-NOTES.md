@@ -1,5 +1,18 @@
 # Release notes
 
+## v1.131.0 (2 Jan 2027): Template Hub, each department's standard templates
+Owner's spec, 2 Jan 2027 (`docs/specs/template-hub-v1131.md`; D-840..D-852). An **independent module** inside ARS-CMS. **It arrives switched Off**: nothing changes for anyone until the Super Admin switches it on (Super Admin → Features → Template Hub: Off, IT team only, On).
+- **For everyone (once switched on):** sidebar → **Template Hub → My Department**: your department's Word and PDF templates. Search (name, description, category, file name), filter (type, category, recently updated), sort; **preview** (a PDF in your browser's own viewer; a Word .docx as a text preview on the page, made on the ARS server; an old .doc says "Preview is unavailable for this document. Please download the file to view it.") and **download** the original file. You see only your own department's templates.
+- **Department PCs** (persons in charge, named by IT per department with upload / replace / delete / restore rights): **My Templates**, **Upload New Template** (department fixed to theirs), Edit details, **Replace file** (the template keeps its place; the earlier file is kept out of sight and removed after 90 days), **Delete** to the **Recycle Bin** (30 days, then removed for good), **Restore**, and their departments' **activity**.
+- **IT (Admins) and the Super Admin:** **All Departments** (a card per department with its template count), every department's templates, the **Department PCs** page, all activity. Only the **Super Admin deletes permanently**.
+- **Safe files:** only .pdf, .docx and .doc, up to 20 MB (Super Admin setting); the file's contents must match its type (a renamed program, a fake Word file, macro-enabled files, empty or damaged files are refused); files are stored under random names outside the web folder and opened only through the signed-in app; anything outside a person's departments is simply "not found". Every download is recorded.
+- **Clean-up:** a new job-runner step removes Recycle Bin templates after 30 days and replaced files after 90 days (both Super Admin settings).
+- One new package, **mammoth** (BSD-2-Clause) for the Word preview, used only on the server (not in the browser bundle). The build still fits GoDaddy's 1.5 GB.
+- Tests: the flaky axe check of the Admin records drawer (KF-90) is fixed at its cause (the check ran before the page was revealed).
+- Privacy policy and Terms updated (2 January 2027); Help, the tour, the first-use checklist and the user guide have a Template Hub part.
+
+**Owner steps:** back up first (Backup, restore & migrate) → GoDaddy → **Update Preview** (migration `202701021000_template_hub.sql` runs by itself) → Super Admin → Features → **Template Hub** → IT team only → try it (DEPLOYMENT Part AZ) → name Department PCs → On → **Publish to Live**.
+
 ## v1.129.1 (27 Dec 2026): the build fits GoDaddy's memory again
 The owner's **Update Preview** of main (v1.128.0 + v1.129.0 + v1.130.0) stopped with "JavaScript heap out of memory" (D-811). The new pages made the browser part of the build need more than GoDaddy's ~1.5 GB. The build now leaves server-only libraries (database, e-mail, push, PDF) to be loaded at run time and builds fewer files at once, so it fits in 1.5 GB with room to spare. **Nothing changes for users; no migration, no new package.**
 

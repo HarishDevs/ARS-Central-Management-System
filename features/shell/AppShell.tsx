@@ -388,7 +388,7 @@ export async function AppShell({ area, user, nav, children, settingsIndex }: { a
         {/* Not by itself while IT tries the app as a demo person. */}
         {/* D-185: not in a view-only Try as window (it couldn't ask anyway). */}
         {picbot.length > 0 && !user.triedBy && <PicBot initialModes={picbot} />}
-        {area === "users" && <OnboardingTour steps={tourStepsFor((href) => visible(href) && (!href.startsWith("/users/it-assets") || nav.some((item) => item.href === "/users/it-assets/mine")))} autoStart={!tourDone && !user.isDemo && !user.triedBy} />}
+        {area === "users" && <OnboardingTour steps={tourStepsFor((href) => visible(href) && (!href.startsWith("/users/it-assets") || nav.some((item) => item.href === "/users/it-assets/mine")) && (!href.startsWith("/users/template-hub") || nav.some((item) => item.href.startsWith("/users/template-hub"))))} autoStart={!tourDone && !user.isDemo && !user.triedBy} />}
         <ViewOnlyNote patterns={access.viewOnly} />
         {user.triedBy && (
           <p role="status" className="border-b border-warning-600/30 bg-warning-50 px-page py-2 text-label text-warning-600" data-testid="try-as-banner">

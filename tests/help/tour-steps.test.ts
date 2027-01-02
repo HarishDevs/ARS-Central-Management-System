@@ -234,6 +234,20 @@ describe("onboarding tour steps", () => {
     expect(tourStepsFor(() => true).map((item) => item.id)).toContain("it-assets");
   });
 
+  it("v1.131.0: the Template Hub step (department templates, preview, download, PCs; D-840..D-851)", () => {
+    const step = TOUR_STEPS.find((item) => item.id === "template-hub")!;
+    expect(step.path).toBe("/users/template-hub");
+    expect(step.section).toBe("Everyday");
+    const text = `${step.intro} ${step.points.join(" ")}`;
+    for (const words of ["Word and PDF", "My Department", "Preview a PDF", "Download the original file", "Department PCs", "Recycle Bin", "30 days"]) expect(text).toContain(words);
+    const ids = TOUR_STEPS.map((item) => item.id);
+    expect(ids.indexOf("template-hub")).toBe(ids.indexOf("it-assets") + 1);
+    expect(ids.indexOf("template-hub")).toBeLessThan(ids.indexOf("finish"));
+    // Left out when the page is hidden (the shell also leaves it out while the Template Hub switch is off for the person).
+    expect(tourStepsFor((path) => !path.startsWith("/users/template-hub")).map((item) => item.id)).not.toContain("template-hub");
+    expect(tourStepsFor(() => true).map((item) => item.id)).toContain("template-hub");
+  });
+
   it("the out-of-office step says only approvers name someone (v1.111.0, D-648)", () => {
     const step = TOUR_STEPS.find((item) => item.id === "out-of-office");
     expect(step?.intro).toContain("approvers also name someone");

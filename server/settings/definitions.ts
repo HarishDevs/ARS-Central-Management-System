@@ -8,7 +8,7 @@ export type SettingValueType = "STRING" | "NUMBER" | "BOOLEAN";
 
 export interface SettingDefinition {
   key: string;
-  group: "GENERAL" | "AUTHENTICATION" | "EMAIL" | "WHATSAPP" | "FEATURES" | "RETENTION" | "AI" | "AI_DATA" | "BACKUP" | "GDRIVE_BACKUP" | "PUSH" | "VOICE";
+  group: "GENERAL" | "AUTHENTICATION" | "EMAIL" | "WHATSAPP" | "FEATURES" | "RETENTION" | "AI" | "AI_DATA" | "BACKUP" | "GDRIVE_BACKUP" | "PUSH" | "VOICE" | "TEMPLATE_HUB";
   label: string;
   valueType: SettingValueType;
   encrypted: boolean;
@@ -101,6 +101,12 @@ export const SETTING_DEFINITIONS: readonly SettingDefinition[] = [
   // v1.81.0 (D-408, BK-1): the Backup, restore & migrate centre (Super Admin only, whatever the switch). Off until the Super Admin switches it on.
   { key: "features.backup_centre", group: "FEATURES", label: "Backup, restore & migrate centre (Super Admin): full encrypted packages with every attachment and the server secrets, restore with a dry run and a safety snapshot, and moving the system to another server", valueType: "STRING", encrypted: false, schema: z.enum(["ON", "OFF", "IT_ONLY"]), defaultValue: "OFF" },
   // v1.128.0 (D-772): the IT Assets module (asset register, allocation, QR, audits, depreciation, licences). Off until the owner switches it on.
+  // v1.131.0 (D-840): Template Hub (default OFF). Off: no menu, and its pages and APIs answer 404.
+  { key: "features.template_hub", group: "FEATURES", label: "Template Hub: department-wise Word and PDF templates that people preview and download (Department PCs and IT upload, replace and delete them)", valueType: "STRING", encrypted: false, schema: z.enum(["ON", "OFF", "IT_ONLY"]), defaultValue: "OFF" },
+  // v1.131.0 (D-843, D-848, D-847): Template Hub limits, edited by the Super Admin.
+  { key: "template_hub.max_file_mb", group: "TEMPLATE_HUB", label: "Largest template file that can be uploaded (MB, 1–100)", valueType: "NUMBER", encrypted: false, schema: z.coerce.number().int().min(1).max(100), defaultValue: "20" },
+  { key: "template_hub.bin_retention_days", group: "TEMPLATE_HUB", label: "Keep deleted templates in the Recycle Bin for (days, 1–365); after that the file and its record are removed for good", valueType: "NUMBER", encrypted: false, schema: z.coerce.number().int().min(1).max(365), defaultValue: "30" },
+  { key: "template_hub.archive_retention_days", group: "TEMPLATE_HUB", label: "Keep the files that a Replace took out of use for (days; 0 = until the template is deleted for good). Nobody can download them.", valueType: "NUMBER", encrypted: false, schema: z.coerce.number().int().min(0).max(3650), defaultValue: "90" },
   { key: "features.it_assets", group: "FEATURES", label: "IT Assets: the asset register, allocation and acknowledgement, QR labels and scanning, maintenance, audits, depreciation, disposal, licences and reports (people need an IT Assets role for anything beyond their own assets)", valueType: "STRING", encrypted: false, schema: z.enum(["ON", "OFF", "IT_ONLY"]), defaultValue: "OFF" },
   // Retention (FN10, D-126): 0 = not set, keep for ever. Setting a value only
   // changes the dry run; nothing is archived or deleted automatically.

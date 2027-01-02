@@ -20,12 +20,16 @@ const STEPS: { text: string; href: string; link: string }[] = [
 // v1.128.0 (D-772): shown only while the IT Assets switch is on for the person (the home page says so).
 const IT_ASSETS_STEP = { text: "Check the IT assets you hold, acknowledge a new handover, or report a problem with one. Scan an asset's QR label with your phone.", href: "/users/it-assets/mine", link: "My assets" };
 
-const COUNT = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"];
+// v1.131.0 (D-840): shown only while the Template Hub switch is on for the person.
+const TEMPLATE_HUB_STEP = { text: "Need a form or letter? Your department's standard templates are in Template Hub: preview, download, fill in and hand in.", href: "/users/template-hub", link: "Template Hub" };
+
+const COUNT = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
 
 // v1.49.5: steps for pages the person doesn't have (a requester has no Waiting for me) are left out.
-export function FirstUseChecklist({ hidden = [], itAssets = false }: { hidden?: readonly string[]; itAssets?: boolean }) {
+export function FirstUseChecklist({ hidden = [], itAssets = false, templateHub = false }: { hidden?: readonly string[]; itAssets?: boolean; templateHub?: boolean }) {
   const { result, pending, onSubmit } = useActionForm(dismissOnboardingAction);
-  const all = itAssets ? [...STEPS.slice(0, -1), IT_ASSETS_STEP, ...STEPS.slice(-1)] : STEPS;
+  const extra = [...(itAssets ? [IT_ASSETS_STEP] : []), ...(templateHub ? [TEMPLATE_HUB_STEP] : [])];
+  const all = [...STEPS.slice(0, -1), ...extra, ...STEPS.slice(-1)];
   const steps = all.filter((step) => !hidden.includes(step.href));
   return (
     <section aria-labelledby="first-use" className="card mb-6 border-primary-600/40 px-5 py-4">

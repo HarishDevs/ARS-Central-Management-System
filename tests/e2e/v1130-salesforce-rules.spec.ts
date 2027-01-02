@@ -213,7 +213,8 @@ test("general pages: privacy, terms and Help describe Salesforce rules and the r
   await expect(page.getByRole("heading", { name: "Salesforce records in project rules" })).toBeVisible();
   await expect(page.getByText(/Dealer 360 was retired/).first()).toBeVisible();
   await page.goto("/terms");
-  await expect(page.getByText("Effective 27 December 2026")).toBeVisible();
+  // v1.131.0 (Template Hub) moved the privacy and terms dates to 2 January 2027.
+  await expect(page.getByText("Effective 2 January 2027")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Salesforce records in project rules" })).toBeVisible();
   await as(context, "E2E_REQ");
   await page.goto("/users/help");

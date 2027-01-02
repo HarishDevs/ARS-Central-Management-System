@@ -80,7 +80,7 @@ describe("every page of the user space has a module decision", () => {
   // Collaborating is shared; its tabs follow the person's modules and collaborations.
   // v1.100.0 (D-529): My overdue items is shared too (it lists every module's overdue items).
   // v1.130.0 (D-821): the Dealer 360 retired notice is shared (Dealer 360 itself was removed, D-820).
-  const SHARED = ["users.overview", "users.menu", "users.calendar", "users.analytics", "users.collaborating", "users.help", "users.profile", "users.notifications", "users.delegation", "users.overdue", "users.dealer360_retired", /* v1.128.0 (D-772): IT Assets follows its feature switch and asset roles, not a module */ "users.assets_mine", "users.assets"];
+  const SHARED = ["users.overview", "users.menu", "users.calendar", "users.analytics", "users.collaborating", "users.help", "users.profile", "users.notifications", "users.delegation", "users.overdue", "users.dealer360_retired", /* v1.128.0 (D-772): IT Assets follows its feature switch and asset roles, not a module */ "users.assets_mine", "users.assets", /* v1.131.0 (D-840): Template Hub follows its feature switch, the department and Department PC rows, not a module */ "users.template_hub"];
   it("approval, task and information pages name their module; nothing is left undecided", () => {
     for (const page of PAGES.filter((item) => item.area === "users")) {
       if (SHARED.includes(page.key)) expect(page.module, page.key).toBeUndefined();
