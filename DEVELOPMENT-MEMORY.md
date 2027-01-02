@@ -1268,6 +1268,10 @@
 
 ## 5. Work log (newest first)
 
+### 2 Jan 2027 (v1.131.0 released; CI green)
+- Tag v1.131.0 = 4355db8f (main, full SHA 4355db8f7373e11e6831f7e1601c84d6c87b802a); `git ls-remote` shows main and the tag on the same commit. CI 53280039947 green: lint / typecheck / unit 293 files / 2,893, build, integration 150 files / 1,343 (MySQL 8), QA suite and origin lock, e2e 6 / 6 shards with no flaky test. KF-90 confirmed fixed (v1118 passed on the first attempt).
+- Owner: DEPLOYMENT Part AZ (publish; migration `202701021000_template_hub.sql`; switch Template Hub on, or IT team only first; assign Department PCs; try upload / preview / download); answer Q-080..Q-083.
+
 ### 2 Jan 2027 (v1.131.0: Template Hub, department-wise standard templates; D-840..D-853, Q-080..Q-083)
 - Owner spec (2 Jan 2027, `docs/specs/template-hub-v1131.md`): a department-wise repository of Word / PDF templates; employees preview and download their department's; Department PCs, IT and the Super Admin manage them. Built as an independent module (D-840) with its own four tables (migration `202701021000_template_hub.sql`, additive, no triggers), service (`server/template-hub/*`), REST API (`/api/template-hub/...`, 10 routes), pages (`/users/template-hub/...`: landing, department, template, upload, My Templates, Recycle Bin, activity, Department PCs), menu section "Template Hub", switch `features.template_hub` (default Off), settings group TEMPLATE_HUB, job-runner automation `templateHubPurge`.
 - Security: server-side permission matrix (D-842), strict file check incl. MIME spoofing and macros (D-844), random storage keys outside the public root (D-845), 404 for anything not allowed, download / preview only through authorised routes, `nosniff`.
