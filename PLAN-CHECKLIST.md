@@ -33,10 +33,10 @@ Legend: `[ ]` to do · `[>]` in progress · `[x]` done · `[~]` not applicable (
 - [x] V1131-4 (2 Jan 2027) Pure: file validation (extension + MIME + magic bytes, DOCX zip check, .docm / macros refused, empty, oversize), permission matrix, safe names / storage keys; unit tests
 - [x] V1131-5 (2 Jan 2027) Server: repository + services (list / search / counts, upload, edit details, replace atomically with archive, delete, restore, permanent delete, Department PCs, activity), API routes `/api/template-hub/...` (download, PDF preview, mutations), DOCX → sanitised HTML preview (mammoth), purge automation
 - [x] V1131-6 (2 Jan 2027) UI: landing (admins: department cards; others: straight to their department), department repository (search, filters, sorts, pagination), upload, template page (preview / fallback), edit / replace / delete dialogs, Recycle Bin, Activity, Department PCs page; light / dark / phone
-- [ ] V1131-7 Tests: unit, integration (scratch DB, port 3307), e2e (four roles, API refusals, previews, download bytes, replace, delete, restore, counts, activity, 375 px, dark, axe)
+- [x] V1131-7 (2 Jan 2027) Tests: unit, integration (scratch DB, port 3307), e2e (four roles, API refusals, previews, download bytes, replace, delete, restore, counts, activity, 375 px, dark, axe)
 - [x] V1131-8 (2 Jan 2027) KF-90: find the real cause of the records drawer `dt` colour-contrast failure (CI 52133984935 shard 2, both attempts) and fix it without weakening the check
-- [ ] V1131-9 General pages: privacy, terms, User Guide, Help, tour + test, first-use checklist, release notes, DEPLOYMENT Part AZ, API_REFERENCE, DATA_MODEL, AUTOMATION_INVENTORY
-- [ ] V1131-10 Gates: lint, typecheck, build at 1536 / 1280 MB, one full regression; screenshots `D:\Omniroute\reference-images\v1131\`
+- [x] V1131-9 (2 Jan 2027) General pages: privacy, terms, User Guide, Help, tour + test, first-use checklist, release notes, DEPLOYMENT Part AZ, API_REFERENCE, DATA_MODEL, AUTOMATION_INVENTORY
+- [x] V1131-10 (2 Jan 2027) Gates: lint, typecheck, build at 1536 / 1280 MB, one full regression; screenshots `D:\Omniroute\reference-images\v1131\`
 - [ ] V1131-11 Release v1.131.0 (rebase on origin/main, tag = HEAD, CI green by full SHA), docs follow-up
 - [ ] V1131-12 **Owner:** publish (DEPLOYMENT Part AZ: migration, switch on, assign Department PCs, try upload / preview / download)
 

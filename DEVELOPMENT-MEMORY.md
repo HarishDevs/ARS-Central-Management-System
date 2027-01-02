@@ -1275,6 +1275,10 @@
 - KF-90 fixed at the root (see KNOWN-FAILURES): the Admin records drawer text was still inside React's hidden Suspense holder when axe ran; the helper now waits for the scope to be visible and motion to settle.
 - General pages: privacy, terms (dates bumped), USER-GUIDE, Help topic, tour step, first-use checklist, release notes, DEPLOYMENT Part AZ, API_REFERENCE, DATA_MODEL, AUTOMATION_INVENTORY.
 - TD-190..TD-196 recorded. Build status: `docs/ops/build-status/v1.131.0.md`.
+- Also fixed: dark `--color-primary-solid-hover` to WCAG AA (D-853, white text was 4.1:1 on hover); KF-130 (a date-dependent integration test, Do not disturb "paused until 1 Jan 2027"); KF-132 (the tour walk-through counted steps that depended on module switches an earlier spec left on).
+- Gates: `npm run lint` 0, typecheck 0; build at `--max-old-space-size=1536` and 1280 pass, 1024 runs out of memory (so the build needs between 1 and 1.25 GB; ≥ 256 MB headroom on GoDaddy's ~1.5 GB); mammoth stays external (`require("mammoth")` in the server output, in no client chunk).
+- Tests: unit 293 files / 2,893 (new: file check 10, rules 9, route guard 1, tour step 1). Integration (full, scratch DB on 3307) 1,336 / 1,343 beside two builds; the 7 = KF-130 (fixed) + load timeouts (backup-centre 3, backup 1, v170-bc 1 = KF-105, v190 1) that pass alone; Template Hub 16 / 16. e2e full (Chromium, one worker, 797 tests, 2.9 h at 100 % CPU): 708 passed, 15 failed, 56 skipped, 18 did not run; Template Hub 7 / 7; every failure passed in the reruns or is a known flake (KF-131, KF-78, KF-26, KF-21/77) or fixed (KF-132). KF-90's spec (v1118) 4 / 4.
+- General pages checked in the local browser (production build): privacy and terms show "Effective 2 January 2027" and the Template Hub sections.
 
 ### 27 Dec 2026 (v1.129.1 released; CI green)
 - Tag v1.129.1 = 1edb0ba5 (main, full SHA 1edb0ba5773a39e5f4a6ec08a973d415566429f7); `git ls-remote` shows main and the tag on the same commit. CI 52129554606 green: lint / typecheck / unit / build, integration (MySQL 8), QA suite and origin lock, e2e 6 / 6 shards.
