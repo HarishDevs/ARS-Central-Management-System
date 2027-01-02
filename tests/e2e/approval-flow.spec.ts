@@ -51,7 +51,7 @@ test("a requester raises it; the manager approves", async ({ page, context }) =>
   await expect(page.getByText(/Approved by Manoj Manager/).first()).toBeVisible();
 });
 
-test("the HOD asks for changes; the requester resubmits; the HOD approves", async ({ page, context }) => {
+test("the HOD asks for changes; the requester resubmits; it restarts at the manager, then the HOD approves", async ({ page, context }) => {
   await as(context, "E2E_HOD");
   await page.goto(requestPath);
   await decide(page, "Reject"); // no reason → refused
@@ -64,7 +64,14 @@ test("the HOD asks for changes; the requester resubmits; the HOD approves", asyn
   await expect(page.getByText("Changes asked: Attach two quotes")).toBeVisible();
   await page.getByLabel(/Amount/).fill("82000");
   await page.getByRole("button", { name: "Resubmit" }).click();
-  await expect(page.getByText("Resubmitted (round 2)", { exact: true })).toBeVisible();
+  await expect(page.getByText("Resubmitted (round 2): restarted from the first approver", { exact: true })).toBeVisible();
+  // v1.132.0 (D-861, D-864): the default Restart from first approver: the manager reviews again first.
+  await expect(page.getByTestId("review-resubmissions")).toContainText("1");
+  await expect(page.getByTestId("review-resubmission-label").first()).toHaveText("Restarted from the first approver");
+
+  await as(context, "E2E_MGR");
+  await page.goto(requestPath);
+  await decide(page, "Approve");
 
   await as(context, "E2E_HOD");
   await page.goto(requestPath);

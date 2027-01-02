@@ -1,4 +1,6 @@
 import { Children } from "react";
+import { ResumptionField } from "@/features/admin/ResumptionField";
+import { RESUMPTION_LABEL } from "@/lib/approvals/resumption";
 import { formatDate } from "@/lib/format/date";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -887,6 +889,24 @@ export default async function ControlItemPage({
                           min={today}
                         />
                       </div>
+                    </ControlActionForm>
+                  )}
+                  {/* v1.132.0 (D-866): this request's own Approval resumption behaviour (what its next resubmit does). */}
+                  {item.resubmitPolicy && ["IN_PROGRESS", "ON_HOLD", "CHANGES_REQUIRED"].includes(item.status) && (
+                    <ControlActionForm
+                      kind="override"
+                      hidden={{
+                        ...hidden,
+                        action: "SET_RESUMPTION",
+                        version: item.rowVersion,
+                      }}
+                      label="Change the resumption behaviour"
+                      title="Change what happens after this request is resubmitted"
+                      note={`Now: ${RESUMPTION_LABEL[item.resubmitPolicy]}. Only this request changes; its approval type and other requests keep theirs. Approvals already given stay on record.`}
+                      submitLabel="Change behaviour"
+                      testId="set-resumption"
+                    >
+                      <ResumptionField value={item.resubmitPolicy} idPrefix="sa-resumption" note="What this request does at its next resubmission after changes are asked." />
                     </ControlActionForm>
                   )}
                   <p

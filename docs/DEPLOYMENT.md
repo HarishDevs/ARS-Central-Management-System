@@ -1061,6 +1061,27 @@ To roll back the code: publish the previous version; leave the three tables (har
 4. Raise a test ticket with a heading and a numbered list; open your email: the comment / ticket shows formatted, and WhatsApp (if on) shows the words only.
 5. **Publish to Live**.
 
+## Part BA: v1.132.0 (ticket requester's mobile; Approval resumption behaviour)
+Built on v1.131.0 (Template Hub, Part AZ): publish Part AZ's steps too if v1.131.0 isn't live yet.
+
+### BA1. What changes on the server
+- **One migration, run by itself when the app starts** (`npm run db:migrate` in the start script): `database/migrations/202701021400_approval_resumption.sql`.
+  - New column `approval_requests.resubmit_policy` (nullable); every request already in the database is set to `REQUESTING_STEP` (they keep resuming from the approver who asked, as before).
+  - `workflow_definitions.resubmit_policy` default becomes `BEGINNING`, and every approval type is set to `BEGINNING` (Restart from first approver, the owner's default).
+  - No trigger (nothing for database/optional), nothing deleted. It runs once (schema_migrations). Never paste it into GoDaddy's Database Manager → Import (that empties the database).
+- No environment variable, cron job, WhatsApp template or npm package.
+- Custom approval set-up keeps its choice inside its existing row (`custom_approval_settings.policy_json.resubmitPolicy`); until IT saves it, it reads as Restart.
+
+### BA2. After publishing
+1. GoDaddy → **Update Preview**. The start log shows `Applying 202701021400_approval_resumption.sql ...` then `Done.` (or "No pending migrations" on a later start).
+2. Admin → Set-up → **Custom approval**: the card **After changes are requested** shows **Approval resumption behaviour** with **Restart from first approver** selected. To keep the old behaviour for new requests, choose **Resume from requesting approver** and **Save**.
+3. IT Assets → Settings → **Approval types**: each set-up type shows its behaviour (Restart); change any with **Save behaviour**.
+4. Open any ticket you may see: **Mobile** is next to Email (or "—").
+5. Open a request that was sent back and resubmitted: the **Review cycle** card shows the round and resubmissions.
+6. **Publish to Live.**
+
+### BA3. Recovery
+Forward fix preferred. Only if the schema must go, after rolling the code back to v1.131.x: the statements at the top of the migration file (set types back to `REQUESTING_STEP`, restore the old default, drop `approval_requests.resubmit_policy`, delete its `schema_migrations` row), run one at a time in phpMyAdmin → SQL (never Import). v1.131 code ignores the new column, so leaving it in place is harmless.
 ## Part AZ: v1.131.0 (Template Hub module)
 
 ### AZ1. What changes

@@ -11,7 +11,7 @@ import { assetIdByTag, cancelMaintenance, closeMaintenance, openMaintenance, ret
 import { addContractAssets, removeContractAsset, saveContract } from "@/server/assets/contracts";
 import { assignSeat, releaseSeat, saveLicence } from "@/server/assets/licences";
 import { saveAssetSettings, SETTING_FIELDS } from "@/server/assets/settings";
-import { setUpApprovalTypes } from "@/server/assets/approvals";
+import { setAssetTypeResumption, setUpApprovalTypes } from "@/server/assets/approvals";
 import { previewImport, readImportFile, reverseBatch, runImport } from "@/server/assets/import";
 
 // v1.128.0 (worker B): the server actions of the IT Assets operations pages
@@ -296,6 +296,15 @@ export async function setUpApprovalTypesAction(): Promise<ActionResult> {
   const result = await setUpApprovalTypes(actor);
   if (result.ok) refresh("/users/it-assets/settings");
   return result.ok ? { ok: true, message: result.message } : { ok: false, message: result.message };
+}
+
+// v1.132.0 (D-861): one approval type's Approval resumption behaviour.
+export async function saveAssetTypeResumptionAction(_previous: ActionResult | null, form: FormData): Promise<ActionResult> {
+  const actor = await actorCan("manage_settings");
+  if (!actor) return NOT_FOUND;
+  const result = await setAssetTypeResumption(form.get("kind"), form.get("resubmitPolicy"), actor);
+  if (result.ok) refresh("/users/it-assets/settings");
+  return result.ok ? { ok: true, message: result.message } : { ok: false, message: result.message, fieldErrors: { resubmitPolicy: result.message } };
 }
 
 // ---------------------------------------------------------------- import

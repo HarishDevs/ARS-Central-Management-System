@@ -26,6 +26,10 @@ function dueTimes(createdAt: Date, hours: number | null, calendar?: WorkingCalen
 // service layer (server/approvals) calls these, inside its transactions.
 
 // ---- workflows ---------------------------------------------------------------
+// v1.132.0 (D-861): BEGINNING = "Restart from first approver"; REQUESTING_STEP = "Resume from requesting approver".
+import { isResubmitPolicy, type ResubmitPolicy } from "@/lib/approvals/resumption";
+export { isResubmitPolicy, type ResubmitPolicy };
+
 export interface WorkflowRecord {
   id: number;
   code: string;
@@ -36,7 +40,8 @@ export interface WorkflowRecord {
   ownerUserId: number | null;
   active: boolean;
   // After "changes asked", restart from the step that asked, or from the first level (D-101).
-  resubmitPolicy?: "REQUESTING_STEP" | "BEGINNING";
+  // v1.132.0 (D-862): "Approval resumption behaviour"; new types default to BEGINNING (Restart from first approver).
+  resubmitPolicy?: ResubmitPolicy;
   settings?: TypeSettings; // FN1/FN3/EN-09 submission policies
 }
 
@@ -57,13 +62,14 @@ export interface WorkflowVersionRecord {
 }
 
 export async function insertWorkflow(
-  input: { code: string; name: string; description: string | null; kind: WorkflowRecord["kind"]; requestPrefix: string; ownerUserId: number | null; createdBy: number },
+  input: { code: string; name: string; description: string | null; kind: WorkflowRecord["kind"]; requestPrefix: string; ownerUserId: number | null; createdBy: number; resubmitPolicy?: ResubmitPolicy },
   db: Queryable = getDbPool(),
 ): Promise<number> {
+  // v1.132.0 (D-862): a type made without a choice gets the default, Restart from first approver.
   const [result] = await db.query<ResultSetHeader>(
-    `INSERT INTO workflow_definitions (code, name, description, kind, request_prefix, owner_user_id, created_by)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    [input.code, input.name, input.description, input.kind, input.requestPrefix, input.ownerUserId, input.createdBy],
+    `INSERT INTO workflow_definitions (code, name, description, kind, request_prefix, owner_user_id, created_by, resubmit_policy)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    [input.code, input.name, input.description, input.kind, input.requestPrefix, input.ownerUserId, input.createdBy, input.resubmitPolicy ?? "BEGINNING"],
   );
   return result.insertId;
 }
@@ -84,10 +90,20 @@ export async function findWorkflow(id: number, db: Queryable = getDbPool()): Pro
         requestPrefix: row.request_prefix,
         ownerUserId: row.owner_user_id,
         active: row.active === 1,
-        resubmitPolicy: row.resubmit_policy ?? "REQUESTING_STEP",
+        resubmitPolicy: isResubmitPolicy(row.resubmit_policy) ? row.resubmit_policy : "BEGINNING",
         settings: parseTypeSettings(row.settings_json),
       }
     : null;
+}
+
+// v1.132.0 (D-862): change a type's Approval resumption behaviour. Only new
+// requests take it: each request keeps the behaviour it was submitted with
+// (approval_requests.resubmit_policy). Returns the value before the change.
+export async function updateWorkflowResubmitPolicy(id: number, policy: ResubmitPolicy, db: Queryable = getDbPool()): Promise<ResubmitPolicy | null> {
+  const [rows] = await db.query<(RowDataPacket & { resubmit_policy: string })[]>("SELECT resubmit_policy FROM workflow_definitions WHERE id = ? FOR UPDATE", [id]);
+  if (!rows[0]) return null;
+  await db.query<ResultSetHeader>("UPDATE workflow_definitions SET resubmit_policy = ? WHERE id = ?", [policy, id]);
+  return isResubmitPolicy(rows[0].resubmit_policy) ? rows[0].resubmit_policy : "BEGINNING";
 }
 
 export async function updateWorkflowSettings(id: number, settings: TypeSettings, db: Queryable = getDbPool()): Promise<void> {
@@ -326,6 +342,8 @@ export interface RequestRecord {
   round: number;
   state: InstanceState;
   stateVersion: number;
+  // v1.132.0 (D-862): the Approval resumption behaviour captured when it was submitted (NULL = before v1.132.0 → REQUESTING_STEP).
+  resubmitPolicy: ResubmitPolicy;
 }
 
 type RequestRow = RowDataPacket & {
@@ -339,6 +357,7 @@ type RequestRow = RowDataPacket & {
   round: number;
   state_json: InstanceState | string;
   state_version: number;
+  resubmit_policy: string | null;
 };
 
 const parse = <T>(value: T | string): T => (typeof value === "string" ? (JSON.parse(value) as T) : value);
@@ -355,19 +374,22 @@ function toRequest(row: RequestRow): RequestRecord {
     round: row.round,
     state: parse(row.state_json),
     stateVersion: row.state_version,
+    resubmitPolicy: isResubmitPolicy(row.resubmit_policy) ? row.resubmit_policy : "REQUESTING_STEP",
   };
 }
 
-const REQUEST_COLUMNS = "id, request_no, workflow_version_id, requester_id, title, form_data_json, status, round, state_json, state_version";
+const REQUEST_COLUMNS = "id, request_no, workflow_version_id, requester_id, title, form_data_json, status, round, state_json, state_version, resubmit_policy";
 
 export async function insertRequest(
   input: { requestNo: string; workflowVersionId: number; requesterId: number; title: string; formData: Record<string, unknown>; state: InstanceState; submissionKey?: string | null },
   db: Queryable = getDbPool(),
 ): Promise<number> {
   const [result] = await db.query<ResultSetHeader>(
-    `INSERT INTO approval_requests (request_no, workflow_version_id, requester_id, submission_key, title, form_data_json, status, round, state_json, closed_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, IF(? IN ('APPROVED', 'REJECTED', 'CANCELLED'), CURRENT_TIMESTAMP, NULL))`,
-    [input.requestNo, input.workflowVersionId, input.requesterId, input.submissionKey ?? null, input.title, JSON.stringify(input.formData), input.state.status, input.state.round, JSON.stringify(input.state), input.state.status],
+    // v1.132.0 (D-862): the type's Approval resumption behaviour is captured now, so a later change to the type never moves this request.
+    `INSERT INTO approval_requests (request_no, workflow_version_id, requester_id, submission_key, title, form_data_json, status, round, state_json, closed_at, resubmit_policy)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, IF(? IN ('APPROVED', 'REJECTED', 'CANCELLED'), CURRENT_TIMESTAMP, NULL),
+             COALESCE((SELECT w.resubmit_policy FROM workflow_versions v JOIN workflow_definitions w ON w.id = v.workflow_id WHERE v.id = ?), 'BEGINNING'))`,
+    [input.requestNo, input.workflowVersionId, input.requesterId, input.submissionKey ?? null, input.title, JSON.stringify(input.formData), input.state.status, input.state.round, JSON.stringify(input.state), input.state.status, input.workflowVersionId],
   );
   if (input.state.status === "APPROVED") await stampValidity(result.insertId, db);
   return result.insertId;

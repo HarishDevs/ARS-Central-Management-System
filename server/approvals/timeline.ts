@@ -48,7 +48,12 @@ function describeEventText(event: TimelineEvent, labelOf: (nodeId: string) => st
     case "RESUMED":
       return `Resumed by ${nameOf(event.actorId)}`;
     case "RESUBMITTED":
-      return `Resubmitted (round ${event.round})`;
+      // v1.132.0 (D-864): where it went again, by the request's Approval resumption behaviour.
+      return event.policy === "BEGINNING"
+        ? `Resubmitted (round ${event.round}): restarted from the first approver`
+        : event.policy === "REQUESTING_STEP"
+          ? `Resubmitted (round ${event.round}): resumed from "${labelOf(event.restartNodeId)}"; levels already approved stay approved`
+          : `Resubmitted (round ${event.round})`;
     case "ROUTE_CHANGED": {
       // DR-09 (owner, 2 Nov 2026): approvers see what the new details changed.
       const quoted = (ids: readonly string[]) => ids.map((id) => `"${labelOf(id)}"`).join(", ");

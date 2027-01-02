@@ -8,7 +8,9 @@ import { CAPABILITY_LABEL, CAPABILITY_MATRIX, type AssetCapability } from "@/ser
 import { getAssetSettings, SETTING_RULES } from "@/server/assets/core";
 import { assetRoleHolders, ROLE_LABEL, settingsAsText, ticketFormOptions } from "@/server/assets/settings";
 import { APPROVAL_TYPES, approvalTypesStatus } from "@/server/assets/approvals";
-import { saveAssetSettingsAction, setUpApprovalTypesAction } from "@/app/users/it-assets/actions-ops";
+import { saveAssetSettingsAction, saveAssetTypeResumptionAction, setUpApprovalTypesAction } from "@/app/users/it-assets/actions-ops";
+import { ApprovalTypeResumptionForm } from "@/features/admin/ApprovalTypeResumptionForm";
+import { RESUMPTION_LABEL } from "@/lib/approvals/resumption";
 
 export const metadata: Metadata = { title: "IT Assets settings" };
 export const dynamic = "force-dynamic";
@@ -75,6 +77,15 @@ export default async function Page() {
               <span className="font-mono text-caption text-ink-muted">{item.code}</span>
               <span className="text-ink-muted">Default route: {APPROVAL_TYPES[item.kind].route.map((step) => step.label).join(" → ")}</span>
               <span className="ml-auto">{item.workflowId ? <Badge tone="success">Set up</Badge> : <Badge tone="warning">Not set up</Badge>}</span>
+              {/* v1.132.0 (D-861): the type's Approval resumption behaviour. */}
+              {item.workflowId && (
+                <details className="w-full" data-testid={`resumption-${item.kind}`}>
+                  <summary className="cursor-pointer text-caption text-ink-muted">After changes are requested: {RESUMPTION_LABEL[item.resubmitPolicy]}</summary>
+                  <div className="mt-2">
+                    <ApprovalTypeResumptionForm action={saveAssetTypeResumptionAction} hidden={{ kind: item.kind }} value={item.resubmitPolicy} idPrefix={`resumption-${item.kind}`} testId={`resumption-form-${item.kind}`} />
+                  </div>
+                </details>
+              )}
             </li>
           ))}
         </ul>

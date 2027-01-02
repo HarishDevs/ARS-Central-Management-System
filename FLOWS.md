@@ -26,6 +26,8 @@ The number of levels and how they combine is unlimited. There are no fixed "Leve
 | F-ASSET-IMPORT | IT Assets: upload → sheet → mapping → preview → import valid rows (one transaction) → error report → reversal | Built 27 Dec 2026 (v1.128.0, D-785) |
 | F-ASSET-EXIT | IT Assets: exit clearance → receive all → release seats → clear | Built 27 Dec 2026 (v1.128.0, D-793) |
 | F-VOICE-DICTATION | Dictate into any eligible text field: focus → microphone → (notice) → listening → final phrases inserted at the cursor → stop; Admin on / off, Automatic or On-device only, excluded fields | Built 27 Dec 2026 (v1.129.0, D-800..D-810) |
+| F-RESUMPTION | Approval resumption behaviour per approval type: after changes are asked and the requester resubmits, restart from the first approver (default) or resume from the requesting approver; captured on the request at submission; review cycle on the request page | Built 2 Jan 2027 (v1.132.0, D-861..D-866) |
+| F-TICKET-MOBILE | Ticket details: the requester's mobile (from their user record) for those who can see the ticket | Built 2 Jan 2027 (v1.132.0, D-860) |
 | F-CHANGES-TASK | Ask for changes with a respond-by date and time → the requester's "Make changes" task; closes on resubmit (request page or the task), cancelled on any other way out | Built 27 Dec 2026 (v1.127.0, D-765..D-770) |
 | F-DEALER-360 | Dealer 360: Salesforce Accounts, live and read-only (list, search, filters, account sections) | Built 23 Dec 2026 (v1.120.0, D-707..D-713); Refresh v1.121.0 (D-719); Overview v1.122.0 (D-720..D-727); performance review tabs v1.123.0 (D-728..D-734); sub-accounts, quantity only, Site Leads / Secondary Orders / Executive Performance v1.126.0 (D-753..D-764); **Retired 27 Dec 2026 (v1.130.0, D-820, D-821): see F-SALESFORCE-RULE** |
 | F-REASON-CARD | Every action that asks for a reason or remark: one reason card | Built 8 Dec 2026 (v1.117.0, D-685) |
@@ -645,6 +647,32 @@ Approver requests changes (reason required) → state Changes Required, stays op
   - The full history stays on one request (G-04).
 
 - **v1.127.0 (D-765, D-766):** Request changes also needs a **respond-by** date and time (prefilled: the sent-back working days at 18:00 India; in the future; within a year), kept on the state, the event and `approval_tasks.respond_by_at`; and the requester gets a **Make changes** task (F-CHANGES-TASK). Resubmit from the task posts the same `resubmitAction`.
+- **v1.132.0 (D-861..D-866, F-RESUMPTION):** the restart point is the request's own **Approval resumption behaviour**, captured from its approval type when it is submitted (`approval_requests.resubmit_policy`), never the type's value at resubmit time. See F-RESUMPTION.
+
+## F-RESUMPTION Approval resumption behaviour (v1.132.0, D-861..D-866)
+Owner, 2 Jan 2027 ("Nature of Work" = the approval type): a mandatory choice per approval type, **Restart from first approver** (default) or **Resume from requesting approver**.
+```mermaid
+flowchart TD
+  A[Admin sets the type's Approval resumption behaviour<br/>custom approvals: Admin → Set-up → Custom approval<br/>IT Assets types: IT Assets → Settings → Approval types] --> B[Requester submits]
+  B --> C[insertRequest captures the type's behaviour on the request<br/>approval_requests.resubmit_policy]
+  C --> D[Approver at level N asks for changes: comment + respond-by<br/>requester told with the comments and a link; Make changes task]
+  D --> E[Requester edits and resubmits: one locked transaction, stale-state check]
+  E --> F{The request's own behaviour}
+  F -- Restart from first approver --> G[New round from Start: every level reviews again;<br/>round-1 approvals stay in the history;<br/>only the first level's approvers get new tasks]
+  F -- Resume from requesting approver --> H[New round from the step that asked, plus steps open then;<br/>earlier levels stay approved, not notified again;<br/>DR-09: changed values that change the route restart from the earliest affected step]
+  G --> I[RESUBMITTED event with the policy: timeline says<br/>'restarted from the first approver' / 'resumed from step']
+  H --> I
+  I --> J[The asker is told the changes were made;<br/>new approvers get their tasks TASK_CREATED]
+  J --> K[Normal approvals onwards; rejection unchanged]
+```
+- Changes asked at the first level: both behaviours go to the first level.
+- Several rounds: each resubmit uses the latest change request (the latest asker / step).
+- The type changed later, or the hierarchy / approvers edited after submission: the request keeps its captured behaviour (Super Admin → Control can change one request's behaviour, logged, D-866).
+- Requests submitted before v1.132.0 keep resuming from the requesting step (migration sets them to REQUESTING_STEP); types move to the default, Restart (D-863).
+- Inactive approvers: the engine's usual delegation / reassignment / blocked-step rules apply when a step is reached again.
+- An approver's own change of details (D-357) and Super Admin rollbacks keep their own restart rules (unchanged).
+- The requester's own recall (EN-04) is resubmitted with the same behaviour: Restart → first approver; Resume → the step that was open (D-867).
+- Request page "Review cycle" card: approval type, behaviour, round, resubmissions, current step and approver, every change request with its comment, history by round (current open, previous folded) with the label on each resubmission.
 
 ## F-SALESFORCE-RULE Tasks from Salesforce records in project rules (v1.130.0, D-820..D-829)
 Owner, 27 Dec 2026: "Remove Dealer 360 part completely. Instead in Projects use Salesforce Connectors to read and Create the records from objects and create tasks in the projects based on the Conditions". Answers: read-only (tasks only); extend the existing Rules (F-PM-AUTO); owners / admins build; a Super Admin switch.

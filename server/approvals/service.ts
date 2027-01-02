@@ -20,6 +20,7 @@ import {
   insertRouteCopy,
   insertRequest,
   insertWorkflow,
+  updateWorkflowResubmitPolicy,
   insertWorkflowVersion,
   updateDraftVersion,
   findBySubmissionKey,
@@ -34,6 +35,8 @@ import {
   userNames,
   type RequestRecord,
   type WorkflowRecord,
+  type ResubmitPolicy,
+  isResubmitPolicy,
   type WorkflowVersionRecord,
 } from "@/lib/db/repositories/approvals.repository";
 import { loadDirectorySnapshot, toDirectory, type DirectorySnapshot } from "@/lib/db/repositories/directory.repository";
@@ -194,7 +197,7 @@ async function resolveContent(content: WorkflowContent, previousNamed: readonly 
 }
 
 export async function createWorkflow(
-  input: { code: string; name: string; description?: string; kind: WorkflowRecord["kind"]; requestPrefix: string } & WorkflowContent,
+  input: { code: string; name: string; description?: string; kind: WorkflowRecord["kind"]; requestPrefix: string; resubmitPolicy?: ResubmitPolicy } & WorkflowContent,
   actor: Actor,
 ): Promise<Result<{ workflowId: number; versionId: number; validation: ValidationResult }>> {
   if (input.kind === "PREDEFINED" && !isAdmin(actor)) return { ok: false, code: "FORBIDDEN", message: "Only the IT team creates predefined approvals." };
@@ -214,6 +217,7 @@ export async function createWorkflow(
           requestPrefix: input.requestPrefix,
           ownerUserId: input.kind === "CUSTOM" ? actor.id : null,
           createdBy: actor.id,
+          resubmitPolicy: input.resubmitPolicy,
         },
         connection,
       );
@@ -286,6 +290,27 @@ export async function validateVersion(versionId: number): Promise<ValidationResu
 }
 
 // A version with validation errors can never be published (P3-04).
+// v1.132.0 (D-861): an approval type's "Approval resumption behaviour".
+// IT (IT Admin / Super Admin) only, checked here; the caller may already have
+// checked a module permission (IT Assets' manage_settings). Only requests
+// submitted afterwards take it (each request keeps its own, D-862). Audited
+// with the value before and after.
+export async function setWorkflowResubmitPolicy(workflowId: number, policy: unknown, actor: Actor): Promise<Result<{ before: ResubmitPolicy; after: ResubmitPolicy; changed: boolean }>> {
+  if (!isAdmin(actor)) return { ok: false, code: "FORBIDDEN", message: "Not found." };
+  if (!isResubmitPolicy(policy)) return { ok: false, code: "VALIDATION", message: "Choose the Approval resumption behaviour.", fieldErrors: { resubmitPolicy: "Choose the Approval resumption behaviour." } };
+  const workflow = await findWorkflow(workflowId);
+  if (!workflow || workflow.kind !== "PREDEFINED") return { ok: false, code: "NOT_FOUND", message: "Approval type not found." };
+  const before = await withTransaction(async (connection) => {
+    const previous = await updateWorkflowResubmitPolicy(workflowId, policy, connection);
+    if (previous !== null && previous !== policy) {
+      await recordAudit({ actorUserId: actor.id, action: "WORKFLOW_RESUBMIT_POLICY_CHANGED", entityType: "WORKFLOW", entityId: workflowId, metadata: { code: workflow.code, before: previous, after: policy } }, connection);
+    }
+    return previous;
+  });
+  if (before === null) return { ok: false, code: "NOT_FOUND", message: "Approval type not found." };
+  return { ok: true, value: { before, after: policy, changed: before !== policy } };
+}
+
 export async function publishVersion(versionId: number, actor: Actor): Promise<Result<{ versionNo: number }>> {
   const version = await findWorkflowVersion(versionId);
   const workflow = version ? await findWorkflow(version.workflowId) : null;
@@ -592,6 +617,7 @@ export async function submitRequest(
         round: result.state.round,
         state: result.state,
         stateVersion: 1,
+        resubmitPolicy: workflow.resubmitPolicy ?? "BEGINNING", // v1.132.0 (D-862): the same value insertRequest captured
       };
       const change = { request, events: [...result.events, ...onBehalf], requesterName: await requesterName(actor.id, connection) };
       return { ...change, outboxIds: await queueMessages(change, connection) };
@@ -813,11 +839,12 @@ export function resumeRequest(requestId: number, actor: Actor) {
 // field values, if given, are checked against the request's form version.
 export async function resubmitRequest(input: { requestId: number; fields?: Record<string, string | undefined>; policy?: RestartPolicy }, actor: Actor) {
   const lookups = input.fields ? await loadFieldLookups() : undefined;
-  // D-101: where to restart is set per approval type (default: the step that asked).
-  const typePolicy = async (versionWorkflowId: number) => (await findWorkflow(versionWorkflowId))?.resubmitPolicy ?? "REQUESTING_STEP";
-  const policy = input.policy ?? (await policyForRequest(input.requestId, typePolicy));
   const result = await mutate(input.requestId, actor, (request, definition, directory, { version, snapshot }) => {
     if (request.requesterId !== actor.id) throw new EngineError("NOT_AUTHORISED", "Only the person who raised the request can resubmit it.");
+    // D-101 → v1.132.0 (D-862): the Approval resumption behaviour the request
+    // was submitted with (read under the request's row lock), never the
+    // type's current value, so editing the type doesn't move requests in flight.
+    const policy: RestartPolicy = input.policy ?? request.resubmitPolicy;
     let formData = request.formData as EngineFormData;
     if (input.fields) {
       const parsed = parseFormSubmission(version.form, input.fields, activeIds(snapshot), lookups);
@@ -968,14 +995,6 @@ async function syncBudgetAmount(requestId: number, db: Queryable = getDbPool()):
   await updateCommittedAmount(requestId, typeof amount === "number" ? Math.round(amount * 100) - basePaise : null, db);
 }
 
-async function policyForRequest(requestId: number, typePolicy: (workflowId: number) => Promise<RestartPolicy>): Promise<RestartPolicy> {
-  const [rows] = await getDbPool().query<(RowDataPacket & { workflow_id: number })[]>(
-    "SELECT v.workflow_id FROM approval_requests r JOIN workflow_versions v ON v.id = r.workflow_version_id WHERE r.id = ?",
-    [requestId],
-  );
-  return rows[0] ? typePolicy(rows[0].workflow_id) : "REQUESTING_STEP";
-}
-
 // ---- v1.6.0: recall, questions, passing an approval on (EN-04, EN-05, EN-07) -----------
 // Recall: only the requester, while it is still waiting (BD-1).
 export function recallRequest(input: { requestId: number; reason: string }, actor: Actor) {
@@ -1080,6 +1099,8 @@ export async function submitCustomRequest(
       requestPrefix: "CUS",
       builder,
       form: config.form,
+      // v1.132.0 (D-861): IT's Approval resumption behaviour for custom approvals (Admin → Set-up → Custom approval).
+      resubmitPolicy: config.resubmitPolicy,
     },
     actor,
   );
@@ -1233,6 +1254,8 @@ export type RequestOverride =
   // v1.127.0 (D-766): when the requester should respond by (India "YYYY-MM-DDTHH:mm"); the "Make changes" task's due follows.
   | { action: "SET_RESPOND_BY"; respondBy: string }
   | { action: "CHANGE_REQUESTER"; userId: number }
+  // v1.132.0 (D-866): this request's own Approval resumption behaviour (what its next resubmit does).
+  | { action: "SET_RESUMPTION"; policy: ResubmitPolicy }
   | { action: "ADD_ATTACHMENT"; files: PreparedFile[] }
   | { action: "REMOVE_ATTACHMENT"; attachmentId: number }
   | { action: "HOLD" }
@@ -1462,6 +1485,19 @@ export async function overrideRequest(requestId: number, input: RequestOverride 
         alsoTell = [input.userId];
         auditExtra = { from: request.requesterId, to: input.userId };
         post.push((connection) => changeRequester(request.id, request.requesterId, input.userId, connection));
+        result = unchanged();
+      } else if (input.action === "SET_RESUMPTION") {
+        if (!isResubmitPolicy(input.policy)) throw new FormError({ policy: "Choose the Approval resumption behaviour." }, "Choose the Approval resumption behaviour.");
+        if (!["IN_PROGRESS", "ON_HOLD", "CHANGES_REQUIRED"].includes(request.state.status)) throw new EngineError("INVALID_ACTION", "Only an open request's resumption behaviour can change.");
+        if (input.policy === request.resubmitPolicy) throw new ServiceError("NO_CHANGE", "This request already uses that behaviour.");
+        const words = (policy: ResubmitPolicy) => (policy === "BEGINNING" ? "restart from the first approver" : "resume from the requesting approver");
+        summary = `changed what happens after a resubmit on this request from "${words(request.resubmitPolicy)}" to "${words(input.policy)}"`;
+        extra = { before: { resubmit_policy: request.resubmitPolicy }, after: { resubmit_policy: input.policy } };
+        auditExtra = { from: request.resubmitPolicy, to: input.policy };
+        const policy = input.policy;
+        post.push(async (connection) => {
+          await connection.query("UPDATE approval_requests SET resubmit_policy = ? WHERE id = ?", [policy, request.id]);
+        });
         result = unchanged();
       } else if (input.action === "ADD_ATTACHMENT") {
         summary = `added ${hashed.length === 1 ? "the file" : "the files"} ${hashed.map((item) => item.name).join(", ")}`;

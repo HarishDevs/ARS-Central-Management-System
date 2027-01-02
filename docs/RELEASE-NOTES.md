@@ -1,5 +1,17 @@
 # Release notes
 
+## v1.132.0 (2 Jan 2027): ticket requester's mobile; Approval resumption behaviour
+Owner, 2 Jan 2027: "in the Tickets add mobile number of the requestor", and the spec "Approval Resumption Behaviour" per Nature of Work (in ARS-CMS the **approval type**). D-860..D-866. Built after v1.131.0 (Template Hub).
+
+- **Tickets: Mobile (D-860):** the ticket's Details show the requester's **Mobile** next to Email (the WhatsApp number on their account), tap to call, "—" when there is none. Seen only by those who can already open the ticket. Admin → Records → Tickets shows it in the open ticket's panel.
+- **Approval resumption behaviour (D-861):** a required choice, **Restart from first approver** (default) or **Resume from requesting approver**, with the owner's descriptions: Admin → Set-up → **Custom approval** (every New request) and IT Assets → Settings → **Approval types** (each asset approval type). Checked again on the server and audited.
+- **Restart:** after the requester resubmits, every level reviews again from the first approver in a new round; earlier approvals stay in the history. **Resume:** it goes back to the approver who asked; approved levels stay approved and aren't asked again. Changes at the first level go back to the first level either way.
+- **Fixed at submission (D-862):** each request keeps the behaviour it was submitted with; changing the type later doesn't move requests already submitted. Super Admin → Control can change one request's behaviour with a reason (D-866).
+- **Existing types (D-863):** move to the default, Restart; requests already submitted keep resuming from the approver who asked (nothing in flight changes). Switch a type back to Resume in the places above if wanted.
+- **Review cycle (D-864):** a card on the request page with the approval type, its behaviour, the round, the resubmission count, the current step and approver, every change request with its comment, and the history by round, each resubmission labelled **Restarted from the first approver** or **Resumed from** the approver. Before resubmitting, the requester reads what will happen. The asker's "changes made" message says where it went (D-865).
+- Privacy policy and Terms updated (2 Jan 2027); Help, User Guide and the tour updated.
+
+**Owner steps (DEPLOYMENT Part BA):** GoDaddy → **Update Preview** (the migration `202701021400_approval_resumption.sql` runs by itself at start: one new column on requests, types set to Restart) → check Admin → Set-up → Custom approval shows the new choice and a ticket shows Mobile → **Publish to Live**.
 ## v1.131.0 (2 Jan 2027): Template Hub, each department's standard templates
 Owner's spec, 2 Jan 2027 (`docs/specs/template-hub-v1131.md`; D-840..D-852). An **independent module** inside ARS-CMS. **It arrives switched Off**: nothing changes for anyone until the Super Admin switches it on (Super Admin → Features → Template Hub: Off, IT team only, On).
 - **For everyone (once switched on):** sidebar → **Template Hub → My Department**: your department's Word and PDF templates. Search (name, description, category, file name), filter (type, category, recently updated), sort; **preview** (a PDF in your browser's own viewer; a Word .docx as a text preview on the page, made on the ARS server; an old .doc says "Preview is unavailable for this document. Please download the file to view it.") and **download** the original file. You see only your own department's templates.

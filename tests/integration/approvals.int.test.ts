@@ -264,6 +264,8 @@ describe("changes, hold and versions", () => {
     expect(again).toMatchObject({ ok: true, value: { status: "IN_PROGRESS" } });
     const row = await requestRow(requestId);
     expect(row.round).toBe(2);
+    // v1.132.0 (D-861, D-863): a new type restarts from the first approver by default, so the manager approves again first.
+    expect((await approve(requestId, manager)).status).toBe("IN_PROGRESS");
     expect((await approve(requestId, md)).status).toBe("APPROVED");
 
     const [rows] = await getDbPool().query<(RowDataPacket & { request_no: string; form: string })[]>(

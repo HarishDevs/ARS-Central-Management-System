@@ -168,6 +168,8 @@ export interface TicketRecord {
   requiredOn: string | null;
   requesterLoginId: string;
   requesterEmail: string;
+  // v1.132.0 (D-860): the requester's mobile (users.whatsapp_number, digits with country code), for the people who can see the ticket.
+  requesterMobile: string | null;
   assigneeId: number | null;
   assigneeName: string | null;
   coordinatorId: number | null;
@@ -189,7 +191,7 @@ export interface TicketRecord {
   archivedAt?: Date | null;
   onBehalfByName?: string | null;
 }
-const TICKET_SELECT = `SELECT k.*, c.name AS category_name, v.type_id, t.name AS type_name, r.name AS requester_name, r.login_id AS requester_login, r.email AS requester_email, d.name AS department_name,
+const TICKET_SELECT = `SELECT k.*, c.name AS category_name, v.type_id, t.name AS type_name, r.name AS requester_name, r.login_id AS requester_login, r.email AS requester_email, r.whatsapp_number AS requester_mobile, d.name AS department_name,
     a.name AS assignee_name, co.name AS coordinator_name, tk.task_no, (SELECT ob.name FROM users ob WHERE ob.id = k.created_on_behalf_by) AS on_behalf_by_name
   FROM tickets k
   JOIN ticket_categories c ON c.id = k.category_id
@@ -224,6 +226,7 @@ const toTicket = (row: Row): TicketRecord => ({
   requiredOn: day(row.required_on),
   requesterLoginId: String(row.requester_login),
   requesterEmail: String(row.requester_email),
+  requesterMobile: row.requester_mobile ? String(row.requester_mobile) : null,
   assigneeId: row.assignee_id === null ? null : num(row.assignee_id),
   assigneeName: row.assignee_name ? String(row.assignee_name) : null,
   coordinatorId: row.coordinator_id === null ? null : num(row.coordinator_id),

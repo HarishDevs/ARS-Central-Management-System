@@ -180,6 +180,12 @@ export async function overrideAction(_previous: ActionResult | null, formData: F
     } else if (action === "CHANGE_REQUESTER") input = { action, userId: idOf(text(formData, "userId")) ?? 0 };
     // v1.127.0 (D-766): when the requester should respond by (India "YYYY-MM-DDTHH:mm").
     else if (action === "SET_RESPOND_BY") input = { action, respondBy: text(formData, "respondBy").slice(0, 16) };
+    // v1.132.0 (D-866): the value is checked again by the service.
+    else if (action === "SET_RESUMPTION") {
+      const policy = text(formData, "resubmitPolicy");
+      if (policy !== "BEGINNING" && policy !== "REQUESTING_STEP") return { ok: false, message: "Choose the Approval resumption behaviour." };
+      input = { action, policy };
+    }
     else if (action === "ADD_ATTACHMENT") {
       const files = filesFrom(formData, "files");
       if (files.length === 0) return { ok: false, message: "Choose at least one file." };

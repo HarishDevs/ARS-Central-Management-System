@@ -129,6 +129,8 @@ export const TOUR_STEPS: readonly TourStep[] = [
       "Not answered within 2 working days of being sent back (IT can change the number), it is in your daily overdue report under Sent Back for Changes.",
       // v1.127.0 (D-765): the requester's "Make changes" task, closed by resubmitting.
       "Sent back to you, it is also a Make changes task in My Tasks, due at the approver's respond-by: make the changes in the task and Resubmit for approval, or resubmit on the request; either way the task closes by itself.",
+      // v1.132.0 (D-861, D-864): where a resubmit goes, and the review cycle.
+      "After you resubmit, it restarts from the first approver or resumes from the approver who asked, as set for its approval type (the Review cycle card on the request says which, with the round, resubmissions and every change request).",
       // v1.94.0 (D-456, D-457, D-458): what the Super Admin may do to a request shows on it.
       "Archived requests are read-only and listed under Archived. A change made by the Super Admin shows in the history as Changed by Super Admin, with the reason, and a request the Super Admin raised for you says Created by Super Admin on behalf of you.",
     ],

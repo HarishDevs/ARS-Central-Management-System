@@ -434,11 +434,12 @@ ${link}`,
             eventType: "REQUEST_RESUBMITTED",
             userId: event.changesAskedBy,
             title: "Changes made",
-            message: `${request.requesterName} made the changes you asked for: ${ref}`,
+            // v1.132.0 (D-865): where it went, by the request's Approval resumption behaviour.
+            message: `${request.requesterName} made the changes you asked for: ${ref}${event.policy === "BEGINNING" ? ". It restarted from the first approver." : ""}`,
             deepLink: link,
             email: {
               subject: `Resubmitted: ${request.requestNo}`,
-              text: `${request.requesterName} made the changes you asked for and resubmitted the request.\n\n${ref}\n\n${link}`,
+              text: `${request.requesterName} made the changes you asked for and resubmitted the request.${event.policy === "BEGINNING" ? " The approval restarted from the first approver; you'll be asked again when it reaches your level." : event.policy === "REQUESTING_STEP" ? " The approval resumed from your step." : ""}\n\n${ref}\n\n${link}`,
             },
             whatsappVariables: vars({ requester_name: request.requesterName }),
           });

@@ -117,7 +117,7 @@ describe("Custom approval set-up", () => {
   it("IT's fields and fixed step options are applied at submit; requests keep their own fields", async () => {
     const before = await submitCustomRequest({ title: "V18 custom before", builder: { stages: [{ kind: "STEP", step: { id: "s1", label: "OK", approvers: { kind: "PEOPLE", userIds: [approver] }, rule: "ALL" } }] }, fields: { details: "Old form" } }, person(requester));
     expect(before.ok).toBe(true);
-    expect((await saveCustomConfig({ form: [], policy: {} }, person(requester))).ok).toBe(false); // IT only
+    expect((await saveCustomConfig({ form: [], policy: {}, resubmitPolicy: "BEGINNING" }, person(requester))).ok).toBe(false); // IT only
     const saved = await saveCustomConfig(
       {
         form: [
@@ -125,6 +125,7 @@ describe("Custom approval set-up", () => {
           { key: "cost", label: "Cost", type: "NUMBER", required: false, min: 0 },
         ],
         policy: { rule: { value: "ANY_ONE", editable: false }, slaHours: { value: 24, editable: false }, onNoApprover: { value: "SKIP", editable: true } },
+        resubmitPolicy: "BEGINNING",
       },
       admin,
     );

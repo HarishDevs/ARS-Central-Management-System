@@ -24,6 +24,7 @@ import { RequestDetails } from "@/features/requests/RequestDetails";
 import { ItemChecklist } from "@/features/modules/ItemChecklist";
 import { checklistsFor, mayTickRequest } from "@/server/records/item-checks";
 import { RequestTimeline } from "@/features/requests/RequestTimeline";
+import { ReviewCycles } from "@/features/requests/ReviewCycles";
 import { indiaDateTime, processFigures } from "@/features/requests/request-page";
 import { loadJourney } from "@/server/journey/load";
 import { ARSApprovalJourney } from "@/features/journey/ARSApprovalJourney";
@@ -413,6 +414,12 @@ export default async function RequestPage({
             {view.canResubmit && (
               <section id="resubmit" className="scroll-mt-20">
                 <h2 className="mb-3 font-semibold">Update and resubmit</h2>
+                {/* v1.132.0 (D-864): what resubmitting will do, by this request's Approval resumption behaviour. */}
+                {view.review.outcome && (
+                  <p className="mb-3 text-label text-ink-muted" data-testid="resubmit-outcome">
+                    {view.review.outcome}
+                  </p>
+                )}
                 <RequestForm
                   mode="resubmit"
                   requestId={view.id}
@@ -467,6 +474,10 @@ export default async function RequestPage({
                 )}
               </section>
             )}
+            {/* v1.132.0 (D-864): the review cycle: behaviour, round, resubmissions, change requests, history by round. */}
+            <SectionBoundary label="Review cycle">
+              <ReviewCycles view={view} />
+            </SectionBoundary>
             {view.myTasks.length === 0 && <SubmissionChecks check={view.submissionCheck} department={view.budgetDepartment} />}
           </div>
         </div>

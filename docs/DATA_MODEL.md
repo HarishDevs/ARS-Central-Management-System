@@ -160,7 +160,7 @@ erDiagram
         enum kind "PREDEFINED CUSTOM"
         varchar request_prefix
         bigint owner_user_id FK
-        enum resubmit_policy
+        enum resubmit_policy "default BEGINNING since v1.132.0"
         json settings_json
         boolean active
     }
@@ -186,6 +186,7 @@ erDiagram
         char submission_key UK
         enum status
         int round
+        enum resubmit_policy "v1.132.0: captured at submission"
         json form_data_json
         json state_json "engine state"
         int state_version "optimistic lock"
@@ -1090,6 +1091,12 @@ JSON is used for engine and form data that changes shape between versions, not f
 
 ### Times
 Times are stored in UTC (`DATETIME`, set by `CURRENT_TIMESTAMP` or the app). India dates are plain `DATE` columns: `holidays.holiday_on`, `department_holidays.holiday_on`, `delegations.starts_on` / `ends_on`, `work_digest_sends.day`. Event and audit tables use `DATETIME(3)` (milliseconds) so their order is stable.
+
+## v1.132.0: Approval resumption behaviour (migration 202701021400_approval_resumption, D-861..D-863)
+- `approval_requests.resubmit_policy` ENUM('REQUESTING_STEP','BEGINNING') NULL: the approval type's behaviour captured when the request is submitted (`insertRequest`); resubmit reads this, never the type's current value. NULL (rows written by older code) = REQUESTING_STEP. Rows before v1.132.0 were set to REQUESTING_STEP.
+- `workflow_definitions.resubmit_policy`: default now BEGINNING ("Restart from first approver"); every type set to BEGINNING by the migration.
+- `custom_approval_settings.policy_json.resubmitPolicy`: IT's choice for new custom approvals (missing = BEGINNING).
+- The `RESUBMITTED` event payload (`approval_events`) carries `policy` since v1.132.0. Ticket requester mobile (D-860) reads `users.whatsapp_number`; no schema change.
 
 ## v1.78.0: Task Summary release 3 (migration 202611231200_task_summary_r3, D-405)
 - `work_views.view_type` gains `NOTES` (a Task Summary tab; never a project's). Task Summary tabs may also be `DASHBOARD` (with `pm_reporting`) and `FILES` (with `pm_extras`); their `config_json` is `{}` (the Dashboard's range is in the address, `range=14d|30d|90d`, not saved).

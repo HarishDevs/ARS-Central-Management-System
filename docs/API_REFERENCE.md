@@ -583,6 +583,14 @@ Design: `docs/specs/it-assets-v1128-design.md` (capability matrix §6). Four new
 - The approval engine: `server/approvals/service.ts mutate()` calls `syncAssetApproval(requestId)` in the same transaction when an IT Assets request finishes; no new action.
 
 **Rate limits:** the four routes 20 a minute per person (`LIMITS.pdf`); `/api/me/quick` 90 a minute; actions use the usual same-origin and session checks. **Audit actions:** `ASSET_*` (e.g. `ASSET_REGISTERED`, `ASSET_EDITED`, `ASSET_HANDOVER_ACKNOWLEDGED`, `ASSET_TRANSFER_REQUESTED`, `ASSET_RETURNED`, `ASSET_MAINTENANCE_OPENED`, `ASSET_LABELS_PRINTED`, `ASSET_DEPRECIATION_COMPUTED`, `ASSET_IMPORT_REVERSED`, `ASSET_APPROVAL_TYPES_SET_UP`, `ASSET_REPORT_EXPORTED`, `ASSET_HANDOVER_PDF_DOWNLOADED`).
+## Approval resumption behaviour and ticket mobile (v1.132.0, D-860..D-866)
+- No new route handler. Values: `BEGINNING` ("Restart from first approver") and `REQUESTING_STEP` ("Resume from requesting approver"); anything else is refused ("Choose the Approval resumption behaviour.").
+- `saveCustomApprovalAction(prev, formData)` (`app/admin/setup/custom-approval/actions.ts`) now requires `resubmitPolicy`; `saveCustomConfig` (IT Admin / Super Admin only) checks it and audits `CUSTOM_APPROVAL_SETUP_CHANGED` with `resubmitPolicyBefore` / `resubmitPolicyAfter`.
+- `saveAssetTypeResumptionAction(prev, formData)` (`app/users/it-assets/actions-ops.ts`): IT Assets `manage_settings`; fields `kind` (TRANSFER, RETIRE, WRITE_OFF, DISPOSE, DEPRECIATION) and `resubmitPolicy`; calls `setWorkflowResubmitPolicy` (`server/approvals/service.ts`: IT only, PREDEFINED types only, one transaction, audit `WORKFLOW_RESUBMIT_POLICY_CHANGED` with before / after).
+- `overrideAction` (Super Admin) accepts `SET_RESUMPTION` with `resubmitPolicy`, `reason` and `version`: open requests only; the same value is refused; logged as `SUPER_ADMIN_OVERRIDE` with before / after.
+- `resubmitAction` is unchanged; `resubmitRequest` uses the request's own `resubmit_policy` (read under its row lock). The `RESUBMITTED` event has `policy`.
+- Tickets: `loadTicketFor` returns `ticket.requesterMobile` (`users.whatsapp_number`) only to people who may open the ticket (everyone else gets `null` → 404).
+
 ## Voice dictation (v1.129.0, D-800..D-810)
 - No new route handler; speech never reaches the server.
 - `saveVoiceLanguageAction(language)` (`app/users/voice-actions.ts`): any signed-in person (`requireApiArea("users")`, else `{ ok: false, message: "Not found." }`); `language` is `"auto"` or one of `en-IN`, `en-US`, `ta-IN`, `hi-IN`, `te-IN`, `ml-IN`, `kn-IN` (else `{ ok: false }`); writes the caller's own `user_settings.voice.language`.

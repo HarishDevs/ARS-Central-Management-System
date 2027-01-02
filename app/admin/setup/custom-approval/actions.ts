@@ -20,7 +20,7 @@ export async function saveCustomApprovalAction(_previous: ActionResult | null, f
     return { ok: false, message: "The set-up couldn't be read. Reload the page and try again." };
   }
   try {
-    const result = await saveCustomConfig({ form, policy }, actor);
+    const result = await saveCustomConfig({ form, policy, resubmitPolicy: formData.get("resubmitPolicy") }, actor);
     if (!result.ok) return result;
   } catch (error) {
     logError("saveCustomApprovalAction failed", error);

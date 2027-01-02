@@ -127,7 +127,7 @@ test("RD-01/RD-03 the history is grouped by day, and a resubmit shows what chang
   await expect(history.getByTestId("timeline-more")).toHaveText(/Show less/);
   const box = history.getByTestId("timeline-scroll");
   await expect(box).toHaveAttribute("tabindex", "0");
-  await expect(box.getByText("Resubmitted (round 2)", { exact: true })).toBeVisible();
+  await expect(box.getByText("Resubmitted (round 2): restarted from the first approver", { exact: true })).toBeVisible();
   const times = await box.locator("time").evaluateAll((nodes) => nodes.map((node) => Date.parse(node.getAttribute("datetime") ?? "")));
   expect(times).toEqual([...times].sort((a, b) => b - a));
   await expect(history.locator("time").first()).toHaveAttribute("datetime", /\d{4}-\d{2}-\d{2}T/);

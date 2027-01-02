@@ -57,6 +57,10 @@ describe("onboarding tour steps", () => {
     expect(TOUR_STEPS.find((step) => step.id === "profile")!.points.join(" ")).toMatch(/microphone \(or Ctrl\+Shift\+Space\).*language/);
   });
 
+  it("v1.132.0: restart or resume after a resubmit, and the review cycle (D-861, D-864)", () => {
+    expect(TOUR_STEPS.find((step) => step.id === "my-requests")!.points.join(" ")).toMatch(/restarts from the first approver or resumes from the approver who asked.*Review cycle card/);
+  });
+
   it("v1.127.0: the respond-by and the requester's Make changes task (D-765, D-766)", () => {
     expect(TOUR_STEPS.find((step) => step.id === "queue")!.points.join(" ")).toMatch(/Respond by date and time .*Make changes task/);
     expect(TOUR_STEPS.find((step) => step.id === "my-requests")!.points.join(" ")).toMatch(/Make changes task in My Tasks.*Resubmit for approval.*closes by itself/);

@@ -21,10 +21,10 @@ export default async function CustomApprovalSetupPage() {
     <>
       <PageHeader
         title="Custom approval"
-        description="What people fill in when they raise a custom approval, and which step options they may change."
+        description="What people fill in when they raise a custom approval, which step options they may change, and where approval resumes after changes."
         meta={config.updatedAt ? `Last changed ${formatIndiaTime(config.updatedAt)}${config.updatedByName ? ` by ${config.updatedByName}` : ""}.` : "Using the standard set-up."}
       />
-      <CustomApprovalSetup initialForm={config.form} initialPolicy={config.policy} lookups={lookups} people={people.map((person) => ({ id: person.id, label: personLabel(person), detail: person.departmentName ?? undefined }))} />
+      <CustomApprovalSetup initialForm={config.form} initialPolicy={config.policy} initialResubmitPolicy={config.resubmitPolicy} lookups={lookups} people={people.map((person) => ({ id: person.id, label: personLabel(person), detail: person.departmentName ?? undefined }))} />
     </>
   );
 }

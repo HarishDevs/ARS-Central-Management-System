@@ -72,6 +72,8 @@ export default function TermsPage() {
             out. Move the system only to servers ARS controls: give a pairing code only to the person setting up the other ARS server, withdraw codes you no longer need, and copy a database
             into another only after checking its name, because everything in it is replaced. Never load data with the hosting provider&apos;s database import tool, which deletes every table first.
           </li>
+          <li>A requester&apos;s mobile number shown on a ticket (v1.132.0) is for working on that ticket only: don&apos;t copy it elsewhere or use it for anything else.</li>
+          <li>Approvals sent back for changes (v1.132.0): after you resubmit, the approval either restarts from the first approver or resumes from the approver who asked, as set for its approval type and shown on the request; approvals given in earlier rounds stay in the request&apos;s history.</li>
           <li>Tasks, projects, comments, mentions and notices are work records: keep them to work, and mention or add people only where they need to know.</li>
           <li>Formatted text (v1.114.0): format descriptions, comments and notes to make them clearer, not to hide or disguise anything. Link only to safe, work-related addresses and put in only pictures you may share at work (no personal photos of others without their consent). Pictures and links are seen by everyone who can read the text; WhatsApp and notifications show only its words.</li>
           <li>Delegating a task (v1.97.0): delegate only to people who are to do the work. With one subtask each you keep the task and remain responsible for completing it; a task you hand over becomes the new assignee&apos;s, and you stay on it as a collaborator.</li>

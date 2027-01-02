@@ -252,7 +252,8 @@ export type EngineEvent =
   | { type: "CHANGES_REQUESTED"; nodeId: string; actorId: number; comment: string; respondBy?: string; respondByDefault?: boolean }
   | { type: "PUT_ON_HOLD"; nodeId: string; actorId: number; reason?: string }
   | { type: "RESUMED"; actorId: number; heldSince?: string; pendingApproverIds?: number[] }
-  | { type: "RESUBMITTED"; round: number; restartNodeId: string; changesAskedBy?: number }
+  // v1.132.0 (D-864): policy = the Approval resumption behaviour applied (absent on events before v1.132.0).
+  | { type: "RESUBMITTED"; round: number; restartNodeId: string; changesAskedBy?: number; policy?: "BEGINNING" | "REQUESTING_STEP" }
   // DR-09 (owner, 2 Nov 2026): the new values changed the route. Node ids of
   // the approval steps now on / no longer on the route, those whose approver
   // (a person field) changed, and where the request restarted.
@@ -406,6 +407,7 @@ export type SuperAdminOverrideAction =
   | "SET_STEP_DUE"
   | "SET_RESPOND_BY"
   | "CHANGE_REQUESTER"
+  | "SET_RESUMPTION"
   | "ADD_ATTACHMENT"
   | "REMOVE_ATTACHMENT"
   | "HOLD"

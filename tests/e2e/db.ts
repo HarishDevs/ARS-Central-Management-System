@@ -250,7 +250,7 @@ export async function ensureApprovedRequest(page: import("@playwright/test").Pag
 }
 
 // approval-flow.spec.ts's request: "Laptop for the new engineer" raised at 85,000,
-// changes asked by the HOD, resubmitted at 82,000 (round 2), then approved.
+// changes asked by the HOD, resubmitted at 82,000 (round 2: restarts at the manager), then approved by both.
 export async function ensureLaptopJourney(page: import("@playwright/test").Page): Promise<void> {
   if ((await requestCount("title = 'Laptop for the new engineer' AND round >= 2", [])) > 0) return;
   await signInAs(page, "E2E_REQ");
@@ -263,7 +263,10 @@ export async function ensureLaptopJourney(page: import("@playwright/test").Page)
   await page.goto(requestPath);
   await page.getByLabel(/Amount/).fill("82000");
   await page.getByRole("button", { name: "Resubmit" }).click();
-  await page.getByText("Resubmitted (round 2)", { exact: true }).waitFor();
+  await page.getByText("Resubmitted (round 2): restarted from the first approver", { exact: true }).waitFor();
+  // v1.132.0 (D-861): the default Restart sends it back to the first approver, then the HOD.
+  await decideAs(page, "E2E_MGR", requestPath, "Approve");
+  await page.getByText(/Approved by Manoj Manager/).first().waitFor();
   await decideAs(page, "E2E_HOD", requestPath, "Approve");
   await page.getByText("Fully approved", { exact: true }).first().waitFor();
 }

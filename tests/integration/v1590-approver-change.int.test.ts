@@ -99,6 +99,8 @@ describe("sent back for changes stays on the approver's list (D-356)", () => {
     expect((await listSentBackFor(first)).some((item) => item.requestId === requestId)).toBe(false);
     expect((await resubmitRequest({ requestId }, person(requester))).ok).toBe(true);
     expect((await listSentBackFor(second)).some((item) => item.requestId === requestId)).toBe(false);
-    expect((await listPendingTasksFor(second)).some((item) => item.requestId === requestId)).toBe(true);
+    // v1.132.0 (D-861, D-863): custom approvals restart from the first approver by default.
+    expect((await listPendingTasksFor(first)).some((item) => item.requestId === requestId)).toBe(true);
+    expect((await listPendingTasksFor(second)).some((item) => item.requestId === requestId)).toBe(false);
   });
 });

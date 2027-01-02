@@ -717,7 +717,7 @@ export function resubmit(
     if (previous.failedJoinEdges) state.failedJoinEdges = JSON.parse(JSON.stringify(previous.failedJoinEdges)) as Record<string, string[]>;
     keepJoinArrivals(definition, previous, state);
   }
-  run.events.push({ type: "RESUBMITTED", round: state.round, restartNodeId, changesAskedBy: previous.changesRequested.by });
+  run.events.push({ type: "RESUBMITTED", round: state.round, restartNodeId, changesAskedBy: previous.changesRequested.by, policy });
   // DR-09: the type restarts from the beginning anyway; say what changed.
   if (reroute?.changed) {
     run.events.push({ type: "ROUTE_CHANGED", added: reroute.added, removed: reroute.removed, approverChanged: reroute.approverChanged, restartNodeIds: [restartNodeId], fromBeginning: true });
@@ -800,7 +800,7 @@ function resubmitFromAffected(
   keepJoinArrivals(definition, previous, state);
 
   const run = new Run(graph, state, context, directory);
-  run.events.push({ type: "RESUBMITTED", round: state.round, restartNodeId: earliest[0] ?? asked.nodeId, changesAskedBy: asked.by });
+  run.events.push({ type: "RESUBMITTED", round: state.round, restartNodeId: earliest[0] ?? asked.nodeId, changesAskedBy: asked.by, policy: "REQUESTING_STEP" });
   run.events.push({ type: "ROUTE_CHANGED", added: reroute.added, removed: reroute.removed, approverChanged: reroute.approverChanged, restartNodeIds: earliest, fromBeginning: false });
   for (const id of earliest) {
     if (state.status !== "IN_PROGRESS") break;

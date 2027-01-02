@@ -38,6 +38,8 @@ async function liveType(definition: WorkflowDefinition, settings: Record<string,
       requestPrefix: "DR",
       form: [{ key: "amount", label: "Amount", type: "NUMBER", required: true, min: 0 }],
       definition,
+      // v1.132.0 (D-863): DR-09 is the "Resume from requesting approver" behaviour; new types default to Restart.
+      resubmitPolicy: "REQUESTING_STEP",
     },
     admin,
   );

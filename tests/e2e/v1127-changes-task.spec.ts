@@ -111,9 +111,9 @@ test("way 1: the requester makes the changes inside the task and resubmits; the 
   await shots(page, page.locator("main"), "4-task-auto-closed");
   await phone(page, "4-task-auto-closed");
 
-  // The request is back with Harini, round 2, at the new amount.
+  // The request is back at the first approver (v1.132.0 default: Restart), round 2, at the new amount.
   await page.goto(request.path);
-  await expect(page.getByText("Resubmitted (round 2)", { exact: true })).toBeVisible();
+  await expect(page.getByText("Resubmitted (round 2): restarted from the first approver", { exact: true })).toBeVisible();
   await expect(page.getByTestId("changes-task-link")).toContainText("for the requester's changes: done (resubmitted).");
   await shots(page, page.getByTestId("changes-task-link"), "5-request-page-task-done");
 });
@@ -136,7 +136,7 @@ test("way 2: resubmitted on the request page; the task closes as Done", async ({
   await phone(page, "6-request-page-task-link");
   await page.getByLabel(/Amount/).fill("81000");
   await page.getByRole("button", { name: "Resubmit", exact: true }).click();
-  await expect(page.getByText("Resubmitted (round 2)", { exact: true })).toBeVisible();
+  await expect(page.getByText("Resubmitted (round 2): restarted from the first approver", { exact: true })).toBeVisible();
   const task = await changesTask(request.id);
   expect(task.status).toBe("COMPLETED");
   await page.goto(`/users/tasks/${task.id}`);

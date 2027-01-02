@@ -26,6 +26,8 @@ import type { LinkedRequest } from "@/lib/db/repositories/consult.repository";
 import { diffRounds, type FieldChange } from "@/server/approvals/revisions";
 import { canSeeConfidential as canSeeConfidentialValues } from "@/server/approvals/confidential";
 import { latestChangesTask, respondByOf, type ChangesTaskInfo } from "@/server/approvals/changes-task";
+import { resubmitOutcome, reviewCycles, type ChangeRequest, type Resubmission } from "@/server/approvals/review-cycles";
+import type { ResubmitPolicy } from "@/lib/approvals/resumption";
 
 // Everything the request page shows (F-14), after the record-level check
 // (P1-30a layer 3, D-057): the requester, anyone with a task on it, or
@@ -48,7 +50,21 @@ export interface RequestView {
   priority: ShownPriority | null; // v1.47.0: the Priority field, shown beside the title
   stages: MapStage[];
   tracker: TrackerSummary;
-  timeline: { id: number; at: Date; text: string; kind: TimelineKind; rolledBack?: boolean }[]; // v1.121.0: rolledBack = a decision Super Admin rolled back
+  timeline: { id: number; at: Date; text: string; kind: TimelineKind; rolledBack?: boolean; round: number }[]; // v1.121.0: rolledBack = a decision Super Admin rolled back; v1.132.0: round = the review round it belongs to
+  // v1.132.0 (D-864): the review cycle: the request's own Approval resumption
+  // behaviour (captured at submission), the type's value now, where it waits,
+  // the resubmissions and every change request with its comment.
+  review: {
+    policy: ResubmitPolicy;
+    typePolicy: ResubmitPolicy;
+    round: number;
+    resubmissionCount: number;
+    resubmissions: Resubmission[];
+    changeRequests: ChangeRequest[];
+    currentSteps: string[];
+    currentApprovers: string[];
+    outcome: string | null; // while it waits for changes: what a resubmit will do
+  };
   myTasks: { taskKey: string; label: string; forName: string | null; work: boolean }[];
   approvedByMe: boolean; // v1.49.5: a step of it was approved by the viewer (which list it belongs to)
   // IT only (D-098): steps that found nobody / no path, with what can be done.
@@ -128,6 +144,7 @@ export async function loadRequestView(requestId: number, viewer: Actor): Promise
   const labels = new Map<string, string>([...timelineRows.flatMap((row) => (row.payload.type === "STEP_REMOVED" ? [[row.payload.nodeId, row.payload.label] as [string, string]] : [])), ...version.definition.nodes.map((node) => [node.id, node.label] as [string, string])]);
   const labelOf = (nodeId: string) => labels.get(nodeId) ?? nodeId;
   const nameOf = (userId: number) => names.get(userId) ?? `User #${userId}`;
+  const cycles = reviewCycles(timelineRows, nameOf, labelOf, request.requesterId);
 
   // Mine, plus those of anyone who named me their delegate today (D-062);
   // never an approval on my own request (work on it may be mine, D-097).
@@ -223,9 +240,23 @@ export async function loadRequestView(requestId: number, viewer: Actor): Promise
     timeline: timelineRows
       .map((row) => {
         const payload = row.payload.type === "ATTACHMENTS_ADDED" && hiddenNames.size ? { ...row.payload, names: row.payload.names.map((name) => (hiddenNames.has(name) ? "a confidential file" : name)) } : row.payload;
-        return { id: row.id, at: row.createdAt, text: describeEvent(payload, labelOf, nameOf, (nodeId) => workNodes.has(nodeId)), kind: eventKind(payload), ...(rolledBack.has(row.id) ? { rolledBack: true } : {}) };
+        return { id: row.id, at: row.createdAt, text: describeEvent(payload, labelOf, nameOf, (nodeId) => workNodes.has(nodeId)), kind: eventKind(payload), round: cycles.rounds.get(row.id) ?? 1, ...(rolledBack.has(row.id) ? { rolledBack: true } : {}) };
       })
-      .filter((row): row is { id: number; at: Date; text: string; kind: TimelineKind; rolledBack?: boolean } => row.text !== null),
+      .filter((row): row is { id: number; at: Date; text: string; kind: TimelineKind; rolledBack?: boolean; round: number } => row.text !== null),
+    review: {
+      policy: request.resubmitPolicy,
+      typePolicy: workflow.resubmitPolicy ?? "BEGINNING",
+      round: state.round,
+      resubmissionCount: cycles.resubmissions.length,
+      resubmissions: cycles.resubmissions,
+      changeRequests: cycles.changeRequests,
+      currentSteps: [...new Set(state.tasks.filter((task) => task.status === "PENDING" && task.round === state.round).map((task) => labelOf(task.nodeId)))],
+      currentApprovers: [...new Set(state.tasks.filter((task) => task.status === "PENDING" && task.round === state.round).map((task) => nameOf(task.approverId)))],
+      outcome:
+        state.status === "CHANGES_REQUIRED" && state.changesRequested
+          ? resubmitOutcome(request.resubmitPolicy, state.changesRequested.by === request.requesterId ? null : nameOf(state.changesRequested.by), labelOf(state.changesRequested.nodeId))
+          : null,
+    },
     approvedByMe: state.tasks.some((task) => task.status === "APPROVED" && task.approverId === viewer.id),
     myTasks:
       state.status === "IN_PROGRESS"

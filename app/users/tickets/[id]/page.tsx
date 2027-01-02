@@ -1,4 +1,5 @@
 import { formatDate } from "@/lib/format/date";
+import { mobileHref, mobileText } from "@/lib/format/mobile";
 import { ItemChecklist } from "@/features/modules/ItemChecklist";
 import { EditableComment } from "@/features/comments/EditableComment";
 import { checklistsFor, mayTickTicket } from "@/server/records/item-checks";
@@ -88,11 +89,15 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const today = new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
   const requester = ticket.requesterId === user.id;
   const late = isOverdue(ticket);
+  const requesterMobileText = mobileText(ticket.requesterMobile);
+  const requesterMobileHref = mobileHref(ticket.requesterMobile);
   const facts: [string, React.ReactNode][] = [
     ["Requestor", ticket.requesterName],
     ["Employee ID", ticket.requesterLoginId],
     ["Department", ticket.departmentName ?? "—"],
     ["Email", ticket.requesterEmail],
+    // v1.132.0 (D-860, owner: "add mobile number of the requestor"): from the requester's user record; the page itself is the access check.
+    ["Mobile", requesterMobileText && requesterMobileHref ? <a href={requesterMobileHref} className="link" data-testid="ticket-requester-mobile">{requesterMobileText}</a> : <span data-testid="ticket-requester-mobile">—</span>],
     ["Ticket type", `${ticket.categoryName} · ${ticket.typeName}`],
     ["Raised", indiaDateTimeText(ticket.submittedAt)],
     ["Required date", day(ticket.requiredOn)],

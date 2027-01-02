@@ -34,7 +34,7 @@ const twoLevels = (): WorkflowDefinition => ({
 });
 
 async function raise(title = `R ${++counter}`): Promise<number> {
-  const created = await createWorkflow({ code: `V160_${Date.now()}_${++counter}`, name: "V160", kind: "PREDEFINED", requestPrefix: "VS", definition: twoLevels() }, admin);
+  const created = await createWorkflow({ code: `V160_${Date.now()}_${++counter}`, name: "V160", kind: "PREDEFINED", requestPrefix: "VS", definition: twoLevels(), resubmitPolicy: "REQUESTING_STEP" }, admin); // v1.132.0 (D-863): these cases resume at the open step
   if (!created.ok) throw new Error(created.message);
   await publishVersion(created.value.versionId, admin);
   const submitted = await submitRequest({ workflowId: created.value.workflowId, title, fields: {}, allowDuplicate: true }, person(raiser));

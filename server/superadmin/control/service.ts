@@ -216,6 +216,8 @@ export interface ControlDetail extends ControlItem {
   priority: string | null;
   dueDay: string | null;
   linkedTo: string | null; // why some changes belong to another item (a request's work step, a ticket's or a meeting's task)
+  // v1.132.0 (D-866): a request's own Approval resumption behaviour (requests only).
+  resubmitPolicy?: "BEGINNING" | "REQUESTING_STEP";
 }
 
 export async function loadControlItem(module: ControlModule, id: number, actor: { roles: readonly string[] }, db: Queryable = getDbPool()): Promise<ControlDetail | null> {
@@ -252,6 +254,7 @@ export async function loadControlItem(module: ControlModule, id: number, actor: 
       priority: null,
       dueDay: null,
       linkedTo: null,
+      resubmitPolicy: row.resubmit_policy === "BEGINNING" ? "BEGINNING" : "REQUESTING_STEP",
     };
   }
   if (module === "TASK") {
@@ -816,6 +819,7 @@ const CHANGE_MESSAGE: Partial<Record<RequestOverride["action"], string>> = {
   REMOVE_APPROVER: "Approver removed from the step. They and the requester are told.",
   SET_STEP_DUE: "Due date changed. The approvers and the requester are told.",
   SET_RESPOND_BY: "Respond-by changed. The requester is told, and their task's due date moved with it.",
+  SET_RESUMPTION: "Approval resumption behaviour changed for this request. The timeline shows it.",
   CHANGE_REQUESTER: "Requester changed. Both people are told, and the timeline shows it.",
   ADD_ATTACHMENT: "Files added. The timeline shows them as added by Super Admin.",
   REMOVE_ATTACHMENT: "File removed (hidden; kept on record). The timeline shows it.",

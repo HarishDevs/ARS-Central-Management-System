@@ -9,16 +9,18 @@ import { Hint } from "@/features/ui/Hint";
 import { NO_LOOKUPS, type FieldLookups, type FormField } from "@/server/forms/fields";
 import { NOBODY, NOBODY_TEXT, RULES, RULE_TEXT, type StepPolicy } from "@/server/workflows/step-policy";
 import { UnsavedGuard } from "@/features/ui/UnsavedGuard";
+import { ResumptionField } from "@/features/admin/ResumptionField";
+import type { ResubmitPolicy } from "@/lib/approvals/resumption";
 
 // v1.8.0 (owner): Admin → Custom approval. The fields everyone fills in on a
 // custom approval, and the step options they may change. A change applies to
 // new custom approvals only; requests already raised keep their own fields.
-export function CustomApprovalSetup({ initialForm, initialPolicy, lookups = NO_LOOKUPS, people }: { initialForm: FormField[]; initialPolicy: StepPolicy; lookups?: FieldLookups; people: { id: number; label: string }[] }) {
+export function CustomApprovalSetup({ initialForm, initialPolicy, initialResubmitPolicy, lookups = NO_LOOKUPS, people }: { initialForm: FormField[]; initialPolicy: StepPolicy; initialResubmitPolicy: ResubmitPolicy; lookups?: FieldLookups; people: { id: number; label: string }[] }) {
   const [form, setForm] = useState<FormField[]>(initialForm);
   const [policy, setPolicy] = useState<StepPolicy>(initialPolicy);
   const [previewing, setPreviewing] = useState(false);
   const { result, pending, formRef, onSubmit, confirmBar } = useActionForm(saveCustomApprovalAction, {
-    confirm: "New custom approvals will use these fields and step options. Requests already raised keep their own fields.",
+    confirm: "New custom approvals will use these fields, step options and resumption behaviour. Requests already raised keep their own.",
     confirmTitle: "Save the custom approval set-up?",
     confirmLabel: "Yes, save",
   });
@@ -30,6 +32,14 @@ export function CustomApprovalSetup({ initialForm, initialPolicy, lookups = NO_L
       <input type="hidden" name="form" value={JSON.stringify(form)} />
       <input type="hidden" name="policy" value={JSON.stringify(policy)} />
       <FormFieldsEditor form={form} setForm={setForm} lockedKeys={[]} intro="Everyone fills in a title, the fields below, any files and the levels of approvers. Collaborators can always be added." />
+
+      {/* v1.132.0 (D-861): every custom approval is its own approval type, so IT sets the behaviour for all of them here. */}
+      <section className="card space-y-3 px-5 py-4" aria-labelledby="resumption-heading" data-testid="custom-resumption">
+        <h2 id="resumption-heading" className="font-semibold">
+          After changes are requested
+        </h2>
+        <ResumptionField value={initialResubmitPolicy} idPrefix="custom-resumption" />
+      </section>
 
       <section className="card space-y-4 px-5 py-4" aria-labelledby="step-options">
         <div className="flex items-center gap-1.5">

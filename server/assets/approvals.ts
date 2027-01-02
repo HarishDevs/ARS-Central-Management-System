@@ -3,7 +3,8 @@ import type { RowDataPacket } from "mysql2/promise";
 import { getDbPool } from "@/lib/db/client";
 import { withTransaction } from "@/lib/db/transaction";
 import { recordAudit } from "@/lib/db/repositories/audit.repository";
-import { createWorkflow, publishVersion, submitRequest } from "@/server/approvals/service";
+import { createWorkflow, publishVersion, setWorkflowResubmitPolicy, submitRequest } from "@/server/approvals/service";
+import { isResubmitPolicy, type ResubmitPolicy } from "@/lib/approvals/resumption";
 import type { WorkflowDefinition } from "@/server/engine";
 import type { FormField } from "@/server/forms/fields";
 import { can } from "@/server/assets/permissions";
@@ -58,9 +59,32 @@ export async function workflowIdFor(kind: LinkKind): Promise<number | null> {
   return rows[0]?.id ?? null;
 }
 
-export async function approvalTypesStatus(): Promise<{ kind: LinkKind; code: string; name: string; workflowId: number | null }[]> {
+export async function approvalTypesStatus(): Promise<{ kind: LinkKind; code: string; name: string; workflowId: number | null; resubmitPolicy: ResubmitPolicy }[]> {
   const kinds = Object.keys(APPROVAL_TYPES) as LinkKind[];
-  return Promise.all(kinds.map(async (kind) => ({ kind, code: APPROVAL_TYPES[kind].code, name: APPROVAL_TYPES[kind].name, workflowId: await workflowIdFor(kind) })));
+  return Promise.all(
+    kinds.map(async (kind) => {
+      const workflowId = await workflowIdFor(kind);
+      // v1.132.0 (D-861): each type's Approval resumption behaviour.
+      const [rows] = workflowId ? await getDbPool().query<(RowDataPacket & { resubmit_policy: string })[]>("SELECT resubmit_policy FROM workflow_definitions WHERE id = ?", [workflowId]) : [[]];
+      const stored = rows[0]?.resubmit_policy;
+      return { kind, code: APPROVAL_TYPES[kind].code, name: APPROVAL_TYPES[kind].name, workflowId, resubmitPolicy: isResubmitPolicy(stored) ? stored : ("BEGINNING" as const) };
+    }),
+  );
+}
+
+// v1.132.0 (D-861): the IT Assets admin sets each of the five types' Approval
+// resumption behaviour (these are the module's approval types; IT's own
+// screen for custom approvals is Admin -> Set-up -> Custom approval).
+export async function setAssetTypeResumption(kind: unknown, policy: unknown, actor: AssetActor): Promise<{ ok: boolean; message: string }> {
+  if (!can(actor, "manage_settings")) return { ok: false, message: "Not found." };
+  if (typeof kind !== "string" || !(kind in APPROVAL_TYPES)) return { ok: false, message: "Approval type not found." };
+  const workflowId = await workflowIdFor(kind as LinkKind);
+  if (!workflowId) return { ok: false, message: "Set up this approval type first." };
+  const engineActor = { id: actor.id, roles: [...actor.roles.filter((role) => role === "SUPER_ADMIN" || role === "IT_ADMIN" || role === "USER"), "IT_ADMIN"] as ("USER" | "IT_ADMIN" | "SUPER_ADMIN")[] };
+  const result = await setWorkflowResubmitPolicy(workflowId, policy, engineActor);
+  if (!result.ok) return { ok: false, message: result.message };
+  const name = APPROVAL_TYPES[kind as LinkKind].name;
+  return { ok: true, message: result.value.changed ? `${name}: saved. Requests submitted from now on follow it; requests already submitted keep their own.` : `${name}: no change.` };
 }
 
 // Creates and publishes whichever of the five types don't exist yet. The

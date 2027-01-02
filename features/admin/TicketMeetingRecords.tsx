@@ -1,4 +1,5 @@
 import { ListPage } from "@/features/ui/ListPage";
+import { mobileHref, mobileText } from "@/lib/format/mobile";
 import { ListToolbar } from "@/features/ui/ListToolbar";
 import { EmptyState, NoResults } from "@/features/ui/Display";
 import { ChoicePill } from "@/features/ui/ChoicePill";
@@ -10,7 +11,7 @@ import { DataTable, type Row as TableRow } from "@/features/ui/DataTable";
 import { RecordsTabs } from "@/features/admin/RecordsTabs";
 import { requireArea } from "@/server/authorization/guards";
 import { isAdminActor } from "@/server/modules/tasks";
-import { listTicketCategories, listTickets, TICKET_PAGE_SIZE, TICKET_SORT_COLUMNS, type TicketListFilter, type TicketSortColumn } from "@/lib/db/repositories/tickets.repository";
+import { findTicket, listTicketCategories, listTickets, TICKET_PAGE_SIZE, TICKET_SORT_COLUMNS, type TicketListFilter, type TicketSortColumn } from "@/lib/db/repositories/tickets.repository";
 import { listMeetings, listMeetingTypes } from "@/lib/db/repositories/meetings.repository";
 import { listDepartments } from "@/lib/db/repositories/organisation.repository";
 import { TICKET_STATUSES, TICKET_STATUS_LABEL, statusText, type TicketStatus } from "@/server/tickets/rules";
@@ -135,6 +136,10 @@ export async function TicketRecords({ query }: { query: Query }) {
   ];
   const openId = id(query.open);
   const openItem = openId === null ? null : (items.find((item) => item.id === openId) ?? null);
+  // v1.132.0 (D-860): the open ticket's requester mobile (Admin sees every ticket; read for the open row only).
+  const openMobileRaw = openItem ? ((await findTicket(openItem.id))?.requesterMobile ?? null) : null;
+  const openMobile = mobileText(openMobileRaw);
+  const openMobileHref = mobileHref(openMobileRaw);
   const row = (item: (typeof items)[number]): TableRow => ({ id: item.id, href: powerHref(base, query, { open: String(item.id), page: page > 1 ? String(page) : null }), fullHref: `/users/tickets/${item.id}`, current: item.id === openId, cells: Object.fromEntries(columns.map((column) => [column.key, column.value(item)])) });
   const pages = Math.max(1, Math.ceil(total / TICKET_PAGE_SIZE));
   return (
@@ -165,7 +170,7 @@ export async function TicketRecords({ query }: { query: Query }) {
           query={query}
           title={openItem ? `${openItem.ticketNo}: ${openItem.title}` : "Ticket"}
           fullHref={`/users/tickets/${openId}`}
-          items={openItem ? columns.map((column) => ({ label: column.label, value: column.value(openItem), wide: column.wide })).concat(openItem.taskNo ? [{ label: "Linked task", value: openItem.taskNo, wide: false }] : []) : null}
+          items={openItem ? columns.map((column) => ({ label: column.label, value: column.value(openItem), wide: column.wide })).concat([{ label: "Requestor mobile", value: openMobile && openMobileHref ? <a href={openMobileHref} className="link" data-testid="records-ticket-mobile">{openMobile}</a> : "—", wide: false }]).concat(openItem.taskNo ? [{ label: "Linked task", value: openItem.taskNo, wide: false }] : []) : null}
         />
       )}
     </ListPage>
