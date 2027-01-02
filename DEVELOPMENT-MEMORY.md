@@ -1278,6 +1278,9 @@
 
 ## 5. Work log (newest first)
 
+### 2 Jan 2027 (v1.132.0 released; CI green)
+- Tag v1.132.0 = 851eba4f (main, full SHA 851eba4fb0fdbc09f27135f0e2fe56d9beb5e324); `git ls-remote` showed main and the tag on the same commit. CI 53313950575 green (lint / typecheck / unit / build, integration, QA suite, e2e 6 / 6 shards). Released after v1.131.0's CI (53280039947) and docs follow-up (40a35440) finished. Scratch DBs `ars_v1132_test`, `ars_v1132_e2e` dropped. Owner: DEPLOYMENT Part BA.
+
 ### 2 Jan 2027 (v1.132.0: ticket requester's mobile; Approval resumption behaviour; D-860..D-867, Q-085, Q-086)
 - Owner: "in the Tickets add mobile number of the requestor", and the spec "Approval Resumption Behaviour" per Nature of Work (= the approval type, D-861). Built in the agent worktree `.claude/worktrees/agent-aa45e1f8e00423aac` in parallel with v1.131.0 (Template Hub), rebased on it after its tag (numbers checked: no collision with D-840..D-853, Q-080..Q-083, TD-190.., KF-130..KF-132).
 - Verified first (not rebuilt): the engine's RestartPolicy (BEGINNING / REQUESTING_STEP, D-101), `workflow_definitions.resubmit_policy`, rounds, the changes-requested task, Super Admin Control. Built: the admin field (Custom approval set-up + IT Assets per type; server-checked, audited), the per-request capture at submission (new column, D-862), the migration (types → Restart, requests already in flight → Resume, D-863), the Review cycle card and the resubmit note (D-864), policy-aware timeline / messages (D-865), Super Admin SET_RESUMPTION (D-866), recall follows the request's behaviour (D-867). Tickets: Mobile on the Details card (tel: link, "—") and in Admin → Records (D-860); `users.whatsapp_number` reused, no schema change; access unchanged (`loadTicketFor`).
